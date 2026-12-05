@@ -14,7 +14,7 @@ import '../../provider_container.dart';
 class MockSecureStorage extends Mock implements FlutterSecureStorage {}
 
 class _FakeClient extends FanartClient {
-  _FakeClient() : super(userAgent: 'test', linkUrl: 'https://link.test');
+  _FakeClient() : super(userAgent: 'test');
 
   final validated = <FanartCredentials>[];
   final fetched = <(String, FanartCredentials)>[];
@@ -88,9 +88,9 @@ void main() {
     return container.read(fanartAccountProvider);
   }
 
-  test('uses Jellybox Link when no key is stored', () async {
+  test('has no key when none is stored', () async {
     final account = await settled(build());
-    expect(account.status, FanartStatus.link);
+    expect(account.status, FanartStatus.noKey);
     expect(account.credentials, FanartCredentials.none);
   });
 
@@ -106,14 +106,33 @@ void main() {
     );
   });
 
-  test('a personal key alone still counts as own keys', () async {
+  test('a personal key alone is not enough to fetch', () async {
     stored(clientKey: 'me');
 
     final account = await settled(build());
 
-    expect(account.usesOwnKeys, isTrue);
-    expect(account.credentials, const FanartCredentials(clientKey: 'me'));
+    expect(account.status, FanartStatus.noKey);
+    expect(account.usesOwnKeys, isFalse);
   });
+
+  test(
+    'useKeys asks for a project key when only a personal one is given',
+    () async {
+      final container = build();
+      await settled(container);
+
+      final ok = await container
+          .read(fanartAccountProvider.notifier)
+          .useKeys(clientKey: 'me');
+
+      expect(ok, isFalse);
+      expect(client.validated, isEmpty);
+      expect(
+        container.read(fanartAccountProvider).error,
+        'Enter your fanart.tv project API key',
+      );
+    },
+  );
 
   test('useKeys checks the keys, stores them and switches over', () async {
     final container = build();
@@ -139,7 +158,7 @@ void main() {
     );
   });
 
-  test('rejected keys are not stored and leave Link in use', () async {
+  test('rejected keys are not stored', () async {
     final container = build();
     await settled(container);
     client.failWith = FanartFailure.badKey;
@@ -161,7 +180,7 @@ void main() {
     );
   });
 
-  test('saving empty keys goes back to Jellybox Link', () async {
+  test('saving empty keys removes the stored keys', () async {
     stored(apiKey: 'project');
     final container = build();
     await settled(container);
@@ -172,7 +191,7 @@ void main() {
 
     expect(ok, isTrue);
     expect(client.validated, isEmpty);
-    expect(container.read(fanartAccountProvider).status, FanartStatus.link);
+    expect(container.read(fanartAccountProvider).status, FanartStatus.noKey);
     verify(
       () => storage.delete(key: FanartAccountNotifier.apiKeyKey),
     ).called(1);

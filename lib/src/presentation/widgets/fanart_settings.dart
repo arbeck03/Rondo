@@ -35,9 +35,7 @@ class FanartSettings extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(left: 12),
             child: Text(
-              account.credentials.hasOwnKey
-                  ? 'Using your own project key'
-                  : 'Using Jellybox Link with your personal key',
+              'Using your fanart.tv key',
               style: TextStyle(color: muted),
             ),
           ),
@@ -48,19 +46,28 @@ class FanartSettings extends ConsumerWidget {
             child: const Text('Change'),
           ),
           TextButton(
-            onPressed: () =>
-                unawaited(ref.read(fanartAccountProvider.notifier).useLink()),
+            onPressed: () => unawaited(
+              ref.read(fanartAccountProvider.notifier).forgetKeys(),
+            ),
             style: _buttonStyle,
             child: const Text('Remove keys'),
           ),
         ],
       ),
-      FanartStatus.link ||
+      FanartStatus.noKey ||
       FanartStatus.checking ||
       FanartStatus.rejected => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 4,
         children: [
+          if (account.status == FanartStatus.noKey)
+            Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: Text(
+                'Artist backgrounds need your own fanart.tv API key.',
+                style: TextStyle(fontSize: 13, color: muted),
+              ),
+            ),
           if (account.status == FanartStatus.rejected)
             if (account.error case final error?)
               Padding(

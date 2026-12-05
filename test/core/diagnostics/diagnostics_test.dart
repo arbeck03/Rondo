@@ -22,14 +22,12 @@ void main() {
     expect(printed, ['[upnp] queue: Play accepted']);
   });
 
-  test('- a capture and a report go through the same hook', () async {
+  test('- a capture goes through the same hook', () async {
     await const Diagnostics().capture(
       StateError('boom'),
       operation: 'upnp.queue.load',
     );
-    await const Diagnostics().report('upnp device report');
 
-    expect(printed.first, '[upnp.queue.load] Bad state: boom');
-    expect(printed.last, startsWith('[report] upnp device report'));
+    expect(printed, ['[upnp.queue.load] Bad state: boom']);
   });
 }

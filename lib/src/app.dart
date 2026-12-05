@@ -20,7 +20,6 @@ import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
 import 'package:jplayer/src/domain/providers/forward_cache_provider.dart';
 import 'package:jplayer/src/domain/providers/infinite_play_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
-import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/system_volume_provider.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
@@ -292,15 +291,6 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
                   path: Routes.downloads.path,
                   name: Routes.downloads.name,
                   pageBuilder: widget.screenFactory.downloadsPage,
-                ),
-              ],
-            ),
-            StatefulShellBranch(
-              routes: [
-                GoRoute(
-                  path: Routes.support.path,
-                  name: Routes.support.name,
-                  pageBuilder: widget.screenFactory.supportPage,
                 ),
               ],
             ),

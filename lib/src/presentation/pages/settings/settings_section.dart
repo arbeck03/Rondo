@@ -7,7 +7,6 @@ enum SettingsSection {
   interface('Interface', Icons.tune),
   player('Player', Icons.play_circle_outline),
   integrations('Integrations', Icons.extension_outlined),
-  support('Support', Icons.help_outline),
   about('About', Icons.info_outline);
 
   const SettingsSection(this.title, this.icon);
@@ -17,13 +16,12 @@ enum SettingsSection {
 
   String summary({required bool mobile}) => switch (this) {
     servers => 'Accounts and addresses',
-    connection => 'Jellybox Link, streaming quality, cache, downloads',
+    connection => 'Streaming quality, cache, downloads',
     home => 'Rows and pins on the home page',
     interface => 'Start page, browse lists, colours',
-    player => mobile ? 'Landscape player and lyrics' : 'Studio Mode and lyrics',
+    player => 'Landscape player and lyrics',
     integrations => 'Scrobbling, artwork, Lidarr',
-    support => 'Email, app log, Discord, GitHub',
-    about => 'Privacy, changelog, version',
+    about => 'App log, version',
   };
 
   static SettingsSection? byName(String? name) =>

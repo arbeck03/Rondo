@@ -5,8 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:optional_features/jellybox_cloud.dart';
-import 'package:jplayer/src/config/constants.dart';
-import 'package:jplayer/src/core/telemetry/telemetry.dart';
 import 'package:jplayer/src/data/cloud/cloud_host_adapter.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -26,36 +24,6 @@ import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:jplayer/src/providers/diagnostics_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-final conductorUrlProvider =
-    StateNotifierProvider<ConductorUrlNotifier, String>((ref) {
-      return ConductorUrlNotifier(
-        ref.watch(sharedPreferencesProvider).valueOrNull,
-      );
-    });
-
-class ConductorUrlNotifier extends StateNotifier<String> {
-  ConductorUrlNotifier(this._prefs)
-    : super(
-        kDebugMode
-            ? (_prefs?.getString(_key) ?? jellyboxCloudUrl)
-            : jellyboxCloudUrl,
-      );
-
-  static const _key = 'conductor_url';
-
-  final SharedPreferences? _prefs;
-
-  String get url => state;
-
-  set url(String value) {
-    if (!kDebugMode) return;
-    state = value.trim();
-    final prefs = _prefs;
-    if (prefs != null) unawaited(prefs.setString(_key, state));
-  }
-}
 
 final deviceNameProvider = Provider<String>((ref) {
   final custom = ref.watch(
@@ -91,7 +59,6 @@ class CloudNotifier extends StateNotifier<CloudState> {
     _states = _cloud.states.listen((next) => state = next);
 
     _ref
-      ..listen(conductorUrlProvider, (_, _) => unawaited(_refresh()))
       ..listen(deviceNameProvider, (_, _) => unawaited(_refresh()))
       ..listen(currentUserProvider, (_, next) {
         if (next == null && _ref.read(accountsProvider).isEmpty) {
@@ -136,7 +103,7 @@ class CloudNotifier extends StateNotifier<CloudState> {
     _remote = _RemotePlayback(_cloud);
     _playback = _ref.read(playbackProvider.notifier)..remote = _remote;
 
-    unawaited(_cloud.start(benchUrl: _benchUrl()));
+    unawaited(_cloud.start(benchUrl: null));
   }
 
   final Ref _ref;
@@ -161,7 +128,6 @@ class CloudNotifier extends StateNotifier<CloudState> {
       email: email,
       password: password,
     );
-    if (signedIn) Telemetry.integrationConnected('link');
     return signedIn;
   }
 
@@ -172,7 +138,6 @@ class CloudNotifier extends StateNotifier<CloudState> {
     required void Function(DeviceLinkStart start) onCode,
   }) async {
     final linked = await _cloud.linkDevice(address: address, onCode: onCode);
-    if (linked) Telemetry.integrationConnected('link-code');
     return linked;
   }
 
@@ -245,13 +210,8 @@ class CloudNotifier extends StateNotifier<CloudState> {
     }
   }
 
-  Future<void> _refresh() => _cloud.refresh(benchUrl: _benchUrl());
+  Future<void> _refresh() => _cloud.refresh(benchUrl: null);
 
-  String? _benchUrl() {
-    if (!kDebugMode) return null;
-    final url = _ref.read(conductorUrlProvider);
-    return url.isEmpty || url == jellyboxCloudUrl ? null : url;
-  }
 }
 
 class _RemotePlayback implements RemotePlayback {

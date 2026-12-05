@@ -16,21 +16,17 @@ import 'package:jplayer/src/domain/playback/playback_target.dart';
 import 'package:jplayer/src/domain/playback/playback_target_provider.dart';
 import 'package:jplayer/src/domain/playback/speaker_clusters.dart';
 import 'package:jplayer/src/domain/playback/upnp_playback_target.dart';
-import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/cast_devices_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/speaker_groups_provider.dart';
 import 'package:jplayer/src/domain/providers/upnp_renderers_provider.dart';
-import 'package:jplayer/src/presentation/widgets/adaptive_dialog_action.dart';
 import 'package:jplayer/src/presentation/widgets/anchored_dropdown.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/frosted_panel.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
-import 'package:jplayer/src/presentation/widgets/jellybox_cloud_settings.dart';
 import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
 import 'package:jplayer/src/presentation/widgets/volume_control.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
-import 'package:jplayer/src/providers/diagnostics_provider.dart';
 import 'package:optional_features/upnp_quirks.dart';
 
 const _menuWidth = 320.0;
@@ -346,12 +342,6 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
     widget.onDone();
   }
 
-  void _connectCloud() {
-    final navigator = Navigator.of(context, rootNavigator: true);
-    widget.onDone();
-    unawaited(connectJellyboxCloud(navigator.context));
-  }
-
   Future<void> _handOffTo(ConductorDevice device) async {
     setState(() => _failedHandoff = null);
     final taken = await _outputs.handOffTo(device);
@@ -429,24 +419,6 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
     unawaited(ref.read(upnpRenderersProvider.notifier).refresh());
   }
 
-  Future<void> _shareDevices(List<UpnpRenderer> renderers) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final diagnostics = ref.read(diagnosticsProvider);
-    final payload = deviceReportPayload(renderers);
-
-    widget.onDone();
-    final confirmed = await showAppDialog<bool>(
-      context,
-      builder: (context) => _ShareDevicesDialog(count: renderers.length),
-    );
-    if (confirmed != true) return;
-
-    await diagnostics.report(upnpDeviceReportMessage, data: payload);
-    messenger?.showSnackBar(
-      const SnackBar(content: Text('Device list sent. Thank you!')),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -494,14 +466,6 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
                     icon: const Icon(Icons.refresh),
                     onPressed: _rescan,
                   ),
-                IconButton(
-                  tooltip: 'Share this device list with the developer',
-                  iconSize: 18,
-                  icon: const Icon(Icons.upload),
-                  onPressed: discovery.scanning || discovery.renderers.isEmpty
-                      ? null
-                      : () => _shareDevices(discovery.renderers),
-                ),
               ],
             ),
           ),
@@ -511,18 +475,6 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
             selected: onThisDevice,
             onTap: _selectLocal,
           ),
-          if (ref.watch(cloudAvailableProvider) &&
-              conductor.account == null &&
-              !ref.watch(
-                settingProvider(AppSetting.hideContinuityInCastPicker),
-              ))
-            _TargetTile(
-              icon: Icons.cloud_off_outlined,
-              title: 'Continuity not available',
-              subtitle: 'Tap to connect',
-              selected: false,
-              onTap: _connectCloud,
-            ),
           for (final device in conductor.targets) ...[
             _TargetTile(
               icon: conductorDeviceIcon(device.platform),
@@ -1104,65 +1056,3 @@ class _TileIcon extends StatelessWidget {
   }
 }
 
-const upnpDeviceReportMessage = 'upnp device report';
-
-Map<String, Object?> deviceReportPayload(List<UpnpRenderer> renderers) => {
-  'devices': [
-    for (final renderer in renderers) _reportEntry(renderer),
-  ],
-};
-
-Map<String, Object?> _reportEntry(UpnpRenderer renderer) {
-  final fingerprint = renderer.fingerprint;
-  return {
-    'manufacturer': fingerprint.manufacturer,
-    'modelName': fingerprint.modelName,
-    'modelNumber': fingerprint.modelNumber,
-    'deviceType': fingerprint.deviceType,
-    'hasFriendlyName': fingerprint.friendlyName != null,
-    'hasRoomName': renderer.device.roomName != null,
-    'services': {
-      for (final service in fingerprint.services) service: true,
-    },
-    'actions': {for (final action in fingerprint.actions) action: true},
-    'sinkMimeTypes': {
-      for (final mimeType in fingerprint.sinkMimeTypes) mimeType: true,
-    },
-    'queue': renderer.queueKind.name,
-    'queueDriven': renderer.holdsQueue,
-    'groups': renderer.isGroupable,
-    'quirks': renderer.quirks.toJson(),
-    'rules': rulesFor(fingerprint).map((rule) => rule.name).toList(),
-  };
-}
-
-class _ShareDevicesDialog extends StatelessWidget {
-  const _ShareDevicesDialog({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) => AlertDialog.adaptive(
-    title: const Text('Share what JellyBox found?'),
-    content: Text(
-      count == 1
-          ? 'Send the details of the DLNA device on your network? It stays '
-                'private and is only used to build proper support for '
-                'different manufacturers.'
-          : 'Send the details of the $count DLNA devices on your network? It '
-                'stays private and is only used to build proper support for '
-                'different manufacturers.',
-    ),
-    actions: [
-      AdaptiveDialogAction(
-        onPressed: () => Navigator.pop(context, false),
-        child: const Text('Not now'),
-      ),
-      AdaptiveDialogAction(
-        onPressed: () => Navigator.pop(context, true),
-        isDefaultAction: true,
-        child: const Text('Share'),
-      ),
-    ],
-  );
-}

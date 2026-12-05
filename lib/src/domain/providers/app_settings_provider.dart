@@ -15,7 +15,7 @@ enum AppSetting {
   colorTheme('color_theme', defaultValue: 'oxblood'),
   appFont('app_font', defaultValue: 'gilroy'),
   artworkAccent('artwork_accent', defaultValue: true),
-  animatedCovers('animated_covers', defaultValue: 'always'),
+  animatedCovers('animated_covers', defaultValue: 'never'),
   desktopAnimatedCovers('desktop_animated_covers', defaultValue: true),
   animationSpeed('animation_speed', defaultValue: 'medium'),
   generatedPlaylistsDisabled('disable_generated_playlists'),
@@ -105,7 +105,6 @@ enum AppSetting {
   listenBrainzUser('listenbrainz_user', defaultValue: ''),
   listenBrainzApiUrl('listenbrainz_api_url', defaultValue: ''),
   lastFmUser('lastfm_user', defaultValue: ''),
-  telemetryOptOut('telemetry_opt_out'),
   linkSync('link_sync', defaultValue: true);
 
   const AppSetting(this.key, {this.defaultValue = false, this.syncs = false});
@@ -253,7 +252,7 @@ final animatedCoversProvider = Provider<AnimatedCovers>((ref) {
         raw,
         AppSetting.animatedCovers,
       )] ??
-      AnimatedCovers.always;
+      AnimatedCovers.never;
 });
 
 final colorThemeProvider = Provider<ColorTheme>(

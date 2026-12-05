@@ -1,11 +1,11 @@
 import 'package:jplayer/main.dart';
 
-const _project = 'https://github.com/avdept/JellyBoxPlayer';
+const _project = 'https://github.com/arbeck03/Rondo';
 
 String jellyboxUserAgent() {
   try {
-    return 'JellyBox/${appInfo.version} ($_project)';
+    return 'Rondo/${appInfo.version} ($_project)';
   } on Object {
-    return 'JellyBox ($_project)';
+    return 'Rondo ($_project)';
   }
 }

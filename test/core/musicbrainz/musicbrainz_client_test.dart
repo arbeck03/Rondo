@@ -60,7 +60,7 @@ void main() {
   });
 
   MusicBrainzClient build({CatalogCacheStore? cache}) => MusicBrainzClient(
-    userAgent: 'JellyBox/test (https://example.com)',
+    userAgent: 'Rondo/test (https://example.com)',
     cache: cache,
     now: () => now,
     wait: (duration) async {
@@ -104,7 +104,7 @@ void main() {
       expect(request.uri.queryParameters['fmt'], 'json');
       expect(
         request.headers['User-Agent'],
-        'JellyBox/test (https://example.com)',
+        'Rondo/test (https://example.com)',
       );
       expect(releases, hasLength(7));
     });

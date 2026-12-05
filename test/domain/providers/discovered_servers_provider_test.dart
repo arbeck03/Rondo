@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/data/backend/server_discovery_protocol.dart';
-import 'package:jplayer/src/data/dto/dto.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/services/server_discovery_service.dart';
 import 'package:jplayer/src/data/services/server_probe_service.dart';

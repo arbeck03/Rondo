@@ -58,8 +58,7 @@ void main() {
   });
 
   FanartClient build({CatalogCacheStore? cache}) => FanartClient(
-    userAgent: 'JellyBox/test (https://example.com)',
-    linkUrl: 'https://link.test',
+    userAgent: 'Rondo/test (https://example.com)',
     cache: cache,
     now: () => now,
   )..dio.httpClientAdapter = adapter;
@@ -80,31 +79,16 @@ void main() {
       verify(() => adapter.fetch(captureAny(), any(), any())).captured.single
           as RequestOptions;
 
-  test('goes through Jellybox Link when the user has no keys', () async {
-    respond(200, artist);
-
-    final images = await build().artist(mbid, FanartCredentials.none);
-
-    final request = sentRequest();
-    expect(
-      request.uri.toString(),
-      'https://link.test/integrations/fanart/music/$mbid',
+  test('makes no request without a project key', () async {
+    final none = await build().artist(mbid, FanartCredentials.none);
+    final personal = await build().artist(
+      mbid,
+      const FanartCredentials(clientKey: 'me'),
     );
-    expect(
-      request.headers['User-Agent'],
-      'JellyBox/test (https://example.com)',
-    );
-    expect([for (final image in images.backgrounds) image.id], ['2', '1']);
-  });
 
-  test('passes only a personal key on to Jellybox Link', () async {
-    respond(200, artist);
-
-    await build().artist(mbid, const FanartCredentials(clientKey: 'me'));
-
-    final request = sentRequest();
-    expect(request.uri.path, '/integrations/fanart/music/$mbid');
-    expect(request.uri.queryParameters, {'client_key': 'me'});
+    expect(none.isEmpty, isTrue);
+    expect(personal.isEmpty, isTrue);
+    verifyNever(() => adapter.fetch(any(), any(), any()));
   });
 
   test('an own project key goes straight to fanart.tv', () async {
@@ -115,6 +99,7 @@ void main() {
     final request = sentRequest();
     expect(request.uri.host, 'webservice.fanart.tv');
     expect(request.uri.path, '/v3.2/music/$mbid');
+    expect(request.headers['User-Agent'], 'Rondo/test (https://example.com)');
     expect(request.uri.queryParameters, {
       'api_key': 'project',
       'client_key': 'me',
@@ -126,7 +111,7 @@ void main() {
 
     final images = await build(
       cache: store,
-    ).artist(mbid, FanartCredentials.none);
+    ).artist(mbid, ownKeys);
 
     expect(images.isEmpty, isTrue);
     expect(
@@ -161,11 +146,9 @@ void main() {
       ),
     );
 
-    respond(200, artist);
-    await build().validate(const FanartCredentials(clientKey: 'me'));
-    expect(
-      sentRequest().uri.path,
-      '/integrations/fanart/music/${FanartClient.validationArtistId}',
+    await expectLater(
+      build().validate(const FanartCredentials(clientKey: 'me')),
+      throwsA(isA<FanartException>()),
     );
 
     respond(403, {'status': 'error', 'error message': 'nope'});
@@ -180,15 +163,15 @@ void main() {
     () async {
       respond(200, artist);
       final client = build(cache: store);
-      await client.artist(mbid, FanartCredentials.none);
+      await client.artist(mbid, ownKeys);
 
-      final cached = await client.artist(mbid, FanartCredentials.none);
+      final cached = await client.artist(mbid, ownKeys);
 
       verify(() => adapter.fetch(any(), any(), any())).called(1);
       expect(cached.backgrounds.first.id, '2');
 
       now = now.add(FanartClient.imagesLifetime + const Duration(minutes: 1));
-      await client.artist(mbid, FanartCredentials.none);
+      await client.artist(mbid, ownKeys);
       verify(() => adapter.fetch(any(), any(), any())).called(1);
     },
   );
@@ -196,14 +179,14 @@ void main() {
   test('a stale cache entry is reused when the lookup fails', () async {
     respond(200, artist);
     final client = build(cache: store);
-    await client.artist(mbid, FanartCredentials.none);
+    await client.artist(mbid, ownKeys);
     now = now.add(FanartClient.imagesLifetime + const Duration(days: 1));
     respond(503, {
       'status': 'error',
       'error message': 'fanart.tv is not configured on this server',
     });
 
-    final images = await client.artist(mbid, FanartCredentials.none);
+    final images = await client.artist(mbid, ownKeys);
 
     expect(images.backgrounds.first.id, '2');
   });

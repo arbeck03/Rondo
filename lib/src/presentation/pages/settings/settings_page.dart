@@ -9,7 +9,6 @@ import 'package:jplayer/src/presentation/pages/settings/interface_settings.dart'
 import 'package:jplayer/src/presentation/pages/settings/player_settings.dart';
 import 'package:jplayer/src/presentation/pages/settings/servers_settings.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_section.dart';
-import 'package:jplayer/src/presentation/pages/settings/support_settings.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 
@@ -22,7 +21,6 @@ Widget settingsSectionBody(SettingsSection section) => switch (section) {
   SettingsSection.interface => const InterfaceSettings(),
   SettingsSection.player => const PlayerSettings(),
   SettingsSection.integrations => const IntegrationsSettings(),
-  SettingsSection.support => const SupportSettings(),
   SettingsSection.about => const AboutSettings(),
 };
 

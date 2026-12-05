@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
-import 'package:jplayer/src/data/providers/shared_preferences_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/animated_cover_provider.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
@@ -24,13 +23,13 @@ void main() {
   }
 
   group('animatedCoversProvider', () {
-    test('- defaults to always', () async {
+    test('- defaults to never', () async {
       final notifier = await notifierWith({});
       final container = createProviderContainer(
         overrides: [appSettingsProvider.overrideWith((_) => notifier)],
       );
 
-      expect(container.read(animatedCoversProvider), AnimatedCovers.always);
+      expect(container.read(animatedCoversProvider), AnimatedCovers.never);
     });
 
     test('- maps the legacy checkbox to Wi-Fi only', () async {

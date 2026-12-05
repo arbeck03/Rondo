@@ -144,6 +144,15 @@ void main() {
       await tester.pumpAndSettle();
       return requested;
     }
+
+    testWidgets('- leaves the orientation to the system on Android', (
+      tester,
+    ) async {
+      final requested = await pumpScope(tester, state: _state);
+
+      expect(requested, isNotEmpty);
+      expect(requested.last, isEmpty);
+    });
   });
 
   group('LandscapePlayer', () {

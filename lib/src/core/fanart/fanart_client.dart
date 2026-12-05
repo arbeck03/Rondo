@@ -90,13 +90,11 @@ class FanartArtistImages {
 class FanartClient {
   FanartClient({
     required String userAgent,
-    required String linkUrl,
     String baseUrl = defaultBaseUrl,
     Dio? dio,
     CatalogCacheStore? cache,
     DateTime Function()? now,
   }) : _baseUrl = baseUrl,
-       _linkUrl = linkUrl,
        _dio =
            dio ??
            Dio(
@@ -113,7 +111,6 @@ class FanartClient {
 
   static const sourceId = 'fanart';
   static const defaultBaseUrl = 'https://webservice.fanart.tv/v3.2';
-  static const linkPath = '/integrations/fanart';
   static const imagesLifetime = Duration(days: 7);
   static const noImagesLifetime = Duration(days: 1);
   static const validationArtistId = 'b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d';
@@ -121,7 +118,6 @@ class FanartClient {
   static const _timeout = Duration(seconds: 15);
 
   final String _baseUrl;
-  final String _linkUrl;
   final Dio _dio;
   final CatalogCacheStore? _store;
   final DateTime Function() _now;
@@ -133,6 +129,7 @@ class FanartClient {
     String musicBrainzId,
     FanartCredentials credentials,
   ) async {
+    if (!credentials.hasOwnKey) return FanartArtistImages.empty;
     final key = 'music/$musicBrainzId';
     final stored = await _readStore(key);
     if (stored != null && stored.expires.isAfter(_now())) {
@@ -165,12 +162,15 @@ class FanartClient {
     String path,
     FanartCredentials credentials,
   ) async {
+    if (!credentials.hasOwnKey) {
+      throw const FanartException(FanartFailure.badKey, 'no fanart.tv key');
+    }
     final Response<Map<String, dynamic>> response;
     try {
       response = await _dio.get<Map<String, dynamic>>(
-        credentials.hasOwnKey ? '$_baseUrl$path' : '$_linkUrl$linkPath$path',
+        '$_baseUrl$path',
         queryParameters: {
-          if (credentials.hasOwnKey) 'api_key': credentials.apiKey,
+          'api_key': credentials.apiKey,
           if (credentials.hasPersonalKey) 'client_key': credentials.clientKey,
         },
       );

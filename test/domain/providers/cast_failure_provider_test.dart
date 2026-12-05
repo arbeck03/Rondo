@@ -3,17 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/domain/providers/cast_failure_provider.dart';
 
 void main() {
-  test('- names the device, the fallback, and the submitted report', () {
-    const failure = CastFailure(deviceName: 'LSX II LT', reported: true);
-
-    expect(failure.message, contains('Unable to cast to LSX II LT'));
-    expect(failure.message, contains('switched back to this device'));
-    expect(failure.message, contains('error report was submitted'));
-    expect(failure.message, contains('Alex'));
-  });
-
-  test('- claims no report when diagnostics are off', () {
-    const failure = CastFailure(deviceName: 'Kitchen Ceiling', reported: false);
+  test('- names the device and the fallback', () {
+    const failure = CastFailure(deviceName: 'Kitchen Ceiling');
 
     expect(
       failure.message,

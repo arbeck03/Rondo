@@ -5,14 +5,12 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/fanart/fanart_client.dart';
 import 'package:jplayer/src/core/http/user_agent.dart';
-import 'package:jplayer/src/core/telemetry/telemetry.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/storages/keychain_access.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
-import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 
-enum FanartStatus { loading, link, checking, ownKeys, rejected }
+enum FanartStatus { loading, noKey, checking, ownKeys, rejected }
 
 @immutable
 class FanartAccount {
@@ -39,7 +37,7 @@ class FanartAccountNotifier extends StateNotifier<FanartAccount> {
 
   static const apiKeyKey = 'fanart_api_key';
   static const clientKeyKey = 'fanart_client_key';
-  static const _link = FanartAccount(status: FanartStatus.link);
+  static const _noKey = FanartAccount(status: FanartStatus.noKey);
 
   final Ref _ref;
   final FanartClient? _client;
@@ -58,7 +56,7 @@ class FanartAccountNotifier extends StateNotifier<FanartAccount> {
         apiKey: apiKey ?? '',
         clientKey: clientKey ?? '',
       );
-      if (!credentials.isEmpty) {
+      if (credentials.hasOwnKey) {
         state = FanartAccount(
           status: FanartStatus.ownKeys,
           credentials: credentials,
@@ -68,7 +66,7 @@ class FanartAccountNotifier extends StateNotifier<FanartAccount> {
     } on Object catch (error) {
       debugPrint('[fanart.tv] restoring the keys failed: $error');
     }
-    if (mounted && attempt == _attempt) state = _link;
+    if (mounted && attempt == _attempt) state = _noKey;
   }
 
   Future<bool> useKeys({String apiKey = '', String clientKey = ''}) async {
@@ -77,8 +75,14 @@ class FanartAccountNotifier extends StateNotifier<FanartAccount> {
       clientKey: clientKey.trim(),
     );
     if (credentials.isEmpty) {
-      await useLink();
+      await forgetKeys();
       return true;
+    }
+    if (!credentials.hasOwnKey) {
+      return _fail(
+        'Enter your fanart.tv project API key',
+        credentials: credentials,
+      );
     }
 
     final attempt = ++_attempt;
@@ -114,13 +118,12 @@ class FanartAccountNotifier extends StateNotifier<FanartAccount> {
       status: FanartStatus.ownKeys,
       credentials: credentials,
     );
-    Telemetry.integrationConnected('fanart-own-keys');
     return true;
   }
 
-  Future<void> useLink() async {
+  Future<void> forgetKeys() async {
     _attempt++;
-    state = _link;
+    state = _noKey;
     final storage = _ref.read(secureStorageProvider);
     try {
       await storage.delete(key: apiKeyKey);
@@ -158,7 +161,6 @@ final fanartAccountProvider =
 final fanartClientProvider = Provider<FanartClient>(
   (ref) => FanartClient(
     userAgent: jellyboxUserAgent(),
-    linkUrl: ref.watch(conductorUrlProvider),
     cache: ref.watch(catalogCacheDatabaseProvider),
   ),
 );

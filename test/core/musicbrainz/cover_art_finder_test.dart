@@ -44,12 +44,12 @@ void main() {
 
   CoverArtFinder build() {
     final musicBrainz = MusicBrainzClient(
-      userAgent: 'JellyBox/test (https://example.com)',
+      userAgent: 'Rondo/test (https://example.com)',
       wait: (_) async {},
     )..dio.httpClientAdapter = adapter;
     return CoverArtFinder(
       musicBrainz: musicBrainz,
-      userAgent: 'JellyBox/test (https://example.com)',
+      userAgent: 'Rondo/test (https://example.com)',
     )..dio.httpClientAdapter = adapter;
   }
 

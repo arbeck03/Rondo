@@ -14,7 +14,6 @@ import 'package:jplayer/src/presentation/widgets/frosted_panel.dart';
 import 'package:jplayer/src/presentation/widgets/hover_zoom.dart';
 import 'package:jplayer/src/presentation/widgets/pinned_item_actions.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
-import 'package:updatify_flutter/updatify_flutter.dart';
 
 const _columns = 3;
 const _gridSpacing = 12.0;
@@ -139,7 +138,7 @@ class _PinnedIcon extends StatelessWidget {
           right: -7,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: PingColor.red,
+              color: Theme.of(context).colorScheme.error,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Padding(

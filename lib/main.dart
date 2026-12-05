@@ -17,7 +17,6 @@ import 'package:jplayer/src/core/downloads/download_paths.dart';
 import 'package:jplayer/src/core/media_notification/media_notification_handler.dart';
 import 'package:jplayer/src/core/errors/image_error_filter.dart';
 import 'package:jplayer/src/core/network/certificate_trust.dart';
-import 'package:jplayer/src/core/telemetry/telemetry.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/pending_media_play_provider.dart';
@@ -26,14 +25,13 @@ import 'package:just_audio_background/just_audio_background.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:responsive_builder/responsive_builder.dart';
-import 'package:sentry_flutter/sentry_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 late String deviceId;
 late PackageInfo appInfo;
 
 Future<void> main() async {
-  SentryWidgetsFlutterBinding.ensureInitialized();
+  WidgetsFlutterBinding.ensureInitialized();
 
   deviceId = (await FlutterUdid.udid).trim();
   appInfo = await PackageInfo.fromPlatform();
@@ -81,7 +79,6 @@ Future<void> main() async {
       ),
     ],
   );
-  Telemetry.watch(container);
   MediaNotificationHandler.initialize(container);
   RemoteOutputSession.initialize(container);
   NowPlayingWidgetSync.initialize(container);
@@ -97,15 +94,10 @@ Future<void> main() async {
     ],
   );
 
-  await Telemetry.start(
-    optedOut: Telemetry.optedOutIn(prefs),
-    appRunner: () => runApp(
-      UncontrolledProviderScope(
-        container: container,
-        child: App(
-          screenFactory: const ScreenFactory(),
-        ),
-      ),
+  runApp(
+    UncontrolledProviderScope(
+      container: container,
+      child: const App(screenFactory: ScreenFactory()),
     ),
   );
 
