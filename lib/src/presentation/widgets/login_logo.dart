@@ -92,7 +92,7 @@ class _LoginLogoState extends State<LoginLogo> {
           children: [
             Positioned.fromRect(
               rect: Rect.lerp(logoFrom, logoTo, progress)!,
-              child: _logo(SvgPictures.jellyboxLogo),
+              child: _logo(SvgPictures.rondoLogo),
             ),
             Positioned.fromRect(
               rect: Rect.lerp(badgeFrom, badgeTo, progress)!,
