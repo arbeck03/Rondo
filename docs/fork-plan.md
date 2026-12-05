@@ -25,13 +25,13 @@ Phase 1 and 1b were done together on `worktree-fork-plan`, in these commits:
 
 | Commit | What |
 |---|---|
-| `f6e36be` | Android-phone only: desktop, TV, web, iOS, CarPlay and Android Auto removed; notification controls moved to `core/media_notification`. |
-| `c408385` | Outbound services removed: Sentry, Plausible, Updatify, the GitHub release check, in-app review, Jellybox Link/Cloud settings and sign-in rows, the UPnP device-list upload, the Support page (app log share moved to About). fanart.tv only with the user's own project key. User-Agent `Rondo/<version> (https://github.com/arbeck03/Rondo)`. Animated covers default to Never. |
+| `a615c7d` | Android-phone only: desktop, TV, web, iOS, CarPlay and Android Auto removed; notification controls moved to `core/media_notification`. |
+| `33c92e5` | Outbound services removed: Sentry, Plausible, Updatify, the GitHub release check, in-app review, Jellybox Link/Cloud settings and sign-in rows, the UPnP device-list upload, the Support page (app log share moved to About). fanart.tv only with the user's own project key. User-Agent `Rondo/<version> (https://github.com/arbeck03/Rondo)`. Animated covers default to Never. |
 | identity commit | Application id `org.arbeck03.rondo` (debug `.debug`, "Rondo Debug"), `rondo://`, Kotlin packages moved off `com.prodigytech`, channels, log file, Subsonic `c=Rondo`, ListenBrainz client name. |
 | icon commit | 10c launcher icon (adaptive + monochrome + legacy PNGs), widget logo, status-bar icon, login logo, black splash. |
 | hygiene commit | README fork notice and outbound host list, SECURITY/CONTRIBUTING, workflows and fastlane moved to `*-disabled`, FUNDING and App Store badge removed. |
 
-Bugs found and fixed on the way: the home-screen widget's shuffle/repeat/like buttons sent `jellybox.*` actions after the handler moved to `rondo.*` (introduced in `f6e36be`); the cover-art content authority ignored the `.debug` suffix, so notification artwork could not load in debug builds.
+Bugs found and fixed on the way: the home-screen widget's shuffle/repeat/like buttons sent `jellybox.*` actions after the handler moved to `rondo.*` (introduced in `a615c7d`); the cover-art content authority ignored the `.debug` suffix, so notification artwork could not load in debug builds.
 
 **Outbound hosts left in the app**, all documented in the README: the user's server; `lrclib.net` (lyrics fallback, setting on by default); `ws.audioscrobbler.com` and `api.listenbrainz.org` (only when connected); `webservice.fanart.tv` (only with the user's key); `artwork.m8tec.top` (animated covers, off by default); the user's Lidarr and `musicbrainz.org` (only with Lidarr); Chromecast/DLNA on the local network. `coverartarchive.org` appears only in `core/musicbrainz/cover_art_finder.dart`, which nothing in `lib` uses.
 
