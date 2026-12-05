@@ -8,7 +8,7 @@ Status: **approved 2026-12-05**, with the decisions below. These override the re
 |---|---|---|
 | 1 | Desktop and TV | **Remove** (Phase 1b). |
 | — | iOS, CarPlay, Android Auto | **Remove.** Rondo is **Android phones only**. Android home-screen widgets and notification/lock-screen media controls stay. |
-| 2 | Identity | Name **Rondo**. Logo and style from design board **10c · Orbit** (`design/brand/rondo-10.dc.html`): a three-quarter arc with a dot, ice `#F3F6F8` on black, wordmark in Manrope 700. Application ID **`beer.vitalvoi.rondo`** and deep-link scheme **`rondo://`** are my choices (Android IDs need a reverse domain; I used yours). Change them in `fork_identity.env` if you want something else. Repository: `github.com/arbeck03/Rondo`. |
+| 2 | Identity | Name **Rondo**. Logo and style from design board **10c · Orbit** (`design/brand/rondo-10.dc.html`): a three-quarter arc with a dot, ice `#F3F6F8` on black, wordmark in Manrope 700. Application ID **`beer.vitalvoi.rondo`** and deep-link scheme **`rondo://`** are my choices (Android IDs need a reverse domain; I used yours). They are set in one place per side: the `rondo` map at the top of `android/app/build.gradle` and `lib/src/config/app_identity.dart` (a test checks that both agree). There is no `fork_identity.env` / `apply_identity.sh`: with iOS gone, two files are simpler than a generator. Repository: `github.com/arbeck03/Rondo`. |
 | 3 | Lyrics blur | **Keep.** Blur is allowed; the "no blur" rule is dropped. |
 | 4 | Support screen | **Drop.** "Send the app log" moves to About. |
 | 5 | Fonts | My choice: **Manrope** (default) plus **Inter** and **Onest** as alternatives in the font picker and cover editor. Gilroy, Montserrat and Archivo are removed. All three remaining fonts are OFL-licensed and their licences ship with them. |
@@ -18,6 +18,26 @@ Status: **approved 2026-12-05**, with the decisions below. These override the re
 | 9 | Test server | The URL and account are kept outside the repository (`~/.config/rondo/test-server.env`). Navidrome 0.65.0, OpenSubsonic, with the `songLyrics` extension. |
 
 Base: upstream `b03877e` (unchanged since the design analysis). Branch: `worktree-fork-plan`.
+
+## Phase 1 result (2026-12-05)
+
+Phase 1 and 1b were done together on `worktree-fork-plan`, in these commits:
+
+| Commit | What |
+|---|---|
+| `f6e36be` | Android-phone only: desktop, TV, web, iOS, CarPlay and Android Auto removed; notification controls moved to `core/media_notification`. |
+| `c408385` | Outbound services removed: Sentry, Plausible, Updatify, the GitHub release check, in-app review, Jellybox Link/Cloud settings and sign-in rows, the UPnP device-list upload, the Support page (app log share moved to About). fanart.tv only with the user's own project key. User-Agent `Rondo/<version> (https://github.com/arbeck03/Rondo)`. Animated covers default to Never. |
+| identity commit | Application id `beer.vitalvoi.rondo` (debug `.debug`, "Rondo Debug"), `rondo://`, Kotlin packages moved off `com.prodigytech`, channels, log file, Subsonic `c=Rondo`, ListenBrainz client name. |
+| icon commit | 10c launcher icon (adaptive + monochrome + legacy PNGs), widget logo, status-bar icon, login logo, black splash. |
+| hygiene commit | README fork notice and outbound host list, SECURITY/CONTRIBUTING, workflows and fastlane moved to `*-disabled`, FUNDING and App Store badge removed. |
+
+Bugs found and fixed on the way: the home-screen widget's shuffle/repeat/like buttons sent `jellybox.*` actions after the handler moved to `rondo.*` (introduced in `f6e36be`); the cover-art content authority ignored the `.debug` suffix, so notification artwork could not load in debug builds.
+
+**Outbound hosts left in the app**, all documented in the README: the user's server; `lrclib.net` (lyrics fallback, setting on by default); `ws.audioscrobbler.com` and `api.listenbrainz.org` (only when connected); `webservice.fanart.tv` (only with the user's key); `artwork.m8tec.top` (animated covers, off by default); the user's Lidarr and `musicbrainz.org` (only with Lidarr); Chromecast/DLNA on the local network. `coverartarchive.org` appears only in `core/musicbrainz/cover_art_finder.dart`, which nothing in `lib` uses.
+
+**Deferred**: the continuity/cloud providers stay in the code but are inert (the `optional_features` stub has `available => false`); they go with Jellyfin in Phase 2, as do `jellyboxTunnelDomain`, the relay notices, `server_auth_headers.clientName` and the Jellyfin `JellyboxRemote` endpoint. Internal storage keys (`jellybox:liked-songs:` etc., `jellyboxArtwork`) keep their names; a fresh install under the new id has no old data to migrate. The `optional_features` package and the `flutter_chrome_cast` version suffix `+jellybox.1` are unchanged.
+
+**Tests removed with their features**: `core/telemetry/redact_test.dart` (the telemetry redaction only fed Sentry/Plausible; the local log redacts on its own), `core/updates/release_checker_test.dart`, `review_prompt_provider_test.dart`, the picker's "sharing the device list" and "continuity sign-in row" groups (replaced by one test that no sign-in row appears), the Link cases in the fanart tests, the cast-failure "report submitted" case. New: `test/config/app_identity_test.dart`, `test/smoke/subsonic_server_smoke_test.dart` (opt-in, `RONDO_SMOKE=1`).
 
 ## 0. What I found before planning
 
