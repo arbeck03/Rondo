@@ -120,9 +120,6 @@ class _NowPlayingQueueViewState extends ConsumerState<NowPlayingQueueView> {
     final divider = infinitePlayStart(songs, ref.watch(infinitePlayProvider));
 
     final keys = _itemKeys(songs);
-    final isDesktop = DeviceType.fromScreenSize(
-      MediaQuery.sizeOf(context),
-    ).isDesktop;
 
     return ReorderableListView.builder(
       scrollController: _scrollController,
@@ -164,7 +161,6 @@ class _NowPlayingQueueViewState extends ConsumerState<NowPlayingQueueView> {
           song: song,
           position: index,
           isPlaying: index == currentIndex,
-          isDesktop: isDesktop,
           onTap: () => ref.read(barControlsProvider).skipTo(index),
           onLikePressed: () => _toggleFavourite(song),
           onRatingChanged: (rating) => _rate(song, rating),
@@ -231,7 +227,6 @@ class _QueueRow extends ConsumerStatefulWidget {
     required this.song,
     required this.position,
     required this.isPlaying,
-    required this.isDesktop,
     required this.onTap,
     required this.onLikePressed,
     required this.onRatingChanged,
@@ -242,7 +237,6 @@ class _QueueRow extends ConsumerStatefulWidget {
   final LibraryItem song;
   final int position;
   final bool isPlaying;
-  final bool isDesktop;
   final VoidCallback onTap;
   final VoidCallback onLikePressed;
   final RatingChanged onRatingChanged;
@@ -263,7 +257,7 @@ class _QueueRowState extends ConsumerState<_QueueRow> {
       onTap: (_) => widget.onTap(),
       onLikePressed: (_) => widget.onLikePressed(),
       onRatingChanged: (_, rating) => widget.onRatingChanged(rating),
-      trailing: widget.isDesktop ? null : _optionsButton(),
+      trailing: _optionsButton(),
     );
 
     return GestureDetector(
@@ -272,15 +266,10 @@ class _QueueRowState extends ConsumerState<_QueueRow> {
         position: details.globalPosition,
         actions: _menuActions(context),
       ),
-      child: widget.isDesktop
-          ? ReorderableDragStartListener(
-              index: widget.position,
-              child: row,
-            )
-          : ReorderableDelayedDragStartListener(
-              index: widget.position,
-              child: row,
-            ),
+      child: ReorderableDelayedDragStartListener(
+        index: widget.position,
+        child: row,
+      ),
     );
   }
 

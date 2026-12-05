@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/sleep_timer_provider.dart';
-import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
 
@@ -96,15 +95,9 @@ class _SleepTimerFormState extends ConsumerState<SleepTimerForm> {
 
   Future<void> _pickTime() async {
     setState(() => _mode = SleepTimerMode.time);
-    final isDesktop = DeviceType.fromScreenSize(
-      MediaQuery.sizeOf(context),
-    ).isDesktop;
     final picked = await showTimePicker(
       context: context,
       initialTime: _time,
-      initialEntryMode: isDesktop
-          ? TimePickerEntryMode.input
-          : TimePickerEntryMode.dial,
     );
     if (picked == null || !mounted) return;
     setState(() => _time = picked);

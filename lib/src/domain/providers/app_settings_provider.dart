@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
-import 'package:jplayer/src/core/platform/tv_mode.dart';
 import 'package:jplayer/src/data/providers/shared_preferences_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
@@ -11,26 +10,10 @@ import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum AppSetting {
-  sidebarCollapsed('sidebar_collapsed', defaultValue: true),
-  studioModeFullscreen('studio_mode_fullscreen'),
-  studioModeVideoCovers('studio_mode_video_covers', defaultValue: true),
-  studioModePinnedControls('studio_mode_pinned_controls'),
-  studioModeCoverOverVideo('studio_mode_cover_over_video'),
-  studioModeLyricsPlacement(
-    'studio_mode_lyrics_placement',
-    defaultValue: 'right',
-  ),
-  studioModeRememberLyrics('studio_mode_remember_lyrics'),
-  studioModeBackground('studio_mode_background', defaultValue: 'aurora'),
-  studioModeLyrics('studio_mode_lyrics'),
   nowPlayingHalo('now_playing_halo'),
   albumArtTint('album_art_tint', defaultValue: true),
   colorTheme('color_theme', defaultValue: 'oxblood'),
   appFont('app_font', defaultValue: 'gilroy'),
-  panelStyle('panel_style', defaultValue: 'hard'),
-  panelTranslucent('panel_translucent', defaultValue: true),
-  panelRadius('panel_radius', defaultValue: 18.0),
-  panelShadow('panel_shadow', defaultValue: 'normal'),
   artworkAccent('artwork_accent', defaultValue: true),
   animatedCovers('animated_covers', defaultValue: 'always'),
   desktopAnimatedCovers('desktop_animated_covers', defaultValue: true),
@@ -86,14 +69,11 @@ enum AppSetting {
   downloadSyncOnCellular('download_sync_on_cellular'),
   offlineModeToggle('offline_mode_toggle'),
   manualOffline('manual_offline'),
-  carTakesQueue('car_takes_queue'),
   hideContinuityInCastPicker('hide_continuity_in_cast_picker'),
   deviceName('device_name', defaultValue: ''),
   tvMiniPlayer('tv_mini_player', defaultValue: true),
   tvRememberLyrics('tv_remember_lyrics'),
   tvLyricsShown('tv_lyrics_shown'),
-  discordRichPresence('discord_rich_presence'),
-  discordAlbumArt('discord_album_art', defaultValue: true),
   keepScreenOn('keep_screen_on', defaultValue: 'never'),
   contentUpdateInterval(
     'content_update_interval',
@@ -294,31 +274,6 @@ final appFontProvider = Provider<AppFont>(
       AppFont.gilroy,
 );
 
-final panelStyleProvider = Provider<PanelStyle>(
-  (ref) =>
-      PanelStyle.values.asNameMap()[_asString(
-        ref.watch(appSettingsProvider)[AppSetting.panelStyle],
-        AppSetting.panelStyle,
-      )] ??
-      PanelStyle.hard,
-);
-
-final panelShadowProvider = Provider<PanelShadow>(
-  (ref) =>
-      PanelShadow.values.asNameMap()[_asString(
-        ref.watch(appSettingsProvider)[AppSetting.panelShadow],
-        AppSetting.panelShadow,
-      )] ??
-      PanelShadow.normal,
-);
-
-final panelRadiusProvider = Provider<double>(
-  (ref) => _asDouble(
-    ref.watch(appSettingsProvider)[AppSetting.panelRadius],
-    AppSetting.panelRadius,
-  ).clamp(0, 18),
-);
-
 final volumeNormalizationProvider = Provider<VolumeNormalization>(
   (ref) =>
       VolumeNormalization.values.asNameMap()[_asString(
@@ -346,24 +301,6 @@ final animationSpeedProvider = Provider<AnimationSpeed>(
       AnimationSpeed.medium,
 );
 
-final studioLyricsPlacementProvider = Provider<StudioLyricsPlacement>(
-  (ref) =>
-      StudioLyricsPlacement.values.asNameMap()[_asString(
-        ref.watch(appSettingsProvider)[AppSetting.studioModeLyricsPlacement],
-        AppSetting.studioModeLyricsPlacement,
-      )] ??
-      StudioLyricsPlacement.right,
-);
-
-final studioBackgroundProvider = Provider<StudioBackground>(
-  (ref) =>
-      StudioBackground.values.asNameMap()[_asString(
-        ref.watch(appSettingsProvider)[AppSetting.studioModeBackground],
-        AppSetting.studioModeBackground,
-      )] ??
-      StudioBackground.aurora,
-);
-
 final lyricsAlignmentProvider = Provider<LyricsAlignment>(
   (ref) =>
       LyricsAlignment.values.asNameMap()[_asString(
@@ -374,13 +311,12 @@ final lyricsAlignmentProvider = Provider<LyricsAlignment>(
 );
 
 final lyricsBlurProvider = Provider<LyricsBlur>(
-  (ref) => TvMode.isTv
-      ? LyricsBlur.off
-      : LyricsBlur.values.asNameMap()[_asString(
-              ref.watch(appSettingsProvider)[AppSetting.lyricsBlur],
-              AppSetting.lyricsBlur,
-            )] ??
-            LyricsBlur.medium,
+  (ref) =>
+      LyricsBlur.values.asNameMap()[_asString(
+        ref.watch(appSettingsProvider)[AppSetting.lyricsBlur],
+        AppSetting.lyricsBlur,
+      )] ??
+      LyricsBlur.medium,
 );
 
 final lyricsTextSizeProvider = Provider<double>(

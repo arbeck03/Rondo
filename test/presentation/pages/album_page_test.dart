@@ -27,6 +27,14 @@ class MockDownloadDatabase extends Mock implements DownloadDatabase {}
 
 class MockDownloadManager extends Mock implements DownloadManager {}
 
+/// The album page is laid out for phones; give it a phone-sized screen.
+void _usePhoneScreen(WidgetTester tester) {
+  tester.view
+    ..physicalSize = const Size(1236, 2745)
+    ..devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -152,7 +160,8 @@ void main() {
   Future<void> scrollToEnd(WidgetTester tester) async {
     for (var i = 0; i < 6; i++) {
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
-      await tester.pumpAndSettle();
+      // The collapsed title scrolls in a marquee, so the page never settles.
+      await tester.pump(const Duration(seconds: 1));
     }
   }
 
@@ -207,6 +216,8 @@ void main() {
         (_) async => mockAlbum.copyWith(genres: ['Rock', 'Shoegaze']),
       );
 
+      _usePhoneScreen(widgetTester);
+
       await widgetTester.pumpWidget(getWidgetUT(album: mockAlbum));
       await widgetTester.pump(Duration.zero);
       await widgetTester.pump(Duration.zero);
@@ -217,6 +228,7 @@ void main() {
     testWidgets(
       '- displays album details',
       (widgetTester) async {
+        _usePhoneScreen(widgetTester);
         await widgetTester.pumpWidget(getWidgetUT(album: mockAlbum));
         await widgetTester.pump(Duration.zero);
         expect(find.text(mockAlbum.name), findsAtLeastNWidgets(1));
@@ -227,6 +239,7 @@ void main() {
     testWidgets(
       '- displays list of songs',
       (widgetTester) async {
+        _usePhoneScreen(widgetTester);
         await widgetTester.pumpWidget(getWidgetUT(album: mockAlbum));
         await widgetTester.pump(Duration.zero);
         final songUT = mockSongs.items.first;
@@ -255,6 +268,7 @@ void main() {
         when(
           () => mockDownloadManager.downloadAlbum(any(), any()),
         ).thenAnswer((_) async {});
+        _usePhoneScreen(widgetTester);
         await widgetTester.pumpWidget(getWidgetUT(album: mockAlbum));
         await widgetTester.pump(Duration.zero);
         final downloadButtonFinder = find.byKey(keys.downloadButton);
@@ -278,6 +292,7 @@ void main() {
         when(
           () => mockDownloadManager.deleteAlbum(any()),
         ).thenAnswer((_) async {});
+        _usePhoneScreen(widgetTester);
         await widgetTester.pumpWidget(
           getWidgetUT(album: mockAlbum, isAlbumDownloaded: true),
         );
@@ -310,6 +325,7 @@ void main() {
         when(
           () => mockDownloadDatabase.getDownloadedSongs(mockAlbum.id),
         ).thenAnswer((_) async => mockDownloadedSongs);
+        _usePhoneScreen(widgetTester);
         await widgetTester.pumpWidget(
           getWidgetUT(
             album: mockAlbum,
@@ -333,6 +349,7 @@ void main() {
     testWidgets(
       '- offline: shows an offline notice when nothing is downloaded',
       (widgetTester) async {
+        _usePhoneScreen(widgetTester);
         await widgetTester.pumpWidget(
           getWidgetUT(album: mockAlbum, isOffline: true),
         );
@@ -351,6 +368,7 @@ void main() {
         when(
           () => mockGetSimilarAlbums(albumId: mockAlbum.id),
         ).thenAnswer((_) async => mockSimilarAlbums);
+        _usePhoneScreen(widgetTester);
         await widgetTester.pumpWidget(getWidgetUT(album: mockAlbum));
         await widgetTester.pumpAndSettle();
         await scrollToSuggestions(widgetTester);
@@ -382,6 +400,7 @@ void main() {
           (_) async =>
               LibraryPage(items: [mockAlbum, ...mockSimilarAlbums.items]),
         );
+        _usePhoneScreen(widgetTester);
         await widgetTester.pumpWidget(getWidgetUT(album: mockAlbum));
         await widgetTester.pumpAndSettle();
         await scrollToSuggestions(widgetTester);
@@ -406,6 +425,7 @@ void main() {
     testWidgets(
       '- hides the suggestions section when the server returns none',
       (widgetTester) async {
+        _usePhoneScreen(widgetTester);
         await widgetTester.pumpWidget(getWidgetUT(album: mockAlbum));
         await widgetTester.pumpAndSettle();
         await scrollToEnd(widgetTester);
@@ -418,6 +438,7 @@ void main() {
     testWidgets(
       '- offline: does not request similar albums',
       (widgetTester) async {
+        _usePhoneScreen(widgetTester);
         await widgetTester.pumpWidget(
           getWidgetUT(album: mockAlbum, isOffline: true),
         );

@@ -13,7 +13,6 @@ import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
-import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/choice_chips.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/labeled_text_field.dart';
@@ -25,13 +24,6 @@ Future<void> showPlaylistCoverEditor(
   BuildContext context,
   LibraryItem playlist,
 ) {
-  if (DeviceType.fromScreenSize(MediaQuery.sizeOf(context)).isDesktop) {
-    return showFormModal<void>(
-      context,
-      width: 820,
-      builder: (_) => PlaylistCoverEditor(playlist: playlist),
-    );
-  }
   return showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,

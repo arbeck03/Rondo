@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
-import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/server_address_settings.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -23,9 +22,6 @@ class OfflineNotice extends ConsumerWidget {
     final theme = Theme.of(context);
     final isOffline = ref.watch(isOfflineProvider);
     final addresses = ref.watch(serverAddressesProvider);
-    final isDesktop = DeviceType.fromScreenSize(
-      MediaQuery.sizeOf(context),
-    ).isDesktop;
     final buttonStyle = ButtonStyle(
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       splashFactory: NoSplash.splashFactory,
@@ -75,22 +71,15 @@ class OfflineNotice extends ConsumerWidget {
             style: const TextStyle(fontSize: 16, height: 1.3),
           ),
           const SizedBox(height: 12),
-          if (isDesktop)
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 16,
-              children: actions,
-            )
-          else
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final (index, action) in actions.indexed) ...[
-                  if (index > 0) const SizedBox(height: 12),
-                  action,
-                ],
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (index, action) in actions.indexed) ...[
+                if (index > 0) const SizedBox(height: 12),
+                action,
               ],
-            ),
+            ],
+          ),
         ],
       ),
     );

@@ -3,7 +3,6 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:jplayer/src/core/animated_artwork/hls_variant_resolver.dart';
-import 'package:jplayer/src/core/window/shutdown_hooks.dart';
 import 'package:video_player/video_player.dart';
 
 const _maxTargetWidth = 1080;
@@ -57,7 +56,6 @@ class _AnimatedCoverVideoState extends State<AnimatedCoverVideo>
 
   void _release(VideoPlayerController? controller) {
     if (controller == null) return;
-    ShutdownHooks.instance.remove(controller);
     unawaited(controller.dispose());
   }
 
@@ -84,7 +82,6 @@ class _AnimatedCoverVideoState extends State<AnimatedCoverVideo>
       if (_stale(generation)) return;
       controller = _controllerFor(source);
       _controller = controller;
-      ShutdownHooks.instance.add(controller, controller.dispose);
       await controller.initialize();
       await controller.setLooping(true);
       await controller.setVolume(0);

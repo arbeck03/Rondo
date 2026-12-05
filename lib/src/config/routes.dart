@@ -8,7 +8,6 @@ enum Routes {
   settings('/settings'),
   settingsSection('section/:section'),
   downloads('/downloads'),
-  nowPlaying('/now-playing'),
   home('/home'),
   browse('/browse'),
   album('album'),

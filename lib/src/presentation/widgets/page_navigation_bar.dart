@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:jplayer/src/presentation/widgets/floating_panels.dart';
 
 class PageNavigationBar extends StatelessWidget implements PreferredSizeWidget {
   const PageNavigationBar({
@@ -16,13 +15,12 @@ class PageNavigationBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => Size.fromHeight(height);
 
-  double heightIn(BuildContext context) =>
-      FloatingPanels.barHeightOf(context, height);
+  double heightIn(BuildContext context) => height;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.symmetric(
-      horizontal: FloatingPanels.barPaddingOf(context, horizontalPadding),
+      horizontal: horizontalPadding,
     ),
     child: child,
   );

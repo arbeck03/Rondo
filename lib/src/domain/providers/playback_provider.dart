@@ -14,7 +14,7 @@ import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/storages/cast_session_storage.dart';
 import 'package:jplayer/src/data/storages/playback_storage.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/core/android_auto/cover_art_uri.dart';
+import 'package:jplayer/src/core/media_notification/cover_art_uri.dart';
 import 'package:jplayer/src/domain/playback/cast_session_resume.dart';
 import 'package:jplayer/src/domain/playback/play_request.dart';
 import 'package:jplayer/src/domain/playback/playback_target.dart';

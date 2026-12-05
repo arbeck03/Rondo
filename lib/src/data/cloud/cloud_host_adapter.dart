@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:optional_features/jellybox_cloud.dart';
 import 'package:jplayer/main.dart' as app show deviceId;
-import 'package:jplayer/src/core/platform/tv_mode.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/playback/playback_target.dart';
@@ -34,7 +33,7 @@ String continuityDeviceName() {
   if (kIsWeb) return 'Browser';
   if (Platform.isMacOS) return 'Mac';
   if (Platform.isIOS) return 'iPhone';
-  if (Platform.isAndroid) return TvMode.isTv ? 'Android TV' : 'Android phone';
+  if (Platform.isAndroid) return 'Android phone';
   if (Platform.isWindows) return 'Windows PC';
   if (Platform.isLinux) return 'Linux desktop';
   return 'JellyBox';
@@ -42,7 +41,6 @@ String continuityDeviceName() {
 
 String continuityPlatformName() {
   if (kIsWeb) return 'web';
-  if (Platform.isAndroid && TvMode.isTv) return 'androidtv';
   return Platform.operatingSystem;
 }
 

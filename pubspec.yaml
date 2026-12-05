@@ -12,8 +12,6 @@ dependencies:
 
   collection: any
   animations: ^2.0.11
-  window_manager: ^0.5.2
-  screen_retriever: ^0.2.0
   cupertino_icons: ^1.0.8
   flutter_udid: ^4.0.0
   dropdown_button2: ^2.3.9
@@ -21,10 +19,6 @@ dependencies:
   flutter_svg_provider: ^1.0.7
   sentry_flutter: ^9.6.0
   freezed_annotation: ^3.1.0
-  mediakeys_proxy:
-    path: ./mediakeys_proxy
-  native_route_picker:
-    path: ./native_route_picker
   home_screen_widgets:
     path: ./home_screen_widgets
   just_audio:
@@ -33,19 +27,9 @@ dependencies:
   # See packages/just_audio_background/CHANGELOG.md.
   just_audio_background:
     path: ./packages/just_audio_background
-  # Vendored fork of just_audio_media_kit 2.1.0: upstream inserts land at the
-  # end of mpv's playlist (off-by-one in the move after add), which broke
-  # "Play next" on Linux/Windows. See packages/just_audio_media_kit/CHANGELOG.md.
-  just_audio_media_kit:
-    path: ./packages/just_audio_media_kit
   # Resolved to the vendored fork in packages/audio_session through
   # dependency_overrides below (just_audio depends on it too).
   audio_session: any
-  audio_service_mpris: ^0.1.0
-  media_kit_libs_linux: any # Required dependency of just_audio_media_kit for Linux support
-  media_kit_libs_windows_video: any # libmpv with video decoders; serves just_audio_media_kit and animated covers on Windows
-  media_kit_native_event_loop: any
-  video_player_media_kit: any # video_player backend on Windows/Linux (animated covers)
   cached_network_image: ^3.4.1
   flutter_cache_manager: ^3.4.1
   # Vendored, trimmed fork of flutter_chrome_cast 1.4.8 with Android and iOS
@@ -74,7 +58,6 @@ dependencies:
   path_provider: ^2.1.5
   package_info_plus: ^10.2.1
   sqflite: ^2.4.2
-  sqflite_common_ffi: ^2.3.0
   path: ^1.9.1
   background_downloader: ^9.5.7
   logging: ^1.3.0
@@ -84,9 +67,6 @@ dependencies:
   plausible: ^1.0.1
   connectivity_plus: ^7.3.1
   xml: ^6.6.1
-  smtc_windows: ^1.1.0
-  ffi: ^2.2.0
-  flutter_rust_bridge: 2.11.1 #do not update
   wakelock_plus: ^1.8.0
   battery_plus: ^7.1.1
   url_launcher: ^6.3.2
@@ -108,6 +88,7 @@ dev_dependencies:
   integration_test:
     sdk: flutter
   mocktail: ^1.0.4
+  sqflite_common_ffi: ^2.3.0
   faker_dart: ^0.2.3
   fake_async: ^1.3.3
 
@@ -129,10 +110,6 @@ flutter:
     - assets/icons/
     - assets/images/
 
-  shaders:
-    - shaders/studio_aurora.frag
-    - shaders/paper/fluid.frag
-    - shaders/paper/flow.frag
 
   fonts:
     - family: Gilroy

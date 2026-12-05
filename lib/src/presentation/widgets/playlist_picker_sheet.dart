@@ -8,9 +8,7 @@ import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
 import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 
 class PlaylistPickerSheet extends ConsumerWidget {
-  const PlaylistPickerSheet({required this.isDesktop, super.key});
-
-  final bool isDesktop;
+  const PlaylistPickerSheet({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -107,13 +105,13 @@ class PlaylistPickerSheet extends ConsumerWidget {
   Widget _shell(BuildContext context, {required Widget child}) => Container(
     decoration: BoxDecoration(
       color: AppColors.from(context).sheet,
-      borderRadius: BorderRadius.circular(isDesktop ? 6 : 0),
+      borderRadius: BorderRadius.zero,
     ),
     child: Padding(
       padding: const EdgeInsets.all(12),
       child: SingleChildScrollView(
         child: SizedBox(
-          width: isDesktop ? 380 : double.infinity,
+          width: double.infinity,
           child: child,
         ),
       ),
@@ -121,19 +119,7 @@ class PlaylistPickerSheet extends ConsumerWidget {
   );
 }
 
-Future<LibraryItem?> showPlaylistPicker(
-  BuildContext context, {
-  required bool isDesktop,
-}) {
-  if (isDesktop) {
-    return showAppDialog<LibraryItem>(
-      context,
-      builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        child: const PlaylistPickerSheet(isDesktop: true),
-      ),
-    );
-  }
+Future<LibraryItem?> showPlaylistPicker(BuildContext context) {
   return showModalBottomSheet<LibraryItem>(
     backgroundColor: AppColors.from(context).sheetAlt,
     shape: const RoundedRectangleBorder(
@@ -147,7 +133,6 @@ Future<LibraryItem?> showPlaylistPicker(
       maxHeight: MediaQuery.sizeOf(context).height * 0.9,
     ),
     clipBehavior: Clip.antiAlias,
-    builder: (context) =>
-        dismissOnEscape(context, const PlaylistPickerSheet(isDesktop: false)),
+    builder: (context) => dismissOnEscape(context, const PlaylistPickerSheet()),
   );
 }

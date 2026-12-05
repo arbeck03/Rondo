@@ -51,7 +51,6 @@ class ConnectionSettings extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
@@ -64,13 +63,6 @@ class ConnectionSettings extends ConsumerWidget {
             const SettingCheckbox(
               setting: AppSetting.hideContinuityInCastPicker,
               label: 'Hide continuity from cast selector',
-            ),
-          if (!device.isDesktop)
-            const SettingCheckbox(
-              setting: AppSetting.carTakesQueue,
-              label:
-                  "Continue the other device's queue here when "
-                  'the car connects',
             ),
         ],
         const SettingsGroupHeader('Network'),

@@ -9,7 +9,6 @@ import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/download_badge_icon.dart';
 import 'package:jplayer/src/presentation/widgets/now_playing_glow.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
-import 'package:responsive_builder/responsive_builder.dart';
 
 class AlbumView extends ConsumerStatefulWidget {
   const AlbumView({
@@ -79,11 +78,8 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
 
   @override
   Widget build(BuildContext context) {
-    final isDesktop =
-        getDeviceType(MediaQuery.sizeOf(context)) == DeviceScreenType.desktop;
-
     final card = GestureDetector(
-      onLongPress: (!isDesktop && widget.optionsBuilder != null)
+      onLongPress: (widget.optionsBuilder != null)
           ? () => showLongPressContextMenuSheet(
               context,
               actions: widget.optionsBuilder!(context),

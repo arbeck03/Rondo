@@ -19,10 +19,8 @@ import 'package:jplayer/src/domain/playback/upnp_playback_target.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/cast_devices_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
-import 'package:jplayer/src/domain/providers/output_route_provider.dart';
 import 'package:jplayer/src/domain/providers/speaker_groups_provider.dart';
 import 'package:jplayer/src/domain/providers/upnp_renderers_provider.dart';
-import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/adaptive_dialog_action.dart';
 import 'package:jplayer/src/presentation/widgets/anchored_dropdown.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
@@ -33,7 +31,6 @@ import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
 import 'package:jplayer/src/presentation/widgets/volume_control.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/diagnostics_provider.dart';
-import 'package:native_route_picker/native_route_picker.dart';
 import 'package:optional_features/upnp_quirks.dart';
 
 const _menuWidth = 320.0;
@@ -53,10 +50,7 @@ final activeDeviceProvider = Provider<ActiveDevice?>((ref) {
   }
   final target = ref.watch(playbackTargetProvider);
   if (target.kind == PlaybackTargetKind.local) {
-    final route = ref.watch(externalOutputRouteProvider);
-    return route == null
-        ? null
-        : (name: route.name, icon: outputRouteIcon(route.kind));
+    return null;
   }
   return (
     name: switch (target) {
@@ -114,14 +108,7 @@ class _PlaybackTargetMenuAnchorState extends State<PlaybackTargetMenuAnchor> {
   final _dropdown = AnchoredDropdownController();
 
   void _open() {
-    final isDesktop = DeviceType.fromScreenSize(
-      MediaQuery.sizeOf(context),
-    ).isDesktop;
-    if (isDesktop) {
-      _dropdown.toggle();
-    } else {
-      unawaited(PlaybackTargetMenu.showSheet(context));
-    }
+    unawaited(PlaybackTargetMenu.showSheet(context));
   }
 
   @override
@@ -480,7 +467,6 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
     final elsewhere = ref.watch(remoteRendererProvider);
     final onThisDevice =
         active.kind == PlaybackTargetKind.local && elsewhere == null;
-    final route = onThisDevice ? ref.watch(externalOutputRouteProvider) : null;
 
     final list = SingleChildScrollView(
       child: Column(
@@ -519,13 +505,12 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
               ],
             ),
           ),
-          if (route == null)
-            _TargetTile(
-              icon: _thisDeviceIcon,
-              title: 'This device',
-              selected: onThisDevice,
-              onTap: _selectLocal,
-            ),
+          _TargetTile(
+            icon: _thisDeviceIcon,
+            title: 'This device',
+            selected: onThisDevice,
+            onTap: _selectLocal,
+          ),
           if (ref.watch(cloudAvailableProvider) &&
               conductor.account == null &&
               !ref.watch(
@@ -600,20 +585,6 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
                 style: theme.textTheme.bodySmall,
               ),
             ),
-          if (NativeRoutePicker.isSupported) ...[
-            Builder(
-              builder: (row) => _TargetTile(
-                icon: route == null
-                    ? Icons.airplay
-                    : outputRouteIcon(route.kind),
-                title: 'AirPlay & Bluetooth',
-                subtitle: route?.name,
-                selected: route != null,
-                onTap: () => _showSystemOutputs(row),
-              ),
-            ),
-            if (route != null) _volume,
-          ],
         ],
       ),
     );
@@ -661,14 +632,6 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
         ),
       ),
     );
-  }
-
-  void _showSystemOutputs(BuildContext row) {
-    final box = row.findRenderObject() as RenderBox?;
-    final anchor = box?.localToGlobal(box.size.center(Offset.zero));
-    if (ref.read(playingElsewhereProvider)) unawaited(_outputs.playHere());
-    widget.onDone();
-    unawaited(NativeRoutePicker.showOutputSwitcher(anchor: anchor));
   }
 
   Widget get _volume => const DeviceVolumeSlider(
@@ -839,14 +802,6 @@ IconData conductorDeviceIcon(String platform) => switch (platform) {
   'windows' => Icons.laptop_windows,
   'linux' => Icons.computer,
   _ => Icons.devices_other,
-};
-
-IconData outputRouteIcon(OutputRouteKind kind) => switch (kind) {
-  OutputRouteKind.airPlay => Icons.airplay,
-  OutputRouteKind.bluetooth => Icons.bluetooth_audio,
-  OutputRouteKind.wired => Icons.headphones,
-  OutputRouteKind.car => Icons.directions_car,
-  OutputRouteKind.builtIn || OutputRouteKind.other => Icons.speaker,
 };
 
 List<UpnpRenderer> visibleRenderers(

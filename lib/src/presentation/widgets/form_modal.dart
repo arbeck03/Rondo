@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
-import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
 
 Widget dismissOnEscape(BuildContext context, Widget child) =>
@@ -57,25 +56,6 @@ Future<T?> showFormModal<T>(
   required WidgetBuilder builder,
   double width = 360,
 }) {
-  final device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
-  if (device.isDesktop) {
-    return showAppDialog<T>(
-      context,
-      builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: width,
-            maxHeight: MediaQuery.sizeOf(context).height * 0.85,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
-            child: SingleChildScrollView(child: builder(context)),
-          ),
-        ),
-      ),
-    );
-  }
   return showModalBottomSheet<T>(
     context: context,
     useRootNavigator: true,

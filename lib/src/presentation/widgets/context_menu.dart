@@ -344,13 +344,6 @@ List<ContextMenuAction> contextMenuActions(
   required ContextMenuScope scope,
   Future<void> Function(LibraryItem item)? onLike,
 }) {
-  final isDesktop = DeviceType.fromScreenSize(
-    MediaQuery.sizeOf(context),
-  ).isDesktop;
-  final rowHasLike =
-      isDesktop &&
-      item.kind == ItemKind.song &&
-      scope != ContextMenuScope.nowPlaying;
   final canLike =
       item.kind != ItemKind.playlist ||
       ref.read(serverCapabilitiesProvider).playlistFavourites &&
@@ -381,9 +374,7 @@ List<ContextMenuAction> contextMenuActions(
               ? null
               : actions.download(),
         ContextMenuEntry.like =>
-          onLike != null && !rowHasLike && canLike
-              ? actions.like(onLike)
-              : null,
+          onLike != null && canLike ? actions.like(onLike) : null,
         ContextMenuEntry.goToArtist =>
           item.effectiveArtists.isNotEmpty ? actions.goToArtist() : null,
         ContextMenuEntry.goToAlbum =>
@@ -392,7 +383,7 @@ List<ContextMenuAction> contextMenuActions(
         ContextMenuEntry.pin =>
           ref.read(settingProvider(AppSetting.pinsEnabled)) &&
                   PinsNotifier.canPin(item)
-              ? actions.pin(isDesktop: isDesktop)
+              ? actions.pin()
               : null,
         ContextMenuEntry.removeMix =>
           isInstantMixId(item.id) ? actions.removeMix() : null,
@@ -654,31 +645,14 @@ class ContextMenuButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDesktop = DeviceType.fromScreenSize(
-      MediaQuery.sizeOf(context),
-    ).isDesktop;
-    if (!isDesktop) {
-      return HoverIconButton(
-        icon: Icon(icon),
-        tooltip: 'More',
-        style: style,
-        hoverColor: hoverColor,
-        mutedHover: true,
-        onPressed: () =>
-            showContextMenuSheet(context, actions: actionsBuilder(context)),
-      );
-    }
-    return _AnimatedMenu(
-      actions: actionsBuilder(context),
-      builder: (context, controller, _) => HoverIconButton(
-        icon: Icon(icon),
-        tooltip: 'More',
-        style: style,
-        hoverColor: hoverColor,
-        mutedHover: true,
-        onPressed: () =>
-            controller.isOpen ? controller.close() : controller.open(),
-      ),
+    return HoverIconButton(
+      icon: Icon(icon),
+      tooltip: 'More',
+      style: style,
+      hoverColor: hoverColor,
+      mutedHover: true,
+      onPressed: () =>
+          showContextMenuSheet(context, actions: actionsBuilder(context)),
     );
   }
 }
@@ -695,9 +669,6 @@ class _ContextMenuActions {
 
   bool get _insidePlayer =>
       scope == ContextMenuScope.nowPlaying || scope == ContextMenuScope.queue;
-
-  bool get _isDesktop =>
-      DeviceType.fromScreenSize(MediaQuery.sizeOf(context)).isDesktop;
 
   void _showSnackBar(String message) {
     if (!_mounted) return;
@@ -717,7 +688,7 @@ class _ContextMenuActions {
     final extra = {key: target};
     if (_insidePlayer) {
       final router = GoRouter.of(context);
-      if (!_isDesktop) Navigator.of(context).pop();
+      Navigator.of(context).pop();
       router.goNamed(route.name, extra: extra);
     } else {
       unawaited(
@@ -773,10 +744,7 @@ class _ContextMenuActions {
     label: const Text('Add to playlist'),
     run: () async {
       if (_guardOffline()) return;
-      final playlist = await showPlaylistPicker(
-        context,
-        isDesktop: _isDesktop,
-      );
+      final playlist = await showPlaylistPicker(context);
       if (playlist == null || !_mounted) return;
       final List<List<LibraryItem>> batches;
       try {
@@ -1060,12 +1028,12 @@ class _ContextMenuActions {
     );
   }
 
-  ContextMenuAction pin({required bool isDesktop}) => ContextMenuAction(
+  ContextMenuAction pin() => ContextMenuAction(
     entry: ContextMenuEntry.pin,
     icon: _PinState(item: item, builder: _pinIcon),
     label: _PinState(
       item: item,
-      builder: (isPinned) => _pinLabel(isPinned, isDesktop: isDesktop),
+      builder: _pinLabel,
     ),
     run: () => ref.read(pinsProvider.notifier).toggle(item),
   );
@@ -1073,10 +1041,8 @@ class _ContextMenuActions {
   static Widget _pinIcon(bool isPinned) =>
       Icon(isPinned ? Icons.push_pin : Icons.push_pin_outlined);
 
-  static Widget _pinLabel(bool isPinned, {required bool isDesktop}) {
-    final place = isDesktop ? 'sidebar' : 'home';
-    return Text(isPinned ? 'Unpin from $place' : 'Pin to $place');
-  }
+  static Widget _pinLabel(bool isPinned) =>
+      Text(isPinned ? 'Unpin from home' : 'Pin to home');
 
   ContextMenuAction goToArtist() => ContextMenuAction(
     entry: ContextMenuEntry.goToArtist,

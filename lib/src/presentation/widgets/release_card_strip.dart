@@ -257,7 +257,7 @@ class _ReleaseCardState extends ConsumerState<ReleaseCard> {
     final card = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: widget.onTap == null ? null : () => widget.onTap!(_item),
-      onLongPress: !device.isDesktop && hasMenu
+      onLongPress: hasMenu
           ? () => showLongPressContextMenuSheet(
               context,
               actions: _actions(context)!,

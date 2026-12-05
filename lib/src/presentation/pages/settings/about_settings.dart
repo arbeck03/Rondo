@@ -61,28 +61,15 @@ class AboutSettings extends ConsumerWidget {
   }
 
   void _onChangelogPressed(BuildContext context, DeviceType device) {
-    if (device.isDesktop) {
-      unawaited(
-        showUpdatifyDialog(
-          context,
-          projectId: updatifyProjectId,
-          backgroundColor: AppColors.from(context).surface,
-          borderRadius: BorderRadius.circular(8),
-          width: MediaQuery.sizeOf(context).width / 2,
-          title: changelogTitle,
-        ),
-      );
-    } else {
-      unawaited(
-        showUpdatifyBottomSheet(
-          context,
-          projectId: updatifyProjectId,
-          backgroundColor: AppColors.from(context).surface,
-          borderRadius: BorderRadius.circular(8),
-          title: changelogTitle,
-        ),
-      );
-    }
+    unawaited(
+      showUpdatifyBottomSheet(
+        context,
+        projectId: updatifyProjectId,
+        backgroundColor: AppColors.from(context).surface,
+        borderRadius: BorderRadius.circular(8),
+        title: changelogTitle,
+      ),
+    );
   }
 
   Widget _versionLabel(BuildContext context) {

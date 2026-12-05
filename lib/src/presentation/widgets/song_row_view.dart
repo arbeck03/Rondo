@@ -96,7 +96,6 @@ class SongRowView extends ConsumerWidget {
     final deviceType = getDeviceType(MediaQuery.sizeOf(context));
     final isMobile = deviceType == DeviceScreenType.mobile;
     final isTablet = deviceType == DeviceScreenType.tablet;
-    final isDesktop = deviceType == DeviceScreenType.desktop;
     final imageSize = isMobile || position != null ? 46.0 : 56.0;
     final horizontal = edgePadding ?? 0;
     final isDownloaded = ref
@@ -110,9 +109,7 @@ class SongRowView extends ConsumerWidget {
       forwardCacheProvider.select((ids) => ids.contains(song.id)),
     );
     final ratingsSupported = ref.watch(ratingsEnabledProvider);
-    final canRate = isDesktop && onRatingChanged != null;
-    final showRating =
-        ratingsSupported && (canRate || song.userData.rating > 0);
+    final showRating = ratingsSupported && song.userData.rating > 0;
     final cover = showCover ?? position == null;
 
     Widget coverImage() => ClipRRect(
@@ -140,7 +137,7 @@ class SongRowView extends ConsumerWidget {
     );
 
     return GestureDetector(
-      onLongPress: (!isDesktop && optionsBuilder != null)
+      onLongPress: (optionsBuilder != null)
           ? () => showLongPressContextMenuSheet(
               context,
               actions: optionsBuilder!(context),
@@ -207,11 +204,8 @@ class SongRowView extends ConsumerWidget {
               const SizedBox(width: 8),
               RatingStars(
                 rating: song.userData.rating,
-                size: isDesktop ? 14 : 12,
+                size: 12,
                 emptyColor: theme.colorScheme.onPrimary.withValues(alpha: 0.3),
-                onChanged: canRate
-                    ? (rating) => onRatingChanged!(song, rating)
-                    : null,
               ),
             ],
             if (isCached) ...[
@@ -297,17 +291,6 @@ class SongRowView extends ConsumerWidget {
               DownloadedIcon(
                 key: testKeys?.downloadedIcon,
                 size: isTablet ? 22 : 20,
-              ),
-            if (isDesktop)
-              HoverIconButton(
-                onPressed: onLikePressed != null
-                    ? () => onLikePressed!(song)
-                    : null,
-                icon: const Icon(CupertinoIcons.heart),
-                color: theme.colorScheme.onPrimary,
-                mutedHover: true,
-                selectedIcon: const Icon(CupertinoIcons.heart_fill),
-                isSelected: song.userData.isFavorite,
               ),
             if (optionsBuilder != null)
               ContextMenuButton(actionsBuilder: optionsBuilder!),

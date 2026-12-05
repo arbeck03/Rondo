@@ -19,7 +19,6 @@ import 'package:jplayer/src/domain/smart_playlists/smart_playlists_notifier.dart
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart';
 import 'package:jplayer/src/presentation/utils/smart_rule_labels.dart';
-import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
 import 'package:jplayer/src/presentation/widgets/app_chip.dart';
 import 'package:jplayer/src/presentation/widgets/app_text_input.dart';
@@ -33,13 +32,6 @@ Future<SmartPlaylist?> showSmartPlaylistEditor(
   BuildContext context, {
   SmartPlaylist? existing,
 }) {
-  if (DeviceType.fromScreenSize(MediaQuery.sizeOf(context)).isDesktop) {
-    return showFormModal<SmartPlaylist>(
-      context,
-      width: 760,
-      builder: (_) => SmartPlaylistEditor(existing: existing),
-    );
-  }
   return showModalBottomSheet<SmartPlaylist>(
     context: context,
     useRootNavigator: true,

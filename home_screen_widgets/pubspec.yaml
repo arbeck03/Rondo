@@ -18,5 +18,3 @@ flutter:
       android:
         package: com.prodigytech.home_screen_widgets
         pluginClass: HomeScreenWidgetsPlugin
-      ios:
-        pluginClass: HomeScreenWidgetsPlugin

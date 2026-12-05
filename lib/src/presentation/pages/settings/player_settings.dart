@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
-import 'package:jplayer/src/presentation/utils/utils.dart';
 
 class PlayerSettings extends ConsumerWidget {
   const PlayerSettings({super.key});
@@ -27,17 +26,6 @@ class PlayerSettings extends ConsumerWidget {
     AnimationSpeed.fast: 'Fast',
   };
 
-  static const Map<StudioBackground, String> _studioBackgroundLabels = {
-    StudioBackground.aurora: 'Aurora',
-    StudioBackground.fluid: 'Fluid',
-  };
-
-  static const Map<StudioLyricsPlacement, String> _studioLyricsLabels = {
-    StudioLyricsPlacement.right: 'Right side',
-    StudioLyricsPlacement.left: 'Left side',
-    StudioLyricsPlacement.separate: 'Separate page',
-  };
-
   static const Map<LyricsAlignment, String> _lyricsAlignmentLabels = {
     LyricsAlignment.left: 'Left',
     LyricsAlignment.center: 'Middle',
@@ -52,7 +40,6 @@ class PlayerSettings extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
@@ -78,7 +65,7 @@ class PlayerSettings extends ConsumerWidget {
           'or ReplayGain tags on Navidrome. Per album keeps the volume '
           'differences inside an album. This device only, not when casting.',
         ),
-        if (device.isMobile) ...[
+        ...[
           const SettingsGroupHeader('Landscape player'),
           SettingsEnumDropdown<KeepScreenOn>(
             label: 'Keep the screen on',
@@ -92,56 +79,6 @@ class PlayerSettings extends ConsumerWidget {
             value: animationSpeedProvider,
             options: _animationSpeedLabels,
           ),
-        ] else ...[
-          const SettingsGroupHeader('Studio Mode'),
-          if (supportsWindowFullscreen)
-            const SettingCheckbox(
-              setting: AppSetting.studioModeFullscreen,
-              label: 'Make player full screen when Studio Mode enabled',
-            ),
-          const SettingCheckbox(
-            setting: AppSetting.studioModeVideoCovers,
-            label: 'Use video covers when available',
-          ),
-          const SettingCheckbox(
-            setting: AppSetting.studioModePinnedControls,
-            label: 'Always show controls',
-          ),
-          const SettingCheckbox(
-            setting: AppSetting.studioModeCoverOverVideo,
-            label: 'Show cover art over video background',
-          ),
-          const SettingCheckbox(
-            setting: AppSetting.studioModeRememberLyrics,
-            label: 'Remember lyrics mode',
-          ),
-          SettingsEnumDropdown<StudioBackground>(
-            label: 'Background',
-            setting: AppSetting.studioModeBackground,
-            value: studioBackgroundProvider,
-            options: _studioBackgroundLabels,
-          ),
-          SettingsEnumDropdown<StudioLyricsPlacement>(
-            label: 'Show lyrics',
-            setting: AppSetting.studioModeLyricsPlacement,
-            value: studioLyricsPlacementProvider,
-            options: _studioLyricsLabels,
-          ),
-          SettingsEnumDropdown<AnimationSpeed>(
-            label: 'Animation speed',
-            setting: AppSetting.animationSpeed,
-            value: animationSpeedProvider,
-            options: _animationSpeedLabels,
-          ),
-          if (supportsKeepScreenOn) ...[
-            SettingsEnumDropdown<KeepScreenOn>(
-              label: 'Keep the screen on',
-              setting: AppSetting.keepScreenOn,
-              value: keepScreenOnProvider,
-              options: _keepScreenOnLabels,
-            ),
-            const SettingNote('Applies while Studio Mode is open.'),
-          ],
         ],
         const SettingsGroupHeader('Lyrics'),
         SettingsEnumDropdown<LyricsAlignment>(

@@ -19,5 +19,4 @@ final sessionScopedProviders = <ProviderOrFamily>[
   filterProvider,
   carFilterProvider,
   lyricsVisibleProvider,
-  studioModeVisibleProvider,
 ];

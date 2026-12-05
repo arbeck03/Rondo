@@ -3,7 +3,7 @@ import 'dart:io' show Platform;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/src/core/android_auto/android_auto_handler.dart';
+import 'package:jplayer/src/core/media_notification/media_notification_handler.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/platform/volume_keys.dart';
 import 'package:jplayer/src/domain/playback/playback_target.dart';
@@ -70,7 +70,9 @@ class RemoteOutputSession extends BaseAudioHandler with SeekHandler {
     final changed = item?.id != mediaItem.valueOrNull?.id;
     if (changed) {
       mediaItem.add(
-        item?.copyWith(artUri: AndroidAutoHandler.autoArtUri(item.artUri)),
+        item?.copyWith(
+          artUri: MediaNotificationHandler.notificationArtUri(item.artUri),
+        ),
       );
     }
     _broadcast(force: changed);

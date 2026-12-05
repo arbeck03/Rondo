@@ -4,7 +4,6 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
-import 'package:native_route_picker/native_route_picker.dart';
 
 abstract class SystemVolume {
   Stream<double> get changes;
@@ -21,7 +20,6 @@ class PlatformSystemVolume implements SystemVolume {
 
   @override
   Stream<double> get changes {
-    if (Platform.isIOS) return NativeRoutePicker.outputVolume;
     late final StreamController<double> controller;
     controller = StreamController<double>(
       onListen: () => FlutterVolumeController.addListener(controller.add),
@@ -35,7 +33,7 @@ class PlatformSystemVolume implements SystemVolume {
 }
 
 final usesSystemVolumeProvider = Provider<bool>(
-  (ref) => !kIsWeb && (Platform.isIOS || Platform.isAndroid),
+  (ref) => !kIsWeb && Platform.isAndroid,
 );
 
 final systemVolumeSourceProvider = Provider<SystemVolume>(

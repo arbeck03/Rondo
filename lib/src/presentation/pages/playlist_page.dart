@@ -269,61 +269,30 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         ),
       ),
       slivers: [
-        if (_device.isDesktop)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(30, 0, 30, 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  GestureDetector(
-                    onTap: _editCover,
-                    child: MouseRegion(
-                      cursor: _editCover == null
-                          ? MouseCursor.defer
-                          : SystemMouseCursors.click,
-                      child: Tooltip(
-                        message: _editCover == null ? '' : 'Edit cover',
-                        waitDuration: const Duration(milliseconds: 600),
-                        child: Image(
-                          image: albumCover,
-                          height: 254,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 38),
-                  Expanded(child: _albumPanel()),
-                ],
-              ),
-            ),
-          )
-        else ...[
-          SliverPadding(
-            padding: EdgeInsets.symmetric(
-              horizontal: _device.isMobile ? 16 : 30,
-            ),
-            sliver: SliverPersistentHeader(
-              pinned: true,
-              delegate: _FadeOutImageDelegate(
-                image: albumCover,
-                isMobile: _device.isMobile,
-                onTap: _editCover,
-              ),
+        SliverPadding(
+          padding: EdgeInsets.symmetric(
+            horizontal: _device.isMobile ? 16 : 30,
+          ),
+          sliver: SliverPersistentHeader(
+            pinned: true,
+            delegate: _FadeOutImageDelegate(
+              image: albumCover,
+              isMobile: _device.isMobile,
+              onTap: _editCover,
             ),
           ),
-          SliverPadding(
-            padding: EdgeInsets.only(
-              left: _device.isMobile ? 16 : 30,
-              top: _device.isMobile ? 15 : 35,
-              right: _device.isMobile ? 16 : 30,
-              bottom: _device.isMobile ? 0 : 18,
-            ),
-            sliver: SliverToBoxAdapter(
-              child: _albumPanelMobile(),
-            ),
+        ),
+        SliverPadding(
+          padding: EdgeInsets.only(
+            left: _device.isMobile ? 16 : 30,
+            top: _device.isMobile ? 15 : 35,
+            right: _device.isMobile ? 16 : 30,
+            bottom: _device.isMobile ? 0 : 18,
           ),
-        ],
+          sliver: SliverToBoxAdapter(
+            child: _albumPanelMobile(),
+          ),
+        ),
         SliverPadding(
           padding: EdgeInsets.fromLTRB(
             _device.isMobile ? 16 : 30,
@@ -495,58 +464,6 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
               ),
             ),
           ],
-        ),
-      ],
-    ),
-  );
-
-  Widget _albumPanel() => IconTheme.merge(
-    data: IconThemeData(size: _device.isMobile ? 24 : 28),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      _name,
-                      key: _titleKey,
-                      style: TextStyle(
-                        fontSize: _device.isMobile ? 18 : 32,
-                        fontWeight: FontWeight.w600,
-                        height: 1.2,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Text(widget.playlist.albumArtist ?? ''),
-              Row(
-                children: [
-                  _albumDetails(
-                    duration: _duration,
-                    soundsCount: _songCount,
-                    albumArtist: songs.isNotEmpty
-                        ? songs.first.albumArtist
-                        : '',
-                    year: widget.playlist.productionYear,
-                    divider: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Offstage(
-                        offstage: _device.isMobile,
-                        child: const Icon(Icons.circle, size: 4),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
         ),
       ],
     ),

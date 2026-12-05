@@ -149,19 +149,6 @@ class _LyricsPanel extends ConsumerWidget {
               ),
             ),
             HoverIconButton(
-              onPressed: () {
-                ref.read(lyricsVisibleProvider.notifier).state = false;
-                ref
-                    .read(appSettingsProvider.notifier)
-                    .setEnabled(AppSetting.studioModeLyrics, value: true);
-                ref.read(studioModeVisibleProvider.notifier).state = true;
-              },
-              color: Colors.white,
-              iconSize: 24,
-              tooltip: 'Studio mode',
-              icon: const Icon(Icons.fullscreen),
-            ),
-            HoverIconButton(
               onPressed: () =>
                   ref.read(lyricsVisibleProvider.notifier).state = false,
               color: Colors.white,

@@ -247,7 +247,7 @@ class _DesktopHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = device.isDesktop ? 254.0 : 200.0;
+    const size = 200.0;
     return Padding(
       padding: EdgeInsets.fromLTRB(edgePadding, 8, edgePadding, 12),
       child: Row(

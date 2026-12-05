@@ -84,7 +84,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
               horizontalPadding: _device.isMobile ? 16 : 30,
               child: Row(
                 children: [
-                  CircleAvatar(radius: _device.isDesktop ? 22.5 : 13),
+                  const CircleAvatar(radius: 13),
                   const SizedBox(width: 10),
                   _titleText(),
                   const Spacer(),
@@ -128,15 +128,12 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
         );
       },
       error: (_, _) => Scaffold(
-        body: FloatingInset(
-          bottom: true,
-          child: Center(
-            child: OfflineNotice(
-              message: ref.watch(isOfflineProvider)
-                  ? "You're offline, so your libraries can't be loaded."
-                  : 'Could not load your libraries.',
-              showDownloadsLink: true,
-            ),
+        body: Center(
+          child: OfflineNotice(
+            message: ref.watch(isOfflineProvider)
+                ? "You're offline, so your libraries can't be loaded."
+                : 'Could not load your libraries.',
+            showDownloadsLink: true,
           ),
         ),
       ),
@@ -164,14 +161,11 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     ),
   );
 
-  SliverGridDelegate get _gridDelegate =>
-      (_device.isDesktop || _device.isTablet)
-      ? SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: _device.isTablet ? 370 : 358,
-          mainAxisSpacing: _device.isMobile ? 13 : 34,
-          crossAxisSpacing: _device.isDesktop
-              ? 24
-              : (_device.isMobile ? 16 : 34),
+  SliverGridDelegate get _gridDelegate => _device.isTablet
+      ? const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 370,
+          mainAxisSpacing: 34,
+          crossAxisSpacing: 34,
           childAspectRatio: 370 / 255,
         )
       : const SliverGridDelegateWithFixedCrossAxisCount(
@@ -181,19 +175,16 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
 
   Widget _loadingScaffold() => Scaffold(
     body: SafeArea(
-      child: FloatingInset(
-        bottom: true,
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: _device.isMobile ? 16 : 30,
-            vertical: 24,
-          ),
-          child: GridView.builder(
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: _gridDelegate,
-            itemCount: 4,
-            itemBuilder: (context, index) => const ShimmerBox(radius: 12),
-          ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: _device.isMobile ? 16 : 30,
+          vertical: 24,
+        ),
+        child: GridView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: _gridDelegate,
+          itemCount: 4,
+          itemBuilder: (context, index) => const ShimmerBox(radius: 12),
         ),
       ),
     ),

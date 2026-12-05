@@ -18,14 +18,12 @@ import 'package:jplayer/src/domain/playback/playback_target_provider.dart';
 import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
 import 'package:jplayer/src/domain/providers/cast_devices_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
-import 'package:jplayer/src/domain/providers/output_route_provider.dart';
 import 'package:jplayer/src/domain/providers/upnp_renderers_provider.dart';
 import 'package:jplayer/src/presentation/widgets/jellybox_cloud_connect_form.dart';
 import 'package:jplayer/src/presentation/widgets/playback_target_picker.dart';
 import 'package:jplayer/src/presentation/widgets/volume_control.dart';
 import 'package:jplayer/src/providers/diagnostics_provider.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:native_route_picker/native_route_picker.dart';
 
 class _FakeRenderersNotifier extends UpnpRenderersNotifier {
   _FakeRenderersNotifier(List<UpnpRenderer> renderers)
@@ -185,7 +183,6 @@ void main() {
     PlaybackTarget? activeTarget,
     ControlPointHost host = ControlPointHost.sustained,
     CloudState? cloud,
-    OutputRoute? route,
     bool cloudAvailable = false,
     VoidCallback? onDone,
   }) async {
@@ -193,7 +190,6 @@ void main() {
       ProviderScope(
         overrides: [
           cloudAvailableProvider.overrideWithValue(cloudAvailable),
-          currentOutputRouteProvider.overrideWith((ref) => Stream.value(route)),
           upnpRenderersProvider.overrideWith(
             (ref) => _FakeRenderersNotifier(renderers),
           ),
@@ -216,60 +212,10 @@ void main() {
     await tester.pump();
   }
 
-  const airPods = OutputRoute(
-    kind: OutputRouteKind.bluetooth,
-    name: 'AirPods Pro',
-  );
-
-  testWidgets(
-    '- ticks the AirPlay row, named, and hides this device when audio goes '
-    'to a system route',
-    (tester) async {
-      await pumpPicker(tester, renderers: const [], route: airPods);
-      await tester.pump();
-
-      ListTile tileOf(String title) => tester.widget<ListTile>(
-        find.ancestor(of: find.text(title), matching: find.byType(ListTile)),
-      );
-      expect(find.text('AirPods Pro'), findsOneWidget);
-      expect(tileOf('AirPlay & Bluetooth').trailing, isA<Icon>());
-      expect(find.text('This device'), findsNothing);
-      expect(find.byType(DeviceVolumeSlider), findsOneWidget);
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-  );
-
-  testWidgets(
-    '- keeps this device ticked on its own speaker',
-    (tester) async {
-      await pumpPicker(
-        tester,
-        renderers: const [],
-        route: const OutputRoute(
-          kind: OutputRouteKind.builtIn,
-          name: 'Speaker',
-        ),
-      );
-      await tester.pump();
-
-      ListTile tileOf(String title) => tester.widget<ListTile>(
-        find.ancestor(of: find.text(title), matching: find.byType(ListTile)),
-      );
-      expect(tileOf('This device').trailing, isA<Icon>());
-      expect(tileOf('AirPlay & Bluetooth').trailing, isNull);
-      expect(find.text('Speaker'), findsNothing);
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-  );
-
   group('activeDeviceProvider', () {
-    ProviderContainer containerWith({
-      OutputRoute? route,
-      CloudState? cloud,
-    }) {
+    ProviderContainer containerWith({CloudState? cloud}) {
       final container = ProviderContainer(
         overrides: [
-          externalOutputRouteProvider.overrideWithValue(route),
           playbackTargetProvider.overrideWith(
             (ref) => PlaybackTargetNotifier(
               _FakeTarget('local', 'This device', PlaybackTargetKind.local),
@@ -284,20 +230,12 @@ void main() {
       return container;
     }
 
-    test('- names the system route this device plays through', () {
-      final device = containerWith(route: airPods).read(activeDeviceProvider);
-
-      expect(device?.name, 'AirPods Pro');
-      expect(device?.icon, Icons.bluetooth_audio);
-    });
-
     test('- names nothing on the device\'s own speaker', () {
       expect(containerWith().read(activeDeviceProvider), isNull);
     });
 
-    test('- names the other device while one plays, over the route', () {
+    test('- names the other device while one plays', () {
       final device = containerWith(
-        route: airPods,
         cloud: CloudState(
           devices: const [
             ConductorDevice(
@@ -539,55 +477,6 @@ void main() {
     await tester.pump();
     expect(target.volume, 0);
   });
-
-  testWidgets(
-    '- opens the system output picker from the AirPlay row',
-    (
-      tester,
-    ) async {
-      final calls = <MethodCall>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        const MethodChannel('native_route_picker'),
-        (call) async {
-          calls.add(call);
-          return true;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          const MethodChannel('native_route_picker'),
-          null,
-        ),
-      );
-      var closed = false;
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            upnpRenderersProvider.overrideWith(
-              (ref) => _FakeRenderersNotifier(const []),
-            ),
-            controlPointHostProvider.overrideWithValue(
-              ControlPointHost.sustained,
-            ),
-          ],
-          child: MaterialApp(
-            home: Scaffold(
-              body: PlaybackTargetMenu(onDone: () => closed = true),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-
-      await tester.tap(find.text('AirPlay & Bluetooth'));
-      await tester.pump();
-
-      expect(closed, isTrue);
-      expect(calls.single.method, 'showOutputSwitcher');
-      expect(calls.single.arguments, containsPair('x', isA<double>()));
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
-  );
 
   testWidgets(
     '- has no AirPlay row on Android',
@@ -1196,37 +1085,6 @@ void main() {
       );
       expect(textRect.height, lessThanOrEqualTo(pillRect.height));
       expect(textRect.width, lessThanOrEqualTo(pillRect.width));
-    });
-
-    testWidgets('- opens the menu above the button on a desktop', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(1440, 900);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-
-      await pumpBody(
-        tester,
-        Align(
-          alignment: Alignment.bottomRight,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: PlaybackTargetButton(size: 44),
-          ),
-        ),
-      );
-
-      expect(find.text('Play on'), findsNothing);
-
-      final buttonRect = tester.getRect(find.byType(IconButton));
-      await tester.tap(find.byType(IconButton));
-      await tester.pumpAndSettle();
-
-      final menuRect = tester.getRect(find.byType(PlaybackTargetMenu));
-      expect(find.text('Play on'), findsOneWidget);
-      expect(menuRect.bottom, lessThanOrEqualTo(buttonRect.top));
-      expect(menuRect.right, moreOrLessEquals(buttonRect.right, epsilon: 1));
-      expect(menuRect.left, greaterThanOrEqualTo(0));
     });
 
     testWidgets('- closes once the picked target is connected', (

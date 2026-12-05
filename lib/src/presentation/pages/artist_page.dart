@@ -178,7 +178,7 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
     _device = DeviceType.fromScreenSize(_screenSize);
   }
 
-  double get _horizontalPadding => _device.isDesktop ? 40 : 16;
+  double get _horizontalPadding => 16;
 
   double get _headerHeight =>
       _device.isMobile ? 250 : (_device.isTablet ? 400 : 440);
@@ -469,10 +469,6 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(child: _popularColumn()),
-                    if (_device.isDesktop) ...[
-                      const SizedBox(width: 40),
-                      Expanded(child: _newestColumn()),
-                    ],
                   ],
                 ),
         ),
@@ -509,54 +505,6 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
           ),
       ],
     );
-  }
-
-  Widget _newestColumn() {
-    final card = _newestReleaseCard();
-    if (card == null) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SectionHeading(
-          label: 'Newest release',
-          fontSize: 24,
-          padding: EdgeInsets.only(top: 8),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: 16),
-          child: SizedBox(
-            width: 160,
-            height: 160 / _albumTileAspectRatio,
-            child: card,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget? _newestReleaseCard() {
-    final owned = _albums.firstOrNull;
-    final missing = _newestMissingAlbum;
-    if (missing != null &&
-        (owned?.productionYear == null ||
-            missing.releaseDate!.year > owned!.productionYear!)) {
-      return CatalogAlbumCard(
-        album: missing,
-        muted: true,
-        subtitle: 'Not in your library',
-        onTap: () => context.pushNamed(
-          branchAwareName(context, Routes.catalogAlbum),
-          extra: {'album': missing},
-        ),
-      );
-    }
-    return owned == null ? null : _albumCard(owned);
-  }
-
-  CatalogAlbum? get _newestMissingAlbum {
-    if (!_discoveryEnabled) return null;
-    final albums = ref.watch(missingAlbumsProvider(_catalogKey)).valueOrNull;
-    return albums?.where((album) => album.releaseDate != null).firstOrNull;
   }
 
   List<Widget> _topSongsWidgets() {

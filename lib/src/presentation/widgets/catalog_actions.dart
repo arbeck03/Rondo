@@ -8,7 +8,6 @@ import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/lidarr_add_sheet.dart';
 import 'package:optional_features/lidarr.dart';
-import 'package:responsive_builder/responsive_builder.dart';
 
 export 'package:jplayer/src/domain/providers/lidarr_provider.dart'
     show LidarrAlbumTarget, LidarrArtistTarget, LidarrTarget;
@@ -47,11 +46,9 @@ class CatalogContextMenuRegion extends ConsumerWidget {
         (target != null && ref.watch(lidarrAddVisibleProvider)
             ? (context) => catalogItemActions(context, target)
             : null);
-    final isDesktop =
-        getDeviceType(MediaQuery.sizeOf(context)) == DeviceScreenType.desktop;
     return GestureDetector(
       onTap: onTap,
-      onLongPress: isDesktop || actions == null
+      onLongPress: actions == null
           ? null
           : () => showLongPressContextMenuSheet(
               context,

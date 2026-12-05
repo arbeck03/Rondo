@@ -155,19 +155,17 @@ class _ScrollablePageScaffoldState extends State<ScrollablePageScaffold> {
             SliverToBoxAdapter(
               child: SizedBox(height: top + widget.contentPadding.top),
             ),
-            ...FloatingPanels.slivers(context, [
-              for (final sliver in widget.slivers!)
-                SliverPadding(
-                  padding: EdgeInsets.only(
-                    left: widget.contentPadding.left,
-                    right: widget.contentPadding.right,
-                  ),
-                  sliver: sliver,
+            for (final sliver in widget.slivers!)
+              SliverPadding(
+                padding: EdgeInsets.only(
+                  left: widget.contentPadding.left,
+                  right: widget.contentPadding.right,
                 ),
-              SliverToBoxAdapter(
-                child: SizedBox(height: widget.contentPadding.bottom),
+                sliver: sliver,
               ),
-            ]),
+            SliverToBoxAdapter(
+              child: SizedBox(height: widget.contentPadding.bottom),
+            ),
           ],
         ),
       ),
@@ -176,19 +174,6 @@ class _ScrollablePageScaffoldState extends State<ScrollablePageScaffold> {
 
   Widget _body() {
     final navigationBar = widget.navigationBar;
-    if (navigationBar != null && FloatingPanels.enabled(context)) {
-      return FloatingBarFrame(
-        bar: MediaQuery(
-          data: _mediaQuery.copyWith(textScaler: TextScaler.noScaling),
-          child: navigationBar,
-        ),
-        barHeight: _appBarHeight,
-        controller: _effectiveScrollController,
-        fade: widget.barOpacity,
-        background: _backgroundLayer(),
-        scrollView: _scrollLayer,
-      );
-    }
     return Stack(
       children: [
         ?_backgroundLayer(),

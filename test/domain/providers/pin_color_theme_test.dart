@@ -21,7 +21,7 @@ void main() {
 
   test('- an upgrade with saved settings keeps the original look', () async {
     final theme = await themeAfterLaunch({
-      'app_settings': jsonEncode({'sidebar_collapsed': false}),
+      'app_settings': jsonEncode({'pins_enabled': false}),
     });
 
     expect(theme, ColorTheme.original);
@@ -36,13 +36,13 @@ void main() {
 
   test('- the other saved settings survive the upgrade', () async {
     SharedPreferences.setMockInitialValues({
-      'app_settings': jsonEncode({'sidebar_collapsed': false}),
+      'app_settings': jsonEncode({'pins_enabled': false}),
     });
     final prefs = await SharedPreferences.getInstance();
     await AppSettingsNotifier.pinColorTheme(prefs);
 
     expect(
-      AppSettingsNotifier.isEnabledIn(prefs, AppSetting.sidebarCollapsed),
+      AppSettingsNotifier.isEnabledIn(prefs, AppSetting.pinsEnabled),
       isFalse,
     );
   });

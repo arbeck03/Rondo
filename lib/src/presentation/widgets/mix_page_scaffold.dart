@@ -126,29 +126,12 @@ class _MixPageScaffoldState extends State<MixPageScaffold> {
         ),
       ),
       slivers: [
-        if (_device.isDesktop) _desktopHeader() else ..._stackedHeader(),
+        ..._stackedHeader(),
         _controls(),
         ...widget.slivers,
       ],
     );
   }
-
-  Widget _desktopHeader() => SliverToBoxAdapter(
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(30, 0, 30, 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          SizedBox.square(
-            dimension: 254,
-            child: CoverMosaic(images: widget.coverImages),
-          ),
-          const SizedBox(width: 38),
-          Expanded(child: _desktopPanel()),
-        ],
-      ),
-    ),
-  );
 
   List<Widget> _stackedHeader() => [
     SliverPadding(
@@ -186,26 +169,6 @@ class _MixPageScaffoldState extends State<MixPageScaffold> {
         ),
       ),
     ],
-  );
-
-  Widget _desktopPanel() => IconTheme.merge(
-    data: const IconThemeData(size: 24),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _title(),
-              Text(widget.subtitle ?? ''),
-              Row(children: [_details()]),
-            ],
-          ),
-        ),
-      ],
-    ),
   );
 
   Widget _stackedPanel() => IconTheme.merge(

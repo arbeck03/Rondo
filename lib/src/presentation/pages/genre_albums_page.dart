@@ -71,7 +71,6 @@ class _GenreAlbumsPageState extends ConsumerState<GenreAlbumsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final floating = FloatingPanels.enabled(context);
     return Scaffold(
       body: ScrollablePageScaffold(
         useGradientBackground: true,
@@ -85,13 +84,13 @@ class _GenreAlbumsPageState extends ConsumerState<GenreAlbumsPage> {
                 previousPageTitle: 'Genres',
                 onPressed: () => context.pop(),
               ),
-              SizedBox(width: _device.isMobile || floating ? 12 : 20),
+              SizedBox(width: _device.isMobile ? 12 : 20),
               Expanded(
                 child: Text(
                   widget.genre.name,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: _device.isMobile || floating ? 18 : 24,
+                    fontSize: _device.isMobile ? 18 : 24,
                     fontWeight: FontWeight.w600,
                     color: _theme.colorScheme.onPrimary,
                   ),

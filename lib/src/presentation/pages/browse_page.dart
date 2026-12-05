@@ -207,17 +207,12 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     }
   }
 
-  bool get _floatingBar => FloatingPanels.enabled(context);
-
   double get _navigationBarHeight => _device.isMobile
       ? _iconRowHeight + _barRowsSpacing + _chipsRowHeight
-      : FloatingPanels.barHeightOf(context, 100);
+      : 100;
 
-  double get _searchTrailingWidth => _device.isMobile
-      ? _searchButtonWidth + 40
-      : _floatingBar
-      ? 40 + 40
-      : 40 + 12 + 40;
+  double get _searchTrailingWidth =>
+      _device.isMobile ? _searchButtonWidth + 40 : 40 + 12 + 40;
 
   double get _rowExtent => (_device.isMobile ? 46.0 : 56.0) + 16;
 
@@ -264,9 +259,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       return;
     }
     final target =
-        constraints.precedingScrollExtent +
-        offset -
-        FloatingBarFrame.scrollInsetOf(context, _navigationBarHeight);
+        constraints.precedingScrollExtent + offset - _navigationBarHeight;
     _scrollController.jumpTo(
       target.clamp(0.0, _scrollController.position.maxScrollExtent),
     );
@@ -428,13 +421,10 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
                     Positioned(
                       right: _device.isMobile ? 0 : 4,
                       top:
-                          FloatingBarFrame.contentTopOf(
-                            context,
-                            _navigationBarHeight,
-                          ) +
+                          MediaQuery.paddingOf(context).top +
+                          _navigationBarHeight +
                           8,
-                      bottom:
-                          8 + FloatingPanels.contentInsetsOf(context).bottom,
+                      bottom: 8,
                       child: LetterRuler(
                         reversed: reversed,
                         haptics: _device.isMobile,
@@ -844,7 +834,6 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         );
         return AppDropdown<EntityFilter>(
           icon: Icons.sort,
-          iconSize: _headerIconSize,
           value: filter.orderBy,
           onChanged: _applyProviderFilter,
           entries: [
@@ -884,7 +873,6 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       final layout = ref.watch(browseLayoutProvider);
       return AppDropdown<BrowseLayout>(
         icon: _layoutIcon(layout),
-        iconSize: _headerIconSize,
         value: layout,
         onChanged: (value) => ref
             .read(appSettingsProvider.notifier)
@@ -967,15 +955,8 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       _searchButton(),
       _layoutButton(),
       _filterButton(),
-      if (!_floatingBar) ...[
-        const SizedBox(width: 12),
-        LibrarySelectorButton(size: _device.isMobile ? 32 : 40),
-        const SizedBox(width: 12),
-        UpdatifyBell(
-          isDesktop: _device.isDesktop,
-          iconSize: _device.isDesktop ? 24 : 28,
-        ),
-      ],
+      const SizedBox(width: 12),
+      LibrarySelectorButton(size: _device.isMobile ? 32 : 40),
     ],
   );
 
@@ -995,7 +976,6 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
             _revealFromBell(slotsFromBell: 3, child: _searchButton()),
             _revealFromBell(slotsFromBell: 2, child: _layoutButton()),
             _revealFromBell(slotsFromBell: 1, child: _filterButton()),
-            UpdatifyBell(isDesktop: _device.isDesktop),
           ],
         ),
       ),
@@ -1010,11 +990,9 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     ],
   );
 
-  double? get _headerIconSize => _device.isDesktop ? 20 : null;
-
   Widget _searchButton() => HoverIconButton(
     onPressed: _openSearch,
-    iconSize: _headerIconSize ?? 24,
+    iconSize: 24,
     color: Theme.of(context).colorScheme.onPrimary,
     tooltip: 'Search',
     icon: const Icon(JPlayer.search),
@@ -1072,7 +1050,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       child: switch (currentView) {
         ItemList.playlists => AppDropdown<bool>(
           icon: Icons.add,
-          iconSize: _headerIconSize ?? 24,
+          iconSize: 24,
           value: null,
           onChanged: (smart) => smart
               ? unawaited(_onCreateSmartPlaylist())

@@ -129,7 +129,8 @@ class _PillGeometry {
 
   double get housingThickness => _pillWidth + _innerPad + _edgeInset;
 
-  Size get size => Size(housingThickness, _pillSpan + 2 * (_innerPad + _filletTail));
+  Size get size =>
+      Size(housingThickness, _pillSpan + 2 * (_innerPad + _filletTail));
 
   double get housingTop => _filletTail;
 
@@ -215,7 +216,12 @@ class _EdgePillPainter extends CustomPainter {
       track.right,
       track.bottom,
     );
-    final unfilled = Rect.fromLTRB(track.left, track.top, track.right, fill.top);
+    final unfilled = Rect.fromLTRB(
+      track.left,
+      track.top,
+      track.right,
+      fill.top,
+    );
 
     canvas
       ..drawPath(geometry.housing(), Paint()..color = _housingBlack)

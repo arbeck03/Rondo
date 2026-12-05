@@ -8,7 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/entypo_icons.dart';
 import 'package:jplayer/resources/resources.dart';
-import 'package:jplayer/src/core/platform/tv_mode.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/lyrics_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
@@ -28,21 +27,9 @@ import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
-const List<DeviceOrientation> _portraitOrientations = [
-  DeviceOrientation.portraitUp,
-];
-const List<DeviceOrientation> _phoneOrientations = [
-  DeviceOrientation.portraitUp,
-  DeviceOrientation.landscapeLeft,
-  DeviceOrientation.landscapeRight,
-];
 const List<DeviceOrientation> _systemOrientations = [];
 
-bool get supportsLandscapePlayer =>
-    !kIsWeb && !TvMode.isTv && (Platform.isAndroid || Platform.isIOS);
-
-bool get locksIdlePhonesToPortrait =>
-    !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+bool get supportsLandscapePlayer => !kIsWeb && Platform.isAndroid;
 
 bool isPhoneSize(Size size) => DeviceType.fromScreenSize(size).isMobile;
 
@@ -112,13 +99,7 @@ class _LandscapePlayerScopeState extends ConsumerState<LandscapePlayerScope>
     final hasSong = ref.watch(
       barMediaItemProvider.select((song) => song != null),
     );
-    _applyOrientations(
-      !locksIdlePhonesToPortrait
-          ? _systemOrientations
-          : hasSong
-          ? _phoneOrientations
-          : _portraitOrientations,
-    );
+    _applyOrientations(_systemOrientations);
 
     final isLandscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;

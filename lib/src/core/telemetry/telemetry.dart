@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/diagnostics/device_log.dart';
-import 'package:jplayer/src/core/platform/tv_mode.dart';
 import 'package:jplayer/src/core/telemetry/redact.dart';
 import 'package:jplayer/src/data/backend/server_type.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
@@ -125,8 +124,7 @@ class Telemetry {
     userAgent: _userAgent,
   );
 
-  static String get _platform =>
-      TvMode.isTv ? 'android-tv' : Platform.operatingSystem;
+  static String get _platform => Platform.operatingSystem;
 
   static Map<String, String> get _baseProps => {
     'os': Platform.operatingSystem,

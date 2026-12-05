@@ -19,13 +19,11 @@ import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
 import 'package:jplayer/src/presentation/widgets/position_slider.dart';
-import 'package:jplayer/src/presentation/widgets/player_time.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
-import 'package:jplayer/src/presentation/widgets/volume_control.dart';
 import 'package:responsive_builder/responsive_builder.dart';
 
 const _sheetHorizontalPadding = 30.0;
@@ -49,7 +47,6 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
   late EdgeInsets _viewPadding;
   late Size _screenSize;
   late bool _isMobile;
-  late bool _isDesktop;
   late bool _isLandscape;
   ModalSheetRoute<void>? _sheetRoute;
 
@@ -336,7 +333,6 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
       data: IconThemeData(size: _isMobile ? 26 : 24),
       child: Consumer(
         builder: (context, ref, _) {
-          final playingElsewhere = ref.watch(playingElsewhereProvider);
           return Row(
             children: [
               Expanded(
@@ -346,7 +342,8 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                 ),
               ),
               _lyricsButton(size: _isMobile ? 26 : 24),
-              if (!_isMobile && !playingElsewhere) _downloadTrackButton(),
+              if (!_isMobile && !ref.watch(playingElsewhereProvider))
+                _downloadTrackButton(),
               _likeTrackButton(size: _isMobile ? 26 : 24),
               _queueButton(),
               _sleepTimerButton(size: _isMobile ? 26 : 24),
@@ -398,7 +395,6 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
 
     final deviceType = getDeviceType(_screenSize);
     _isMobile = deviceType == DeviceScreenType.mobile;
-    _isDesktop = deviceType == DeviceScreenType.desktop;
 
     final route = _sheetRoute;
     if (_isMobile && _isLandscape && route != null) {
@@ -420,9 +416,8 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     }
     return Consumer(
       builder: (context, ref, _) {
-        final playingElsewhere = ref.watch(playingElsewhereProvider);
         final isEmpty = !ref.watch(barHasQueueProvider);
-        final device = _isDesktop ? null : ref.watch(activeDeviceProvider);
+        final device = ref.watch(activeDeviceProvider);
         final currentSong = ref.watch(barMediaItemProvider);
         final image = ref
             .read(imageServiceProvider)
@@ -430,10 +425,6 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => _imageProvider.value = image,
         );
-        final floating = FloatingPanels.enabled(context);
-        final hasStrip = floating && ref.watch(remoteRendererProvider) != null;
-        final radius = FloatingPanels.radiusOf(context);
-        final sliderInset = radius.topLeft.x - 25;
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -447,51 +438,18 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
               child: isEmpty
                   ? const SizedBox(width: double.infinity)
                   : Container(
-                      height:
-                          (floating
-                              ? FloatingPanels.playerHeight
-                              : _isMobile
-                              ? 69
-                              : 92) +
-                          _viewPadding.bottom,
+                      height: (_isMobile ? 69 : 92) + _viewPadding.bottom,
                       decoration: BoxDecoration(
                         color: _theme.bottomSheetTheme.backgroundColor
-                            ?.withValues(
-                              alpha:
-                                  !floating ||
-                                      FloatingPanels.translucentOf(context)
-                                  ? 0.75
-                                  : 1,
-                            ),
-                        borderRadius: !floating
-                            ? null
-                            : hasStrip
-                            ? radius.copyWith(
-                                bottomLeft: Radius.zero,
-                                bottomRight: Radius.zero,
-                              )
-                            : radius,
+                            ?.withValues(alpha: 0.75),
                       ),
-                      clipBehavior: floating ? Clip.antiAlias : Clip.none,
                       padding: EdgeInsets.only(bottom: _viewPadding.bottom),
                       child: SimpleListTile(
-                        onTap: !_isDesktop ? _onExpand : null,
+                        onTap: _onExpand,
                         padding: const EdgeInsets.only(right: 8),
                         leading: AspectRatio(
                           aspectRatio: 1,
-                          child: _isDesktop
-                              ? MouseRegion(
-                                  cursor: SystemMouseCursors.click,
-                                  child: GestureDetector(
-                                    onTap: _goToCurrentAlbum,
-                                    onSecondaryTapUp: (details) =>
-                                        _showArtworkMenu(
-                                          details.globalPosition,
-                                        ),
-                                    child: _artwork(currentSong),
-                                  ),
-                                )
-                              : _artwork(currentSong),
+                          child: _artwork(currentSong),
                         ),
                         title: device != null
                             ? MarqueeText(
@@ -524,7 +482,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                                         : Text(
                                             currentSong?.title ?? '',
                                             style: TextStyle(
-                                              fontSize: floating ? 14 : 24,
+                                              fontSize: 24,
                                               fontWeight: FontWeight.w500,
                                               height: 1.2,
                                               overflow: TextOverflow.ellipsis,
@@ -532,18 +490,6 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                                             maxLines: 1,
                                           ),
                                   ),
-                                  if (_isDesktop) const SizedBox(width: 8),
-                                  if (_isDesktop)
-                                    AudioQualityBadge.heard(
-                                      currentSong?.extras,
-                                      fontSize: floating ? 9 : 10,
-                                    ),
-                                  if (_isDesktop)
-                                    _ratingStars(
-                                      size: floating ? 14 : 16,
-                                      spacing: 2,
-                                      padding: const EdgeInsets.only(left: 8),
-                                    ),
                                 ],
                               ),
                         subtitle: device != null
@@ -551,29 +497,8 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                             : Align(
                                 alignment: Alignment.centerLeft,
                                 child: ClickableWidget(
-                                  onPressed:
-                                      (_isDesktop &&
-                                          currentSong?.extras?['artistId'] !=
-                                              null)
-                                      ? () async {
-                                          final artistId =
-                                              currentSong!.extras!['artistId']
-                                                  as String;
-                                          final item = await ref
-                                              .read(mediaServerClientProvider)
-                                              .getItem(
-                                                artistId,
-                                                kind: ItemKind.artist,
-                                              );
-                                          if (!context.mounted) return;
-                                          context.goNamed(
-                                            Routes.artist.name,
-                                            extra: {'artist': item},
-                                          );
-                                        }
-                                      : null,
                                   textStyle: TextStyle(
-                                    fontSize: _isMobile || floating ? 12 : 18,
+                                    fontSize: _isMobile ? 12 : 18,
                                     height: 1.2,
                                   ),
                                   child: Text(
@@ -589,31 +514,18 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                         //   ),
                         // ),
                         trailing: Wrap(
-                          spacing: _isDesktop ? 0 : 8,
+                          spacing: 8,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            if (_isDesktop) const PlayerTime(),
-                            if (_isDesktop)
-                              _randomQueueButton(size: _barIconSize),
                             _prevTrackButton(size: _barIconSize),
                             SizedBox.square(
-                              dimension: _isDesktop ? 38 : 45,
+                              dimension: 45,
                               child: IconTheme.merge(
                                 data: IconThemeData(size: _barIconSize),
                                 child: _playPauseButton(),
                               ),
                             ),
                             _nextTrackButton(size: _barIconSize),
-                            if (_isDesktop)
-                              _repeatTrackButton(size: _barIconSize),
-                            if (_isDesktop) _lyricsButton(size: _barIconSize),
-                            if (_isDesktop)
-                              _sleepTimerButton(size: _barIconSize),
-                            if (_isDesktop) const VolumeControl(size: 36),
-                            if (_isDesktop) _playbackTargetButton(size: 36),
-                            if (_isDesktop) _queueSidebarButton(),
-                            if (!_isMobile && !playingElsewhere)
-                              _studioModeButton(),
                           ],
                         ),
                         leadingToTitle: 15,
@@ -628,9 +540,9 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                     colorScheme: colorScheme,
                   ),
                   child: Positioned(
-                    left: floating ? sliderInset : -25,
+                    left: -25,
                     top: -22,
-                    right: floating ? sliderInset : -25,
+                    right: -25,
                     child: const PositionSlider.bar(),
                   ),
                 ),
@@ -748,32 +660,6 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     await showContextMenuSheet(context, actions: actions);
   }
 
-  void _showArtworkMenu(Offset position) {
-    final song = _currentQueueSong;
-    if (song == null) return;
-    showContextMenu(
-      context,
-      position: position,
-      actions: contextMenuActions(
-        context,
-        ref,
-        song,
-        scope: ContextMenuScope.nowPlaying,
-        onLike: _onLikeCurrent,
-      ),
-    );
-  }
-
-  Future<void> _goToCurrentAlbum() async {
-    final albumId = _currentQueueSong?.albumId;
-    if (albumId == null) return;
-    final item = await ref
-        .read(mediaServerClientProvider)
-        .getItem(albumId, kind: ItemKind.album);
-    if (!mounted) return;
-    context.goNamed(Routes.album.name, extra: {'album': item});
-  }
-
   Widget _deviceLine(ActiveDevice device) => Padding(
     padding: const EdgeInsets.only(top: 4),
     child: Row(
@@ -801,7 +687,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     ),
   );
 
-  double get _barIconSize => _isDesktop ? 20 : 24;
+  double get _barIconSize => 24;
 
   Widget _playPauseButton() => PlayPauseButton(
     onPressed: ref.read(barControlsProvider).togglePlay,
@@ -822,43 +708,6 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     color: _theme.colorScheme.onPrimary,
     iconSize: size,
     icon: const Icon(Entypo.fast_forward),
-  );
-
-  Widget _queueSidebarButton() => Consumer(
-    builder: (context, ref, _) {
-      final isShown = ref.watch(queueSidebarVisibleProvider);
-      return SizedBox.square(
-        dimension: 36,
-        child: HoverIconButton(
-          onPressed: () =>
-              ref.read(queueSidebarVisibleProvider.notifier).state = !isShown,
-          color: _theme.colorScheme.onPrimary,
-          style: const ButtonStyle(
-            padding: WidgetStatePropertyAll(EdgeInsets.zero),
-          ),
-          iconSize: _barIconSize,
-          tooltip: isShown ? 'Hide queue' : 'Queue',
-          icon: const Icon(Icons.queue_music),
-          selectedIcon: const Icon(Icons.queue_music),
-          isSelected: isShown,
-        ),
-      );
-    },
-  );
-
-  Widget _studioModeButton() => HoverIconButton(
-    onPressed: () {
-      final settings = ref.read(appSettingsProvider.notifier);
-      if (!settings.isEnabled(AppSetting.studioModeRememberLyrics)) {
-        settings.setEnabled(AppSetting.studioModeLyrics, value: false);
-      }
-      ref.read(lyricsVisibleProvider.notifier).state = false;
-      ref.read(studioModeVisibleProvider.notifier).state = true;
-    },
-    color: _theme.colorScheme.onPrimary,
-    iconSize: _barIconSize,
-    tooltip: 'Studio mode',
-    icon: const Icon(Icons.fullscreen),
   );
 
   Widget _randomQueueButton({double size = 24}) => Consumer(

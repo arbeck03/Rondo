@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/utils/device_type.dart';
-import 'package:jplayer/src/presentation/widgets/floating_panels.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
 import 'package:jplayer/src/presentation/widgets/scroll_title_fade.dart';
 
@@ -16,27 +15,19 @@ import 'package:jplayer/src/presentation/widgets/scroll_title_fade.dart';
   required ImageProvider image,
   Color? barColor,
   Widget? trailing,
-}) => FloatingPanels.enabled(context)
-    ? (
-        navigationBar: ArtistFloatingBar(
-          fade: fade,
-          name: name,
-          titleImage: image,
-          trailing: trailing,
-        ),
-        sliver: null,
-      )
-    : (
-        navigationBar: null,
-        sliver: ArtistHeaderAppBar(
-          controller: controller,
-          fade: fade,
-          name: name,
-          titleImage: image,
-          barColor: barColor,
-          trailing: trailing,
-        ),
-      );
+}) => (
+  navigationBar: null,
+  sliver: ArtistHeaderAppBar(
+    controller: controller,
+    fade: fade,
+    name: name,
+    titleImage: image,
+    barColor: barColor,
+    trailing: trailing,
+  ),
+);
+
+const _fadeDistance = 48.0;
 
 class ArtistHeaderAppBar extends StatelessWidget {
   const ArtistHeaderAppBar({
@@ -56,14 +47,12 @@ class ArtistHeaderAppBar extends StatelessWidget {
   final Color? barColor;
   final Widget? trailing;
 
-  static double heightOf(BuildContext context) =>
-      kToolbarHeight +
-      (FloatingPanels.enabled(context) ? FloatingPanels.margin : 0);
+  static double heightOf(BuildContext context) => kToolbarHeight;
 
   double _barOpacity({required bool withTitle}) => withTitle
       ? fade.value
       : controller.hasClients
-      ? (controller.offset / ScrollFadingPanel.fadeDistance).clamp(0.0, 1.0)
+      ? (controller.offset / _fadeDistance).clamp(0.0, 1.0)
       : 0;
 
   Widget _hardBar(ThemeData theme, {required bool withTitle}) =>
@@ -126,52 +115,6 @@ class ArtistHeaderAppBar extends StatelessWidget {
 
 bool _canPop(BuildContext context) =>
     ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
-
-class ArtistFloatingBar extends StatelessWidget implements PreferredSizeWidget {
-  const ArtistFloatingBar({
-    required this.fade,
-    required this.name,
-    required this.titleImage,
-    this.trailing,
-    super.key,
-  });
-
-  final ValueListenable<double> fade;
-  final String name;
-  final ImageProvider titleImage;
-  final Widget? trailing;
-
-  @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 10),
-    child: Row(
-      children: [
-        SizedBox(
-          width: 36,
-          child: _canPop(context) ? const _BackCircle() : null,
-        ),
-        Expanded(
-          child: Center(
-            child: FadingNavTitle(
-              opacity: fade,
-              child: _ArtistTitle(name: name, image: titleImage),
-            ),
-          ),
-        ),
-        SizedBox(
-          width: 36,
-          child: switch (trailing) {
-            final trailing? => FadingNavAction(fade: fade, child: trailing),
-            null => null,
-          },
-        ),
-      ],
-    ),
-  );
-}
 
 class _ArtistTitle extends StatelessWidget {
   const _ArtistTitle({required this.name, required this.image});

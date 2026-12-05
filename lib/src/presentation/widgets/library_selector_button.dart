@@ -11,7 +11,6 @@ import 'package:jplayer/src/data/storages/account_store.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/widgets/app_dropdown.dart';
-import 'package:jplayer/src/presentation/widgets/rail_collapse_animation.dart';
 import 'package:jplayer/src/presentation/widgets/server_accounts.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
@@ -67,14 +66,12 @@ class LibrarySelectorButton extends ConsumerWidget {
     required this.size,
     this.showName = false,
     this.maxNameWidth = 180,
-    this.collapsible = false,
     super.key,
   });
 
   final double size;
   final bool showName;
   final double maxNameWidth;
-  final bool collapsible;
 
   Widget _avatar(
     WidgetRef ref,
@@ -117,20 +114,8 @@ class LibrarySelectorButton extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         avatar,
-        if (collapsible)
-          Flexible(
-            child: CollapsibleLabel(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(left: 12),
-                child: label,
-              ),
-            ),
-          )
-        else ...[
-          const SizedBox(width: 10),
-          label,
-        ],
+        const SizedBox(width: 10),
+        label,
       ],
     );
   }

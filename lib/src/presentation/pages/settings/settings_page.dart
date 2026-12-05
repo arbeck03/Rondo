@@ -41,12 +41,11 @@ class _SettingsPageState extends State<SettingsPage> {
     final padding = MediaQuery.paddingOf(context);
     final device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
     final inset = device.isMobile ? 16.0 : 30.0;
-    final panels = FloatingPanels.contentInsetsOf(context);
     final contentPadding = EdgeInsets.only(
-      left: padding.left + inset + panels.left,
+      left: padding.left + inset,
       top: padding.top + inset,
       right: padding.right + inset,
-      bottom: (device.isMobile ? 22 : 26) + panels.bottom,
+      bottom: device.isMobile ? 22 : 26,
     );
 
     return Scaffold(
@@ -75,7 +74,7 @@ class _SettingsPageState extends State<SettingsPage> {
             Expanded(
               child: device.isMobile
                   ? _sectionLinks(context, device, contentPadding)
-                  : _masterDetail(contentPadding, 260 + panels.left),
+                  : _masterDetail(contentPadding, 260),
             ),
           ],
         ),

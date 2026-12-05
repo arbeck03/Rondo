@@ -3,7 +3,6 @@ import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/album_card_metrics.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
-import 'package:responsive_builder/responsive_builder.dart';
 
 class ArtistAvatarCard extends StatelessWidget {
   const ArtistAvatarCard({
@@ -47,13 +46,11 @@ class ArtistAvatarCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDesktop =
-        getDeviceType(MediaQuery.sizeOf(context)) == DeviceScreenType.desktop;
     final options = optionsBuilder;
 
     return GestureDetector(
       onTap: onTap,
-      onLongPress: (!isDesktop && options != null)
+      onLongPress: (options != null)
           ? () => showLongPressContextMenuSheet(
               context,
               actions: options(context),

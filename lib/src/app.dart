@@ -1,5 +1,4 @@
-import 'dart:async' show Timer, scheduleMicrotask, unawaited;
-import 'dart:io' show Platform;
+import 'dart:async' show scheduleMicrotask, unawaited;
 import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/cupertino.dart';
@@ -11,12 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
-import 'package:jplayer/src/core/platform/tv_mode.dart';
-import 'package:jplayer/src/core/window/shutdown_hooks.dart';
-import 'package:jplayer/src/core/window/window_close_sequence.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/data/providers/providers.dart';
-import 'package:jplayer/src/data/storages/window_placement_storage.dart';
 import 'package:jplayer/src/domain/providers/cast_failure_provider.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/current_day_provider.dart';
@@ -28,36 +22,13 @@ import 'package:jplayer/src/domain/providers/infinite_play_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
-import 'package:jplayer/src/domain/providers/studio_mode_provider.dart';
 import 'package:jplayer/src/domain/providers/system_volume_provider.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/landscape_player.dart';
-import 'package:jplayer/src/presentation/widgets/playback_keyboard_shortcuts.dart';
 import 'package:jplayer/src/presentation/widgets/volume_hud.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:jplayer/src/providers/base_url_provider.dart';
-import 'package:jplayer/src/providers/player_provider.dart';
 import 'package:jplayer/src/screen_factory.dart';
-import 'package:window_manager/window_manager.dart';
-
-class MediaKeyHandler {
-  static const MethodChannel _channel = MethodChannel('mediakeys_proxy');
-
-  static void initialize(WidgetRef ref) {
-    _channel.setMethodCallHandler((MethodCall call) async {
-      if (call.method == 'mediaKeyPressed') {
-        _handleMediaKey(call.arguments as String, ref);
-      }
-    });
-  }
-
-  static void _handleMediaKey(String event, WidgetRef ref) => switch (event) {
-    'playPause' => ref.read(barControlsProvider).togglePlay(),
-    'next' => ref.read(barControlsProvider).next(),
-    'prev' => ref.read(barControlsProvider).previous(),
-    _ => debugPrint('Unknown event: $event'),
-  };
-}
 
 class App extends ConsumerStatefulWidget {
   const App({
@@ -73,23 +44,18 @@ class App extends ConsumerStatefulWidget {
   ConsumerState<App> createState() => _AppState();
 }
 
-class _AppState extends ConsumerState<App>
-    with WidgetsBindingObserver, WindowListener {
+class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
   late final GoRouter _router;
   final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
   final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
   final _authState = ValueNotifier<bool?>(null);
   LibraryItem? _selectedLibrary;
-  Timer? _resizeTimer;
-  Timer? _moveTimer;
   AppLifecycleListener? _lifecycleListener;
   var _playbackRestoreStarted = false;
-  late final WindowCloseSequence _closeSequence;
 
   @override
   void initState() {
     super.initState();
-    MediaKeyHandler.initialize(ref);
     final auth = ref.read(authProvider);
     _authState.value = auth.hasError ? false : auth.valueOrNull;
     _selectedLibrary = ref.read(currentLibraryProvider).valueOrNull;
@@ -98,60 +64,7 @@ class _AppState extends ConsumerState<App>
     }
     initRoutes();
     WidgetsBinding.instance.addObserver(this);
-    if (_tracksWindowPlacement) windowManager.addListener(this);
-    if (_closesWindowItself) {
-      _closeSequence = WindowCloseSequence(
-        steps: [
-          CloseStep(() => ref.read(playbackProvider.notifier).reportExit()),
-          CloseStep(_disposePlayers, timeout: const Duration(seconds: 10)),
-        ],
-        destroy: windowManager.destroy,
-      );
-      unawaited(windowManager.setPreventClose(true));
-    }
     _watchDayRollover();
-  }
-
-  bool get _tracksWindowPlacement =>
-      Platform.isMacOS || Platform.isWindows || Platform.isLinux;
-
-  bool get _closesWindowItself => Platform.isLinux;
-
-  Future<void> _disposePlayers() async {
-    await Future.wait([
-      ref.read(playerProvider).dispose(),
-      ShutdownHooks.instance.run(),
-    ]);
-  }
-
-  @override
-  void onWindowClose() {
-    if (!_closesWindowItself) return;
-    unawaited(_closeSequence());
-  }
-
-  @override
-  void onWindowMoved() {
-    if (!_tracksWindowPlacement) return;
-    _moveTimer?.cancel();
-    _moveTimer = Timer(
-      const Duration(seconds: 2),
-      () async {
-        _moveTimer = null;
-        if (supportsWindowFullscreen && await windowManager.isFullScreen()) {
-          return;
-        }
-        if (await windowManager.isMinimized()) return;
-        final position = await windowManager.getPosition();
-        if (!mounted) return;
-        ref.read(sharedPreferencesProvider).whenData((prefs) {
-          if (!mounted) return;
-          unawaited(
-            WindowPlacementStorage(prefs).saveWindowPosition(position),
-          );
-        });
-      },
-    );
   }
 
   void _checkDayRollover() {
@@ -196,28 +109,6 @@ class _AppState extends ConsumerState<App>
     await ref.read(playbackProvider.notifier).tryRestore();
   }
 
-  @override
-  void didChangeMetrics() {
-    if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
-      _resizeTimer?.cancel();
-      _resizeTimer = Timer(
-        const Duration(seconds: 2),
-        () async {
-          _resizeTimer = null;
-          if (supportsWindowFullscreen && await windowManager.isFullScreen()) {
-            return;
-          }
-          ref.read(sharedPreferencesProvider).whenData((prefs) {
-            if (!mounted) return;
-            unawaited(
-              WindowPlacementStorage(prefs).saveWindowSize(context.size!),
-            );
-          });
-        },
-      );
-    }
-  }
-
   void initRoutes() {
     _router = GoRouter(
       initialLocation: '/',
@@ -241,12 +132,6 @@ class _AppState extends ConsumerState<App>
           path: Routes.library.path,
           name: Routes.library.name,
           pageBuilder: widget.screenFactory.libraryPage,
-        ),
-        GoRoute(
-          path: Routes.nowPlaying.path,
-          name: Routes.nowPlaying.name,
-          parentNavigatorKey: _rootNavigatorKey,
-          pageBuilder: widget.screenFactory.nowPlayingPage,
         ),
         StatefulShellRoute.indexedStack(
           pageBuilder: widget.screenFactory.mainPage,
@@ -484,7 +369,6 @@ class _AppState extends ConsumerState<App>
       theme: Themes.of(
         ref.watch(colorThemeProvider),
         font: ref.watch(appFontProvider),
-        tv: TvMode.isTv,
       ),
       debugShowCheckedModeBanner: false,
       localizationsDelegates: const [
@@ -505,11 +389,9 @@ class _AppState extends ConsumerState<App>
           },
         );
 
-        final body = PlaybackKeyboardShortcuts(
-          child: supportsLandscapePlayer
-              ? LandscapePlayerScope(child: child!)
-              : child!,
-        );
+        final body = supportsLandscapePlayer
+            ? LandscapePlayerScope(child: child!)
+            : child!;
         if (!ref.watch(usesSystemVolumeProvider) && !kDebugMode) return body;
         return Stack(
           children: [
@@ -524,11 +406,8 @@ class _AppState extends ConsumerState<App>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    if (_tracksWindowPlacement) windowManager.removeListener(this);
     _router.routerDelegate.removeListener(_checkDayRollover);
     _lifecycleListener?.dispose();
-    _resizeTimer?.cancel();
-    _moveTimer?.cancel();
     _authState.dispose();
     super.dispose();
   }

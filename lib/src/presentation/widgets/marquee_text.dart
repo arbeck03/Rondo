@@ -39,15 +39,28 @@ class _MarqueeTextState extends State<MarqueeText>
     if (oldWidget.text != widget.text) _stop();
   }
 
+  Timer? _pauseTimer;
+
+  /// Waits [MarqueeText.pause]; cancelled by [_stop] and [dispose] so no
+  /// timer outlives the widget.
+  Future<void> _pause() {
+    final done = Completer<void>();
+    _pauseTimer?.cancel();
+    _pauseTimer = Timer(widget.pause, done.complete);
+    return done.future;
+  }
+
   @override
   void dispose() {
     _run++;
+    _pauseTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
   void _stop() {
     _run++;
+    _pauseTimer?.cancel();
     _distance = null;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -67,7 +80,7 @@ class _MarqueeTextState extends State<MarqueeText>
 
   Future<void> _loop(int run) async {
     while (mounted && run == _run) {
-      await Future<void>.delayed(widget.pause);
+      await _pause();
       final distance = _distance;
       if (!mounted || run != _run || distance == null) return;
       _controller.duration = Duration(
@@ -76,7 +89,7 @@ class _MarqueeTextState extends State<MarqueeText>
       try {
         await _controller.forward(from: 0).orCancel;
         if (widget.bounce) {
-          await Future<void>.delayed(widget.pause);
+          await _pause();
           if (!mounted || run != _run) return;
           await _controller.reverse().orCancel;
         }

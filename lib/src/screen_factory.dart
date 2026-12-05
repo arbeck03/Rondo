@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart' hide LibraryPage;
 import 'package:jplayer/src/presentation/pages/pages.dart';
-import 'package:jplayer/src/presentation/tv/pages/tv_now_playing_page.dart';
 import 'package:optional_features/catalog.dart';
 
 class ScreenFactory {
@@ -203,15 +202,6 @@ class ScreenFactory {
   ) {
     return const CupertinoPage(
       child: LoginPage(addingServer: true),
-    );
-  }
-
-  Page<void> nowPlayingPage(
-    BuildContext context,
-    GoRouterState router,
-  ) {
-    return const CupertinoPage(
-      child: TvNowPlayingPage(),
     );
   }
 
