@@ -1,6 +1,21 @@
 # Fork plan: mobile Subsonic client, "Black & Ice" design
 
-Status: **draft, waiting for approval.** Nothing outside `docs/` and `design/` has changed yet.
+Status: **approved 2026-12-05**, with the decisions below. These override the rest of this document where they differ.
+
+## Decisions
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Desktop and TV | **Remove** (Phase 1b). |
+| — | iOS, CarPlay, Android Auto | **Remove.** Rondo is **Android phones only**. Android home-screen widgets and notification/lock-screen media controls stay. |
+| 2 | Identity | Name **Rondo**. Logo and style from design board **10c · Orbit** (`design/brand/rondo-10.dc.html`): a three-quarter arc with a dot, ice `#F3F6F8` on black, wordmark in Manrope 700. Application ID **`beer.vitalvoi.rondo`** and deep-link scheme **`rondo://`** are my choices (Android IDs need a reverse domain; I used yours). Change them in `fork_identity.env` if you want something else. Repository: `github.com/arbeck03/Rondo`. |
+| 3 | Lyrics blur | **Keep.** Blur is allowed; the "no blur" rule is dropped. |
+| 4 | Support screen | **Drop.** "Send the app log" moves to About. |
+| 5 | Fonts | My choice: **Manrope** (default) plus **Inter** and **Onest** as alternatives in the font picker and cover editor. Gilroy, Montserrat and Archivo are removed. All three remaining fonts are OFL-licensed and their licences ship with them. |
+| 6 | Animated covers | Keep, **off by default**. |
+| 7 | Palette colours | Derive on-accent and error for the other palettes. |
+| 8 | Palette settings page | Keep, **debug builds only**. |
+| 9 | Test server | The URL and account are kept outside the repository (`~/.config/rondo/test-server.env`). Navidrome 0.65.0, OpenSubsonic, with the `songLyrics` extension. |
 
 Base: upstream `b03877e` (unchanged since the design analysis). Branch: `worktree-fork-plan`.
 
