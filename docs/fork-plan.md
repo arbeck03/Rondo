@@ -8,7 +8,7 @@ Status: **approved 2026-12-05**, with the decisions below. These override the re
 |---|---|---|
 | 1 | Desktop and TV | **Remove** (Phase 1b). |
 | — | iOS, CarPlay, Android Auto | **Remove.** Rondo is **Android phones only**. Android home-screen widgets and notification/lock-screen media controls stay. |
-| 2 | Identity | Name **Rondo**. Logo and style from design board **10c · Orbit** (`design/brand/rondo-10.dc.html`): a three-quarter arc with a dot, ice `#F3F6F8` on black, wordmark in Manrope 700. Application ID **`beer.vitalvoi.rondo`** and deep-link scheme **`rondo://`** are my choices (Android IDs need a reverse domain; I used yours). They are set in one place per side: the `rondo` map at the top of `android/app/build.gradle` and `lib/src/config/app_identity.dart` (a test checks that both agree). There is no `fork_identity.env` / `apply_identity.sh`: with iOS gone, two files are simpler than a generator. Repository: `github.com/arbeck03/Rondo`. |
+| 2 | Identity | Name **Rondo**. Logo and style from design board **10c · Orbit** (`design/brand/rondo-10.dc.html`): a three-quarter arc with a dot, ice `#F3F6F8` on black, wordmark in Manrope 700. Application ID **`org.arbeck03.rondo`** (your `rondo.arbeck03.org`, reversed as Android requires) and deep-link scheme **`rondo://`**, both confirmed 2026-12-05. They are set in one place per side: the `rondo` map at the top of `android/app/build.gradle` and `lib/src/config/app_identity.dart` (a test checks that both agree). There is no `fork_identity.env` / `apply_identity.sh`: with iOS gone, two files are simpler than a generator. Repository: `github.com/arbeck03/Rondo`. |
 | 3 | Lyrics blur | **Keep.** Blur is allowed; the "no blur" rule is dropped. |
 | 4 | Support screen | **Drop.** "Send the app log" moves to About. |
 | 5 | Fonts | My choice: **Manrope** (default) plus **Inter** and **Onest** as alternatives in the font picker and cover editor. Gilroy, Montserrat and Archivo are removed. All three remaining fonts are OFL-licensed and their licences ship with them. |
@@ -27,7 +27,7 @@ Phase 1 and 1b were done together on `worktree-fork-plan`, in these commits:
 |---|---|
 | `f6e36be` | Android-phone only: desktop, TV, web, iOS, CarPlay and Android Auto removed; notification controls moved to `core/media_notification`. |
 | `c408385` | Outbound services removed: Sentry, Plausible, Updatify, the GitHub release check, in-app review, Jellybox Link/Cloud settings and sign-in rows, the UPnP device-list upload, the Support page (app log share moved to About). fanart.tv only with the user's own project key. User-Agent `Rondo/<version> (https://github.com/arbeck03/Rondo)`. Animated covers default to Never. |
-| identity commit | Application id `beer.vitalvoi.rondo` (debug `.debug`, "Rondo Debug"), `rondo://`, Kotlin packages moved off `com.prodigytech`, channels, log file, Subsonic `c=Rondo`, ListenBrainz client name. |
+| identity commit | Application id `org.arbeck03.rondo` (debug `.debug`, "Rondo Debug"), `rondo://`, Kotlin packages moved off `com.prodigytech`, channels, log file, Subsonic `c=Rondo`, ListenBrainz client name. |
 | icon commit | 10c launcher icon (adaptive + monochrome + legacy PNGs), widget logo, status-bar icon, login logo, black splash. |
 | hygiene commit | README fork notice and outbound host list, SECURITY/CONTRIBUTING, workflows and fastlane moved to `*-disabled`, FUNDING and App Store badge removed. |
 

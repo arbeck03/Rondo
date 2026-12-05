@@ -9,7 +9,7 @@ import 'package:jplayer/src/core/media_notification/media_notification_handler.d
 /// The Android side cannot import Dart constants, so these tests read the
 /// Kotlin and Gradle sources and check that both sides use the same names.
 void main() {
-  const kotlin = 'android/app/src/main/kotlin/beer/vitalvoi/rondo';
+  const kotlin = 'android/app/src/main/kotlin/org/arbeck03/rondo';
   String read(String path) => File(path).readAsStringSync();
 
   test('- Gradle namespace and application id match the Dart identity', () {

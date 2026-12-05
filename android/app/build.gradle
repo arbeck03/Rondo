@@ -30,7 +30,7 @@ if (keystorePropertiesFile.exists()) {
 
 // Rondo's Android identity. Keep in step with lib/src/config/app_identity.dart.
 def rondo = [
-    id    : "beer.vitalvoi.rondo",
+    id    : "org.arbeck03.rondo",
     label : "Rondo",
     scheme: "rondo",
 ]

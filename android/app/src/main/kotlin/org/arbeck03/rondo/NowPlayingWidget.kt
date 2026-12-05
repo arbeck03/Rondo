@@ -1,4 +1,4 @@
-package beer.vitalvoi.rondo
+package org.arbeck03.rondo
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -16,7 +16,7 @@ import android.util.SizeF
 import android.view.KeyEvent
 import android.view.View
 import android.widget.RemoteViews
-import beer.vitalvoi.rondo.home_screen_widgets.HomeScreenWidgetsPlugin
+import org.arbeck03.rondo.home_screen_widgets.HomeScreenWidgetsPlugin
 import com.ryanheise.audioservice.AudioService
 import com.ryanheise.audioservice.MediaButtonReceiver
 import org.json.JSONObject
@@ -276,7 +276,7 @@ class NowPlayingWidget : AppWidgetProvider() {
 
     private companion object {
         const val SNAPSHOT_FILE = "now_playing.json"
-        const val ACTION_CUSTOM = "beer.vitalvoi.rondo.widget.CUSTOM_ACTION"
+        const val ACTION_CUSTOM = "org.arbeck03.rondo.widget.CUSTOM_ACTION"
         const val EXTRA_CUSTOM_ACTION = "action"
         const val SHUFFLE_ACTION = "rondo.shuffle"
         const val REPEAT_ACTION = "rondo.repeat"

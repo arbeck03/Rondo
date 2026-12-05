@@ -16,5 +16,5 @@ flutter:
   plugin:
     platforms:
       android:
-        package: beer.vitalvoi.rondo.home_screen_widgets
+        package: org.arbeck03.rondo.home_screen_widgets
         pluginClass: HomeScreenWidgetsPlugin

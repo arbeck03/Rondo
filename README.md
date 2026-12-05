@@ -18,7 +18,7 @@
 > [GNU Affero General Public License v3.0](./LICENSE). It has been modified
 > since December 2026: it is Android-phone only, talks to Subsonic-family
 > servers, sends nothing to the upstream author's services, and has its own
-> name, icon and application id (`beer.vitalvoi.rondo`). It is not affiliated
+> name, icon and application id (`org.arbeck03.rondo`). It is not affiliated
 > with or endorsed by the JellyBox project. The full list of changes is in
 > the git history; the plan is in [docs/fork-plan.md](./docs/fork-plan.md).
 

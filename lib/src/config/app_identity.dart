@@ -6,7 +6,7 @@ abstract final class AppIdentity {
 
   /// The Kotlin package (Gradle namespace). Debug builds append `.debug` to
   /// the application id, but classes and channels keep this name.
-  static const androidPackage = 'beer.vitalvoi.rondo';
+  static const androidPackage = 'org.arbeck03.rondo';
   static const scheme = 'rondo';
 
   /// The running application id; [androidPackage] until main() reads the

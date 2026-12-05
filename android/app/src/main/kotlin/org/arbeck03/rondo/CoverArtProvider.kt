@@ -1,4 +1,4 @@
-package beer.vitalvoi.rondo
+package org.arbeck03.rondo
 
 import android.content.ContentProvider
 import android.content.ContentValues
@@ -102,7 +102,7 @@ class CoverArtProvider : ContentProvider() {
         const val REMOTE = "remote"
         const val ASSET = "asset"
         val ASSET_NAME = Regex("[A-Za-z0-9_.-]+")
-        const val CHANNEL = "beer.vitalvoi.rondo/cover_art"
+        const val CHANNEL = "org.arbeck03.rondo/cover_art"
         const val TIMEOUT_SECONDS = 10L
     }
 }
