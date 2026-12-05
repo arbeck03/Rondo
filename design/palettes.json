@@ -1,0 +1,127 @@
+{
+  "source": "Design artifact \"JellyBox fork — mobile palette directions\", Palettes page",
+  "note": "onAccent and error are specified only for Black & Ice; the other palettes need them derived.",
+  "palettes": [
+    {
+      "id": "A",
+      "name": "Graphite & Amber",
+      "description": "Warm, neutral, hi-fi",
+      "brightness": "dark",
+      "background": "#121214",
+      "surface": "#1C1C20",
+      "raised": "#2A2A30",
+      "text": "#F4F2EE",
+      "muted": "#A5A3AA",
+      "accent": "#F2A93B"
+    },
+    {
+      "id": "B",
+      "name": "Paper & Cobalt",
+      "description": "Light, editorial, crisp",
+      "brightness": "light",
+      "background": "#F8F7F4",
+      "surface": "#FFFFFF",
+      "raised": "#ECEAE4",
+      "text": "#17181C",
+      "muted": "#5F616A",
+      "accent": "#2B47D9"
+    },
+    {
+      "id": "C",
+      "name": "Deep Sea & Coral",
+      "description": "Calm base, lively accent",
+      "brightness": "dark",
+      "background": "#0C1719",
+      "surface": "#132326",
+      "raised": "#1F3438",
+      "text": "#EAF3F1",
+      "muted": "#94ADAB",
+      "accent": "#FF8068"
+    },
+    {
+      "id": "D",
+      "name": "Ink & Lilac",
+      "description": "Cool, nocturnal, soft",
+      "brightness": "dark",
+      "background": "#100F18",
+      "surface": "#1A1827",
+      "raised": "#282539",
+      "text": "#F1EFF9",
+      "muted": "#A5A1BA",
+      "accent": "#B7A6FF"
+    },
+    {
+      "id": "E",
+      "name": "Black & Ice",
+      "description": "True black for OLED, cold and sharp",
+      "brightness": "dark",
+      "background": "#000000",
+      "surface": "#101214",
+      "raised": "#212529",
+      "text": "#F3F6F8",
+      "muted": "#9AA3AB",
+      "accent": "#7FD6FF",
+      "onAccent": "#03202E",
+      "error": "#FF8A80",
+      "default": true
+    },
+    {
+      "id": "F",
+      "name": "Mist & Plum",
+      "description": "Light, cool grey, deep accent",
+      "brightness": "light",
+      "background": "#F2F2F5",
+      "surface": "#FFFFFF",
+      "raised": "#E4E3E9",
+      "text": "#1A1720",
+      "muted": "#5E5A68",
+      "accent": "#8A2C6F"
+    },
+    {
+      "id": "G",
+      "name": "Olive & Chartreuse",
+      "description": "Earthy dark, bright accent",
+      "brightness": "dark",
+      "background": "#14150F",
+      "surface": "#1F2118",
+      "raised": "#303325",
+      "text": "#F2F2E6",
+      "muted": "#A8AA95",
+      "accent": "#D9E35B"
+    },
+    {
+      "id": "H",
+      "name": "Ink & Volt",
+      "description": "OpenRouter colours, dark",
+      "brightness": "dark",
+      "background": "#03080A",
+      "surface": "#101416",
+      "raised": "#1E2427",
+      "text": "#FBFBFD",
+      "muted": "#9BA3A8",
+      "accent": "#C8FF00",
+      "extra": {
+        "Grape · shuffle": "#8E1AFE",
+        "Coral · favourite": "#FF6349",
+        "Blue · downloaded": "#0068E8"
+      }
+    },
+    {
+      "id": "I",
+      "name": "Cloud & Grape",
+      "description": "OpenRouter colours, light",
+      "brightness": "light",
+      "background": "#FBFBFD",
+      "surface": "#FFFFFF",
+      "raised": "#ECEDF2",
+      "text": "#03080A",
+      "muted": "#596065",
+      "accent": "#8E1AFE",
+      "extra": {
+        "Volt · shuffle": "#C8FF00",
+        "Coral · favourite": "#E5452B",
+        "Blue · downloaded": "#0068E8"
+      }
+    }
+  ]
+}

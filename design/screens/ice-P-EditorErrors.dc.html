@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Editor · states and errors</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>body{margin:0} a{color:#7FD6FF} a:hover{color:#F3F6F8}</style>
+</helmet>
+<div style="position:relative;width:390px;height:844px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;background:#000000;color:#F3F6F8;font-family:Manrope,system-ui,sans-serif">
+<main style="flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column"><div style="box-sizing:border-box;flex:none;height:96px;overflow:hidden;display:flex;align-items:center;padding:44px 8px 0"><div style="flex:1;min-width:0;padding-left:44px"><div style="font-size:17px;font-weight:800;color:#F3F6F8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35;text-align:center">Edit smart playlist</div></div><button type="button" aria-label="Close" style="width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;border:0;padding:0;background:transparent;color:inherit;cursor:pointer;"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3F6F8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div style="box-sizing:border-box;flex:none;height:44px;overflow:hidden;display:flex;align-items:flex-end;padding:0 20px 8px;font-size:13px;font-weight:800;color:#7FD6FF">Preview states</div><div style="box-sizing:border-box;flex:none;height:28px;overflow:hidden;padding:4px 20px;font-size:13px;line-height:20px;color:#9AA3AB;font-weight:500;">Add a rule to see which songs match.</div><div style="box-sizing:border-box;flex:none;height:28px;overflow:hidden;padding:4px 20px;font-size:13px;line-height:20px;color:#9AA3AB;font-weight:500;">Finish the highlighted rules to see a preview.</div><div style="box-sizing:border-box;flex:none;height:28px;overflow:hidden;padding:4px 20px;font-size:13px;line-height:20px;color:#9AA3AB;font-weight:500;">Checking your library…</div><div style="box-sizing:border-box;flex:none;height:28px;overflow:hidden;padding:4px 20px;font-size:13px;line-height:20px;color:#9AA3AB;font-weight:500;">Checked 4 200 songs…</div><div style="box-sizing:border-box;flex:none;height:28px;overflow:hidden;padding:4px 20px;font-size:13px;line-height:20px;color:#9AA3AB;font-weight:500;">Couldn't check the library. Try again later.</div><div style="box-sizing:border-box;flex:none;height:68px;overflow:hidden;padding:4px 20px;font-size:13px;line-height:20px;color:#9AA3AB;font-weight:500;">These rules cover a large part of the library, so only part of it was checked. Add a genre, artist or date rule to narrow it.</div><div style="box-sizing:border-box;flex:none;height:44px;overflow:hidden;display:flex;align-items:flex-end;padding:0 20px 8px;font-size:13px;font-weight:800;color:#7FD6FF">Errors on save</div><div style="box-sizing:border-box;flex:none;height:28px;overflow:hidden;padding:4px 20px;font-size:13px;line-height:20px;color:#FF8A80;font-weight:500;">Some rules are incomplete.</div><div style="box-sizing:border-box;flex:none;height:28px;overflow:hidden;padding:4px 20px;font-size:13px;line-height:20px;color:#FF8A80;font-weight:500;">A playlist in these rules already uses this one.</div><div style="box-sizing:border-box;flex:none;height:28px;overflow:hidden;padding:4px 20px;font-size:13px;line-height:20px;color:#FF8A80;font-weight:500;">Couldn't save: [error]</div><div style="box-sizing:border-box;flex:none;height:12px;overflow:hidden;"></div><div style="box-sizing:border-box;flex:none;height:58px;overflow:hidden;display:flex;gap:10px;padding:6px 20px"><button type="button" style="flex:1;height:46px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;background:#212529;color:#F3F6F8;font:800 14px Manrope,system-ui,sans-serif;cursor:pointer">Cancel</button><button type="button" style="flex:1;height:46px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;background:#7FD6FF;color:#03202E;font:800 14px Manrope,system-ui,sans-serif;cursor:pointer">Save</button></div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
