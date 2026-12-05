@@ -4,7 +4,7 @@
 1. Fork the repository on GitHub.
 2. Clone your fork locally:
    ```
-   git clone https://github.com/avdept/jellyboxplayer.git
+   git clone https://github.com/arbeck03/Rondo.git
    ```
 3. Create a new branch for your contribution:
    ```
