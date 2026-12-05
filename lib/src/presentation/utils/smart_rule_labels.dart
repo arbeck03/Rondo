@@ -21,7 +21,7 @@ String smartFieldLabel(SmartField field, {bool linked = false}) =>
     };
 
 String _recentPlaysLabel({required bool linked}) =>
-    linked ? 'Plays in JellyBox' : 'Plays on this device';
+    linked ? 'Plays in Rondo' : 'Plays on this device';
 
 String smartOperatorLabel(SmartField field, RuleOperator operator) =>
     switch ((field, operator)) {

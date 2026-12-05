@@ -25,7 +25,7 @@ const noMatchRetryAfter = Duration(days: 7);
 final installedCatalogSourcesProvider = Provider<List<CatalogSource>>((ref) {
   final cache = ref.watch(catalogCacheDatabaseProvider);
   unawaited(_pruneQuietly(cache));
-  return catalogSources(cache: cache, userAgent: jellyboxUserAgent());
+  return catalogSources(cache: cache, userAgent: rondoUserAgent());
 });
 
 final catalogAvailableProvider = Provider<bool>(

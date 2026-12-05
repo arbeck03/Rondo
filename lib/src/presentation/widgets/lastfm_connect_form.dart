@@ -97,7 +97,7 @@ class _LastFmConnectFormState extends ConsumerState<LastFmConnectForm> {
           const SizedBox(height: 8),
           Text(
             authorizing
-                ? 'Allow JellyBox on the Last.fm page that opened, then come back and press Done.'
+                ? 'Allow Rondo on the Last.fm page that opened, then come back and press Done.'
                 : 'Enter the API key and shared secret of your Last.fm API account. When creating it, leave the callback URL and application homepage empty. JellyBox then opens last.fm so you can allow it to scrobble.',
             style: TextStyle(fontSize: 14, color: muted),
           ),

@@ -1,4 +1,4 @@
-group = "com.prodigytech.home_screen_widgets"
+group = "beer.vitalvoi.rondo.home_screen_widgets"
 version = "1.0"
 
 buildscript {
@@ -24,7 +24,7 @@ apply plugin: "com.android.library"
 apply plugin: "kotlin-android"
 
 android {
-    namespace = "com.prodigytech.home_screen_widgets"
+    namespace = "beer.vitalvoi.rondo.home_screen_widgets"
     compileSdk = 36
 
     compileOptions {

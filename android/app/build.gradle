@@ -28,8 +28,15 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
+// Rondo's Android identity. Keep in step with lib/src/config/app_identity.dart.
+def rondo = [
+    id    : "beer.vitalvoi.rondo",
+    label : "Rondo",
+    scheme: "rondo",
+]
+
 android {
-    namespace "com.prodigytech.jellybox"
+    namespace rondo.id
     compileSdk = 36
     ndkVersion = "28.2.13676358"
 
@@ -47,7 +54,8 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.prodigytech.jellybox"
+        applicationId rondo.id
+        manifestPlaceholders += [appLabel: rondo.label, appScheme: rondo.scheme]
         // You can update the following values to match your application needs.
         // For more information, see: https://docs.flutter.dev/deployment/android#reviewing-the-gradle-build-configuration.
         minSdkVersion flutter.minSdkVersion
@@ -69,6 +77,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix ".debug"
+            manifestPlaceholders += [appLabel: "${rondo.label} Debug"]
         }
         release {
             signingConfig keystoreProperties["storeFile"] ? signingConfigs.release : signingConfigs.debug

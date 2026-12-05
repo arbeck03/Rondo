@@ -1,4 +1,4 @@
-package com.prodigytech.jellybox
+package beer.vitalvoi.rondo
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -16,7 +16,7 @@ import android.util.SizeF
 import android.view.KeyEvent
 import android.view.View
 import android.widget.RemoteViews
-import com.prodigytech.home_screen_widgets.HomeScreenWidgetsPlugin
+import beer.vitalvoi.rondo.home_screen_widgets.HomeScreenWidgetsPlugin
 import com.ryanheise.audioservice.AudioService
 import com.ryanheise.audioservice.MediaButtonReceiver
 import org.json.JSONObject
@@ -276,11 +276,11 @@ class NowPlayingWidget : AppWidgetProvider() {
 
     private companion object {
         const val SNAPSHOT_FILE = "now_playing.json"
-        const val ACTION_CUSTOM = "com.prodigytech.jellybox.widget.CUSTOM_ACTION"
+        const val ACTION_CUSTOM = "beer.vitalvoi.rondo.widget.CUSTOM_ACTION"
         const val EXTRA_CUSTOM_ACTION = "action"
-        const val SHUFFLE_ACTION = "jellybox.shuffle"
-        const val REPEAT_ACTION = "jellybox.repeat"
-        const val FAVOURITE_ACTION = "jellybox.favourite"
+        const val SHUFFLE_ACTION = "rondo.shuffle"
+        const val REPEAT_ACTION = "rondo.repeat"
+        const val FAVOURITE_ACTION = "rondo.favourite"
         const val COMPACT_MIN_WIDTH = 180f
         const val FULL_MIN_WIDTH = 300f
         const val DEFAULT_BACKGROUND = 0xFF2B2B30.toInt()

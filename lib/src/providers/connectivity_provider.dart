@@ -267,7 +267,7 @@ class ConnectivityNotifier extends StateNotifier<bool> {
             ? SubsonicApi(client, baseUrl: url).uri('ping.view')
             : _publicInfoUri(url),
         options: Options(
-          headers: {'User-Agent': jellyboxUserAgent()},
+          headers: {'User-Agent': rondoUserAgent()},
           validateStatus: (_) => true,
         ),
       );

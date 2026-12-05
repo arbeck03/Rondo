@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_screen_widgets/home_screen_widgets.dart';
+import 'package:jplayer/src/config/app_identity.dart';
 import 'package:jplayer/src/core/home_widget/widget_artwork.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -34,8 +35,9 @@ abstract interface class WidgetHost {
 class PluginWidgetHost implements WidgetHost {
   const PluginWidgetHost();
 
-  static const appGroup = 'group.com.prodigytech.jellybox';
-  static const androidProvider = 'com.prodigytech.jellybox.NowPlayingWidget';
+  static const appGroup = AppIdentity.androidPackage;
+  static const androidProvider =
+      '${AppIdentity.androidPackage}.NowPlayingWidget';
   static const iosKind = 'NowPlayingWidget';
 
   static const _plugin = HomeScreenWidgets(appGroup: appGroup);

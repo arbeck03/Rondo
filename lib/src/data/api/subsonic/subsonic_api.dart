@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:jplayer/src/config/app_identity.dart';
 import 'package:jplayer/src/core/network/server_location.dart';
 import 'package:jplayer/src/data/backend/subsonic/subsonic_credentials.dart';
 import 'package:jplayer/src/data/dto/subsonic/subsonic_dto.dart';
@@ -10,7 +11,7 @@ class SubsonicApi {
     : _baseUrl = baseUrl;
 
   static const apiVersion = '1.16.1';
-  static const clientId = 'JellyBox';
+  static const clientId = AppIdentity.name;
   static const allMusicFolderId = 'all-music';
 
   final Dio _dio;

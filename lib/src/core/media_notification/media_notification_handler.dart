@@ -16,7 +16,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 class MediaNotificationHandler {
   MediaNotificationHandler(this._ref);
 
-  static const coverAuthority = coverArtAuthority;
+  static String get coverAuthority => coverArtAuthority;
 
   static const shuffleAction = 'rondo.shuffle';
   static const repeatAction = 'rondo.repeat';

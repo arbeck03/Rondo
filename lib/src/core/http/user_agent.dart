@@ -1,11 +1,11 @@
 import 'package:jplayer/main.dart';
+import 'package:jplayer/src/config/app_identity.dart';
 
-const _project = 'https://github.com/arbeck03/Rondo';
-
-String jellyboxUserAgent() {
+String rondoUserAgent() {
+  const project = AppIdentity.projectUrl;
   try {
-    return 'Rondo/${appInfo.version} ($_project)';
+    return '${AppIdentity.name}/${appInfo.version} ($project)';
   } on Object {
-    return 'Rondo ($_project)';
+    return '${AppIdentity.name} ($project)';
   }
 }

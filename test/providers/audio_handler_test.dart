@@ -15,7 +15,7 @@ void main() {
   late StreamController<PlaybackEvent> events;
   late StreamController<PlayerState> playerStates;
   late StreamController<SequenceState> sequences;
-  late JellyBoxAudioHandler handler;
+  late RondoAudioHandler handler;
   late List<PlaybackState> pushed;
 
   setUp(() {
@@ -33,7 +33,7 @@ void main() {
     when(() => player.position).thenReturn(Duration.zero);
     when(() => player.bufferedPosition).thenReturn(Duration.zero);
 
-    handler = JellyBoxAudioHandler(player);
+    handler = RondoAudioHandler(player);
     pushed = [];
     handler.playbackState.skip(1).listen(pushed.add);
   });
@@ -57,7 +57,7 @@ void main() {
 
     expect(pushed, hasLength(1));
 
-    await Future<void>.delayed(JellyBoxAudioHandler.positionInterval);
+    await Future<void>.delayed(RondoAudioHandler.positionInterval);
     tick(const Duration(milliseconds: 400));
     await pumpEventQueue();
 

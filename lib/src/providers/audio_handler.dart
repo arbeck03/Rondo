@@ -5,8 +5,8 @@ import 'package:jplayer/src/core/audio/smart_previous.dart';
 import 'package:jplayer/src/core/audio/volume_fade.dart';
 import 'package:just_audio/just_audio.dart';
 
-class JellyBoxAudioHandler extends BaseAudioHandler with SeekHandler {
-  JellyBoxAudioHandler(this._player) {
+class RondoAudioHandler extends BaseAudioHandler with SeekHandler {
+  RondoAudioHandler(this._player) {
     _player.playbackEventStream.listen((_) => _onPlaybackEvent());
     _player.playerStateStream.listen((_) => _updatePlaybackState());
 

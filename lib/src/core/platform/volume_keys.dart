@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:jplayer/src/config/app_identity.dart';
 
 enum VolumeKey { up, down }
 
@@ -17,7 +18,7 @@ class PlatformVolumeKeys implements HardwareVolumeKeys {
     if (Platform.isAndroid) _android.setMethodCallHandler(_onAndroidCall);
   }
 
-  static const _android = MethodChannel('jellybox/volume_keys');
+  static const _android = MethodChannel('${AppIdentity.androidPackage}/volume_keys');
 
   final _presses = StreamController<VolumeKey>.broadcast();
 

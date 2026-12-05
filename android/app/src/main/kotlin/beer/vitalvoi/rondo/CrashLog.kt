@@ -1,4 +1,4 @@
-package com.prodigytech.jellybox
+package beer.vitalvoi.rondo
 
 import android.content.Context
 import java.io.File
@@ -9,7 +9,7 @@ import java.util.Date
 import java.util.Locale
 
 object CrashLog {
-    private const val FILE_NAME = "jellybox.log"
+    private const val FILE_NAME = "rondo.log"
     private const val MAX_FRAMES = 40
     private var installed = false
 

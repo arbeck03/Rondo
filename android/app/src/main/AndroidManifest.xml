@@ -16,7 +16,7 @@
     <application
         android:usesCleartextTraffic="true"
         android:appCategory="audio"
-        android:label="JellyBox Player"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -44,8 +44,8 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="jellybox" android:host="album"/>
-                <data android:scheme="jellybox" android:host="home"/>
+                <data android:scheme="${appScheme}" android:host="album"/>
+                <data android:scheme="${appScheme}" android:host="home"/>
             </intent-filter>
         </activity>
         <activity-alias
@@ -79,7 +79,7 @@
             android:value="com.felnanuke.google_cast.GoogleCastOptionsProvider" />
 
         <receiver
-            android:name="com.prodigytech.jellybox.NowPlayingWidget"
+            android:name=".NowPlayingWidget"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -90,7 +90,7 @@
         </receiver>
 
         <provider
-            android:name="com.prodigytech.jellybox.CoverArtProvider"
+            android:name=".CoverArtProvider"
             android:authorities="${applicationId}.covers"
             android:exported="true"
             android:grantUriPermissions="true" />

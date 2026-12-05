@@ -12,7 +12,7 @@ import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 final lrclibClientProvider = Provider<LrclibClient>(
-  (ref) => LrclibClient(userAgent: jellyboxUserAgent()),
+  (ref) => LrclibClient(userAgent: rondoUserAgent()),
 );
 
 final lyricsSourcesProvider = Provider<List<LyricsSource>>(

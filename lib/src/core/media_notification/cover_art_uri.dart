@@ -1,9 +1,11 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:jplayer/src/config/app_identity.dart';
 
-const coverArtAuthority = 'com.prodigytech.jellybox.covers';
-const coverArtChannel = 'com.prodigytech.jellybox/cover_art';
+/// Matches `${applicationId}.covers` in the Android manifest.
+String get coverArtAuthority => '${AppIdentity.applicationId}.covers';
+const coverArtChannel = '${AppIdentity.androidPackage}/cover_art';
 const remoteCoverSegment = 'remote';
 const assetCoverSegment = 'asset';
 

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_udid/flutter_udid.dart';
 import 'package:jplayer/src/app.dart';
+import 'package:jplayer/src/config/app_identity.dart';
 import 'package:jplayer/src/core/cast/cast_runtime.dart';
 import 'package:jplayer/src/core/diagnostics/device_log.dart';
 import 'package:jplayer/src/core/home_widget/now_playing_widget_sync.dart';
@@ -35,6 +36,7 @@ Future<void> main() async {
 
   deviceId = (await FlutterUdid.udid).trim();
   appInfo = await PackageInfo.fromPlatform();
+  AppIdentity.applicationId = appInfo.packageName;
 
   DeviceLog.configure(
     DeviceLog(
@@ -44,7 +46,7 @@ Future<void> main() async {
       adoptFrom: getApplicationSupportDirectory,
     ),
     header:
-        'JellyBox ${appInfo.version}+${appInfo.buildNumber} starting on '
+        '${AppIdentity.name} ${appInfo.version}+${appInfo.buildNumber} starting on '
         '${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
   );
   DeviceLog.install();

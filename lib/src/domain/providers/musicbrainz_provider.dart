@@ -8,7 +8,7 @@ typedef BarcodeLookup = ({String barcode, String? artistName});
 
 final musicBrainzClientProvider = Provider<MusicBrainzClient>(
   (ref) => MusicBrainzClient(
-    userAgent: jellyboxUserAgent(),
+    userAgent: rondoUserAgent(),
     cache: ref.watch(catalogCacheDatabaseProvider),
   ),
 );

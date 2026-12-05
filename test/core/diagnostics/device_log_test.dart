@@ -14,7 +14,7 @@ void main() {
     await dir.delete(recursive: true);
   });
 
-  File logFile([String name = 'jellybox.log']) =>
+  File logFile([String name = 'rondo.log']) =>
       File('${dir.path}${Platform.pathSeparator}$name');
 
   test('- appends stamped lines in order', () async {
@@ -59,7 +59,7 @@ void main() {
     }
 
     final current = await logFile().readAsLines();
-    final rotated = await logFile('jellybox.1.log').readAsLines();
+    final rotated = await logFile('rondo.1.log').readAsLines();
     expect(current.map((line) => line.substring(24)), [
       'line 4 padded to make it longer',
       'line 5 padded to make it longer',
@@ -81,7 +81,7 @@ void main() {
     }
 
     expect((await log.files()).map((file) => file.path), [
-      logFile('jellybox.1.log').path,
+      logFile('rondo.1.log').path,
       logFile().path,
     ]);
   });
@@ -89,7 +89,7 @@ void main() {
   test('- carries a file left in the old location over', () async {
     final old = await Directory.systemTemp.createTemp('device_log_old');
     addTearDown(() => old.delete(recursive: true));
-    final previous = File('${old.path}${Platform.pathSeparator}jellybox.log');
+    final previous = File('${old.path}${Platform.pathSeparator}rondo.log');
     await previous.writeAsString('from the old place\n');
     final log = DeviceLog(
       directory: () async => dir,

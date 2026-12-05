@@ -7,7 +7,7 @@ class DeviceLog {
   DeviceLog({
     required Future<Directory> Function() directory,
     Future<Directory?> Function()? adoptFrom,
-    this.fileName = 'jellybox.log',
+    this.fileName = 'rondo.log',
     this.maxBytes = 2 * 1024 * 1024,
     DateTime Function()? clock,
   }) : _directory = directory,

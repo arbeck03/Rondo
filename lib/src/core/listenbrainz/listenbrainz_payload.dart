@@ -1,7 +1,8 @@
+import 'package:jplayer/src/config/app_identity.dart';
 import 'package:jplayer/src/core/scrobbling/listen.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 
-const listenBrainzClientName = 'JellyBox Player';
+const listenBrainzClientName = AppIdentity.name;
 
 final _mbidPattern = RegExp(
   r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',

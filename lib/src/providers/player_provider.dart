@@ -40,7 +40,7 @@ final playerProvider = Provider<AudioPlayer>((ref) {
   if (!isMobile && !_audioServiceInitialized) {
     _audioServiceInitialized = true;
     AudioService.init(
-      builder: () => JellyBoxAudioHandler(player),
+      builder: () => RondoAudioHandler(player),
       config: const AudioServiceConfig(
         androidNotificationChannelId: 'com.ryanheise.bg_demo.channel.audio',
         androidNotificationChannelName: 'Audio playback',

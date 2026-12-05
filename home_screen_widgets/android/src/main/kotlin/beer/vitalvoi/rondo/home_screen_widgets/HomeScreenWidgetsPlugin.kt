@@ -1,4 +1,4 @@
-package com.prodigytech.home_screen_widgets
+package beer.vitalvoi.rondo.home_screen_widgets
 
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName

@@ -160,7 +160,7 @@ final fanartAccountProvider =
 
 final fanartClientProvider = Provider<FanartClient>(
   (ref) => FanartClient(
-    userAgent: jellyboxUserAgent(),
+    userAgent: rondoUserAgent(),
     cache: ref.watch(catalogCacheDatabaseProvider),
   ),
 );

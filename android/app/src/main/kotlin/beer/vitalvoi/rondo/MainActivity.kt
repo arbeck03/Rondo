@@ -1,4 +1,4 @@
-package com.prodigytech.jellybox
+package beer.vitalvoi.rondo
 
 import android.os.Bundle
 import android.view.KeyEvent
@@ -8,7 +8,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : AudioServiceActivity() {
     companion object {
-        private const val VOLUME_KEYS_CHANNEL = "jellybox/volume_keys"
+        private const val VOLUME_KEYS_CHANNEL = "beer.vitalvoi.rondo/volume_keys"
     }
 
     private var volumeKeysChannel: MethodChannel? = null

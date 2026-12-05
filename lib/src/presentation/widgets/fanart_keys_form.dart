@@ -73,10 +73,10 @@ class _FanartKeysFormState extends ConsumerState<FanartKeysForm> {
           const ModalFormHeader('Your fanart.tv keys'),
           const SizedBox(height: 8),
           Text(
-            'Both are optional. With a project key JellyBox talks to '
-            'fanart.tv directly instead of going through Jellybox Link. A '
-            'personal key from your fanart.tv profile shows new images '
-            'sooner. Leave both empty to go back to Jellybox Link.',
+            'Rondo asks fanart.tv for artist backgrounds only with your '
+            'own project API key. A personal key from your fanart.tv '
+            'profile is optional and shows new images sooner. Leave both '
+            'empty to stop using fanart.tv.',
             style: TextStyle(
               fontSize: 14,
               color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),

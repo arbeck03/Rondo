@@ -159,7 +159,7 @@ class LidarrAccountNotifier extends StateNotifier<LidarrAccount> {
   LidarrClient _client(String url, String apiKey) => LidarrClient(
     baseUrl: url,
     apiKey: apiKey,
-    userAgent: jellyboxUserAgent(),
+    userAgent: rondoUserAgent(),
   );
 }
 
@@ -184,7 +184,7 @@ final lidarrClientProvider = Provider<LidarrClient?>((ref) {
   return LidarrClient(
     baseUrl: account.url,
     apiKey: account.apiKey,
-    userAgent: jellyboxUserAgent(),
+    userAgent: rondoUserAgent(),
   );
 });
 
