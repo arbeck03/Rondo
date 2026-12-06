@@ -48,7 +48,7 @@ enum AppSetting {
     syncs: true,
   ),
   catalogDiscovery('catalog_discovery', defaultValue: true, syncs: true),
-  catalogPreviews('catalog_previews', defaultValue: false, syncs: true),
+  catalogPreviews('catalog_previews', syncs: true),
   playerVolume('player_volume', defaultValue: 1.0),
   repeatMode('repeat_mode', defaultValue: 'off'),
   infinitePlayback('infinite_playback', defaultValue: true),

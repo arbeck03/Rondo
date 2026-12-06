@@ -44,6 +44,11 @@ under the SIL Open Font License (`assets/fonts/*/OFL.txt`).
 - Notification and lock-screen controls, home-screen widget
 - Casting to Chromecast and DLNA / UPnP renderers
 - Scrobbling to Last.fm and ListenBrainz (optional, your own accounts)
+- Search beyond your library: artists and albums you don't have come from
+  Deezer, with 30-second previews if you turn them on
+- Add what you're missing to your own Lidarr (sign in with your Lidarr login
+  or paste its API key); Rondo follows the download and refreshes your
+  library once Lidarr has imported it
 
 ## Privacy: where Rondo connects
 
@@ -59,6 +64,10 @@ and only for the feature named:
 | `api.listenbrainz.org` | Only once you connect a ListenBrainz account |
 | `webservice.fanart.tv` | Artist backgrounds, only with your own fanart.tv API key |
 | `artwork.m8tec.top` | Animated covers; off by default |
+| `api.deezer.com` | Search and pages for music not on your server (Settings → Integrations → Discover, on by default); your search text is sent |
+| Deezer's CDN (`*.dzcdn.net`) | 30-second previews; **off by default** |
+| `musicbrainz.org` | Matching an album to Lidarr by its barcode, only once you connect Lidarr |
+| Your Lidarr server | Only once you connect it; each user of your music server connects their own |
 | Devices on your network | Chromecast and DLNA discovery and casting (the Google Cast library runs as part of Android) |
 
 The app log stays on the device. **About → Send the app log** opens the

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/adaptive_dialog_action.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
@@ -68,9 +70,17 @@ class CatalogContextMenuRegion extends ConsumerWidget {
 }
 
 class AddToLidarrButton extends ConsumerWidget {
-  const AddToLidarrButton({required this.target, super.key});
+  const AddToLidarrButton({
+    required this.target,
+    this.fullWidth = false,
+    super.key,
+  });
 
   final LidarrTarget target;
+
+  /// Phone layout (`ice-C-Album`, `ice-C-Artist`): a 48 px button across the
+  /// page, filled with the accent while there is something to add.
+  final bool fullWidth;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -78,9 +88,8 @@ class AddToLidarrButton extends ConsumerWidget {
       if (!ref.watch(lidarrConnectHintProvider)) return const SizedBox.shrink();
       return Text(
         'Connect your Lidarr in Settings > Integrations to add music',
-        style: TextStyle(
-          fontSize: 12,
-          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+        style: RondoText.caption.copyWith(
+          color: AppPalette.from(context).muted,
         ),
       );
     }
@@ -120,6 +129,33 @@ class AddToLidarrButton extends ConsumerWidget {
     final albumId = status?.albumId;
     final canSearch =
         status?.state == LidarrEntityState.monitored && albumId != null;
+    if (fullWidth) {
+      void open() => unawaited(showLidarrAddSheet(context, target));
+      final notAdded =
+          status == null || status.state == LidarrEntityState.notAdded;
+      return Row(
+        children: [
+          Expanded(
+            child: notAdded
+                ? PrimaryButton(label: label, icon: icon, onPressed: open)
+                : SecondaryButton(
+                    label: label,
+                    icon: icon,
+                    expand: true,
+                    onPressed: open,
+                  ),
+          ),
+          if (canSearch) ...[
+            const SizedBox(width: 8),
+            SecondaryButton(
+              label: 'Search again',
+              icon: Icons.refresh,
+              onPressed: () => unawaited(_confirmSearch(context, ref, albumId)),
+            ),
+          ],
+        ],
+      );
+    }
     ButtonStyle style({BorderRadius? radius}) => OutlinedButton.styleFrom(
       visualDensity: VisualDensity.compact,
       padding: const EdgeInsets.symmetric(horizontal: 12),

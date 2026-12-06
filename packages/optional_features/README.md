@@ -5,12 +5,20 @@ behaviour, the genre-mix playlist policy, cross-device continuity
 (the Jellybox Cloud account, session sync and handoff), and the external music
 catalogue used for similar artists, discographies and song previews.
 
-**This is the open stub.** It carries the API the app compiles against, with
-inert implementations — no quirk rules, no generator, continuity reporting
-`available == false` and `catalogSources()` returning nothing. A build made
-from this repository alone is a complete music player; it just has no renderer
-workarounds, no generated mixes, no Jellybox Cloud row in settings and no
-discovery sections on artist pages.
+**In Rondo this package is partly real.** The catalogue and Lidarr parts are
+open implementations written for Rondo (AGPL, like the app):
+
+- `catalogSources()` installs `DeezerCatalogSource`, a keyless client for
+  Deezer's public API (search, artists, discographies, album detail with
+  barcodes, previews), cached through `CatalogCacheStore`.
+- `LidarrClient` talks to Lidarr's v1 API; `LidarrSignIn` reads a server's API
+  key with the user's Lidarr login.
+
+The rest is still the inert stub: no renderer quirk rules, no genre-mix
+generator, continuity reporting `available == false`.
+
+Tests run on recorded replies (`test/fixtures`). Live, read-only checks run
+with `RONDO_SMOKE=1` (Lidarr details come from `~/.config/rondo/lidarr.env`).
 
 The working implementation is a private package swapped in through
 `pubspec_overrides.yaml`:

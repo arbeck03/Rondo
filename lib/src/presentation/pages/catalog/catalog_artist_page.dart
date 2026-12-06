@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 
@@ -32,6 +34,8 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
     controller: _scrollController,
     titleKey: _titleKey,
   );
+
+  CatalogReleaseType? _chosenType;
 
   late Size _screenSize;
   late ThemeData _theme;
@@ -102,17 +106,20 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
           isMobile: _device.isMobile,
           panel: _headerPanel(),
         ),
+        if (_device.isMobile) SliverToBoxAdapter(child: _mobileActions()),
         ...albums.when(
-          data: (list) => [
-            for (final type in CatalogReleaseType.values)
-              ..._section(
-                type,
-                [
-                  for (final album in list)
-                    if (album.releaseType == type) album,
-                ]..sort(newestCatalogAlbumFirst),
-              ),
-          ],
+          data: (list) => _device.isMobile
+              ? _mobileReleases(list)
+              : [
+                  for (final type in CatalogReleaseType.values)
+                    ..._section(
+                      type,
+                      [
+                        for (final album in list)
+                          if (album.releaseType == type) album,
+                      ]..sort(newestCatalogAlbumFirst),
+                    ),
+                ],
           error: (error, stackTrace) => [
             SliverToBoxAdapter(
               child: Padding(
@@ -162,7 +169,110 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
     );
   }
 
+  /// `ice-C-Artist` on a phone: the release types as chips, the chosen
+  /// type's albums in two columns.
+  List<Widget> _mobileReleases(List<CatalogAlbum> list) {
+    final types = [
+      for (final type in CatalogReleaseType.values)
+        if (list.any((album) => album.releaseType == type)) type,
+    ];
+    if (types.isEmpty) return const [];
+    final chosen = types.contains(_chosenType) ? _chosenType! : types.first;
+    final albums = [
+      for (final album in list)
+        if (album.releaseType == chosen) album,
+    ]..sort(newestCatalogAlbumFirst);
+    return [
+      SliverToBoxAdapter(
+        child: SizedBox(
+          height: 52,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            itemCount: types.length,
+            separatorBuilder: (context, index) => const SizedBox(width: 6),
+            itemBuilder: (context, index) => RondoChip(
+              label: _sectionLabels[types[index]]!,
+              selected: types[index] == chosen,
+              onTap: () => setState(() => _chosenType = types[index]),
+            ),
+          ),
+        ),
+      ),
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+        sliver: SliverGrid.builder(
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 16,
+            crossAxisSpacing: 16,
+            childAspectRatio: 167 / 213,
+          ),
+          itemCount: albums.length,
+          itemBuilder: (context, index) => CatalogAlbumCard(
+            album: albums[index],
+            onTap: () => context.pushNamed(
+              branchAwareName(context, Routes.catalogAlbum),
+              extra: {'album': albums[index]},
+            ),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  Widget _mobilePanel() {
+    final p = AppPalette.from(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _artist.name,
+          key: _titleKey,
+          style: RondoText.heroTitle.copyWith(
+            fontSize: 28,
+            color: p.text,
+            height: 1.2,
+          ),
+        ),
+        Text(
+          _subtitle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: RondoText.caption.copyWith(
+            fontWeight: FontWeight.w600,
+            color: p.muted,
+            height: 1.35,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Below the header on a phone: the Lidarr button across the page.
+  Widget _mobileActions() => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AddToLidarrButton(
+          target: LidarrArtistTarget(_artist),
+          fullWidth: true,
+        ),
+        const SizedBox(height: 8),
+        CatalogAttribution(source: _artist.source, url: _artist.url),
+      ],
+    ),
+  );
+
+  String get _subtitle => [
+    if (_artist.fans > 0) '${_formatFans(_artist.fans)} fans',
+    'Not in your library',
+  ].join(' · ');
+
   Widget _headerPanel() {
+    if (_device.isMobile) return _mobilePanel();
     final faded = _theme.colorScheme.onSurface.withValues(alpha: 0.7);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -186,10 +296,7 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
         ),
         const SizedBox(height: 12),
         Text(
-          [
-            if (_artist.fans > 0) '${_formatFans(_artist.fans)} fans',
-            'Not in your library',
-          ].join(' · '),
+          _subtitle,
           style: TextStyle(fontSize: _device.isMobile ? 14 : 16, color: faded),
         ),
         const SizedBox(height: 10),

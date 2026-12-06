@@ -203,3 +203,28 @@ download happens only after Lidarr has an indexer and a download client (§2).
 Requests for users **without** their own Lidarr: a small server-side "Rondo Requests" service next to
 the owner's Lidarr that holds the key, signs users in with their Navidrome login, and has an approval
 queue and per-user limits. Draft design kept in git history (`42a9796`).
+
+## 10. Progress
+
+| Phase | Commit | Notes |
+|---|---|---|
+| Plan | e2ff5af | |
+| 1 · Deezer source | 5df1950 | Live check against api.deezer.com passes. |
+| 2 · Search, pages, previews | 6660242 | Routes, the artist page's "Not in your library" row and similar artists were still wired; only the source was missing. |
+| 3 · Lidarr client | f758fba | Recorded on Lidarr 3.1.6. Found and fixed: an empty address crashed Dio (the app builds such a client to check availability). |
+| 4 · Per-user Lidarr | see git log | Sign-in verified live (same key as the stored one; a wrong password is refused). The write smoke test was **not** run: it would change the owner's Lidarr. |
+| 5 · Design pass, docs | see git log | Design artifact moved to `1796531737-9fde`; the 11 screens this work uses are unchanged (sha256 checked). |
+
+### Deviations from the design
+
+- **C-NotConnected** is not built: users without their own Lidarr get no Add button, only a hint line (user decision 2026-12-06).
+- **Connect Lidarr** adds "Sign in with your Lidarr login" (the default) next to the design's API-key form.
+- **Settings → Lidarr** adds "New artists monitor" (all / future / nothing); **Discover** adds "Play 30-second previews".
+- **C-Artist** keeps the shared artist header of the library artist page (round picture beside the name) instead of the 300 px picture; the rest (button across the page, type chips, two columns) follows the design.
+
+### Still open
+
+- Lidarr has **0 indexers and 0 download clients**, so nothing downloads yet (§8 Q1).
+- Whether Navidrome scans the folder Lidarr writes to (§8 Q2).
+- Imports are followed only while the app runs; a restart forgets pending albums (the library still updates on the server's own scan).
+

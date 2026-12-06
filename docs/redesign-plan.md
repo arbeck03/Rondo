@@ -249,7 +249,8 @@ and offline states, even where the design shows only some.
 ### 5 · Not in your library and Lidarr
 | Screens | Status | Why |
 |---|---|---|
-| C-Artist, C-Album, C-Status, C-Add, C-Confirm, C-NotConnected, C-Looking, C-SearchAgain (8) | **Skip (code kept)** | The pages and `LidarrAddSheet` exist, but `catalogSources()` returns none and the stub `LidarrClient.available` is false, so nothing can show. Hidden per "show only when the feature works". Q8. |
+| C-Artist, C-Album, C-Status, C-Add, C-Confirm, C-Looking, C-SearchAgain (7) | **Done 2026-12-06** | Brought back by `docs/catalog-lidarr-plan.md` (Deezer source, real Lidarr client). Phone layouts of C-Album and C-Artist rebuilt to the design; goldens in `catalog_pages_test`. |
+| C-NotConnected | **Replaced** | User decision 2026-12-06: users without their own Lidarr can't add, so there's no Add button and no "connect first" sheet; a one-line hint shows instead. |
 
 ### 6 · Playlists and smart playlists
 | Screen | File | Status | Where |
@@ -297,9 +298,9 @@ and offline states, even where the design shows only some.
 | Home settings | T-Home | Rewrite | `home_settings` |
 | Interface / pickers | T-Interface, T-Pickers | Rewrite | `interface_settings` (9 palettes, 3 fonts) |
 | Player settings / pickers | T-Player, T-PlayerPickers | Rewrite | `player_settings`; "Blur of other lines" per Q2 |
-| Integrations | T-Integrations | Rewrite, partly | `integrations_settings`: ListenBrainz, Last.fm, fanart.tv. **Lidarr hidden** (inert), **Discord hidden** (desktop-only feature) |
+| Integrations | T-Integrations | Rewrite, partly | `integrations_settings`: ListenBrainz, Last.fm, fanart.tv, Lidarr and Discover (back 2026-12-06), **Discord hidden** (desktop-only feature) |
 | ListenBrainz / Last.fm / fanart.tv | T-ListenBrainz, T-Lastfm, T-Fanart | Reuse | existing forms (fanart.tv: own key only) |
-| Connect Lidarr | T-Lidarr | **Skip (code kept)** | Q8 |
+| Connect Lidarr | T-Lidarr | **Done 2026-12-06** | design's address + API key, plus "Sign in with your Lidarr login" (default; not in the design) |
 | Support | T-Support | **Skip** | dropped 2026-12-05; "Send the app log" is in About |
 | About | T-About | Rewrite | `about_settings`: mark, version, fork notice, source link, licences, send log |
 | Palette settings | T-Palette | Rewrite, debug only | `settings/palette` (decided 2026-12-05) |

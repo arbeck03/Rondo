@@ -8,8 +8,11 @@ import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_preview_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class CatalogAlbumPage extends ConsumerStatefulWidget {
   const CatalogAlbumPage({required this.album, super.key});
@@ -59,14 +62,11 @@ class _CatalogAlbumPageState extends ConsumerState<CatalogAlbumPage> {
     ];
 
     if (_device.isMobile) {
-      return MobileCoverScaffold(
+      return _MobileCatalogAlbum(
+        album: album,
+        detail: detail,
         controller: _scrollController,
         titleKey: _titleKey,
-        title: album.title,
-        previousPageTitle: album.artistName ?? 'Back',
-        cover: _cover,
-        panel: _MobilePanel(album: album, tracks: tracks, titleKey: _titleKey),
-        slivers: content,
       );
     }
 
@@ -184,51 +184,6 @@ class _CatalogAlbumPageState extends ConsumerState<CatalogAlbumPage> {
         (disc: entry.key, tracks: entry.value),
     ];
   }
-}
-
-class _MobilePanel extends StatelessWidget {
-  const _MobilePanel({
-    required this.album,
-    required this.tracks,
-    required this.titleKey,
-  });
-
-  final CatalogAlbum album;
-  final List<CatalogTrack> tracks;
-  final GlobalKey titleKey;
-
-  @override
-  Widget build(BuildContext context) => IconTheme.merge(
-    data: const IconThemeData(size: 24),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          album.title,
-          key: titleKey,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            height: 1.2,
-          ),
-        ),
-        if (album.artistName case final artist?) Text(artist),
-        const SizedBox(height: 6),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: _AlbumDetails(album: album, tracks: tracks),
-            ),
-            const SizedBox(width: 12),
-            AddToLidarrButton(target: LidarrAlbumTarget(album)),
-          ],
-        ),
-        const SizedBox(height: 8),
-        _Attribution(album: album),
-      ],
-    ),
-  );
 }
 
 class _DesktopHeader extends StatelessWidget {
@@ -534,5 +489,319 @@ class _TrackRowState extends State<_TrackRow> {
     final seconds = twoDigits(value.inSeconds.remainder(60));
     final hours = value.inHours > 0 ? '${twoDigits(value.inHours)}:' : '';
     return '$hours$minutes:$seconds';
+  }
+}
+
+/// `ice-C-Album`: back and "open in the catalogue", a centred cover, the title
+/// block, the Lidarr button across the page, then the tracks.
+class _MobileCatalogAlbum extends ConsumerWidget {
+  const _MobileCatalogAlbum({
+    required this.album,
+    required this.detail,
+    required this.controller,
+    required this.titleKey,
+  });
+
+  final CatalogAlbum album;
+  final AsyncValue<CatalogAlbumDetail?> detail;
+  final ScrollController controller;
+  final GlobalKey titleKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = AppPalette.from(context);
+    final top = MediaQuery.paddingOf(context).top;
+    final tracks = detail.valueOrNull?.tracks ?? const <CatalogTrack>[];
+    final url = album.url;
+    final cover = album.coverUrl;
+    return Scaffold(
+      backgroundColor: p.background,
+      body: CustomScrollView(
+        controller: controller,
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(8, top, 8, 0),
+              child: SizedBox(
+                height: 52,
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).backButtonTooltip,
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      constraints: const BoxConstraints.tightFor(
+                        width: 44,
+                        height: 44,
+                      ),
+                      padding: EdgeInsets.zero,
+                      icon: RondoIcon(RondoIcons.back, size: 22, color: p.text),
+                    ),
+                    const Spacer(),
+                    if (url != null)
+                      IconButton(
+                        tooltip: 'Open on ${_brand(ref, album.source)}',
+                        onPressed: () => unawaited(
+                          launchUrl(url, mode: LaunchMode.externalApplication),
+                        ),
+                        constraints: const BoxConstraints.tightFor(
+                          width: 44,
+                          height: 44,
+                        ),
+                        padding: EdgeInsets.zero,
+                        icon: RondoIcon(
+                          RondoIcons.external,
+                          size: 22,
+                          color: p.text,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 4),
+              child: Center(
+                child: CoverArt(
+                  size: 204,
+                  image: cover == null
+                      ? null
+                      : CachedNetworkImageProvider(cover),
+                ),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    album.title,
+                    key: titleKey,
+                    style: RondoText.heroTitle.copyWith(color: p.text),
+                  ),
+                  if (album.artistName case final artist?)
+                    Text(
+                      artist,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: RondoText.body.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: p.accent,
+                        height: 1.35,
+                      ),
+                    ),
+                  Text(
+                    [
+                      if (album.releaseDate?.year case final year?) '$year',
+                      'Not in your library',
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: RondoText.caption.copyWith(
+                      color: p.muted,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: AddToLidarrButton(
+                target: LidarrAlbumTarget(album),
+                fullWidth: true,
+              ),
+            ),
+          ),
+          ..._tracks(context, ref, p, tracks),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              child: _Attribution(album: album),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _brand(WidgetRef ref, String source) =>
+      ref.watch(catalogBrandProvider(source))?.name ?? source;
+
+  List<Widget> _tracks(
+    BuildContext context,
+    WidgetRef ref,
+    AppPalette p,
+    List<CatalogTrack> tracks,
+  ) {
+    if (detail.hasError) {
+      return [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            child: Text(
+              'Could not load this album.',
+              style: RondoText.body.copyWith(color: p.muted),
+            ),
+          ),
+        ),
+      ];
+    }
+    if (detail.isLoading) {
+      return [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: SongRowsShimmer(
+              device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
+              count: 6,
+              edgePadding: 20,
+            ),
+          ),
+        ),
+      ];
+    }
+    final previews = ref.watch(settingProvider(AppSetting.catalogPreviews));
+    final preview = ref.watch(catalogPreviewProvider);
+    final discs = _CatalogAlbumPageState._discSections(tracks);
+    return [
+      for (final disc in discs) ...[
+        if (discs.length > 1)
+          SliverToBoxAdapter(
+            child: DiscHeader(
+              title: disc.disc != null ? 'Disc ${disc.disc}' : 'Other',
+              fontSize: 16,
+              edgePadding: 20,
+            ),
+          ),
+        SliverList.builder(
+          itemCount: disc.tracks.length,
+          itemBuilder: (context, index) {
+            final track = disc.tracks[index];
+            final active = preview.track == track.key;
+            return _MobileTrackRow(
+              track: track,
+              position: track.trackNumber ?? index + 1,
+              active: active,
+              loading: active && preview.loading,
+              canPreview: previews && track.hasPreview,
+              onPreview: () => unawaited(
+                ref.read(catalogPreviewProvider.notifier).toggle(track),
+              ),
+            );
+          },
+        ),
+      ],
+    ];
+  }
+}
+
+/// One `ice-C-Album` track: number, title over length, and a preview button
+/// when previews are on.
+class _MobileTrackRow extends StatelessWidget {
+  const _MobileTrackRow({
+    required this.track,
+    required this.position,
+    required this.active,
+    required this.loading,
+    required this.canPreview,
+    required this.onPreview,
+  });
+
+  final CatalogTrack track;
+  final int position;
+  final bool active;
+  final bool loading;
+  final bool canPreview;
+  final VoidCallback onPreview;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.from(context);
+    final highlight = active ? p.accent : null;
+    return InkWell(
+      onTap: canPreview ? onPreview : null,
+      child: SizedBox(
+        height: 54,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 20,
+                child: Text(
+                  '$position',
+                  style: RondoText.label.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: highlight ?? p.muted,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      track.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: RondoText.rowTitle.copyWith(
+                        color: highlight ?? p.text,
+                      ),
+                    ),
+                    Text(
+                      _length(track.duration),
+                      style: RondoText.caption.copyWith(color: p.muted),
+                    ),
+                  ],
+                ),
+              ),
+              if (canPreview)
+                SizedBox.square(
+                  dimension: 44,
+                  child: loading
+                      ? Padding(
+                          padding: const EdgeInsets.all(13),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: p.accent,
+                          ),
+                        )
+                      : IconButton(
+                          tooltip: active ? 'Stop preview' : 'Preview',
+                          onPressed: onPreview,
+                          padding: EdgeInsets.zero,
+                          icon: RondoIcon(
+                            active ? RondoIcons.pause : RondoIcons.play,
+                            size: 18,
+                            color: highlight ?? p.muted,
+                          ),
+                        ),
+                )
+              else
+                const SizedBox(width: 12),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _length(Duration value) {
+    final minutes = value.inMinutes;
+    final seconds = value.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
   }
 }
