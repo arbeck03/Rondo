@@ -12,6 +12,7 @@ import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/album_card_metrics.dart';
 import 'package:jplayer/src/presentation/widgets/album_view.dart';
 import 'package:jplayer/src/presentation/widgets/artist_avatar_card.dart';
+import 'package:jplayer/src/presentation/widgets/catalog_album_card.dart';
 import 'package:jplayer/src/presentation/widgets/cover_mosaic.dart';
 import 'package:jplayer/src/presentation/widgets/horizontal_scroll_region.dart';
 import 'package:jplayer/src/presentation/widgets/offline_notice.dart';
@@ -50,9 +51,15 @@ class SearchResultsSliver extends ConsumerWidget {
     final catalogArtists = ref
         .watch(catalogArtistSearchProvider)
         .whenData((found) => catalogArtistsOutsideLibrary(found, localArtists));
+    final localAlbums =
+        sections[ItemList.albums]?.valueOrNull?.items ?? const <LibraryItem>[];
+    final catalogAlbums = ref
+        .watch(catalogAlbumSearchProvider)
+        .whenData((found) => catalogAlbumsOutsideLibrary(found, localAlbums));
     final hasItems =
         soundItems.isNotEmpty ||
         (catalogArtists.valueOrNull?.isNotEmpty ?? false) ||
+        (catalogAlbums.valueOrNull?.isNotEmpty ?? false) ||
         sections.values.any(
           (section) => section.valueOrNull?.items.isNotEmpty ?? false,
         );
@@ -62,6 +69,7 @@ class SearchResultsSliver extends ConsumerWidget {
           isPending ||
           soundMatches.isLoading ||
           catalogArtists.isLoading ||
+          catalogAlbums.isLoading ||
           sections.values.any((section) => section.isLoading);
       if (isSearching) {
         return SliverToBoxAdapter(child: SectionsShimmer(device: device));
@@ -94,6 +102,8 @@ class SearchResultsSliver extends ConsumerWidget {
             category: entry.key,
             items: entry.value.valueOrNull?.items ?? const [],
           ),
+          if (entry.key == ItemList.albums)
+            ..._catalogAlbumsSection(context, ref, device, catalogAlbums),
           if (entry.key == ItemList.artists)
             _catalogArtistsSection(ref, device, catalogArtists),
         ],
@@ -118,6 +128,56 @@ class SearchResultsSliver extends ConsumerWidget {
         showPlaceholder: true,
       ),
     );
+  }
+
+  List<Widget> _catalogAlbumsSection(
+    BuildContext context,
+    WidgetRef ref,
+    DeviceType device,
+    AsyncValue<List<CatalogAlbum>> found,
+  ) {
+    final albums = found.valueOrNull ?? const <CatalogAlbum>[];
+    if (albums.isEmpty || ref.watch(catalogSourcesProvider).isEmpty) {
+      return const [];
+    }
+    final cardWidth = AlbumCardMetrics.width(device);
+    final spacing = AlbumCardMetrics.crossAxisSpacing(device);
+    return [
+      const SliverToBoxAdapter(
+        child: SectionHeader("Albums you don't have", horizontalPadding: 0),
+      ),
+      SliverToBoxAdapter(
+        child: SizedBox(
+          height: AlbumCardMetrics.height(cardWidth),
+          child: HorizontalScrollRegion(
+            controlsHeight: cardWidth,
+            builder: (context, controller) => ListView.separated(
+              controller: controller,
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              padding: EdgeInsets.zero,
+              itemCount: albums.length,
+              separatorBuilder: (context, index) => SizedBox(width: spacing),
+              itemBuilder: (context, index) => SizedBox(
+                width: cardWidth,
+                child: CatalogAlbumCard(
+                  album: albums[index],
+                  subtitle: albums[index].artistName,
+                  muted: true,
+                  onTap: () => context.pushNamed(
+                    branchAwareName(context, Routes.catalogAlbum),
+                    extra: {'album': albums[index]},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: SizedBox(height: device.isMobile ? 16 : 24),
+      ),
+    ];
   }
 
   List<Widget> _soundMixSection(

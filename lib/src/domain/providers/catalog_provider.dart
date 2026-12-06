@@ -149,6 +149,62 @@ List<SimilarArtist> catalogArtistsOutsideLibrary(
   ];
 }
 
+final AutoDisposeFutureProvider<List<CatalogAlbum>> catalogAlbumSearchProvider =
+    FutureProvider.autoDispose<List<CatalogAlbum>>((ref) async {
+      final source = ref.watch(catalogSourcesProvider).firstOrNull;
+      if (source == null) return const [];
+      final query = ref.watch(searchProvider)?.trim() ?? '';
+      if (query.isEmpty) return const [];
+      return source.searchAlbums(query);
+    });
+
+/// The albums in [found] that the library doesn't have, one per edition.
+///
+/// A library album covers a catalogue album when their titles match after
+/// dropping edition words ("Deluxe", "Remastered 2011", bracketed notes) and
+/// their artists match, or either artist is unknown.
+List<CatalogAlbum> catalogAlbumsOutsideLibrary(
+  List<CatalogAlbum> found,
+  Iterable<LibraryItem> library,
+) {
+  final owned = <String, Set<String>>{};
+  for (final item in library) {
+    final title = normalizeCatalogName(catalogEditionlessTitle(item.name));
+    if (title.isEmpty) continue;
+    final artist = item.albumArtist ?? item.artistLabel;
+    (owned[title] ??= {}).add(normalizeCatalogName(artist));
+  }
+  final seen = <String>{};
+  return [
+    for (final album in found)
+      if (normalizeCatalogName(catalogEditionlessTitle(album.title))
+          case final title when title.isNotEmpty)
+        if (normalizeCatalogName(album.artistName ?? '') case final artist)
+          if (!_owns(owned[title], artist) && seen.add('$artist/$title')) album,
+  ];
+}
+
+bool _owns(Set<String>? artists, String artist) {
+  if (artists == null) return false;
+  return artist.isEmpty || artists.contains('') || artists.contains(artist);
+}
+
+final _editionSuffix = RegExp(
+  r'\s*(?:[\(\[][^\)\]]*[\)\]]|-\s*[^-]*\b(?:remaster(?:ed)?|deluxe|edition|version|anniversary|expanded|bonus)\b[^-]*)\s*$',
+  caseSensitive: false,
+);
+
+/// [title] without trailing edition notes: "OK Computer (Remastered)" and
+/// "OK Computer - 20th Anniversary Edition" both become "OK Computer".
+String catalogEditionlessTitle(String title) {
+  var current = title.trim();
+  while (true) {
+    final next = current.replaceFirst(_editionSuffix, '').trim();
+    if (next == current || next.isEmpty) return current;
+    current = next;
+  }
+}
+
 final AutoDisposeFutureProviderFamily<List<CatalogAlbum>, CatalogKey>
 catalogAlbumsProvider = FutureProvider.autoDispose
     .family<List<CatalogAlbum>, CatalogKey>((ref, key) async {

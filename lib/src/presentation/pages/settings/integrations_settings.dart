@@ -39,6 +39,16 @@ class IntegrationsSettings extends ConsumerWidget {
           label: 'Discover music on ${catalog.brand.name}',
         ),
         SettingNote(catalog.brand.description),
+        if (ref.watch(settingProvider(AppSetting.catalogDiscovery))) ...[
+          const SettingCheckbox(
+            setting: AppSetting.catalogPreviews,
+            label: 'Play 30-second previews',
+          ),
+          SettingNote(
+            'Previews stream from ${catalog.brand.name}, which sees '
+            'which track you preview.',
+          ),
+        ],
       ],
     ],
   );

@@ -92,7 +92,7 @@ void main() {
   late _FakeSource source;
   late CatalogPreviewNotifier notifier;
 
-  void build({bool hostPlaying = false}) {
+  void build({bool hostPlaying = false, bool enabled = true}) {
     audio = _FakeAudio();
     host = _FakeHost(isPlaying: hostPlaying);
     source = _FakeSource()
@@ -102,8 +102,20 @@ void main() {
       audio: audio,
       host: host,
       sourceFor: (id) => id == source.id ? source : null,
+      enabled: () => enabled,
     );
   }
+
+  test('with previews turned off nothing is fetched or played', () async {
+    build(hostPlaying: true, enabled: false);
+
+    await notifier.toggle(_track('1'));
+
+    expect(source.lookups, isEmpty);
+    expect(audio.played, isEmpty);
+    expect(host.pauses, 0);
+    expect(notifier.state.track, isNull);
+  });
 
   test('pauses the music, plays the preview, then resumes the music', () async {
     build(hostPlaying: true);

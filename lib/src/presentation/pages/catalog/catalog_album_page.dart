@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/resources.dart';
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_preview_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
@@ -129,6 +130,7 @@ class _CatalogAlbumPageState extends ConsumerState<CatalogAlbumPage> {
     }
 
     final preview = ref.watch(catalogPreviewProvider);
+    final previews = ref.watch(settingProvider(AppSetting.catalogPreviews));
     final sections = _discSections(tracks);
     return [
       for (final section in sections) ...[
@@ -157,7 +159,8 @@ class _CatalogAlbumPageState extends ConsumerState<CatalogAlbumPage> {
               device: _device,
               theme: _theme,
               edgePadding: edgePadding,
-              onTap: track.hasPreview
+              dimmed: previews && !track.hasPreview,
+              onTap: previews && track.hasPreview
                   ? () => unawaited(
                       ref.read(catalogPreviewProvider.notifier).toggle(track),
                     )
@@ -366,6 +369,7 @@ class _TrackRow extends StatefulWidget {
     required this.device,
     required this.theme,
     required this.edgePadding,
+    this.dimmed = false,
     this.onTap,
   });
 
@@ -376,6 +380,9 @@ class _TrackRow extends StatefulWidget {
   final DeviceType device;
   final ThemeData theme;
   final double edgePadding;
+
+  /// Faded: previews are on but this track has none.
+  final bool dimmed;
   final VoidCallback? onTap;
 
   @override
@@ -420,7 +427,9 @@ class _TrackRowState extends State<_TrackRow> {
               fontWeight: FontWeight.w600,
               height: 1.2,
               overflow: TextOverflow.ellipsis,
-              color: playable ? onPrimary : onPrimary.withValues(alpha: 0.45),
+              color: widget.dimmed
+                  ? onPrimary.withValues(alpha: 0.45)
+                  : onPrimary,
             ),
           ),
           subtitle: artist == null && !playable
@@ -514,7 +523,7 @@ class _TrackRowState extends State<_TrackRow> {
       ),
       _PreviewStatus.idle => Text(
         '${widget.position}',
-        style: TextStyle(color: playable ? null : faded),
+        style: TextStyle(color: widget.dimmed ? faded : null),
       ),
     };
   }

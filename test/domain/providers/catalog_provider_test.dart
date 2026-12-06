@@ -123,4 +123,81 @@ void main() {
       expect(missing.map((a) => a.id), ['2', '4', '6']);
     });
   });
+
+  group('catalogAlbumsOutsideLibrary', () {
+    CatalogAlbum album(String id, String title, String? artist) => CatalogAlbum(
+      source: 'test',
+      id: id,
+      title: title,
+      releaseType: CatalogReleaseType.album,
+      artistName: artist,
+    );
+
+    LibraryItem owned(String name, String artist) => LibraryItem(
+      id: name,
+      name: name,
+      kind: ItemKind.album,
+      albumArtist: artist,
+    );
+
+    test('drops albums the library has, in any edition', () {
+      final outside = catalogAlbumsOutsideLibrary(
+        [
+          album('1', 'OK Computer', 'Radiohead'),
+          album('2', 'OK Computer OKNOTOK 1997 2017', 'Radiohead'),
+          album('3', 'Kid A (Remastered)', 'Radiohead'),
+          album('4', 'In Rainbows', 'Radiohead'),
+        ],
+        [owned('OK Computer', 'Radiohead'), owned('Kid A', 'Radiohead')],
+      );
+
+      expect(outside.map((a) => a.id), ['2', '4']);
+    });
+
+    test('the same title by another artist is still outside', () {
+      final outside = catalogAlbumsOutsideLibrary(
+        [album('1', 'Low', 'David Bowie'), album('2', 'Low', 'Low')],
+        [owned('Low', 'Low')],
+      );
+
+      expect(outside.map((a) => a.id), ['1']);
+    });
+
+    test('keeps one of each artist and title', () {
+      final outside = catalogAlbumsOutsideLibrary(
+        [
+          album('1', 'Blue Lines', 'Massive Attack'),
+          album('2', 'Blue Lines (2012 Mix/Master)', 'Massive Attack'),
+        ],
+        const [],
+      );
+
+      expect(outside.map((a) => a.id), ['1']);
+    });
+  });
+
+  group('catalogEditionlessTitle', () {
+    test('drops bracketed and dashed edition notes', () {
+      expect(catalogEditionlessTitle('Kid A (Deluxe Edition)'), 'Kid A');
+      expect(
+        catalogEditionlessTitle('OK Computer - 20th Anniversary Edition'),
+        'OK Computer',
+      );
+      expect(
+        catalogEditionlessTitle('Abbey Road (Remastered) [Super Deluxe]'),
+        'Abbey Road',
+      );
+    });
+
+    test('keeps titles that are only a note or have a plain dash', () {
+      expect(
+        catalogEditionlessTitle("(What's the Story)"),
+        "(What's the Story)",
+      );
+      expect(
+        catalogEditionlessTitle('Hail to the Thief - Live'),
+        'Hail to the Thief - Live',
+      );
+    });
+  });
 }

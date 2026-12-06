@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:optional_features/catalog.dart';
 import 'package:jplayer/src/core/catalog/preview_audio.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 
@@ -28,21 +29,29 @@ class CatalogPreviewNotifier extends StateNotifier<CatalogPreviewState> {
     required PreviewAudio audio,
     required PreviewHost host,
     required CatalogSource? Function(String sourceId) sourceFor,
+    bool Function()? enabled,
   }) : _audio = audio,
        _host = host,
        _sourceFor = sourceFor,
+       _enabled = enabled ?? _always,
        super(const CatalogPreviewState());
 
   final PreviewAudio _audio;
   final PreviewHost _host;
   final CatalogSource? Function(String sourceId) _sourceFor;
+  final bool Function() _enabled;
   var _request = 0;
   var _resumeHost = false;
 
   ValueListenable<double> get progress => _audio.progress;
 
+  static bool _always() => true;
+
+  /// Starts or stops the preview of [track]. Does nothing while previews are
+  /// turned off, so no request reaches the catalogue's preview host.
   Future<void> toggle(CatalogTrack track) async {
     if (state.track == track.key) return stop();
+    if (!_enabled()) return;
 
     final request = ++_request;
     await _audio.stop();
@@ -130,6 +139,7 @@ catalogPreviewProvider =
         audio: VideoPlayerPreviewAudio(),
         host: _PlaybackPreviewHost(ref),
         sourceFor: (id) => ref.read(catalogSourceProvider(id)),
+        enabled: () => ref.read(settingProvider(AppSetting.catalogPreviews)),
       );
       ref.listen(
         playbackProvider.select((state) => state.status.isPlaying),
