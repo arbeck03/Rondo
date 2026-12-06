@@ -1,7 +1,16 @@
 # Rondo mobile redesign: plan
 
-Status: **waiting for approval.** No code has changed for this plan. The only edits are this file and the
-refreshed design copy in `design/`.
+Status: **approved 2026-12-06**, with these answers to §10:
+
+| Q | Decision |
+|---|---|
+| 1 Blur | **Blur stays allowed** (overrides the brief's no-blur rule). The 9 blur widgets are restyled, not removed; nothing else in §3.4/§7 about removing blur applies. |
+| 2 Lyrics blur setting | Becomes **"Dim other lines"** (opacity only). |
+| 3 Removed features | Stay removed; their screens are skipped. |
+| 4–8 (as one answer) | Changelog, update notice, genre mixes, catalogue and Lidarr **stay hidden**. |
+| 10 Old theme names | **Map to the nearest palette** (§3.2). |
+| 11 Version | **No reset**; stays 2.13.3. |
+| Not answered: error colours, font picker, Play on label | Proposed defaults: derived error colours, Manrope/Inter/Onest, "This phone's output". |
 
 ## 0. Design source
 
@@ -417,3 +426,25 @@ never committed), plus the opt-in smoke test.
    doesn't exist on Android?
 10. **Old theme names:** map them to the nearest palette as in §3.2, or keep falling back to Black & Ice?
 11. **Version number:** reset to 0.1.0 for Rondo, or keep 2.13.3 (still open from 2026-12-05)?
+
+## 11. Phase results
+
+### Phase 1: tokens (2026-12-06)
+
+Artifact version at phase start: `1796527951-6b13` (unchanged).
+
+- **Palette tokens:**
+  - `AppPalette` takes on-accent from the brief for A, C, D, G and H.
+  - New `divider` token: B `#E2E0D9`, F `#DCDBE2`, I `#E3E5EA`; dark palettes use raised.
+  - Shuffle is now a fill plus an icon colour (`shuffle`/`onShuffle`): H `#8E1AFE`/`#FBFBFD`, I `#C8FF00`/`#03080A`.
+- **Source file:** `design/palettes.json` carries the brief's values, and `app_palette_test` checks every token
+  against it.
+- **Dividers and borders:** the theme (divider, outline, menu, sheet and dialog borders) and the shared
+  components use `divider`.
+- **Old theme names:** the 11 upstream names map to the nearest palette (`ColorTheme.legacyNames`);
+  unknown names still fall back to Black & Ice. The stored setting isn't rewritten: it is mapped on read.
+- **Flat surfaces:** elevation 0 and no shadow on app bars, sheets, dialogs, popup menus, anchored menus,
+  cards, navigation bars and snackbars. A test enforces this.
+- **Blur is allowed (Q1),** so there is no blur lint test.
+- **Goldens:** the two Paper & Cobalt goldens were regenerated; only the divider and border pixels changed.
+  The 390 px goldens come with phase 2.
