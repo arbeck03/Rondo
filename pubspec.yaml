@@ -87,6 +87,7 @@ dev_dependencies:
   sqflite_common_ffi: ^2.3.0
   faker_dart: ^0.2.3
   fake_async: ^1.3.3
+  intl_utils: ^2.8.14
 
 # Vendored audio_session 0.2.2 with an Android audio-focus fix: a refused
 # focus request used to be remembered as granted, so later plays never asked

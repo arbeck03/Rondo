@@ -1,3 +1,33 @@
 {
-  "@@locale": "en"
+  "@@locale": "en",
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Dismisses a dialog without doing anything."
+  },
+  "close": "Close",
+  "@close": {
+    "description": "Tooltip of the button that closes a sheet."
+  },
+  "retry": "Retry",
+  "@retry": {
+    "description": "Tries a failed request again."
+  },
+  "optionsFor": "Options for {name}",
+  "@optionsFor": {
+    "description": "Tooltip and screen-reader label of the ⋯ button on a row.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Song title"
+      }
+    }
+  },
+  "seeAll": "See all",
+  "@seeAll": {
+    "description": "Opens the full list behind a home-page section."
+  },
+  "letterIndex": "A to Z index",
+  "@letterIndex": {
+    "description": "Screen-reader label of the letter strip used to jump through a list."
+  }
 }

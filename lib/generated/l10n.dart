@@ -53,6 +53,67 @@ class S {
   static S? maybeOf(BuildContext context) {
     return Localizations.of<S>(context, S);
   }
+
+  /// `Cancel`
+  String get cancel {
+    return Intl.message(
+      'Cancel',
+      name: 'cancel',
+      desc: 'Dismisses a dialog without doing anything.',
+      args: [],
+    );
+  }
+
+  /// `Close`
+  String get close {
+    return Intl.message(
+      'Close',
+      name: 'close',
+      desc: 'Tooltip of the button that closes a sheet.',
+      args: [],
+    );
+  }
+
+  /// `Retry`
+  String get retry {
+    return Intl.message(
+      'Retry',
+      name: 'retry',
+      desc: 'Tries a failed request again.',
+      args: [],
+    );
+  }
+
+  /// `Options for {name}`
+  String optionsFor(String name) {
+    return Intl.message(
+      'Options for $name',
+      name: 'optionsFor',
+      desc: 'Tooltip and screen-reader label of the ⋯ button on a row.',
+      args: [name],
+    );
+  }
+
+  /// `See all`
+  String get seeAll {
+    return Intl.message(
+      'See all',
+      name: 'seeAll',
+      desc: 'Opens the full list behind a home-page section.',
+      args: [],
+    );
+  }
+
+  /// `A to Z index`
+  String get letterIndex {
+    return Intl.message(
+      'A to Z index',
+      name: 'letterIndex',
+      desc:
+          'Screen-reader label of the letter strip used to jump through a list.',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

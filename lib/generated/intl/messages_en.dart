@@ -20,6 +20,15 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'en';
 
+  static String m0(name) => "Options for ${name}";
+
   final messages = _notInlinedMessages(_notInlinedMessages);
-  static Map<String, Function> _notInlinedMessages(_) => <String, Function>{};
+  static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
+    "cancel": MessageLookupByLibrary.simpleMessage("Cancel"),
+    "close": MessageLookupByLibrary.simpleMessage("Close"),
+    "letterIndex": MessageLookupByLibrary.simpleMessage("A to Z index"),
+    "optionsFor": m0,
+    "retry": MessageLookupByLibrary.simpleMessage("Retry"),
+    "seeAll": MessageLookupByLibrary.simpleMessage("See all"),
+  };
 }

@@ -1,0 +1,52 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
+
+/// Loads Manrope and the Material icon font so goldens show real glyphs
+/// instead of the test font's boxes.
+Future<void> loadDesignFonts() async {
+  final manrope = FontLoader('Manrope');
+  for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
+    manrope.addFont(rootBundle.load('assets/fonts/Manrope/Manrope-$weight.ttf'));
+  }
+  await manrope.load();
+  final icons = FontLoader('MaterialIcons')
+    ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+  await icons.load();
+}
+
+/// A themed, localised app around [child].
+Widget designApp(
+  Widget child, {
+  ColorTheme theme = ColorTheme.blackIce,
+  double textScale = 1,
+}) => MaterialApp(
+  debugShowCheckedModeBanner: false,
+  theme: Themes.of(theme),
+  localizationsDelegates: const [
+    DefaultWidgetsLocalizations.delegate,
+    DefaultMaterialLocalizations.delegate,
+    DefaultCupertinoLocalizations.delegate,
+    S.delegate,
+  ],
+  supportedLocales: S.delegate.supportedLocales,
+  builder: (context, page) => MediaQuery(
+    data: MediaQuery.of(
+      context,
+    ).copyWith(textScaler: TextScaler.linear(textScale)),
+    child: page!,
+  ),
+  home: Scaffold(body: child),
+);
+
+/// Sets the test window to [width]×[height] logical pixels at 1×.
+void useWindow(WidgetTester tester, double width, double height) {
+  tester.view
+    ..physicalSize = Size(width, height)
+    ..devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}

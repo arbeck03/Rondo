@@ -1,0 +1,15 @@
+/// Shared building blocks of the Rondo "Black & Ice" design.
+///
+/// Sizes, radii and type come from `design/screens`; colours only from
+/// `AppPalette`, so every component follows the chosen palette.
+library;
+
+export 'buttons.dart';
+export 'cover_tile.dart';
+export 'dialogs.dart';
+export 'fields.dart';
+export 'headers.dart';
+export 'rondo_chip.dart';
+export 'rows.dart';
+export 'sheets.dart';
+export 'states.dart';

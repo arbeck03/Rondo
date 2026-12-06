@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/backend/letter_index.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
@@ -86,66 +87,67 @@ class _LetterRulerState extends State<LetterRuler> {
       final active = _activeIndex;
       final hovered = _hoverIndex;
 
-      return MouseRegion(
-        cursor: SystemMouseCursors.click,
-        onHover: (event) => _hover(event.localPosition.dy, height),
-        onExit: (_) => _unhover(),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          dragStartBehavior: DragStartBehavior.down,
-          onTapDown: (details) => _select(details.localPosition.dy, height),
-          onTapUp: (_) => _release(),
-          onTapCancel: _release,
-          onVerticalDragStart: (details) =>
-              _select(details.localPosition.dy, height),
-          onVerticalDragUpdate: (details) =>
-              _select(details.localPosition.dy, height),
-          onVerticalDragEnd: (_) => _release(),
-          onVerticalDragCancel: _release,
-          child: SizedBox(
-            width: widget.width,
-            height: height,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Column(
-                  children: [
-                    for (var i = 0; i < letters.length; i++)
-                      Expanded(
-                        child: Center(
-                          child: AnimatedScale(
-                            scale: _scaleFor(i),
-                            duration: const Duration(milliseconds: 90),
-                            curve: Curves.easeOut,
-                            child: Text(
-                              letters[i],
-                              style: TextStyle(
-                                fontSize: fontSize,
-                                height: 1,
-                                fontWeight: FontWeight.w600,
-                                color: i == active || i == hovered
-                                    ? colors.primary
-                                    : colors.onSurface.withValues(
-                                        alpha: 0.65,
-                                      ),
+      return Semantics(
+        label: S.maybeOf(context)?.letterIndex,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onHover: (event) => _hover(event.localPosition.dy, height),
+          onExit: (_) => _unhover(),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            dragStartBehavior: DragStartBehavior.down,
+            onTapDown: (details) => _select(details.localPosition.dy, height),
+            onTapUp: (_) => _release(),
+            onTapCancel: _release,
+            onVerticalDragStart: (details) =>
+                _select(details.localPosition.dy, height),
+            onVerticalDragUpdate: (details) =>
+                _select(details.localPosition.dy, height),
+            onVerticalDragEnd: (_) => _release(),
+            onVerticalDragCancel: _release,
+            child: SizedBox(
+              width: widget.width,
+              height: height,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Column(
+                    children: [
+                      for (var i = 0; i < letters.length; i++)
+                        Expanded(
+                          child: Center(
+                            child: AnimatedScale(
+                              scale: _scaleFor(i),
+                              duration: const Duration(milliseconds: 90),
+                              curve: Curves.easeOut,
+                              child: Text(
+                                letters[i],
+                                style: TextStyle(
+                                  fontSize: fontSize,
+                                  height: 1,
+                                  fontWeight: FontWeight.w800,
+                                  color: i == active || i == hovered
+                                      ? colors.primary
+                                      : colors.onSurfaceVariant,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-                if (active != null)
-                  Positioned(
-                    right: widget.width + 12,
-                    top: ((active + 0.5) * slot - LetterRuler.bubbleSize / 2)
-                        .clamp(0.0, height - LetterRuler.bubbleSize),
-                    child: _LetterBubble(
-                      letter: letters[active],
-                      colors: colors,
-                    ),
+                    ],
                   ),
-              ],
+                  if (active != null)
+                    Positioned(
+                      right: widget.width + 12,
+                      top: ((active + 0.5) * slot - LetterRuler.bubbleSize / 2)
+                          .clamp(0.0, height - LetterRuler.bubbleSize),
+                      child: _LetterBubble(
+                        letter: letters[active],
+                        colors: colors,
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
