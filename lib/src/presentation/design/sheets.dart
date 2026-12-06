@@ -41,7 +41,7 @@ class SheetItemHeader extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       border: Border(
-        bottom: BorderSide(color: AppPalette.from(context).raised),
+        bottom: BorderSide(color: AppPalette.from(context).divider),
       ),
     ),
     child: Padding(

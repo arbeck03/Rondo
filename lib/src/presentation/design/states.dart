@@ -92,7 +92,7 @@ class NoticeBanner extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
           decoration: BoxDecoration(
             color: p.surface,
-            border: Border.all(color: p.raised),
+            border: Border.all(color: p.divider),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(

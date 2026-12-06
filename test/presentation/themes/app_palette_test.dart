@@ -18,9 +18,17 @@ Color _hex(String value) =>
     Color(int.parse('FF${value.substring(1)}', radix: 16));
 
 void main() {
-  test('unknown or old theme names fall back to Black & Ice', () {
-    expect(ColorTheme.byName('oxblood'), ColorTheme.blackIce);
+  test('old theme names map to the nearest palette', () {
+    expect(ColorTheme.byName('oxblood'), ColorTheme.deepSeaCoral);
+    expect(ColorTheme.byName('leica'), ColorTheme.paperCobalt);
+    expect(ColorTheme.byName('hermes'), ColorTheme.mistPlum);
+    expect(ColorTheme.byName('original'), ColorTheme.blackIce);
+    expect(ColorTheme.legacyNames, hasLength(11));
+  });
+
+  test('unknown theme names fall back to Black & Ice', () {
     expect(ColorTheme.byName(null), ColorTheme.blackIce);
+    expect(ColorTheme.byName('nonsense'), ColorTheme.blackIce);
     expect(ColorTheme.byName('paperCobalt'), ColorTheme.paperCobalt);
   });
 
@@ -46,6 +54,8 @@ void main() {
         'text',
         'muted',
         'accent',
+        'onAccent',
+        'divider',
       ]) {
         final actual = switch (key) {
           'background' => p.background,
@@ -53,10 +63,33 @@ void main() {
           'raised' => p.raised,
           'text' => p.text,
           'muted' => p.muted,
+          'onAccent' => p.onAccent,
+          'divider' => p.divider,
           _ => p.accent,
         };
         expect(actual, _hex(design[key] as String), reason: '${p.name} $key');
       }
+      final roles = (design['roles'] as Map<String, dynamic>?) ?? {};
+      expect(
+        p.favourite,
+        _hex(roles['favourite'] as String? ?? design['accent'] as String),
+        reason: p.name,
+      );
+      expect(
+        p.downloaded,
+        _hex(roles['downloaded'] as String? ?? design['accent'] as String),
+        reason: p.name,
+      );
+      expect(
+        p.shuffle,
+        _hex(roles['shuffle'] as String? ?? design['accent'] as String),
+        reason: p.name,
+      );
+      expect(
+        p.onShuffle,
+        _hex(roles['onShuffle'] as String? ?? design['onAccent'] as String),
+        reason: p.name,
+      );
     }
   });
 
@@ -77,9 +110,13 @@ void main() {
       });
 
       test('state colours are visible on the background', () {
-        for (final c in [p.shuffle, p.favourite, p.downloaded]) {
+        for (final c in [p.favourite, p.downloaded]) {
           expect(_contrast(c, p.background), greaterThanOrEqualTo(3));
         }
+      });
+
+      test('the shuffle icon is readable on its fill', () {
+        expect(_contrast(p.onShuffle, p.shuffle), greaterThanOrEqualTo(4.5));
       });
 
       test('the theme carries the palette and a matching colour scheme', () {
@@ -91,6 +128,23 @@ void main() {
         expect(data.colorScheme.error, p.error);
         expect(data.brightness, p.brightness);
         expect(data.textTheme.bodyMedium?.fontFamily, 'Manrope');
+        expect(data.dividerTheme.color, p.divider);
+      });
+
+      test('surfaces are flat: no elevation, tint or shadow', () {
+        final data = Themes.of(theme);
+        expect(data.colorScheme.surfaceTint, Colors.transparent);
+        expect(data.appBarTheme.elevation, 0);
+        expect(data.appBarTheme.scrolledUnderElevation, 0);
+        expect(data.bottomSheetTheme.elevation, 0);
+        expect(data.bottomSheetTheme.modalElevation, 0);
+        expect(data.dialogTheme.elevation, 0);
+        expect(data.popupMenuTheme.elevation, 0);
+        expect(data.navigationBarTheme.elevation, 0);
+        expect(data.bottomNavigationBarTheme.elevation, 0);
+        expect(data.snackBarTheme.elevation, 0);
+        expect(data.cardTheme.elevation, 0);
+        expect(data.menuTheme.style?.elevation?.resolve({}), 0);
       });
     });
   }

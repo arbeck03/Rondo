@@ -1,6 +1,6 @@
 {
   "source": "Design artifact \"JellyBox fork — mobile palette directions\", Palettes page",
-  "note": "onAccent and error are specified only for Black & Ice; the other palettes need them derived.",
+  "note": "Colours from the palette boards; divider, onAccent and the H/I role colours (favourite, downloaded, shuffle fill and its icon) from the redesign brief of 2026-12-06. Error is given only for Black & Ice (#FF8A80); the app derives it for the others.",
   "palettes": [
     {
       "id": "A",
@@ -12,7 +12,9 @@
       "raised": "#2A2A30",
       "text": "#F4F2EE",
       "muted": "#A5A3AA",
-      "accent": "#F2A93B"
+      "accent": "#F2A93B",
+      "divider": "#2A2A30",
+      "onAccent": "#1A1206"
     },
     {
       "id": "B",
@@ -24,7 +26,9 @@
       "raised": "#ECEAE4",
       "text": "#17181C",
       "muted": "#5F616A",
-      "accent": "#2B47D9"
+      "accent": "#2B47D9",
+      "divider": "#E2E0D9",
+      "onAccent": "#FFFFFF"
     },
     {
       "id": "C",
@@ -36,7 +40,9 @@
       "raised": "#1F3438",
       "text": "#EAF3F1",
       "muted": "#94ADAB",
-      "accent": "#FF8068"
+      "accent": "#FF8068",
+      "divider": "#1F3438",
+      "onAccent": "#240C07"
     },
     {
       "id": "D",
@@ -48,7 +54,9 @@
       "raised": "#282539",
       "text": "#F1EFF9",
       "muted": "#A5A1BA",
-      "accent": "#B7A6FF"
+      "accent": "#B7A6FF",
+      "divider": "#282539",
+      "onAccent": "#17112F"
     },
     {
       "id": "E",
@@ -63,7 +71,8 @@
       "accent": "#7FD6FF",
       "onAccent": "#03202E",
       "error": "#FF8A80",
-      "default": true
+      "default": true,
+      "divider": "#212529"
     },
     {
       "id": "F",
@@ -75,7 +84,9 @@
       "raised": "#E4E3E9",
       "text": "#1A1720",
       "muted": "#5E5A68",
-      "accent": "#8A2C6F"
+      "accent": "#8A2C6F",
+      "divider": "#DCDBE2",
+      "onAccent": "#FFFFFF"
     },
     {
       "id": "G",
@@ -87,12 +98,14 @@
       "raised": "#303325",
       "text": "#F2F2E6",
       "muted": "#A8AA95",
-      "accent": "#D9E35B"
+      "accent": "#D9E35B",
+      "divider": "#303325",
+      "onAccent": "#1B1D05"
     },
     {
       "id": "H",
       "name": "Ink & Volt",
-      "description": "OpenRouter colours, dark",
+      "description": "Dark, volt accent",
       "brightness": "dark",
       "background": "#03080A",
       "surface": "#101416",
@@ -100,10 +113,13 @@
       "text": "#FBFBFD",
       "muted": "#9BA3A8",
       "accent": "#C8FF00",
-      "extra": {
-        "Grape · shuffle": "#8E1AFE",
-        "Coral · favourite": "#FF6349",
-        "Blue · downloaded": "#0068E8"
+      "divider": "#1E2427",
+      "onAccent": "#03080A",
+      "roles": {
+        "favourite": "#FF6349",
+        "downloaded": "#0068E8",
+        "shuffle": "#8E1AFE",
+        "onShuffle": "#FBFBFD"
       }
     },
     {
@@ -117,10 +133,13 @@
       "text": "#03080A",
       "muted": "#596065",
       "accent": "#8E1AFE",
-      "extra": {
-        "Volt · shuffle": "#C8FF00",
-        "Coral · favourite": "#E5452B",
-        "Blue · downloaded": "#0068E8"
+      "divider": "#E3E5EA",
+      "onAccent": "#FFFFFF",
+      "roles": {
+        "favourite": "#E5452B",
+        "downloaded": "#0068E8",
+        "shuffle": "#C8FF00",
+        "onShuffle": "#03080A"
       }
     }
   ]

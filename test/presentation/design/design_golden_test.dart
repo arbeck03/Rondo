@@ -18,7 +18,7 @@ class _Gallery extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: p.surface,
-          border: Border.all(color: p.raised),
+          border: Border.all(color: p.divider),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         ),
         child: Material(type: MaterialType.transparency, child: child),

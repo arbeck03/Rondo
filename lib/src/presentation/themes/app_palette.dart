@@ -3,10 +3,9 @@ import 'package:jplayer/src/core/enums/enums.dart';
 
 /// The colour tokens of the Rondo design.
 ///
-/// Values come from `design/palettes.json`. Only Black & Ice specifies
-/// [onAccent] and [error]; for the others [onAccent] is a dark tint of the
-/// accent or white, whichever reads better on it, and [error] is a red that
-/// reaches 4.5:1 on the background (checked in app_colors_contrast_test).
+/// Values come from `design/palettes.json` (the palette boards plus the
+/// redesign brief's table). The brief gives [error] only for Black & Ice; the
+/// others use a red that reaches 4.5:1 on their background (tested).
 @immutable
 class AppPalette extends ThemeExtension<AppPalette> {
   const AppPalette({
@@ -20,10 +19,14 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.accent,
     required this.onAccent,
     required this.error,
+    Color? divider,
     Color? shuffle,
+    Color? onShuffle,
     Color? favourite,
     Color? downloaded,
-  }) : shuffle = shuffle ?? accent,
+  }) : divider = divider ?? raised,
+       shuffle = shuffle ?? accent,
+       onShuffle = onShuffle ?? onAccent,
        favourite = favourite ?? accent,
        downloaded = downloaded ?? accent;
 
@@ -54,7 +57,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     text: Color(0xFFF4F2EE),
     muted: Color(0xFFA5A3AA),
     accent: Color(0xFFF2A93B),
-    onAccent: Color(0xFF1F1608),
+    onAccent: Color(0xFF1A1206),
     error: _darkError,
   );
 
@@ -69,6 +72,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     accent: Color(0xFF2B47D9),
     onAccent: Color(0xFFFFFFFF),
     error: _lightError,
+    divider: Color(0xFFE2E0D9),
   );
 
   static const deepSeaCoral = AppPalette(
@@ -80,7 +84,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     text: Color(0xFFEAF3F1),
     muted: Color(0xFF94ADAB),
     accent: Color(0xFFFF8068),
-    onAccent: Color(0xFF21110E),
+    onAccent: Color(0xFF240C07),
     error: _darkError,
   );
 
@@ -93,7 +97,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     text: Color(0xFFF1EFF9),
     muted: Color(0xFFA5A1BA),
     accent: Color(0xFFB7A6FF),
-    onAccent: Color(0xFF181621),
+    onAccent: Color(0xFF17112F),
     error: _darkError,
   );
 
@@ -121,6 +125,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     accent: Color(0xFF8A2C6F),
     onAccent: Color(0xFFFFFFFF),
     error: _lightError,
+    divider: Color(0xFFDCDBE2),
   );
 
   static const oliveChartreuse = AppPalette(
@@ -132,7 +137,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     text: Color(0xFFF2F2E6),
     muted: Color(0xFFA8AA95),
     accent: Color(0xFFD9E35B),
-    onAccent: Color(0xFF1C1E0C),
+    onAccent: Color(0xFF1B1D05),
     error: _darkError,
   );
 
@@ -145,15 +150,16 @@ class AppPalette extends ThemeExtension<AppPalette> {
     text: Color(0xFFFBFBFD),
     muted: Color(0xFF9BA3A8),
     accent: Color(0xFFC8FF00),
-    onAccent: Color(0xFF1A2100),
+    onAccent: Color(0xFF03080A),
     error: _darkError,
     shuffle: Color(0xFF8E1AFE),
+    onShuffle: Color(0xFFFBFBFD),
     favourite: Color(0xFFFF6349),
     downloaded: Color(0xFF0068E8),
   );
 
-  /// The design gives Cloud & Grape a "Volt" shuffle colour, but #C8FF00 is
-  /// 1.1:1 on its white background, so shuffle uses the accent here.
+  /// Shuffle is a volt fill with a dark icon. Never use [shuffle] as text or
+  /// an icon on the background here: it is 1.1:1 on white.
   static const cloudGrape = AppPalette(
     name: 'Cloud & Grape',
     brightness: Brightness.light,
@@ -165,6 +171,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     accent: Color(0xFF8E1AFE),
     onAccent: Color(0xFFFFFFFF),
     error: _lightError,
+    divider: Color(0xFFE3E5EA),
+    shuffle: Color(0xFFC8FF00),
+    onShuffle: Color(0xFF03080A),
     favourite: Color(0xFFE5452B),
     downloaded: Color(0xFF0068E8),
   );
@@ -174,14 +183,20 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color background;
   final Color surface;
 
-  /// Raised fills (chips, fields, icon tiles) and hairline dividers.
+  /// Raised fills: chips, fields, icon tiles.
   final Color raised;
   final Color text;
   final Color muted;
   final Color accent;
   final Color onAccent;
   final Color error;
+
+  /// Hairline dividers and borders. Same as [raised] on dark palettes.
+  final Color divider;
+
+  /// The shuffle button fill when on, and the icon on it.
   final Color shuffle;
+  final Color onShuffle;
   final Color favourite;
   final Color downloaded;
 
@@ -202,7 +217,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? accent,
     Color? onAccent,
     Color? error,
+    Color? divider,
     Color? shuffle,
+    Color? onShuffle,
     Color? favourite,
     Color? downloaded,
   }) => AppPalette(
@@ -216,7 +233,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     accent: accent ?? this.accent,
     onAccent: onAccent ?? this.onAccent,
     error: error ?? this.error,
+    divider: divider ?? this.divider,
     shuffle: shuffle ?? this.shuffle,
+    onShuffle: onShuffle ?? this.onShuffle,
     favourite: favourite ?? this.favourite,
     downloaded: downloaded ?? this.downloaded,
   );
@@ -236,7 +255,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
       accent: mix(accent, other.accent),
       onAccent: mix(onAccent, other.onAccent),
       error: mix(error, other.error),
+      divider: mix(divider, other.divider),
       shuffle: mix(shuffle, other.shuffle),
+      onShuffle: mix(onShuffle, other.onShuffle),
       favourite: mix(favourite, other.favourite),
       downloaded: mix(downloaded, other.downloaded),
     );
