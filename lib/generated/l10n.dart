@@ -114,6 +114,116 @@ class S {
       args: [],
     );
   }
+
+  /// `Home`
+  String get tabHome {
+    return Intl.message(
+      'Home',
+      name: 'tabHome',
+      desc: 'Bottom tab: home page.',
+      args: [],
+    );
+  }
+
+  /// `Browse`
+  String get tabBrowse {
+    return Intl.message(
+      'Browse',
+      name: 'tabBrowse',
+      desc: 'Bottom tab: the library browser.',
+      args: [],
+    );
+  }
+
+  /// `Downloads`
+  String get tabDownloads {
+    return Intl.message(
+      'Downloads',
+      name: 'tabDownloads',
+      desc: 'Bottom tab: downloaded music.',
+      args: [],
+    );
+  }
+
+  /// `Settings`
+  String get tabSettings {
+    return Intl.message(
+      'Settings',
+      name: 'tabSettings',
+      desc: 'Bottom tab: settings.',
+      args: [],
+    );
+  }
+
+  /// `Play`
+  String get play {
+    return Intl.message(
+      'Play',
+      name: 'play',
+      desc: 'Button that starts playback.',
+      args: [],
+    );
+  }
+
+  /// `Pause`
+  String get pause {
+    return Intl.message(
+      'Pause',
+      name: 'pause',
+      desc: 'Button that pauses playback.',
+      args: [],
+    );
+  }
+
+  /// `Next track`
+  String get nextTrack {
+    return Intl.message(
+      'Next track',
+      name: 'nextTrack',
+      desc: 'Button that skips to the next song.',
+      args: [],
+    );
+  }
+
+  /// `Previous track`
+  String get previousTrack {
+    return Intl.message(
+      'Previous track',
+      name: 'previousTrack',
+      desc: 'Button that goes back to the previous song.',
+      args: [],
+    );
+  }
+
+  /// `Play on another device`
+  String get playOnDevice {
+    return Intl.message(
+      'Play on another device',
+      name: 'playOnDevice',
+      desc: 'Button that opens the device picker.',
+      args: [],
+    );
+  }
+
+  /// `Open player`
+  String get openPlayer {
+    return Intl.message(
+      'Open player',
+      name: 'openPlayer',
+      desc: 'Screen-reader action of the mini player.',
+      args: [],
+    );
+  }
+
+  /// `Close player`
+  String get closePlayer {
+    return Intl.message(
+      'Close player',
+      name: 'closePlayer',
+      desc: 'Button that closes the full-screen player.',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

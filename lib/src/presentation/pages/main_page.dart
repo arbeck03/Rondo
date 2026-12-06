@@ -1,12 +1,9 @@
-import 'dart:math';
-
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:jplayer/resources/j_player_icons.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
-import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/server_addresses_provider.dart';
@@ -24,15 +21,16 @@ class MainPage extends ConsumerStatefulWidget {
 }
 
 class _MainPageState extends ConsumerState<MainPage> {
-  late ThemeData _theme;
-  late DeviceType _device;
+  /// Branch index for each tab, in the design's order: Home, Browse,
+  /// Downloads, Settings. The router keeps Settings before Downloads.
+  static const _branchOfTab = [0, 1, 3, 2];
 
-  Set<(IconData, String)> get _menuItems => {
-    (Icons.home_outlined, 'Home'),
-    (JPlayer.play_circle_outlined, 'Browse'),
-    (JPlayer.settings, 'Settings'),
-    (JPlayer.download, 'Downloads'),
-  };
+  List<RondoTab> _tabs(S s) => [
+    RondoTab(icon: RondoIcons.home, label: s.tabHome),
+    RondoTab(icon: RondoIcons.disc, label: s.tabBrowse),
+    RondoTab(icon: RondoIcons.download, label: s.tabDownloads),
+    RondoTab(icon: RondoIcons.sliders, label: s.tabSettings),
+  ];
 
   void _navigateToItem(int index) {
     ref.read(lyricsVisibleProvider.notifier).state = false;
@@ -41,13 +39,6 @@ class _MainPageState extends ConsumerState<MainPage> {
       index,
       initialLocation: index == widget.shell.currentIndex,
     );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _theme = Theme.of(context);
-    _device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
   }
 
   @override
@@ -79,20 +70,10 @@ class _MainPageState extends ConsumerState<MainPage> {
           const BottomPlayer(),
         ],
       ),
-      bottomNavigationBar: CupertinoTabBar(
-        activeColor: _theme.colorScheme.primary,
-        inactiveColor: _theme.colorScheme.onSurface,
-        iconSize: _device.isMobile ? 28 : 24,
-        height: _device.isMobile ? 56 : 50,
-        currentIndex: min(currentIndex, _menuItems.length - 1),
-        onTap: _navigateToItem,
-        items: List.generate(
-          _menuItems.length,
-          (index) => BottomNavigationBarItem(
-            icon: Icon(_menuItems.elementAt(index).$1),
-            label: _menuItems.elementAt(index).$2,
-          ),
-        ),
+      bottomNavigationBar: RondoTabBar(
+        tabs: _tabs(S.of(context)),
+        selected: _branchOfTab.indexOf(currentIndex).clamp(0, 3),
+        onSelected: (tab) => _navigateToItem(_branchOfTab[tab]),
       ),
     );
   }

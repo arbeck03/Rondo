@@ -29,5 +29,49 @@
   "letterIndex": "A to Z index",
   "@letterIndex": {
     "description": "Screen-reader label of the letter strip used to jump through a list."
+  },
+  "tabHome": "Home",
+  "@tabHome": {
+    "description": "Bottom tab: home page."
+  },
+  "tabBrowse": "Browse",
+  "@tabBrowse": {
+    "description": "Bottom tab: the library browser."
+  },
+  "tabDownloads": "Downloads",
+  "@tabDownloads": {
+    "description": "Bottom tab: downloaded music."
+  },
+  "tabSettings": "Settings",
+  "@tabSettings": {
+    "description": "Bottom tab: settings."
+  },
+  "play": "Play",
+  "@play": {
+    "description": "Button that starts playback."
+  },
+  "pause": "Pause",
+  "@pause": {
+    "description": "Button that pauses playback."
+  },
+  "nextTrack": "Next track",
+  "@nextTrack": {
+    "description": "Button that skips to the next song."
+  },
+  "previousTrack": "Previous track",
+  "@previousTrack": {
+    "description": "Button that goes back to the previous song."
+  },
+  "playOnDevice": "Play on another device",
+  "@playOnDevice": {
+    "description": "Button that opens the device picker."
+  },
+  "openPlayer": "Open player",
+  "@openPlayer": {
+    "description": "Screen-reader action of the mini player."
+  },
+  "closePlayer": "Close player",
+  "@closePlayer": {
+    "description": "Button that closes the full-screen player."
   }
 }

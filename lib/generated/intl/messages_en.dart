@@ -26,9 +26,22 @@ class MessageLookup extends MessageLookupByLibrary {
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "cancel": MessageLookupByLibrary.simpleMessage("Cancel"),
     "close": MessageLookupByLibrary.simpleMessage("Close"),
+    "closePlayer": MessageLookupByLibrary.simpleMessage("Close player"),
     "letterIndex": MessageLookupByLibrary.simpleMessage("A to Z index"),
+    "nextTrack": MessageLookupByLibrary.simpleMessage("Next track"),
+    "openPlayer": MessageLookupByLibrary.simpleMessage("Open player"),
     "optionsFor": m0,
+    "pause": MessageLookupByLibrary.simpleMessage("Pause"),
+    "play": MessageLookupByLibrary.simpleMessage("Play"),
+    "playOnDevice": MessageLookupByLibrary.simpleMessage(
+      "Play on another device",
+    ),
+    "previousTrack": MessageLookupByLibrary.simpleMessage("Previous track"),
     "retry": MessageLookupByLibrary.simpleMessage("Retry"),
     "seeAll": MessageLookupByLibrary.simpleMessage("See all"),
+    "tabBrowse": MessageLookupByLibrary.simpleMessage("Browse"),
+    "tabDownloads": MessageLookupByLibrary.simpleMessage("Downloads"),
+    "tabHome": MessageLookupByLibrary.simpleMessage("Home"),
+    "tabSettings": MessageLookupByLibrary.simpleMessage("Settings"),
   };
 }

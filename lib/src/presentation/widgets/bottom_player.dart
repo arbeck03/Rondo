@@ -19,6 +19,8 @@ import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
 import 'package:jplayer/src/presentation/widgets/position_slider.dart';
+import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:just_audio/just_audio.dart';
@@ -44,7 +46,6 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
   final _queueShown = ValueNotifier<bool>(false);
   late ThemeData _theme;
   late MaterialLocalizations _localizations;
-  late EdgeInsets _viewPadding;
   late Size _screenSize;
   late bool _isMobile;
   late bool _isLandscape;
@@ -390,7 +391,6 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
       unawaited(_onImageProviderChanged());
     }
     _localizations = MaterialLocalizations.of(context);
-    _viewPadding = MediaQuery.viewPaddingOf(context);
     _screenSize = MediaQuery.sizeOf(context);
 
     _isLandscape = MediaQuery.orientationOf(context) == Orientation.landscape;
@@ -427,129 +427,34 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => _imageProvider.value = image,
         );
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              transitionBuilder: (child, animation) => SizeTransition(
-                sizeFactor: animation,
-                axisAlignment: -1,
-                child: child,
-              ),
-              child: isEmpty
-                  ? const SizedBox(width: double.infinity)
-                  : Container(
-                      height: (_isMobile ? 69 : 92) + _viewPadding.bottom,
-                      decoration: BoxDecoration(
-                        color: _theme.bottomSheetTheme.backgroundColor
-                            ?.withValues(alpha: 0.75),
-                      ),
-                      padding: EdgeInsets.only(bottom: _viewPadding.bottom),
-                      child: SimpleListTile(
-                        onTap: _onExpand,
-                        padding: const EdgeInsets.only(right: 8),
-                        leading: AspectRatio(
-                          aspectRatio: 1,
-                          child: _artwork(currentSong),
-                        ),
-                        title: device != null
-                            ? MarqueeText(
-                                [
-                                  if (currentSong?.artist?.isNotEmpty ?? false)
-                                    currentSong!.artist!,
-                                  currentSong?.title ?? '',
-                                ].join(' — '),
-                                bounce: true,
-                                style: TextStyle(
-                                  fontSize: _isMobile ? 16 : 22,
-                                  fontWeight: FontWeight.w500,
-                                  height: 1.2,
-                                ),
-                              )
-                            : Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Flexible(
-                                    child: _isMobile
-                                        ? MarqueeText(
-                                            currentSong?.title ?? '',
-                                            bounce: true,
-                                            style: const TextStyle(
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.w500,
-                                              height: 1.2,
-                                            ),
-                                          )
-                                        : Text(
-                                            currentSong?.title ?? '',
-                                            style: TextStyle(
-                                              fontSize: 24,
-                                              fontWeight: FontWeight.w500,
-                                              height: 1.2,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                            maxLines: 1,
-                                          ),
-                                  ),
-                                ],
-                              ),
-                        subtitle: device != null
-                            ? _deviceLine(device)
-                            : Align(
-                                alignment: Alignment.centerLeft,
-                                child: ClickableWidget(
-                                  textStyle: TextStyle(
-                                    fontSize: _isMobile ? 12 : 18,
-                                    height: 1.2,
-                                  ),
-                                  child: Text(
-                                    currentSong?.artist ?? '',
-                                  ),
-                                ),
-                              ),
-                        // Text(
-                        //   currentSong?.displayDescription ?? '',
-                        //   style: TextStyle(
-                        //     fontSize: _isMobile ? 12 : 18,
-                        //     height: 1.2,
-                        //   ),
-                        // ),
-                        trailing: Wrap(
-                          spacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            _prevTrackButton(size: _barIconSize),
-                            SizedBox.square(
-                              dimension: 45,
-                              child: IconTheme.merge(
-                                data: IconThemeData(size: _barIconSize),
-                                child: _playPauseButton(),
-                              ),
-                            ),
-                            _nextTrackButton(size: _barIconSize),
-                          ],
-                        ),
-                        leadingToTitle: 15,
-                      ),
-                    ),
-            ),
-            if (!isEmpty)
-              ValueListenableBuilder(
-                valueListenable: _dynamicColors,
-                builder: (context, colorScheme, child) => Theme(
-                  data: Theme.of(context).copyWith(
-                    colorScheme: colorScheme,
-                  ),
-                  child: Positioned(
-                    left: -25,
-                    top: -22,
-                    right: -25,
-                    child: const PositionSlider.bar(),
-                  ),
+        final progress = ref.watch(barProgressProvider);
+        final total = progress.duration.inMilliseconds;
+        final palette = AppPalette.from(context);
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 250),
+          transitionBuilder: (child, animation) => SizeTransition(
+            sizeFactor: animation,
+            axisAlignment: -1,
+            child: child,
+          ),
+          child: isEmpty
+              ? const SizedBox(width: double.infinity)
+              : MiniPlayer(
+                  title: currentSong?.title ?? '',
+                  subtitle: device != null
+                      ? device.name
+                      : currentSong?.artist ?? '',
+                  subtitleColor: device != null ? palette.accent : null,
+                  progress: total <= 0
+                      ? 0
+                      : progress.position.inMilliseconds / total,
+                  playing: isPlaying,
+                  cover: image,
+                  deviceButton: _miniDeviceButton(casting: device != null),
+                  onOpen: _onExpand,
+                  onPlayPause: ref.read(barControlsProvider).togglePlay,
+                  onNext: ref.read(barControlsProvider).next,
                 ),
-              ),
-          ],
         );
       },
     );
@@ -662,34 +567,22 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     await showContextMenuSheet(context, actions: actions);
   }
 
-  Widget _deviceLine(ActiveDevice device) => Padding(
-    padding: const EdgeInsets.only(top: 4),
-    child: Row(
-      children: [
-        Icon(
-          device.icon,
-          size: _isMobile ? 17 : 21,
-          color: _theme.colorScheme.primary,
+  Widget _miniDeviceButton({required bool casting}) {
+    final palette = AppPalette.from(context);
+    return PlaybackTargetMenuAnchor(
+      builder: (open) => IconButton(
+        onPressed: open,
+        tooltip: S.of(context).playOnDevice,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+        icon: RondoIcon(
+          RondoIcons.device,
+          size: 20,
+          color: casting ? palette.accent : palette.muted,
         ),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Text(
-            device.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: _isMobile ? 14 : 20,
-              height: 1.2,
-              fontWeight: FontWeight.w500,
-              color: _theme.colorScheme.primary,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-
-  double get _barIconSize => 24;
+      ),
+    );
+  }
 
   Widget _playPauseButton() => PlayPauseButton(
     onPressed: ref.read(barControlsProvider).togglePlay,
