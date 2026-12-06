@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
@@ -31,9 +30,8 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   static const _searchDismissScrollDistance = 64.0;
   static const _searchFieldHeight = 44.0;
   static const _iconRowHeight = 48.0;
-  static const _chipsRowHeight = 48.0;
-  static const _barRowsSpacing = 4.0;
-  static const _iconSlotWidth = 44.0;
+  static const _chipsRowHeight = 52.0;
+  static const _sortRowHeight = 44.0;
   late final ValueNotifier<ItemList> _currentView;
   late final Map<EntityFilter, bool> _availableFilters;
   late final ValueNotifier<Filter> _appliedFilter;
@@ -54,11 +52,6 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     duration: const Duration(milliseconds: 260),
     vsync: this,
   );
-  late final AnimationController _iconsReveal = AnimationController(
-    duration: const Duration(milliseconds: 460),
-    vsync: this,
-  );
-  bool _wasVisible = false;
 
   late final Animation<double> _searchExpansion = CurvedAnimation(
     parent: _searchAnimation,
@@ -207,7 +200,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   }
 
   double get _navigationBarHeight => _device.isMobile
-      ? _iconRowHeight + _barRowsSpacing + _chipsRowHeight
+      ? _iconRowHeight + _chipsRowHeight + _sortRowHeight
       : 100;
 
   double get _rowExtent => (_device.isMobile ? 46.0 : 56.0) + 16;
@@ -355,32 +348,6 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     super.didChangeDependencies();
     _theme = Theme.of(context);
     _device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
-
-    final isVisible = TickerMode.of(context);
-    if (isVisible && !_wasVisible) _iconsReveal.forward(from: 0);
-    _wasVisible = isVisible;
-  }
-
-  Widget _revealFromBell({required int slotsFromBell, required Widget child}) {
-    final interval = Interval(
-      0.12 * (slotsFromBell - 1),
-      0.7 + 0.1 * (slotsFromBell - 1),
-      curve: Curves.easeOutCubic,
-    );
-    return AnimatedBuilder(
-      animation: _iconsReveal,
-      builder: (context, child) {
-        final t = interval.transform(_iconsReveal.value);
-        return Opacity(
-          opacity: t,
-          child: Transform.translate(
-            offset: Offset(slotsFromBell * _iconSlotWidth * (1 - t), 0),
-            child: child,
-          ),
-        );
-      },
-      child: child,
-    );
   }
 
   @override
@@ -656,7 +623,6 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     _letterDebounce?.cancel();
     _scrollController.dispose();
     _searchAnimation.dispose();
-    _iconsReveal.dispose();
     _searchOpened.dispose();
     _searchQuery.dispose();
     _searchController.dispose();
@@ -669,7 +635,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   Widget _pageViewToggle() => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
     child: Row(
-      spacing: 12,
+      spacing: 6,
       children: [
         for (final value in ItemList.values)
           ValueListenableBuilder(
@@ -690,11 +656,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     required String label,
     required bool isSelected,
     required VoidCallback onPressed,
-  }) => AppChip(
-    label: Text(label),
-    selected: isSelected,
-    onPressed: onPressed,
-  );
+  }) => RondoChip(label: label, selected: isSelected, onTap: onPressed);
 
   Widget _artistsChip({required bool isSelected}) => Consumer(
     builder: (context, ref, child) {
@@ -711,18 +673,11 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         controller: _artistScope,
         alignment: DropAlignment.anchorCenter,
         menuBuilder: (context) => _artistScopeMenu(supported, scope),
-        child: InputChip(
-          mouseCursor: WidgetStateMouseCursor.clickable,
-          label: Text(_artistScopeLabel(scope)),
-          labelStyle: AppChip.labelStyle(context, selected: isSelected),
-          deleteIconColor: AppChip.labelColor(context, selected: isSelected),
-          labelPadding: const EdgeInsets.only(left: 11, right: 3),
-          shape: AppChip.shape,
-          backgroundColor: AppChip.color(context, selected: isSelected),
-          onPressed: () => _currentView.value = ItemList.artists,
-          deleteIcon: const Icon(Icons.expand_more, size: 16),
-          deleteButtonTooltipMessage: 'Choose which artists to browse',
-          onDeleted: _artistScope.toggle,
+        child: RondoChip(
+          label: _artistScopeLabel(scope),
+          selected: isSelected,
+          onTap: () => _currentView.value = ItemList.artists,
+          onMenu: _artistScope.toggle,
         ),
       );
     },
@@ -895,7 +850,6 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
 
   Widget _navigationBarContent() => LayoutBuilder(
     builder: (context, constraints) {
-      final fullWidth = constraints.maxWidth;
       final expandedTop = (_navigationBarHeight - _searchFieldHeight) / 2;
 
       return AnimatedBuilder(
@@ -949,20 +903,22 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         height: _iconRowHeight,
         child: Row(
           children: [
-            LibrarySelectorButton(
-              size: _device.isMobile ? 32 : 40,
-              showName: true,
-              maxNameWidth: _device.isMobile ? 110 : 180,
+            const Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: LibrarySelectorButton(
+                  size: 32,
+                  showName: true,
+                  asTitle: true,
+                  maxNameWidth: 240,
+                ),
+              ),
             ),
-            const Spacer(),
-            _revealFromBell(slotsFromBell: 4, child: _addButton()),
-            _revealFromBell(slotsFromBell: 3, child: _searchButton()),
-            _revealFromBell(slotsFromBell: 2, child: _layoutButton()),
-            _revealFromBell(slotsFromBell: 1, child: _filterButton()),
+            _addButton(),
+            _searchButton(),
           ],
         ),
       ),
-      const SizedBox(height: _barRowsSpacing),
       SizedBox(
         height: _chipsRowHeight,
         child: Align(
@@ -970,15 +926,77 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
           child: _pageViewToggle(),
         ),
       ),
+      SizedBox(
+        height: _sortRowHeight,
+        child: Row(
+          children: [
+            _sortLabelButton(),
+            const Spacer(),
+            _layoutButton(),
+          ],
+        ),
+      ),
     ],
   );
 
-  Widget _searchButton() => HoverIconButton(
+  /// `ice-B-Albums`: the current sort as a muted 12/700 label.
+  Widget _sortLabelButton() => ValueListenableBuilder(
+    valueListenable: _currentView,
+    builder: (context, view, child) => Consumer(
+      builder: (context, ref, child) {
+        final p = AppPalette.from(context);
+        final filter = ref.watch(filterProvider);
+        final albumRatingSort = ref.watch(
+          serverCapabilitiesProvider.select((c) => c.albumRatingSort),
+        );
+        return AppDropdown<EntityFilter>(
+          buttonBuilder: (_) => Tooltip(
+            message: 'Sort',
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RondoIcon(RondoIcons.sort, size: 16, color: p.muted),
+                  const SizedBox(width: 6),
+                  Text(
+                    filter.orderBy.label,
+                    style: RondoText.label.copyWith(color: p.muted),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          value: filter.orderBy,
+          onChanged: _applyProviderFilter,
+          entries: [
+            for (final value in view.sortOptions(
+              albumRatingSort: albumRatingSort,
+            ))
+              AppDropdownEntry(
+                value: value,
+                label: value.label,
+                trailingBuilder: (color) => Icon(
+                  filter.desc ? Icons.arrow_upward : Icons.arrow_downward,
+                  color: color,
+                ),
+              ),
+          ],
+        );
+      },
+    ),
+  );
+
+  Widget _searchButton() => IconButton(
     onPressed: _openSearch,
-    iconSize: 24,
-    color: Theme.of(context).colorScheme.onSurface,
+    constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+    padding: EdgeInsets.zero,
     tooltip: 'Search',
-    icon: const Icon(JPlayer.search),
+    icon: RondoIcon(
+      RondoIcons.search,
+      size: 22,
+      color: AppPalette.from(context).text,
+    ),
   );
 
   /// `ice-B-SearchField`: a 44 px raised field with 12 px corners, then a

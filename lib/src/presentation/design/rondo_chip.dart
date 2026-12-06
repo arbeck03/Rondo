@@ -10,6 +10,7 @@ class RondoChip extends StatelessWidget {
     required this.onTap,
     this.selected = false,
     this.icon,
+    this.onMenu,
     super.key,
   });
 
@@ -17,6 +18,9 @@ class RondoChip extends StatelessWidget {
   final VoidCallback? onTap;
   final bool selected;
   final IconData? icon;
+
+  /// Adds a chevron that opens a menu of its own (Artists: which artists).
+  final VoidCallback? onMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +59,15 @@ class RondoChip extends StatelessWidget {
                       style: RondoText.chip.copyWith(color: fg),
                     ),
                   ),
+                  if (onMenu != null)
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onMenu,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: Icon(Icons.expand_more, size: 16, color: fg),
+                      ),
+                    ),
                 ],
               ),
             ),

@@ -18,6 +18,7 @@ import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/browse_view_request_provider.dart';
 import 'package:jplayer/src/domain/providers/libraries_provider.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/browse_page.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:mocktail/mocktail.dart';
@@ -282,7 +283,7 @@ void main() {
       await widgetTester.pump(Duration.zero);
       expect(find.byIcon(Icons.grid_view), findsOneWidget);
 
-      final songsChip = find.widgetWithText(ActionChip, 'Songs');
+      final songsChip = find.widgetWithText(RondoChip, 'Songs');
       await widgetTester.ensureVisible(songsChip);
       await widgetTester.pumpAndSettle();
       await widgetTester.tap(songsChip);
@@ -332,7 +333,7 @@ void main() {
       (widgetTester) async {
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
-        await widgetTester.tap(find.widgetWithText(ActionChip, 'Genres'));
+        await widgetTester.tap(find.widgetWithText(RondoChip, 'Genres'));
         await widgetTester.pumpAndSettle();
         final genreUT = mockGenres.items.first;
         final genreFinder = find.byType(AlbumView);
@@ -349,7 +350,7 @@ void main() {
       (widgetTester) async {
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
-        await widgetTester.tap(find.widgetWithIcon(IconButton, JPlayer.search));
+        await widgetTester.tap(find.byTooltip('Search'));
         await widgetTester.pumpAndSettle();
         expect(find.byType(TextField), findsOneWidget);
         expect(find.byTooltip('Cancel search'), findsOneWidget);
@@ -362,7 +363,7 @@ void main() {
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
         const views = {'Albums', 'Artists', 'Genres', 'Playlists', 'Songs'};
-        final chipFinder = find.byType(RawChip);
+        final chipFinder = find.byType(RondoChip);
         expect(chipFinder, findsNWidgets(views.length));
         for (final label in views) {
           expect(
@@ -381,7 +382,7 @@ void main() {
       await widgetTester.pumpWidget(getWidgetUT());
       await widgetTester.pump(Duration.zero);
 
-      expect(find.widgetWithText(RawChip, 'Artists'), findsOneWidget);
+      expect(find.widgetWithText(RondoChip, 'Artists'), findsOneWidget);
       expect(find.byIcon(Icons.expand_more), findsOneWidget);
       expect(find.byType(AlbumView), findsWidgets);
     });
@@ -435,7 +436,7 @@ void main() {
       await widgetTester.tap(find.text('Album Artists'));
       await widgetTester.pumpAndSettle();
 
-      expect(find.widgetWithText(RawChip, 'Album Artists'), findsOneWidget);
+      expect(find.widgetWithText(RondoChip, 'Album Artists'), findsOneWidget);
       final artistUT = mockArtists.items.first;
       expect(
         find.descendant(
@@ -451,7 +452,7 @@ void main() {
       await widgetTester.pump(Duration.zero);
 
       final pill = widgetTester.getRect(
-        find.widgetWithText(RawChip, 'Artists'),
+        find.widgetWithText(RondoChip, 'Artists'),
       );
 
       await widgetTester.tap(
@@ -475,7 +476,7 @@ void main() {
       );
       await widgetTester.pump(Duration.zero);
 
-      expect(find.widgetWithText(RawChip, 'Artists'), findsOneWidget);
+      expect(find.widgetWithText(RondoChip, 'Artists'), findsOneWidget);
       expect(find.byIcon(Icons.expand_more), findsNothing);
     });
   });
@@ -502,9 +503,9 @@ void main() {
                 .descendant(
                   of: find.ancestor(
                     of: find.text(label),
-                    matching: find.byType(RawChip),
+                    matching: find.byType(RondoChip),
                   ),
-                  matching: find.byType(Material),
+                  matching: find.byType(AnimatedContainer),
                 )
                 .first,
           ),

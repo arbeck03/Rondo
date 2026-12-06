@@ -6,11 +6,12 @@ import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/album_card_metrics.dart';
 import 'package:jplayer/src/presentation/widgets/album_view.dart';
 import 'package:jplayer/src/presentation/widgets/artist_avatar_card.dart';
-import 'package:jplayer/src/presentation/widgets/clickable_widget.dart';
 import 'package:jplayer/src/presentation/widgets/cover_mosaic.dart';
 import 'package:jplayer/src/presentation/widgets/horizontal_scroll_region.dart';
 import 'package:jplayer/src/presentation/widgets/offline_notice.dart';
@@ -68,16 +69,15 @@ class SearchResultsSliver extends ConsumerWidget {
 
       final hasError = sections.values.any((section) => section.hasError);
       return SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 24),
-          child: Center(
-            child: Text(
-              hasError ? 'Search failed. Try again.' : 'Nothing found',
-              style: TextStyle(
-                fontSize: device.isMobile ? 14 : 16,
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
-              ),
-            ),
+        child: SizedBox(
+          height: 320,
+          child: StateMessage(
+            icon: Icons.search,
+            title: hasError ? 'Search failed' : 'Nothing found',
+            message: hasError
+                ? 'Check the connection and try again.'
+                : 'Try another spelling, or a shorter word.',
+            isError: hasError,
           ),
         ),
       );
@@ -216,29 +216,16 @@ class SearchResultsSliver extends ConsumerWidget {
     required bool showChevron,
     String? label,
   }) => SliverToBoxAdapter(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: ClickableWidget(
-          onPressed: showChevron
-              ? () => context.pushNamed(
-                  Routes.searchResults.name,
-                  extra: {'category': category},
-                )
-              : null,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label ?? searchCategoryLabel(category),
-                style: const TextStyle(fontSize: 18),
-              ),
-              if (showChevron) const Icon(Icons.chevron_right, size: 22),
-            ],
-          ),
-        ),
-      ),
+    child: SectionHeader(
+      label ?? searchCategoryLabel(category),
+      horizontalPadding: 0,
+      actionLabel: showChevron ? S.of(context).seeAll : null,
+      onAction: showChevron
+          ? () => context.pushNamed(
+              Routes.searchResults.name,
+              extra: {'category': category},
+            )
+          : null,
     ),
   );
 

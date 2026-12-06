@@ -137,7 +137,7 @@ void main() {
     await tester.pumpWidget(app());
     await tester.pump(const Duration(milliseconds: 700));
 
-    await tester.tap(find.widgetWithIcon(IconButton, JPlayer.search));
+    await tester.tap(find.byTooltip('Search'));
     await tester.pumpAndSettle();
 
     final field = find.byType(TextField);
@@ -159,4 +159,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNothing);
   });
+
+  for (final open in [false, true]) {
+    testWidgets('browse at 390 px ${open ? 'with search' : ''} matches', (
+      tester,
+    ) async {
+      await loadDesignFonts();
+      stubScreenPlugins();
+      useWindow(tester, 390, 844);
+      await tester.pumpWidget(app());
+      await tester.pump(const Duration(milliseconds: 700));
+      if (open) {
+        await tester.tap(find.byTooltip('Search'));
+        await tester.pumpAndSettle();
+      }
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/browse_${open ? 'search_' : ''}390.png'),
+      );
+    });
+  }
 }
