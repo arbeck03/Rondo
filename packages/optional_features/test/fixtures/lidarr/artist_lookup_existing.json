@@ -1,0 +1,22 @@
+[
+ {
+  "status": "continuing",
+  "ended": false,
+  "artistName": "Metallica",
+  "foreignArtistId": "65f4f0c5-ef9e-490c-aee3-909e7ae6b2ab",
+  "tadbId": 0,
+  "discogsId": 0,
+  "artistType": "Group",
+  "disambiguation": "",
+  "nextAlbum": null,
+  "lastAlbum": null,
+  "path": "/music/Metallica",
+  "qualityProfileId": 2,
+  "metadataProfileId": 1,
+  "monitored": true,
+  "monitorNewItems": "all",
+  "folder": "Metallica",
+  "added": "2026-12-03T13:31:38Z",
+  "id": 1
+ }
+]

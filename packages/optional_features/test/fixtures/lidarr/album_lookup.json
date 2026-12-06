@@ -1,0 +1,33 @@
+[
+ {
+  "title": "Random Access Memories",
+  "disambiguation": "",
+  "artistId": 0,
+  "foreignAlbumId": "aa997ea0-2936-40bd-884d-3af8a0e064dc",
+  "monitored": false,
+  "anyReleaseOk": true,
+  "profileId": 0,
+  "duration": 16196600,
+  "albumType": "Album",
+  "secondaryTypes": [],
+  "releaseDate": "2013-05-17T00:00:00Z",
+  "mediumCount": 4,
+  "artist": {
+   "status": "ended",
+   "ended": true,
+   "artistName": "Daft Punk",
+   "foreignArtistId": "056e4f3e-d505-4dad-8ec1-d04f521cbb56",
+   "tadbId": 0,
+   "discogsId": 0,
+   "artistType": "Group",
+   "disambiguation": "French electronic duo",
+   "nextAlbum": null,
+   "lastAlbum": null,
+   "qualityProfileId": 0,
+   "metadataProfileId": 0,
+   "monitored": false,
+   "monitorNewItems": "all",
+   "added": "0001-01-01T00:00:00Z"
+  }
+ }
+]

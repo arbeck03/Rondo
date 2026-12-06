@@ -1,0 +1,17 @@
+{
+ "page": 1,
+ "pageSize": 50,
+ "totalRecords": 1,
+ "records": [
+  {
+   "id": 71,
+   "artistId": 1,
+   "albumId": 5,
+   "title": "Metallica - Metallica",
+   "size": 500000000,
+   "sizeleft": 125000000,
+   "status": "downloading",
+   "trackedDownloadState": "downloading"
+  }
+ ]
+}
