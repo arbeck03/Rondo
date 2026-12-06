@@ -246,10 +246,9 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
                       widget.artist.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: _device.isMobile ? 22 : 44,
-                        fontWeight: FontWeight.w700,
-                        height: 1.1,
+                      style: RondoText.screenTitle.copyWith(
+                        fontSize: _device.isMobile ? 28 : 44,
+                        height: 1.2,
                       ),
                     ),
                   ),

@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 
+/// A heading inside a page ("Popular", "About"): the design's 18/800 section
+/// title. [fontSize] stays for callers that set a larger desktop size, but
+/// phones always get the design size.
 class SectionHeading extends StatelessWidget {
   const SectionHeading({
     required this.label,
@@ -15,9 +19,14 @@ class SectionHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: padding,
-    child: Text(
-      label,
-      style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w500),
+    child: Semantics(
+      header: true,
+      child: Text(
+        label,
+        style: RondoText.sectionTitle.copyWith(
+          color: AppPalette.from(context).text,
+        ),
+      ),
     ),
   );
 }

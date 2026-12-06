@@ -17,6 +17,8 @@ import 'package:jplayer/src/domain/providers/playlist_song_filter.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_bar.dart';
@@ -259,7 +261,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         onPressed: _onPlayPlaylistPressed,
       ),
       previousPageTitle: 'Playlists',
-      edgePadding: _device.isMobile ? 16 : 30,
+      edgePadding: _device.isMobile ? 20 : 30,
       title: Text(
         _name,
         overflow: TextOverflow.clip,
@@ -271,7 +273,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       slivers: [
         SliverPadding(
           padding: EdgeInsets.symmetric(
-            horizontal: _device.isMobile ? 16 : 30,
+            horizontal: _device.isMobile ? 20 : 30,
           ),
           sliver: SliverPersistentHeader(
             pinned: true,
@@ -284,9 +286,9 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         ),
         SliverPadding(
           padding: EdgeInsets.only(
-            left: _device.isMobile ? 16 : 30,
+            left: _device.isMobile ? 20 : 30,
             top: _device.isMobile ? 15 : 35,
-            right: _device.isMobile ? 16 : 30,
+            right: _device.isMobile ? 20 : 30,
             bottom: _device.isMobile ? 0 : 18,
           ),
           sliver: SliverToBoxAdapter(
@@ -295,9 +297,9 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         ),
         SliverPadding(
           padding: EdgeInsets.fromLTRB(
-            _device.isMobile ? 16 : 30,
+            _device.isMobile ? 20 : 30,
             _device.isMobile ? 12 : 4,
-            _device.isMobile ? 16 : 30,
+            _device.isMobile ? 20 : 30,
             8,
           ),
           sliver: SliverToBoxAdapter(child: _controls()),
@@ -305,9 +307,9 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         if (_smart)
           SliverPadding(
             padding: EdgeInsets.fromLTRB(
-              _device.isMobile ? 16 : 30,
+              _device.isMobile ? 20 : 30,
               0,
-              _device.isMobile ? 16 : 30,
+              _device.isMobile ? 20 : 30,
               8,
             ),
             sliver: SliverToBoxAdapter(
@@ -324,18 +326,26 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
             child: SongRowsShimmer(
               device: _device,
               count: 8,
-              edgePadding: _device.isMobile ? 16 : 30,
+              edgePadding: _device.isMobile ? 20 : 30,
             ),
           ),
         if (_songsLoaded && songs.isEmpty)
           const SliverFillRemaining(
             hasScrollBody: false,
-            child: Center(child: Text("There's no songs yet.")),
+            child: StateMessage(
+              icon: Icons.queue_music,
+              title: 'No songs yet',
+              message: 'Add songs from an album or the song menu.',
+            ),
           ),
         if (songs.isNotEmpty && shown.isEmpty)
           const SliverFillRemaining(
             hasScrollBody: false,
-            child: Center(child: Text('No songs match.')),
+            child: StateMessage(
+              icon: Icons.search,
+              title: 'No songs match',
+              message: 'Try another word.',
+            ),
           ),
         SliverFixedExtentList.builder(
           itemExtent: SongRowView.numberedHeight,
@@ -357,7 +367,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
                 position: index + 1,
                 showCover: true,
                 showAlbum: true,
-                edgePadding: _device.isMobile ? 16 : 30,
+                edgePadding: _device.isMobile ? 20 : 30,
                 onLikePressed: _onSongLikePressed,
                 onRatingChanged: _onSongRated,
                 optionsBuilder: (context) => [
@@ -438,9 +448,9 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
               child: Text(
                 _name,
                 key: _titleKey,
-                style: TextStyle(
-                  fontSize: _device.isMobile ? 18 : 32,
-                  fontWeight: FontWeight.w600,
+                style: RondoText.screenTitle.copyWith(
+                  fontSize: _device.isMobile ? 24 : 32,
+                  color: AppPalette.from(context).text,
                   height: 1.2,
                 ),
               ),

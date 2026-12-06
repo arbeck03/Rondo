@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 
@@ -104,75 +106,58 @@ class DownloadsPage extends StatelessWidget {
       ),
   ].join(' • ');
 
-  Widget _sectionHeader(DeviceType device, String title) => SliverToBoxAdapter(
-    child: Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Text(
-        title,
-        style: TextStyle(
-          fontSize: device.isMobile ? 16 : 22,
-          fontWeight: FontWeight.w600,
-          height: 1.2,
-        ),
-      ),
-    ),
-  );
+  Widget _sectionHeader(DeviceType device, String title) =>
+      SliverToBoxAdapter(child: SectionHeader(title, horizontalPadding: 0));
 
   @override
   Widget build(BuildContext context) {
     final device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
+    final palette = AppPalette.from(context);
 
     return ScrollablePageScaffold(
-      useGradientBackground: true,
+      useGradientBackground: false,
+      backgroundColor: palette.background,
       navigationBar: PageNavigationBar(
-        height: device.isMobile ? 60 : 100,
-        horizontalPadding: device.isMobile ? 16 : 30,
-        child: Row(
+        height: device.isMobile ? 76 : 100,
+        horizontalPadding: device.isMobile ? 20 : 30,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Downloads',
-              style: TextStyle(
-                fontSize: device.isMobile ? 24 : 36,
-                fontWeight: FontWeight.w600,
-                height: 1.2,
-              ),
+              style: RondoText.screenTitle.copyWith(color: palette.text),
             ),
-            SizedBox(width: device.isMobile ? 12 : 24),
-            Flexible(
-              child: Consumer(
-                builder: (context, ref, child) {
-                  final albumCount =
-                      ref.watch(downloadedAlbumsProvider).valueOrNull?.length ??
-                      0;
-                  final playlistCount =
-                      ref
-                          .watch(downloadedPlaylistsProvider)
-                          .valueOrNull
-                          ?.length ??
-                      0;
-                  final songCount =
-                      ref
-                          .watch(standaloneDownloadedSongsProvider)
-                          .valueOrNull
-                          ?.length ??
-                      0;
-                  return Text(
-                    _counterLabel(albumCount, playlistCount, songCount),
-                    key: testKeys?.counterText,
-                    style: TextStyle(
-                      fontSize: device.isMobile ? 12 : 16,
-                      height: 1.2,
-                    ),
-                  );
-                },
-              ),
+            Consumer(
+              builder: (context, ref, child) {
+                final albumCount =
+                    ref.watch(downloadedAlbumsProvider).valueOrNull?.length ??
+                    0;
+                final playlistCount =
+                    ref
+                        .watch(downloadedPlaylistsProvider)
+                        .valueOrNull
+                        ?.length ??
+                    0;
+                final songCount =
+                    ref
+                        .watch(standaloneDownloadedSongsProvider)
+                        .valueOrNull
+                        ?.length ??
+                    0;
+                return Text(
+                  _counterLabel(albumCount, playlistCount, songCount),
+                  key: testKeys?.counterText,
+                  style: RondoText.caption.copyWith(color: palette.muted),
+                );
+              },
             ),
           ],
         ),
       ),
       contentPadding: EdgeInsets.only(
-        left: device.isMobile ? 16 : 30,
-        right: device.isMobile ? 16 : 30,
+        left: device.isMobile ? 20 : 30,
+        right: device.isMobile ? 20 : 30,
         bottom: 30,
       ),
       slivers: [
@@ -186,7 +171,15 @@ class DownloadsPage extends StatelessWidget {
               final error = albums.error ?? playlists.error ?? songs.error;
               if (error != null) {
                 return SliverToBoxAdapter(
-                  child: Center(child: Text('Error: $error')),
+                  child: SizedBox(
+                    height: 420,
+                    child: StateMessage(
+                      icon: Icons.error_outline,
+                      title: 'Could not load downloads',
+                      message: '$error',
+                      isError: true,
+                    ),
+                  ),
                 );
               }
               return AlbumCardsGridShimmer(
@@ -209,7 +202,14 @@ class DownloadsPage extends StatelessWidget {
 
             if (sections == 0) {
               return const SliverToBoxAdapter(
-                child: Center(child: Text('No downloads yet')),
+                child: SizedBox(
+                  height: 420,
+                  child: StateMessage(
+                    icon: Icons.download_outlined,
+                    title: 'No downloads yet',
+                    message: 'Albums and playlists you download show up here.',
+                  ),
+                ),
               );
             }
 
