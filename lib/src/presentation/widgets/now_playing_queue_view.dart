@@ -341,18 +341,18 @@ class _QueueRowState extends ConsumerState<_QueueRow> {
   }
 
   List<ContextMenuAction> _menuActions(BuildContext context) => [
-    ContextMenuAction(
-      entry: ContextMenuEntry.removeFromQueue,
-      icon: const Icon(Icons.remove_circle_outline),
-      label: const Text('Remove from queue'),
-      run: widget.onRemove,
-    ),
     ...contextMenuActions(
       context,
       ref,
       widget.song,
       scope: ContextMenuScope.queue,
       onLike: (_) async => widget.onLikePressed(),
+    ),
+    ContextMenuAction(
+      entry: ContextMenuEntry.removeFromQueue,
+      icon: const Icon(Icons.remove_circle_outline),
+      label: Text(S.of(context).removeFromQueue),
+      run: widget.onRemove,
     ),
   ];
 

@@ -265,10 +265,10 @@ class S {
     );
   }
 
-  /// `No lyrics for this song`
+  /// `No lyrics for this track`
   String get noLyrics {
     return Intl.message(
-      'No lyrics for this song',
+      'No lyrics for this track',
       name: 'noLyrics',
       desc: 'Tooltip when the song has no lyrics.',
       args: [],
@@ -504,6 +504,26 @@ class S {
       name: 'sleepMinutes',
       desc: 'Sleep timer length in minutes.',
       args: [count],
+    );
+  }
+
+  /// `Remove from queue`
+  String get removeFromQueue {
+    return Intl.message(
+      'Remove from queue',
+      name: 'removeFromQueue',
+      desc: 'Song menu action in the queue.',
+      args: [],
+    );
+  }
+
+  /// `Couldn't load lyrics`
+  String get couldNotLoadLyrics {
+    return Intl.message(
+      'Couldn\'t load lyrics',
+      name: 'couldNotLoadLyrics',
+      desc: 'Shown in the lyrics view when the lyrics request failed.',
+      args: [],
     );
   }
 }

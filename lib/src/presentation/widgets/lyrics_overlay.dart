@@ -7,14 +7,15 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
 import 'package:jplayer/src/presentation/widgets/loading_icon.dart';
-import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 
 class LyricsLookupIndicator extends StatelessWidget {
   const LyricsLookupIndicator({required this.icon, super.key});
@@ -50,7 +51,11 @@ class LyricsView extends ConsumerWidget {
     final song = ref.watch(barSongProvider);
 
     if (song == null) {
-      return _Message('No lyrics for this track', color: color);
+      return _Message(
+        S.of(context).noLyrics,
+        icon: RondoIcons.chat,
+        color: color,
+      );
     }
 
     return _LyricsBody(
@@ -307,15 +312,24 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
     final lyrics = ref.watch(lyricsProvider(widget.songId));
 
     return lyrics.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-        child: Center(child: TextLinesShimmer(count: 7)),
+      loading: () => _Message(
+        S.of(context).lookingForLyrics,
+        icon: RondoIcons.refresh,
+        color: widget.color,
       ),
-      error: (_, _) => _Message("Couldn't load lyrics", color: widget.color),
+      error: (_, _) => _Message(
+        S.of(context).couldNotLoadLyrics,
+        icon: RondoIcons.warning,
+        color: widget.color,
+      ),
       data: (lyrics) {
         final lines = lyrics?.lines ?? const <LyricLine>[];
         if (lines.isEmpty) {
-          return _Message('No lyrics for this track', color: widget.color);
+          return _Message(
+            S.of(context).noLyrics,
+            icon: RondoIcons.chat,
+            color: widget.color,
+          );
         }
 
         if (_lineKeys.length != lines.length) {
@@ -441,20 +455,38 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
   }
 }
 
+/// A lyrics state (`ice-N-LyricsNone`): a 32 px muted icon over a 15/700
+/// message.
 class _Message extends StatelessWidget {
-  const _Message(this.text, {required this.color});
+  const _Message(this.text, {required this.icon, required this.color});
 
   final String text;
+  final RondoIcons icon;
   final Color color;
 
   @override
   Widget build(BuildContext context) => Center(
-    child: Text(
-      text,
-      textAlign: TextAlign.center,
-      style: TextStyle(
-        color: color.withOpacity(0.7),
-        fontSize: 18,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: Semantics(
+        liveRegion: true,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            RondoIcon(icon, size: 32, color: AppPalette.from(context).muted),
+            const SizedBox(height: 12),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: color,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                height: 1.35,
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );

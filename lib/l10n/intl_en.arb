@@ -90,7 +90,7 @@
   "@hideLyrics": {
     "description": "Player action that hides lyrics."
   },
-  "noLyrics": "No lyrics for this song",
+  "noLyrics": "No lyrics for this track",
   "@noLyrics": {
     "description": "Tooltip when the song has no lyrics."
   },
@@ -203,5 +203,13 @@
         "example": "30"
       }
     }
+  },
+  "removeFromQueue": "Remove from queue",
+  "@removeFromQueue": {
+    "description": "Song menu action in the queue."
+  },
+  "couldNotLoadLyrics": "Couldn't load lyrics",
+  "@couldNotLoadLyrics": {
+    "description": "Shown in the lyrics view when the lyrics request failed."
   }
 }

@@ -192,6 +192,16 @@ class ContextMenuAction {
 
   bool get isSubmenu => children.isNotEmpty;
 
+  /// Removes or deletes something; drawn in the error colour.
+  bool get isDestructive => switch (entry) {
+    ContextMenuEntry.removeFromQueue ||
+    ContextMenuEntry.removeFromPlaylist ||
+    ContextMenuEntry.deletePlaylist ||
+    ContextMenuEntry.removeMix ||
+    ContextMenuEntry.deleteSmartPlaylist => true,
+    _ => false,
+  };
+
   /// The design's icon for this kind of action.
   RondoIcons get rondoIcon => switch (entry) {
     ContextMenuEntry.play || ContextMenuEntry.resume => RondoIcons.play,
@@ -220,7 +230,16 @@ class ContextMenuAction {
   /// A row of the design's action sheet: 22 px icon, 15 px label.
   Widget toSheetRow(BuildContext context, {VoidCallback? onSelected}) {
     final palette = AppPalette.from(context);
-    final color = active ? palette.accent : palette.text;
+    final color = isDestructive
+        ? palette.error
+        : active
+        ? palette.accent
+        : palette.text;
+    final iconColor = isDestructive
+        ? palette.error
+        : active
+        ? palette.accent
+        : palette.muted;
     return InkWell(
       onTap: () {
         onSelected?.call();
@@ -237,7 +256,7 @@ class ContextMenuAction {
               RondoIcon(
                 rondoIcon,
                 size: 22,
-                color: active ? palette.accent : palette.muted,
+                color: iconColor,
               ),
               const SizedBox(width: 16),
               Expanded(

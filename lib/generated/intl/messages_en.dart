@@ -35,6 +35,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "cancel": MessageLookupByLibrary.simpleMessage("Cancel"),
     "close": MessageLookupByLibrary.simpleMessage("Close"),
     "closePlayer": MessageLookupByLibrary.simpleMessage("Close player"),
+    "couldNotLoadLyrics": MessageLookupByLibrary.simpleMessage(
+      "Couldn\'t load lyrics",
+    ),
     "dragToReorder": m0,
     "hideLyrics": MessageLookupByLibrary.simpleMessage("Hide lyrics"),
     "infinitePlayback": MessageLookupByLibrary.simpleMessage(
@@ -47,7 +50,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "lyrics": MessageLookupByLibrary.simpleMessage("Lyrics"),
     "moreOptions": MessageLookupByLibrary.simpleMessage("More options"),
     "nextTrack": MessageLookupByLibrary.simpleMessage("Next track"),
-    "noLyrics": MessageLookupByLibrary.simpleMessage("No lyrics for this song"),
+    "noLyrics": MessageLookupByLibrary.simpleMessage(
+      "No lyrics for this track",
+    ),
     "openPlayer": MessageLookupByLibrary.simpleMessage("Open player"),
     "optionsFor": m1,
     "orStopAfter": MessageLookupByLibrary.simpleMessage("Or stop after"),
@@ -65,6 +70,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "queue": MessageLookupByLibrary.simpleMessage("Queue"),
     "removeFavourite": MessageLookupByLibrary.simpleMessage(
       "Remove from favourites",
+    ),
+    "removeFromQueue": MessageLookupByLibrary.simpleMessage(
+      "Remove from queue",
     ),
     "repeat": MessageLookupByLibrary.simpleMessage("Repeat"),
     "retry": MessageLookupByLibrary.simpleMessage("Retry"),
