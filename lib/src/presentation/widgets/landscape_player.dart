@@ -1,26 +1,22 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/resources/entypo_icons.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/domain/providers/lyrics_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/audio_quality_badge.dart';
-import 'package:jplayer/src/presentation/widgets/flip_panel.dart';
-import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
 import 'package:jplayer/src/presentation/widgets/keep_screen_awake.dart';
 import 'package:jplayer/src/presentation/widgets/lyrics_overlay.dart';
 import 'package:jplayer/src/presentation/widgets/now_playing_queue_view.dart';
-import 'package:jplayer/src/presentation/widgets/play_pause_button.dart';
-import 'package:jplayer/src/presentation/widgets/position_labels.dart';
-import 'package:jplayer/src/presentation/widgets/position_slider.dart';
-import 'package:jplayer/src/providers/color_scheme_provider.dart';
+import 'package:jplayer/src/presentation/widgets/player_controls.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:just_audio_background/just_audio_background.dart';
@@ -35,10 +31,9 @@ final landscapePlayerCollapsedProvider = StateProvider<bool>((ref) => false);
 
 enum _Panel { player, lyrics, queue }
 
-const double _artworkInset = 14;
-const double _pausedArtworkScale = 0.92;
-const double _tapTargetOverhang = 12;
-const double _dimmedPanelButtons = 0.45;
+/// Transport row (264 px: shuffle and repeat get 48 px tap targets) plus
+/// the player column's side padding.
+const double _minPlayerWidth = 312;
 
 class LandscapePlayerScope extends ConsumerStatefulWidget {
   const LandscapePlayerScope({required this.child, super.key});
@@ -149,7 +144,6 @@ class _LandscapePlayerView extends ConsumerStatefulWidget {
 
 class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
   final _isPlaying = ValueNotifier<bool>(false);
-  late ThemeData _theme;
   _Panel _panel = _Panel.player;
 
   @override
@@ -159,12 +153,6 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
     unawaited(
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky),
     );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _theme = Theme.of(context);
   }
 
   @override
@@ -185,17 +173,16 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
       barPlayingProvider,
       (_, isPlaying) => _isPlaying.value = isPlaying,
     );
-
-    final colorScheme =
-        ref.watch(artworkSchemeProvider).valueOrNull ?? _theme.colorScheme;
     final song = ref.watch(barMediaItemProvider);
+    final palette = AppPalette.from(context);
 
-    return Theme(
-      data: _theme.copyWith(colorScheme: colorScheme),
+    // ice-N-Landscape: the cover centred in a square column as tall as the
+    // screen, the player on the right.
+    return ColoredBox(
+      color: palette.background,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ColoredBox(color: _theme.scaffoldBackgroundColor),
           KeepScreenAwake(
             force:
                 _panel == _Panel.lyrics &&
@@ -204,30 +191,41 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
           Material(
             type: MaterialType.transparency,
             child: SafeArea(
-              minimum: const EdgeInsets.fromLTRB(24, 16, 24, 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _artwork(song),
-                  const SizedBox(width: 28),
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: _artworkInset,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // A square column as tall as the screen (390 px on an
+                  // 844 x 390 phone, 300 px cover), narrowed so the player
+                  // keeps the 312 px its transport row needs.
+                  final side = min(
+                    constraints.maxHeight,
+                    constraints.maxWidth - _minPlayerWidth,
+                  ).clamp(0.0, double.infinity);
+                  final cover = min(
+                    constraints.maxHeight * 0.77,
+                    side - 32,
+                  ).clamp(0.0, double.infinity);
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        width: side,
+                        child: Center(child: _artwork(song, cover)),
                       ),
-                      child: LayoutBuilder(
-                        builder: (context, constraints) => Center(
-                          child: SizedBox(
-                            height:
-                                constraints.maxHeight * _pausedArtworkScale +
-                                _tapTargetOverhang * 2,
-                            child: _details(song, colorScheme),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 16, 40, 8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _panelButtons(),
+                              Expanded(child: _body(song)),
+                            ],
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ],
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -236,237 +234,158 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
     );
   }
 
-  Widget _artwork(MediaItem? song) => ValueListenableBuilder<bool>(
-    valueListenable: _isPlaying,
-    builder: (context, isPlaying, child) => AnimatedScale(
-      scale: isPlaying ? 1 : _pausedArtworkScale,
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeOutCubic,
-      child: child,
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: _artworkInset),
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.black38,
-                blurRadius: 24,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image(
-              key: ValueKey(song?.id),
-              image: ref.watch(imageServiceProvider).artworkImage(song?.artUri),
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) =>
-                  Image.asset(Images.album, fit: BoxFit.cover),
-            ),
-          ),
-        ),
+  Widget _artwork(MediaItem? song, double size) => ClipRRect(
+    borderRadius: BorderRadius.circular(16),
+    child: SizedBox.square(
+      dimension: size,
+      child: Image(
+        key: ValueKey(song?.id),
+        image: ref.watch(imageServiceProvider).artworkImage(song?.artUri),
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) =>
+            Image.asset(Images.album, fit: BoxFit.cover),
       ),
     ),
   );
-
-  Color get _foreground => _theme.colorScheme.onSurface;
 
   void _showPanel(_Panel panel) =>
       setState(() => _panel = _panel == panel ? _Panel.player : panel);
 
-  Widget _details(MediaItem? song, ColorScheme colorScheme) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Expanded(
-        child: FlipPanel(
-          side: switch (_panel) {
-            _Panel.player => FlipSide.front,
-            _Panel.lyrics => FlipSide.left,
-            _Panel.queue => FlipSide.right,
-          },
-          front: _nowPlayingFace(song, colorScheme),
-          left: LyricsView(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            color: _foreground,
-          ),
-          right: const NowPlayingQueueView(
-            padding: EdgeInsets.symmetric(vertical: 8),
-          ),
-        ),
-      ),
-      _panelButtons(),
-    ],
-  );
-
-  Widget _nowPlayingFace(MediaItem? song, ColorScheme colorScheme) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Row(
-        children: [
-          Expanded(
-            child: Text(
-              song?.title ?? '',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.w700,
-                height: 1.2,
-                color: _foreground,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          _likeButton(),
-        ],
-      ),
-      Text(
-        song?.artist ?? '',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 15,
-          height: 1.2,
-          color: _foreground.withValues(alpha: 0.75),
-        ),
-      ),
-      Expanded(child: Center(child: _transport(song, colorScheme))),
-    ],
-  );
-
-  Widget _transport(MediaItem? song, ColorScheme colorScheme) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      const PositionSlider.bar(),
-      PositionLabels.bar(
-        fontSize: 12,
-        middle: AudioQualityBadge.heard(
-          song?.extras,
-          textColor: _foreground,
-        ),
-      ),
-      const SizedBox(height: 12),
-      IconTheme.merge(
-        data: const IconThemeData(size: 34),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _prevTrackButton(),
-            const SizedBox(width: 20),
-            SizedBox.square(
-              dimension: 68,
-              child: _playPauseButton(colorScheme),
-            ),
-            const SizedBox(width: 20),
-            _nextTrackButton(),
-          ],
-        ),
-      ),
-    ],
-  );
-
-  Widget _panelButtons() => AnimatedOpacity(
-    opacity: _panel == _Panel.lyrics ? _dimmedPanelButtons : 1,
+  Widget _body(MediaItem? song) => AnimatedSwitcher(
     duration: const Duration(milliseconds: 200),
-    child: IconTheme.merge(
-      data: const IconThemeData(size: 24),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [_lyricsButton(), _collapseButton(), _queueButton()],
+    child: switch (_panel) {
+      _Panel.player => KeyedSubtree(
+        key: const ValueKey(_Panel.player),
+        child: _nowPlayingFace(song),
       ),
-    ),
-  );
-
-  Widget _collapseButton() => HoverIconButton(
-    onPressed: () =>
-        ref.read(landscapePlayerCollapsedProvider.notifier).state = true,
-    color: _foreground,
-    iconSize: 28,
-    tooltip: 'Close player',
-    icon: const Icon(Icons.keyboard_arrow_down),
-  );
-
-  Widget _lyricsButton() => Consumer(
-    builder: (context, ref, _) {
-      final hasLyrics = ref.watch(currentSongHasLyricsProvider);
-      final isLookingUp = ref.watch(lyricsLookupPendingProvider);
-      return HoverIconButton(
-        onPressed: hasLyrics || _panel == _Panel.lyrics
-            ? () => _showPanel(_Panel.lyrics)
-            : null,
-        color: _foreground,
-        disabledColor: _foreground.withValues(alpha: 0.3),
-        iconSize: 24,
-        tooltip: switch ((hasLyrics, isLookingUp)) {
-          (true, _) => 'Lyrics',
-          (false, true) => 'Looking for lyrics',
-          (false, false) => 'No lyrics for this track',
-        },
-        icon: isLookingUp
-            ? const LyricsLookupIndicator(icon: Icon(Icons.lyrics_outlined))
-            : const Icon(Icons.lyrics_outlined),
-        selectedIcon: isLookingUp
-            ? const LyricsLookupIndicator(icon: Icon(Icons.lyrics))
-            : const Icon(Icons.lyrics),
-        isSelected: _panel == _Panel.lyrics,
-      );
+      _Panel.lyrics => LyricsView(
+        key: const ValueKey(_Panel.lyrics),
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        color: AppPalette.from(context).text,
+      ),
+      _Panel.queue => const NowPlayingQueueView(
+        key: ValueKey(_Panel.queue),
+        padding: EdgeInsets.symmetric(vertical: 8),
+      ),
     },
   );
 
-  Widget _queueButton() => HoverIconButton(
-    onPressed: () => _showPanel(_Panel.queue),
-    color: _foreground,
-    iconSize: 24,
-    tooltip: _panel == _Panel.queue ? 'Hide queue' : 'Queue',
-    icon: const Icon(Icons.queue_music),
-    selectedIcon: const Icon(Icons.queue_music),
-    isSelected: _panel == _Panel.queue,
-  );
+  Widget _nowPlayingFace(MediaItem? song) {
+    final palette = AppPalette.from(context);
+    final subtitle = [
+      song?.artist,
+      song?.album,
+    ].whereType<String>().where((part) => part.isNotEmpty).join(' · ');
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 12),
+          Text(
+            song?.title ?? '',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              height: 1.45,
+              color: palette.text,
+            ),
+          ),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              height: 1.45,
+              color: palette.muted,
+            ),
+          ),
+          const SizedBox(height: 12),
+          PlayerSeek(extras: song?.extras),
+          const SizedBox(height: 12),
+          PlayerTransport(
+            playing: _isPlaying,
+            playSize: 64,
+            playRadius: 22,
+            skipBox: 52,
+          ),
+          const SizedBox(height: 12),
+          Center(child: _likeButton()),
+        ],
+      ),
+    );
+  }
+
+  Widget _panelButtons() {
+    final palette = AppPalette.from(context);
+    final s = S.of(context);
+    Color toggle(_Panel panel) =>
+        _panel == panel ? palette.accent : palette.muted;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Consumer(
+          builder: (context, ref, _) {
+            final hasLyrics = ref.watch(currentSongHasLyricsProvider);
+            final isLookingUp = ref.watch(lyricsLookupPendingProvider);
+            final button = PlayerIconButton(
+              icon: RondoIcons.lyrics,
+              tooltip: switch ((hasLyrics, isLookingUp)) {
+                (true, _) => s.lyrics,
+                (false, true) => s.lookingForLyrics,
+                (false, false) => s.noLyrics,
+              },
+              color: toggle(_Panel.lyrics),
+              onTap: hasLyrics || _panel == _Panel.lyrics
+                  ? () => _showPanel(_Panel.lyrics)
+                  : null,
+            );
+            return Semantics(
+              toggled: _panel == _Panel.lyrics,
+              child: isLookingUp ? LyricsLookupIndicator(icon: button) : button,
+            );
+          },
+        ),
+        PlayerIconButton(
+          icon: RondoIcons.chevronDown,
+          size: 24,
+          tooltip: s.closePlayer,
+          color: palette.text,
+          onTap: () =>
+              ref.read(landscapePlayerCollapsedProvider.notifier).state = true,
+        ),
+        Semantics(
+          toggled: _panel == _Panel.queue,
+          child: PlayerIconButton(
+            icon: RondoIcons.queue,
+            tooltip: s.queue,
+            color: toggle(_Panel.queue),
+            onTap: () => _showPanel(_Panel.queue),
+          ),
+        ),
+      ],
+    );
+  }
 
   Widget _likeButton() => Consumer(
     builder: (context, ref, _) {
       final song = ref.watch(barSongProvider);
       if (song == null) return const SizedBox.shrink();
       final isOffline = ref.watch(isOfflineProvider);
-
-      return HoverIconButton(
-        onPressed: isOffline
+      final liked = song.userData.isFavorite;
+      final palette = AppPalette.from(context);
+      final s = S.of(context);
+      return PlayerIconButton(
+        icon: liked ? RondoIcons.heartFilled : RondoIcons.heart,
+        tooltip: liked ? s.removeFavourite : s.addFavourite,
+        color: liked ? palette.favourite : palette.muted,
+        onTap: isOffline
             ? null
             : () => ref.read(barControlsProvider).toggleFavourite(song),
-        iconSize: 26,
-        color: _foreground,
-        mutedHover: true,
-        disabledColor: _foreground.withValues(alpha: 0.3),
-        icon: const Icon(CupertinoIcons.heart),
-        selectedIcon: const Icon(CupertinoIcons.heart_fill),
-        isSelected: song.userData.isFavorite,
       );
     },
-  );
-
-  Widget _playPauseButton(ColorScheme colorScheme) => PlayPauseButton(
-    onPressed: ref.read(barControlsProvider).togglePlay,
-    background: _foreground,
-    foreground: _theme.scaffoldBackgroundColor,
-    stateNotifier: _isPlaying,
-  );
-
-  Widget _prevTrackButton() => HoverIconButton(
-    onPressed: ref.read(barControlsProvider).previous,
-    color: _foreground,
-    iconSize: 34,
-    icon: const Icon(Entypo.fast_backward),
-  );
-
-  Widget _nextTrackButton() => HoverIconButton(
-    onPressed: ref.read(barControlsProvider).next,
-    color: _foreground,
-    iconSize: 34,
-    icon: const Icon(Entypo.fast_forward),
   );
 }

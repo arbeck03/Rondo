@@ -3,25 +3,23 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
-import 'package:jplayer/src/providers/image_service_provider.dart';
+import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
+import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/playback/playback_target.dart';
 import 'package:jplayer/src/domain/playback/playback_target_provider.dart';
-import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
-import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
-import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
-import 'package:jplayer/src/presentation/widgets/position_slider.dart';
-import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
-import 'package:just_audio/just_audio.dart';
+import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
 import 'package:responsive_builder/responsive_builder.dart';
@@ -372,36 +370,12 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
-          child: Column(
-            children: [
-              const SizedBox(height: 12, child: PositionSlider.bar()),
-              const SizedBox(height: 6),
-              Stack(
-                alignment: Alignment.center,
-                children: [
-                  const PositionLabels.bar(fontSize: 12),
-                  AudioQualityBadge.heard(currentSong?.extras),
-                ],
-              ),
-            ],
-          ),
-        ),
+        PlayerSeek(extras: currentSong?.extras),
         SizedBox(
           height: 88,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _randomQueueButton(),
-                _prevTrackButton(),
-                _playPauseButton(),
-                _nextTrackButton(),
-                _repeatTrackButton(),
-              ],
-            ),
+            child: PlayerTransport(playing: _isPlaying),
           ),
         ),
       ],
@@ -678,94 +652,10 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     );
   }
 
-  Widget _playPauseButton() => ValueListenableBuilder<bool>(
-    valueListenable: _isPlaying,
-    builder: (context, playing, _) {
-      final palette = AppPalette.from(context);
-      final s = S.of(context);
-      return Semantics(
-        button: true,
-        label: playing ? s.pause : s.play,
-        excludeSemantics: true,
-        onTap: ref.read(barControlsProvider).togglePlay,
-        child: Material(
-          color: palette.accent,
-          borderRadius: BorderRadius.circular(24),
-          child: InkWell(
-            onTap: ref.read(barControlsProvider).togglePlay,
-            borderRadius: BorderRadius.circular(24),
-            child: SizedBox.square(
-              dimension: 76,
-              child: Center(
-                child: RondoIcon(
-                  playing ? RondoIcons.pause : RondoIcons.play,
-                  size: 32,
-                  color: palette.onAccent,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    },
-  );
 
-  Widget _prevTrackButton() => _square(
-    icon: RondoIcons.previous,
-    size: 32,
-    box: 56,
-    tooltip: S.of(context).previousTrack,
-    color: AppPalette.from(context).text,
-    onTap: ref.read(barControlsProvider).previous,
-  );
 
-  Widget _nextTrackButton() => _square(
-    icon: RondoIcons.next,
-    size: 32,
-    box: 56,
-    tooltip: S.of(context).nextTrack,
-    color: AppPalette.from(context).text,
-    onTap: ref.read(barControlsProvider).next,
-  );
 
-  Widget _randomQueueButton() => Consumer(
-    builder: (context, ref, child) {
-      final enabled = ref.watch(barShuffleProvider);
-      final palette = AppPalette.from(context);
-      return Semantics(
-        toggled: enabled,
-        child: _square(
-          icon: RondoIcons.shuffle,
-          tooltip: S.of(context).shuffle,
-          color: enabled ? palette.accent : palette.text,
-          onTap: () =>
-              ref.read(barControlsProvider).setShuffle(enabled: !enabled),
-        ),
-      );
-    },
-  );
 
-  Widget _repeatTrackButton() => Consumer(
-    builder: (context, ref, _) {
-      final mode = ref.watch(barRepeatProvider);
-      final palette = AppPalette.from(context);
-      return Semantics(
-        toggled: mode != LoopMode.off,
-        child: _square(
-          icon: mode == LoopMode.one ? RondoIcons.repeatOne : RondoIcons.repeat,
-          tooltip: S.of(context).repeat,
-          color: mode == LoopMode.off ? palette.text : palette.accent,
-          onTap: () => ref.read(barControlsProvider).setRepeat(
-            switch (mode) {
-              LoopMode.off => LoopMode.all,
-              LoopMode.all => LoopMode.one,
-              LoopMode.one => LoopMode.off,
-            },
-          ),
-        ),
-      );
-    },
-  );
 
   Widget _lyricsButton() => Consumer(
     builder: (context, ref, _) {

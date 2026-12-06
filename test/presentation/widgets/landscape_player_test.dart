@@ -1,22 +1,25 @@
-import 'package:flutter/cupertino.dart';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/generated/l10n.dart';
-import 'package:jplayer/resources/entypo_icons.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/position_slider.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../provider_container.dart';
+import '../design/design_harness.dart';
 
 class FakePlaybackNotifier extends StateNotifier<PlaybackState>
     with Mock
@@ -44,7 +47,10 @@ final _state = PlaybackState(
 );
 
 void main() {
-  setUpAll(() => registerFallbackValue(_song));
+  setUpAll(() async {
+    registerFallbackValue(_song);
+    await loadDesignFonts();
+  });
 
   late FakePlaybackNotifier playback;
   late MockMediaServerClient client;
@@ -170,7 +176,7 @@ void main() {
       expect(find.text('Roads'), findsOneWidget);
       expect(find.text('Portishead'), findsOneWidget);
       expect(find.byType(PositionSlider), findsOneWidget);
-      expect(find.byType(PlayPauseButton), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^(Play|Pause)$')), findsOneWidget);
     });
 
     testWidgets('- shows elapsed and remaining time around the progress bar', (
@@ -187,7 +193,7 @@ void main() {
     ) async {
       await pumpLandscapePlayer(tester);
 
-      await tester.tap(find.byIcon(CupertinoIcons.heart));
+      await tester.tap(find.byTooltip('Add to favourites'));
       await tester.pumpAndSettle();
 
       verify(() => client.setFavorite('song-1', favorite: true)).called(1);
@@ -206,14 +212,24 @@ void main() {
       await pumpLandscapePlayer(tester);
       expect(find.byType(NowPlayingQueueView), findsNothing);
 
-      await tester.tap(find.byIcon(Icons.queue_music));
+      await tester.tap(find.byTooltip('Queue'));
       await tester.pumpAndSettle();
       expect(find.byType(NowPlayingQueueView), findsOneWidget);
       expect(find.byType(PositionSlider), findsNothing);
-      expect(find.byIcon(CupertinoIcons.heart), findsNothing);
-      expect(find.byIcon(Icons.lyrics_outlined), findsOneWidget);
+      // The player's heart is gone; queue rows have hearts of their own.
+      expect(
+        find.byTooltip('Add to favourites').evaluate().length,
+        find
+            .descendant(
+              of: find.byType(NowPlayingQueueView),
+              matching: find.byTooltip('Add to favourites'),
+            )
+            .evaluate()
+            .length,
+      );
+      expect(find.byTooltip('Lyrics'), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.queue_music));
+      await tester.tap(find.byTooltip('Queue'));
       await tester.pumpAndSettle();
       expect(find.byType(NowPlayingQueueView), findsNothing);
       expect(find.byType(PositionSlider), findsOneWidget);
@@ -222,19 +238,25 @@ void main() {
     testWidgets('- flips the middle section to the lyrics', (tester) async {
       await pumpLandscapePlayer(tester);
 
-      await tester.tap(find.byIcon(Icons.lyrics_outlined));
+      await tester.tap(find.byTooltip('Lyrics'));
       await tester.pumpAndSettle();
 
       expect(find.byType(LyricsView), findsOneWidget);
       expect(find.byType(PositionSlider), findsNothing);
 
-      final buttons = tester.widget<AnimatedOpacity>(
-        find.ancestor(
-          of: find.byIcon(Icons.queue_music),
-          matching: find.byType(AnimatedOpacity),
-        ),
+      final palette = AppPalette.from(
+        tester.element(find.byType(LyricsView)),
       );
-      expect(buttons.opacity, lessThan(1));
+      Color? glyphColor(String tooltip) => tester
+          .widget<RondoIcon>(
+            find.descendant(
+              of: find.byTooltip(tooltip),
+              matching: find.byType(RondoIcon),
+            ),
+          )
+          .color;
+      expect(glyphColor('Queue'), palette.muted);
+      expect(glyphColor('Lyrics'), palette.accent);
     });
 
     testWidgets('- lays out without overflow on a small phone', (
@@ -245,7 +267,7 @@ void main() {
       expect(find.text('Roads'), findsOneWidget);
       expect(find.byType(PositionSlider), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.queue_music));
+      await tester.tap(find.byTooltip('Queue'));
       await tester.pumpAndSettle();
       expect(find.byType(NowPlayingQueueView), findsOneWidget);
     });
@@ -290,14 +312,43 @@ void main() {
     ) async {
       await pumpLandscapePlayer(tester);
 
-      await tester.tap(find.byIcon(Entypo.fast_forward));
-      await tester.tap(find.byIcon(Entypo.fast_backward));
-      await tester.tap(find.byType(PlayPauseButton));
+      await tester.tap(find.byTooltip('Next track'));
+      await tester.tap(find.byTooltip('Previous track'));
+      await tester.tap(find.bySemanticsLabel(RegExp(r'^(Play|Pause)$')));
       await tester.pump();
 
       verify(playback.next).called(1);
       verify(playback.prev).called(1);
       verify(playback.playPause).called(1);
+    });
+
+    testWidgets('- matches the design at 844 x 390', (tester) async {
+      // The cover's image cache asks for a temp folder.
+      const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(
+        pathProvider,
+        (_) async => Directory.systemTemp.path,
+      );
+      addTearDown(() => messenger.setMockMethodCallHandler(pathProvider, null));
+      for (final name in [
+        'dev.fluttercommunity.plus/connectivity',
+        'dev.fluttercommunity.plus/connectivity_status',
+      ]) {
+        final channel = MethodChannel(name);
+        messenger.setMockMethodCallHandler(
+          channel,
+          (call) async => call.method == 'check' ? ['wifi'] : null,
+        );
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      }
+      SharedPreferences.setMockInitialValues({});
+      await pumpLandscapePlayer(tester);
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/landscape_player_844.png'),
+      );
     });
   });
 }
