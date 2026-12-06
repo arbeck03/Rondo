@@ -8,6 +8,7 @@ class RondoTextField extends StatelessWidget {
   const RondoTextField({
     required this.label,
     this.controller,
+    this.focusNode,
     this.hint,
     this.error,
     this.trailing,
@@ -26,6 +27,7 @@ class RondoTextField extends StatelessWidget {
 
   final String label;
   final TextEditingController? controller;
+  final FocusNode? focusNode;
   final String? hint;
   final String? error;
 
@@ -55,6 +57,7 @@ class RondoTextField extends StatelessWidget {
         const SizedBox(height: 4),
         TextField(
           controller: controller,
+          focusNode: focusNode,
           obscureText: obscureText,
           keyboardType: keyboardType,
           textInputAction: textInputAction,

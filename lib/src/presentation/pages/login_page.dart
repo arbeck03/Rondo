@@ -2,16 +2,17 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:jplayer/resources/resources.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/params/params.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/services/server_probe_service.dart';
 import 'package:jplayer/src/data/storages/account_store.dart';
 import 'package:jplayer/src/domain/providers/discovered_servers_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
@@ -217,7 +218,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
 
     final serverUrl = _effectiveServerUrl;
     if (serverUrl.isEmpty) {
-      setState(() => error = 'Server URL is required');
+      setState(() => error = S.of(context).serverUrlRequired);
       return;
     }
 
@@ -255,7 +256,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
     );
     if (credentials.serverUrl.isEmpty || credentials.username.isEmpty) {
       setState(() {
-        error = 'Server URL and login are required';
+        error = S.of(context).serverUrlAndLoginRequired;
         _submitting = false;
       });
       return;
@@ -264,9 +265,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
     final serverUri = Uri.tryParse(credentials.serverUrl);
     if (serverUri == null || !serverUri.isAbsolute || serverUri.host.isEmpty) {
       setState(() {
-        error =
-            'Server URL is invalid. Try something like 192.168.1.10:8096 or '
-            'jellyfin.example.com';
+        error = S.of(context).serverUrlInvalid;
         _submitting = false;
       });
       return;
@@ -279,6 +278,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
         );
     if (!mounted) return;
     if (resp == null) {
+      setState(() => _submitting = false);
       if (widget.addingServer) context.go('/');
       return;
     }
@@ -326,74 +326,102 @@ class LoginPageState extends ConsumerState<LoginPage> {
   }
 
   Widget _form() {
+    final s = S.of(context);
+    final p = AppPalette.from(context);
     return SafeArea(
-      minimum: const EdgeInsets.symmetric(vertical: 36, horizontal: 48),
-      child: Center(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: SingleChildScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight: constraints.maxHeight,
-                maxWidth: 440,
-              ),
-              child: IntrinsicHeight(
-                child: KeyboardListener(
-                  focusNode: FocusNode(),
-                  onKeyEvent: (event) {
-                    if (event is KeyDownEvent &&
-                        event.logicalKey == LogicalKeyboardKey.enter &&
-                        !_submitting) {
-                      signIn();
-                    }
-                  },
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      LoginLogo(
-                        serverType: _resolvedServerType,
-                        productName: serverProductName,
-                      ),
-                      const SizedBox(height: 63),
-                      _serverURLField(),
-                      const SizedBox(height: 8),
-                      _loginField(),
-                      const SizedBox(height: 8),
-                      _passwordField(),
-                      if (error case final message?) ...[
-                        const SizedBox(height: 12),
-                        _errorText(message),
-                      ],
-                      const SizedBox(height: 63),
-                      _signInButton(),
-                      if (widget.addingServer) ...[
-                        const SizedBox(height: 12),
-                        TextButton(
-                          onPressed: context.pop,
-                          child: const Text('Cancel'),
-                        ),
-                      ] else ...[
-                        ?_savedServers(),
-                        const SizedBox(height: 40),
-                        ColorThemePicker(
-                          label: 'Pick your colors',
-                          centered: true,
-                          scrollable: DeviceType.fromScreenSize(
-                            MediaQuery.sizeOf(context),
-                          ).isMobile,
-                        ),
-                      ],
-                    ],
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _header(p, s),
+                _serverURLField(),
+                _loginField(),
+                _passwordField(),
+                if (error case final message?)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                    child: _errorText(message),
+                  ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                  child: PrimaryButton(
+                    label: s.signIn,
+                    busy: _submitting,
+                    onPressed: _submitting ? null : signIn,
                   ),
                 ),
-              ),
+                if (widget.addingServer)
+                  Center(
+                    child: TextButton(
+                      onPressed: context.pop,
+                      child: Text(s.cancel),
+                    ),
+                  )
+                else ...[
+                  ?_savedServers(),
+                  const SizedBox(height: 32),
+                  ColorThemePicker(
+                    label: s.pickYourColors,
+                    centered: true,
+                    scrollable: DeviceType.fromScreenSize(
+                      MediaQuery.sizeOf(context),
+                    ).isMobile,
+                  ),
+                ],
+              ],
             ),
           ),
         ),
       ),
     );
   }
+
+  Widget _header(AppPalette p, S s) => SizedBox(
+    height: 250,
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          const RondoLogoTile(),
+          const SizedBox(height: 16),
+          Text(
+            s.signInToRondo,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.26,
+              height: 1.25,
+              color: p.text,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            s.signInSubtitle,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              height: 1.45,
+              color: p.muted,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _fieldBlock(Widget child) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+    child: child,
+  );
 
   bool _isAdded(String? serverId) => ref
       .read(accountsProvider)
@@ -423,51 +451,64 @@ class LoginPageState extends ConsumerState<LoginPage> {
     unawaited(_probeServer());
   }
 
-  Widget _errorText(String message) => Text(
-    message,
-    textAlign: TextAlign.center,
-    style: TextStyle(
-      fontFamily: FontFamily.inter,
-      fontSize: 14,
-      fontWeight: FontWeight.w500,
-      color: Theme.of(context).colorScheme.error,
+  Widget _errorText(String message) => Semantics(
+    liveRegion: true,
+    child: Text(
+      message,
+      textAlign: TextAlign.center,
+      style: RondoText.caption.copyWith(
+        color: AppPalette.from(context).error,
+      ),
     ),
   );
 
   Widget _serverURLField() {
-    final footer = _serverFieldFooter();
+    final s = S.of(context);
+    final p = AppPalette.from(context);
+    final found = _serverFoundLabel(s);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ServerUrlField(
-          mode: _mode,
-          controller: _serverUrlInputController,
-          focusNode: _serverUrlFocusNode,
-          servers: ref.watch(serverDiscoveryProvider).servers,
-          scanning: ref.watch(serverDiscoveryProvider).scanning,
-          selected: _selectedServer,
-          onEdit: _editSelectedServer,
-          onSelect: _selectServer,
-          suffixIcon: _serverUrlSuffixIcon(),
+        _fieldBlock(
+          ServerUrlField(
+            mode: _mode,
+            controller: _serverUrlInputController,
+            focusNode: _serverUrlFocusNode,
+            servers: ref.watch(serverDiscoveryProvider).servers,
+            scanning: ref.watch(serverDiscoveryProvider).scanning,
+            selected: _selectedServer,
+            onEdit: _editSelectedServer,
+            onSelect: _selectServer,
+            suffixIcon: _serverUrlSuffixIcon(),
+          ),
         ),
-        ?footer,
+        if (found != null || _resolvedQuickConnect)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+            child: Row(
+              children: [
+                if (found != null)
+                  Expanded(
+                    child: Text(
+                      found,
+                      style: RondoText.caption.copyWith(color: p.accent),
+                    ),
+                  ),
+                if (_resolvedQuickConnect) _quickConnectButton(),
+              ],
+            ),
+          ),
         ?_apiSelector(),
       ],
     );
   }
 
-  Widget? _serverFieldFooter() {
-    if (!_resolvedQuickConnect) return null;
-
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [_quickConnectButton()],
-      ),
-    );
+  String? _serverFoundLabel(S s) {
+    final type = _resolvedServerType;
+    if (type == null) return null;
+    return s.serverFound(serverProductName ?? type.label);
   }
 
   Widget? _apiSelector() {
@@ -486,57 +527,41 @@ class LoginPageState extends ConsumerState<LoginPage> {
   Widget? _serverUrlSuffixIcon() => (_resolvedServerType != null)
       ? Icon(
           Icons.check_circle,
-          color: Theme.of(context).colorScheme.secondary,
+          color: AppPalette.from(context).accent,
           size: 22,
         )
       : null;
 
-  Widget _loginField() => LabeledTextField(
-    label: 'Login',
-    keyboardType: TextInputType.text,
-    controller: _emailInputController,
-    textInputAction: TextInputAction.next,
+  Widget _loginField() => _fieldBlock(
+    RondoTextField(
+      label: S.of(context).login,
+      keyboardType: TextInputType.text,
+      controller: _emailInputController,
+      textInputAction: TextInputAction.next,
+    ),
   );
 
-  Widget _passwordField() => LabeledTextField(
-    label: 'Password',
-    controller: _passwordInputController,
-    obscureText: true,
-    keyboardType: TextInputType.visiblePassword,
-    textInputAction: TextInputAction.done,
+  Widget _passwordField() => _fieldBlock(
+    RondoTextField(
+      label: S.of(context).password,
+      controller: _passwordInputController,
+      obscureText: true,
+      keyboardType: TextInputType.visiblePassword,
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) {
+        if (!_submitting) unawaited(signIn());
+      },
+    ),
   );
 
   Widget _quickConnectButton() => TextButton(
     onPressed: signInWithQuickConnect,
     style: TextButton.styleFrom(
-      padding: EdgeInsets.zero,
-      minimumSize: Size.zero,
-      visualDensity: VisualDensity.compact,
-      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      foregroundColor: Theme.of(context).colorScheme.onSurface,
+      minimumSize: const Size(44, 26),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      foregroundColor: AppPalette.from(context).accent,
+      textStyle: RondoText.caption.copyWith(fontWeight: FontWeight.w700),
     ),
-    child: Text(
-      'Quick Connect',
-      style: TextStyle(
-        fontFamily: FontFamily.inter,
-        fontSize: 12,
-        fontWeight: FontWeight.w700,
-        color: Theme.of(context).colorScheme.onSurface,
-        decoration: TextDecoration.underline,
-        decorationColor: Theme.of(context).colorScheme.onSurface,
-      ),
-    ),
-  );
-
-  Widget _signInButton() => ShadowedButton(
-    onPressed: _submitting ? null : signIn,
-    child: const Text(
-      'Sign in',
-      style: TextStyle(
-        fontFamily: FontFamily.inter,
-        fontSize: 16,
-        fontWeight: FontWeight.w500,
-      ),
-    ),
+    child: Text(S.of(context).quickConnect),
   );
 }

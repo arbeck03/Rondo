@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
@@ -14,12 +15,40 @@ import 'package:shared_preferences/shared_preferences.dart';
 Future<void> loadDesignFonts() async {
   final manrope = FontLoader('Manrope');
   for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
-    manrope.addFont(rootBundle.load('assets/fonts/Manrope/Manrope-$weight.ttf'));
+    manrope.addFont(
+      rootBundle.load('assets/fonts/Manrope/Manrope-$weight.ttf'),
+    );
   }
   await manrope.load();
   final icons = FontLoader('MaterialIcons')
     ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
   await icons.load();
+}
+
+/// Decodes [assets] before a golden so the first golden test in a file does
+/// not depend on another test having warmed the image cache.
+Future<void> precacheDesignAssets(
+  WidgetTester tester,
+  List<String> assets,
+) async {
+  await tester.runAsync(() async {
+    for (final asset in assets) {
+      final stream = AssetImage(asset).resolve(ImageConfiguration.empty);
+      final done = Completer<void>();
+      late ImageStreamListener listener;
+      void finish() {
+        stream.removeListener(listener);
+        if (!done.isCompleted) done.complete();
+      }
+
+      listener = ImageStreamListener(
+        (_, _) => finish(),
+        onError: (_, _) => finish(),
+      );
+      stream.addListener(listener);
+      await done.future;
+    }
+  });
 }
 
 /// A themed, localised app around [child].

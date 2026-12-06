@@ -4,6 +4,7 @@
 /// `AppPalette`, so every component follows the chosen palette.
 library;
 
+export 'brand.dart';
 export 'buttons.dart';
 export 'cover_tile.dart';
 export 'dialogs.dart';

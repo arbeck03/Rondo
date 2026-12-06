@@ -1,23 +1,29 @@
-import 'package:faker_dart/faker_dart.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/main.dart';
-import 'package:package_info_plus/package_info_plus.dart';
+import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/data/backend/server_type.dart';
+import 'package:jplayer/src/data/storages/account_store.dart';
 import 'package:jplayer/src/domain/models/models.dart' hide LibraryPage;
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/libraries_provider.dart';
 import 'package:jplayer/src/presentation/pages/library_page.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
+import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../app_wrapper.dart';
 import '../../provider_container.dart';
+import '../design/design_harness.dart';
 
 class MockLibrariesNotifier extends AutoDisposeAsyncNotifier<List<LibraryItem>>
     with Mock
@@ -40,17 +46,36 @@ void main() {
   late AuthNotifier mockAuthNotifier;
   late CurrentLibraryNotifier mockCurrentLibraryNotifier;
 
-  final faker = Faker.instance;
+  LibraryItem buildLibrary({required String id, required String name}) =>
+      LibraryItem(
+        id: id,
+        name: name,
+        path: 'http://server/$id',
+        kind: ItemKind.library,
+        collectionType: 'music',
+      );
 
-  LibraryItem buildLibrary() => LibraryItem(
-    id: faker.datatype.uuid(),
-    name: faker.lorem.sentence(),
-    path: faker.internet.url(),
-    kind: ItemKind.library,
-    collectionType: 'music',
-  );
+  final mockLibraries = [
+    buildLibrary(id: 'music', name: 'Music'),
+    buildLibrary(id: 'vinyl', name: 'Vinyl rips'),
+  ];
 
-  final mockLibraries = [buildLibrary(), buildLibrary()];
+  const accounts = [
+    ServerAccount(
+      serverId: 'home',
+      serverType: ServerType.subsonic,
+      url: 'http://home.local',
+      userId: 'one',
+      token: 'one',
+    ),
+    ServerAccount(
+      serverId: 'remote',
+      serverType: ServerType.subsonic,
+      url: 'http://remote.local',
+      userId: 'two',
+      token: 'two',
+    ),
+  ];
 
   List<Override> overrides() => [
     librariesProvider.overrideWith(() => mockLibrariesNotifier),
@@ -58,8 +83,10 @@ void main() {
     currentLibraryProvider.overrideWith(() => mockCurrentLibraryNotifier),
   ];
 
-  Widget getWidgetUT() => createTestApp(
-    providerContainer: createProviderContainer(overrides: overrides()),
+  Widget getWidgetUT({List<Override> extra = const []}) => createTestApp(
+    providerContainer: createProviderContainer(
+      overrides: [...overrides(), ...extra],
+    ),
     home: const LibraryPage(),
   );
 
@@ -67,6 +94,13 @@ void main() {
     container: createProviderContainer(overrides: overrides()),
     child: MaterialApp.router(
       debugShowCheckedModeBanner: false,
+      localizationsDelegates: const [
+        DefaultWidgetsLocalizations.delegate,
+        DefaultMaterialLocalizations.delegate,
+        DefaultCupertinoLocalizations.delegate,
+        S.delegate,
+      ],
+      supportedLocales: S.delegate.supportedLocales,
       theme: Themes.of(ColorTheme.blackIce),
       routerConfig: GoRouter(
         routes: [
@@ -91,8 +125,9 @@ void main() {
     ),
   );
 
-  setUpAll(() {
-    deviceId = faker.datatype.uuid();
+  setUpAll(() async {
+    await loadDesignFonts();
+    deviceId = 'device-id';
     appInfo = PackageInfo(
       appName: 'JellyBox',
       packageName: 'app.jellybox',
@@ -151,7 +186,7 @@ void main() {
     testWidgets(
       '- auto selects the library when there is only one',
       (widgetTester) async {
-        final onlyLibrary = buildLibrary();
+        final onlyLibrary = buildLibrary(id: 'only', name: 'Only library');
         when(mockLibrariesNotifier.build).thenAnswer(
           (_) async => [
             onlyLibrary,
@@ -214,5 +249,30 @@ void main() {
         expect(find.text('Logout'), findsOneWidget);
       },
     );
+
+    for (final width in [360.0, 390.0]) {
+      testWidgets('select library at $width px matches the design', (
+        widgetTester,
+      ) async {
+        stubScreenPlugins();
+        useWindow(widgetTester, width, 844);
+        await precacheDesignAssets(widgetTester, const [
+          Images.librarySample,
+        ]);
+        await widgetTester.pumpWidget(
+          getWidgetUT(
+            extra: [accountsProvider.overrideWith((ref) => accounts)],
+          ),
+        );
+        await widgetTester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 300)),
+        );
+        await widgetTester.pump(const Duration(seconds: 1));
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('goldens/library_${width.toInt()}.png'),
+        );
+      });
+    }
   });
 }

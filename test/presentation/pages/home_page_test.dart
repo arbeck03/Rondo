@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
@@ -665,7 +666,15 @@ void main() {
   for (final width in [360.0, 390.0]) {
     testWidgets('home at $width px matches the design', (widgetTester) async {
       stubScreenPlugins();
+      await precacheDesignAssets(widgetTester, const [
+        Images.album,
+        Images.likedSongs,
+        Images.onRepeat,
+      ]);
       await pumpHome(widgetTester, size: Size(width, 1400));
+      await widgetTester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
       await widgetTester.pump(const Duration(seconds: 1));
       await expectLater(
         find.byType(MaterialApp),

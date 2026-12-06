@@ -4,11 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:jplayer/resources/j_player_icons.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
-import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
@@ -23,8 +24,6 @@ class LibraryPage extends ConsumerStatefulWidget {
 
 class _LibraryPageState extends ConsumerState<LibraryPage> {
   late final FocusNode _focusNode;
-
-  late DeviceType _device;
 
   bool _autoSelected = false;
 
@@ -55,9 +54,9 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
   }
 
   @override
@@ -68,139 +67,196 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
       data: (libraries) {
         if (libraries.length == 1) {
           _autoSelectSingleLibrary(libraries.first);
-          return _loadingScaffold();
+          return _skeletonScaffold();
         }
-        return KeyboardListener(
-          onKeyEvent: (value) {
-            if (value.logicalKey == LogicalKeyboardKey.enter &&
-                libraries.isNotEmpty) {
-              _onLibraryTap(libraries.first);
-            }
-          },
-          focusNode: _focusNode,
-          child: ScrollablePageScaffold(
-            navigationBar: PageNavigationBar(
-              height: _device.isMobile ? 48 : 100,
-              horizontalPadding: _device.isMobile ? 16 : 30,
-              child: Row(
-                children: [
-                  const CircleAvatar(radius: 13),
-                  const SizedBox(width: 10),
-                  _titleText(),
-                  const Spacer(),
-                  _searchButton(),
-                  if (ref.watch(accountsProvider).length > 1)
-                    TextButton(
-                      onPressed: () => unawaited(showServerSwitcher(context)),
-                      child: const Text('Switch server'),
-                    ),
-                  TextButton(
-                    onPressed: ref.read(authProvider.notifier).logout,
-                    child: const Text('Logout'),
-                  ),
-                ],
-              ),
-            ),
-            contentPadding: EdgeInsets.only(
-              left: _device.isMobile ? 16 : 30,
-              right: _device.isMobile ? 16 : 30,
-              bottom: _device.isMobile ? 8 : 20,
-            ),
-            slivers: [
-              if (libraries.isEmpty)
-                _noLibrariesMessage()
-              else
-                SliverPadding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: _device.isMobile ? 16 : 30,
-                  ),
-                  sliver: SliverGrid.builder(
-                    gridDelegate: _gridDelegate,
-                    itemBuilder: (context, index) => LibraryView(
-                      library: libraries[index],
-                      onTap: () => _onLibraryTap(libraries[index]),
-                    ),
-                    itemCount: libraries.length,
-                  ),
+        return _pickerScaffold(
+          onEnter: libraries.isEmpty
+              ? null
+              : () => _onLibraryTap(libraries.first),
+          children: [
+            if (libraries.isEmpty)
+              _stateContent(
+                icon: Icons.library_music_outlined,
+                title: S.of(context).noLibraries,
+              )
+            else
+              for (final library in libraries)
+                LibraryView(
+                  library: library,
+                  onTap: () => _onLibraryTap(library),
                 ),
-            ],
-          ),
+            _actions(),
+          ],
         );
       },
-      error: (_, _) => Scaffold(
-        body: Center(
-          child: OfflineNotice(
-            message: ref.watch(isOfflineProvider)
-                ? "You're offline, so your libraries can't be loaded."
-                : 'Could not load your libraries.',
-            showDownloadsLink: true,
-          ),
-        ),
+      error: (_, _) => _pickerScaffold(
+        children: [_errorContent(), _actions()],
       ),
-      loading: _loadingScaffold,
+      loading: _skeletonScaffold,
     );
   }
 
-  @override
-  void dispose() {
-    _focusNode.dispose();
-    super.dispose();
+  Widget _pickerScaffold({
+    required List<Widget> children,
+    VoidCallback? onEnter,
+  }) {
+    final list = ListView(padding: EdgeInsets.zero, children: children);
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ScreenTitle(S.of(context).selectLibrary),
+            Expanded(
+              child: onEnter == null
+                  ? list
+                  : KeyboardListener(
+                      focusNode: _focusNode,
+                      onKeyEvent: (value) {
+                        if (value.logicalKey == LogicalKeyboardKey.enter) {
+                          onEnter();
+                        }
+                      },
+                      child: list,
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
-  Widget _noLibrariesMessage() => const SliverFillRemaining(
-    hasScrollBody: false,
-    child: Center(
-      child: Text(
-        'No libraries found :(',
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-    ),
-  );
-
-  SliverGridDelegate get _gridDelegate => _device.isTablet
-      ? const SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 370,
-          mainAxisSpacing: 34,
-          crossAxisSpacing: 34,
-          childAspectRatio: 370 / 255,
-        )
-      : const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 1,
-          mainAxisExtent: 250,
-        );
-
-  Widget _loadingScaffold() => Scaffold(
+  Widget _skeletonScaffold() => Scaffold(
     body: SafeArea(
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: _device.isMobile ? 16 : 30,
-          vertical: 24,
-        ),
-        child: GridView.builder(
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: _gridDelegate,
-          itemCount: 4,
-          itemBuilder: (context, index) => const ShimmerBox(radius: 12),
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: const [
+                _LibrarySkeletonRow(),
+                _LibrarySkeletonRow(),
+                _LibrarySkeletonRow(),
+                _LibrarySkeletonRow(),
+              ],
+            ),
+          ),
+        ],
       ),
     ),
   );
 
-  Widget _titleText() => const Text(
-    'Select Library',
-    style: TextStyle(
-      fontSize: 24,
-      fontWeight: FontWeight.w600,
-      height: 1.2,
+  Widget _errorContent() {
+    final isOffline = ref.watch(isOfflineProvider);
+    return _stateContent(
+      icon: isOffline ? Icons.cloud_off_outlined : Icons.error_outline,
+      title: isOffline
+          ? S.of(context).offlineLibraries
+          : S.of(context).couldNotLoadLibraries,
+      isError: !isOffline,
+    );
+  }
+
+  Widget _stateContent({
+    required IconData icon,
+    required String title,
+    bool isError = false,
+  }) => SizedBox(
+    height: 420,
+    child: StateMessage(
+      icon: icon,
+      title: title,
+      isError: isError,
+      actionLabel: S.of(context).retry,
+      onAction: () => ref.invalidate(librariesProvider),
     ),
   );
 
-  Widget _searchButton() => IconButton(
-    onPressed: () {},
-    icon: const Icon(JPlayer.search),
-  );
+  Widget _actions() {
+    final s = S.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 24),
+        if (ref.watch(accountsProvider).length > 1)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+            child: SecondaryButton(
+              label: s.switchServer,
+              expand: true,
+              onPressed: () => unawaited(showServerSwitcher(context)),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+          child: _logoutButton(s),
+        ),
+        const SizedBox(height: 12),
+      ],
+    );
+  }
+
+  Widget _logoutButton(S s) {
+    final p = AppPalette.from(context);
+    return OutlinedButton(
+      onPressed: ref.read(authProvider.notifier).logout,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(44, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        foregroundColor: p.error,
+        side: BorderSide(color: p.raised),
+        textStyle: RondoText.button.copyWith(
+          fontFamily: Theme.of(context).textTheme.labelLarge?.fontFamily,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      child: Text(s.logout),
+    );
+  }
+}
+
+class _LibrarySkeletonRow extends StatelessWidget {
+  const _LibrarySkeletonRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.from(context);
+    Widget bar(double width, double height) => Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: p.raised,
+        borderRadius: BorderRadius.circular(4),
+      ),
+    );
+    return SizedBox(
+      height: 76,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: p.raised,
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                bar(140, 14),
+                const SizedBox(height: 8),
+                bar(90, 12),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

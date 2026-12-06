@@ -251,5 +251,91 @@
         "example": "Album name"
       }
     }
+  },
+  "signInToRondo": "Sign in to Rondo",
+  "@signInToRondo": {
+    "description": "Title of the sign-in screen."
+  },
+  "signInSubtitle": "Navidrome, Subsonic or OpenSubsonic",
+  "@signInSubtitle": {
+    "description": "Server types accepted on the sign-in screen."
+  },
+  "serverUrl": "Server URL",
+  "@serverUrl": {
+    "description": "Label of the server address field."
+  },
+  "login": "Login",
+  "@login": {
+    "description": "Label of the user name field."
+  },
+  "password": "Password",
+  "@password": {
+    "description": "Label of the password field."
+  },
+  "signIn": "Sign In",
+  "@signIn": {
+    "description": "Button that submits the sign-in form."
+  },
+  "serverFound": "{server} server found",
+  "@serverFound": {
+    "description": "Confirmation under the server address after a successful probe.",
+    "placeholders": {
+      "server": {
+        "type": "String",
+        "example": "Navidrome"
+      }
+    }
+  },
+  "serverUrlRequired": "Server URL is required",
+  "@serverUrlRequired": {
+    "description": "Error when quick connect is used without a server address."
+  },
+  "serverUrlAndLoginRequired": "Server URL and login are required",
+  "@serverUrlAndLoginRequired": {
+    "description": "Error when the form is submitted without a server address or user name."
+  },
+  "serverUrlInvalid": "Server URL is invalid. Try something like 192.168.1.10:4533 or music.example.com",
+  "@serverUrlInvalid": {
+    "description": "Error when the server address is not a valid URL."
+  },
+  "quickConnect": "Quick Connect",
+  "@quickConnect": {
+    "description": "Link that starts a Jellyfin quick connect sign-in."
+  },
+  "enterServerAddress": "Enter a server address",
+  "@enterServerAddress": {
+    "description": "Tooltip of the edit button on the discovered server field."
+  },
+  "pickYourColors": "Pick your colors",
+  "@pickYourColors": {
+    "description": "Label above the palette picker on the sign-in screen."
+  },
+  "loading": "Loading…",
+  "@loading": {
+    "description": "Label under the logo on the splash screen."
+  },
+  "selectLibrary": "Select Library",
+  "@selectLibrary": {
+    "description": "Title of the library picker."
+  },
+  "noLibraries": "No libraries found :(",
+  "@noLibraries": {
+    "description": "Empty state when the server has no music libraries."
+  },
+  "switchServer": "Switch server",
+  "@switchServer": {
+    "description": "Button that opens the server switcher."
+  },
+  "logout": "Logout",
+  "@logout": {
+    "description": "Button that signs out of the current server."
+  },
+  "couldNotLoadLibraries": "Could not load your libraries.",
+  "@couldNotLoadLibraries": {
+    "description": "Error state on the library picker."
+  },
+  "offlineLibraries": "You're offline, so your libraries can't be loaded.",
+  "@offlineLibraries": {
+    "description": "Offline state on the library picker."
   }
 }

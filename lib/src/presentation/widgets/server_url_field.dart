@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:jplayer/resources/resources.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/discovered_servers_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/server_logo.dart';
-import 'package:jplayer/src/presentation/widgets/labeled_text_field.dart';
 
 enum ServerUrlFieldMode { discovering, manual, selected }
 
@@ -22,12 +22,11 @@ class ServerUrlField extends StatefulWidget {
     super.key,
   });
 
-  static const label = 'Server URL';
   static const discoveringPlaceholder = 'Auto discovering...';
   static const ValueKey<String> surfaceKey = ValueKey(
     'serverUrlFieldSurface',
   );
-  static const radius = 10.0;
+  static const radius = 12.0;
 
   final ServerUrlFieldMode mode;
   final TextEditingController controller;
@@ -54,27 +53,28 @@ class _ServerUrlFieldState extends State<ServerUrlField> {
   Widget build(BuildContext context) {
     final server = widget.selected;
     if (widget.mode != ServerUrlFieldMode.selected || server == null) {
-      return LabeledTextField(
-        label: ServerUrlField.label,
-        placeholder: widget.mode == ServerUrlFieldMode.discovering
+      return RondoTextField(
+        label: S.of(context).serverUrl,
+        hint: widget.mode == ServerUrlFieldMode.discovering
             ? ServerUrlField.discoveringPlaceholder
             : null,
         keyboardType: TextInputType.url,
         controller: widget.controller,
         focusNode: widget.focusNode,
         textInputAction: TextInputAction.next,
-        suffixIcon: widget.mode == ServerUrlFieldMode.discovering
+        trailing: widget.mode == ServerUrlFieldMode.discovering
             ? const DiscoveringSpinner()
             : widget.suffixIcon,
       );
     }
+    final p = AppPalette.from(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          ServerUrlField.label,
-          style: TextStyle(fontFamily: FontFamily.inter, fontSize: 12),
+        Text(
+          S.of(context).serverUrl,
+          style: RondoText.label.copyWith(color: p.muted),
         ),
         const SizedBox(height: 4),
         _selectedServer(server),
@@ -83,32 +83,36 @@ class _ServerUrlFieldState extends State<ServerUrlField> {
   }
 
   Widget _selectedServer(DiscoveredServer server) {
+    final p = AppPalette.from(context);
     final expandable = widget.servers.length > 1;
     return Builder(
       builder: (fieldContext) => Material(
         key: ServerUrlField.surfaceKey,
-        color: AppColors.from(context).field,
+        color: p.raised,
         borderRadius: _surfaceRadius,
+        clipBehavior: Clip.antiAlias,
         child: Row(
           children: [
             Expanded(
               child: InkWell(
                 mouseCursor: WidgetStateMouseCursor.clickable,
                 onTap: expandable ? () => _openDropdown(fieldContext) : null,
-                borderRadius: _surfaceRadius,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-                  child: Row(
-                    children: [
-                      Expanded(child: serverSummary(context, server)),
-                      if (widget.scanning) const DiscoveringSpinner(),
-                      if (expandable)
-                        Icon(
-                          Icons.keyboard_arrow_down,
-                          color: AppColors.from(context).muted,
-                          size: 22,
-                        ),
-                    ],
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 46),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+                    child: Row(
+                      children: [
+                        Expanded(child: serverSummary(context, server)),
+                        if (widget.scanning) const DiscoveringSpinner(),
+                        if (expandable)
+                          Icon(
+                            Icons.keyboard_arrow_down,
+                            color: p.muted,
+                            size: 22,
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -116,12 +120,8 @@ class _ServerUrlFieldState extends State<ServerUrlField> {
             IconButton(
               onPressed: widget.onEdit,
               visualDensity: VisualDensity.compact,
-              tooltip: 'Enter a server address',
-              icon: Icon(
-                Icons.edit,
-                color: AppColors.from(context).muted,
-                size: 20,
-              ),
+              tooltip: S.of(context).enterServerAddress,
+              icon: Icon(Icons.edit, color: p.muted, size: 20),
             ),
           ],
         ),
@@ -147,7 +147,7 @@ class _ServerUrlFieldState extends State<ServerUrlField> {
     setState(() => _menuOpen = true);
     final picked = await showMenu<DiscoveredServer>(
       context: context,
-      color: AppColors.from(context).field,
+      color: AppPalette.from(context).surface,
       position: RelativeRect.fromRect(
         Rect.fromPoints(topLeft, bottomRight),
         Offset.zero & overlay.size,
@@ -175,40 +175,35 @@ class _ServerUrlFieldState extends State<ServerUrlField> {
   }
 }
 
-Widget serverSummary(BuildContext context, DiscoveredServer server) => Row(
-  children: [
-    SvgPicture.asset(serverLogoAsset(server.serverType), height: 22),
-    const SizedBox(width: 10),
-    Expanded(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            server.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: FontFamily.inter,
-              fontSize: 15,
-              color: AppColors.from(context).onField,
+Widget serverSummary(BuildContext context, DiscoveredServer server) {
+  final p = AppPalette.from(context);
+  return Row(
+    children: [
+      SvgPicture.asset(serverLogoAsset(server.serverType), height: 22),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              server.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: RondoText.rowTitle.copyWith(color: p.text),
             ),
-          ),
-          Text(
-            server.serverUrl,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: FontFamily.inter,
-              fontSize: 12,
-              color: AppColors.from(context).muted,
+            Text(
+              server.serverUrl,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: RondoText.caption.copyWith(color: p.muted),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  ],
-);
+    ],
+  );
+}
 
 class _HoverableServer extends StatefulWidget {
   const _HoverableServer({required this.server});
@@ -228,7 +223,7 @@ class _HoverableServerState extends State<_HoverableServer> {
     onExit: (_) => setState(() => _hovered = false),
     child: Container(
       color: _hovered
-          ? AppColors.from(context).text.withValues(alpha: 0.06)
+          ? AppPalette.from(context).text.withValues(alpha: 0.06)
           : Colors.transparent,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: serverSummary(context, widget.server),
@@ -248,7 +243,7 @@ class DiscoveringSpinner extends StatelessWidget {
         dimension: 18,
         child: CircularProgressIndicator(
           strokeWidth: 2,
-          color: AppColors.from(context).muted,
+          color: AppPalette.from(context).muted,
         ),
       ),
     ),

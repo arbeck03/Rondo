@@ -26,12 +26,14 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m2(name) => "Resume ${name}";
 
-  static String m3(count) => "${count} min";
+  static String m3(server) => "${server} server found";
 
-  static String m4(count) =>
+  static String m4(count) => "${count} min";
+
+  static String m5(count) =>
       "${Intl.plural(count, one: '1 song', other: '${count} songs')}";
 
-  static String m5(index, count) => "Track ${index} of ${count}";
+  static String m6(index, count) => "Track ${index} of ${count}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -39,10 +41,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "cancel": MessageLookupByLibrary.simpleMessage("Cancel"),
     "close": MessageLookupByLibrary.simpleMessage("Close"),
     "closePlayer": MessageLookupByLibrary.simpleMessage("Close player"),
+    "couldNotLoadLibraries": MessageLookupByLibrary.simpleMessage(
+      "Could not load your libraries.",
+    ),
     "couldNotLoadLyrics": MessageLookupByLibrary.simpleMessage(
       "Couldn\'t load lyrics",
     ),
     "dragToReorder": m0,
+    "enterServerAddress": MessageLookupByLibrary.simpleMessage(
+      "Enter a server address",
+    ),
     "goOffline": MessageLookupByLibrary.simpleMessage("Go offline"),
     "hideLyrics": MessageLookupByLibrary.simpleMessage("Hide lyrics"),
     "infinitePlayback": MessageLookupByLibrary.simpleMessage(
@@ -52,20 +60,31 @@ class MessageLookup extends MessageLookupByLibrary {
       "Leave offline mode",
     ),
     "letterIndex": MessageLookupByLibrary.simpleMessage("A to Z index"),
+    "loading": MessageLookupByLibrary.simpleMessage("Loading…"),
+    "login": MessageLookupByLibrary.simpleMessage("Login"),
+    "logout": MessageLookupByLibrary.simpleMessage("Logout"),
     "lookingForLyrics": MessageLookupByLibrary.simpleMessage(
       "Looking for lyrics",
     ),
     "lyrics": MessageLookupByLibrary.simpleMessage("Lyrics"),
     "moreOptions": MessageLookupByLibrary.simpleMessage("More options"),
     "nextTrack": MessageLookupByLibrary.simpleMessage("Next track"),
+    "noLibraries": MessageLookupByLibrary.simpleMessage(
+      "No libraries found :(",
+    ),
     "noLyrics": MessageLookupByLibrary.simpleMessage(
       "No lyrics for this track",
+    ),
+    "offlineLibraries": MessageLookupByLibrary.simpleMessage(
+      "You\'re offline, so your libraries can\'t be loaded.",
     ),
     "openPlayer": MessageLookupByLibrary.simpleMessage("Open player"),
     "optionsFor": m1,
     "orStopAfter": MessageLookupByLibrary.simpleMessage("Or stop after"),
     "orStopAt": MessageLookupByLibrary.simpleMessage("Or stop at"),
+    "password": MessageLookupByLibrary.simpleMessage("Password"),
     "pause": MessageLookupByLibrary.simpleMessage("Pause"),
+    "pickYourColors": MessageLookupByLibrary.simpleMessage("Pick your colors"),
     "pinned": MessageLookupByLibrary.simpleMessage("Pinned"),
     "play": MessageLookupByLibrary.simpleMessage("Play"),
     "playOn": MessageLookupByLibrary.simpleMessage("Play on"),
@@ -77,6 +96,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "previousTrack": MessageLookupByLibrary.simpleMessage("Previous track"),
     "queue": MessageLookupByLibrary.simpleMessage("Queue"),
+    "quickConnect": MessageLookupByLibrary.simpleMessage("Quick Connect"),
     "removeFavourite": MessageLookupByLibrary.simpleMessage(
       "Remove from favourites",
     ),
@@ -90,21 +110,39 @@ class MessageLookup extends MessageLookupByLibrary {
     "saved": MessageLookupByLibrary.simpleMessage("Saved"),
     "scanAgain": MessageLookupByLibrary.simpleMessage("Scan again"),
     "seeAll": MessageLookupByLibrary.simpleMessage("See all"),
+    "selectLibrary": MessageLookupByLibrary.simpleMessage("Select Library"),
+    "serverFound": m3,
+    "serverUrl": MessageLookupByLibrary.simpleMessage("Server URL"),
+    "serverUrlAndLoginRequired": MessageLookupByLibrary.simpleMessage(
+      "Server URL and login are required",
+    ),
+    "serverUrlInvalid": MessageLookupByLibrary.simpleMessage(
+      "Server URL is invalid. Try something like 192.168.1.10:4533 or music.example.com",
+    ),
+    "serverUrlRequired": MessageLookupByLibrary.simpleMessage(
+      "Server URL is required",
+    ),
     "shuffle": MessageLookupByLibrary.simpleMessage("Shuffle"),
+    "signIn": MessageLookupByLibrary.simpleMessage("Sign In"),
+    "signInSubtitle": MessageLookupByLibrary.simpleMessage(
+      "Navidrome, Subsonic or OpenSubsonic",
+    ),
+    "signInToRondo": MessageLookupByLibrary.simpleMessage("Sign in to Rondo"),
     "sleep": MessageLookupByLibrary.simpleMessage("Sleep"),
     "sleepClock": MessageLookupByLibrary.simpleMessage("Clock"),
-    "sleepMinutes": m3,
+    "sleepMinutes": m4,
     "sleepTime": MessageLookupByLibrary.simpleMessage("Time"),
     "sleepTracks": MessageLookupByLibrary.simpleMessage("Tracks"),
-    "songCount": m4,
+    "songCount": m5,
     "songOptions": MessageLookupByLibrary.simpleMessage("Song options"),
     "sortPlaylists": MessageLookupByLibrary.simpleMessage("Sort playlists"),
     "stopIn": MessageLookupByLibrary.simpleMessage("Stop in"),
     "stopTimer": MessageLookupByLibrary.simpleMessage("Stop timer"),
+    "switchServer": MessageLookupByLibrary.simpleMessage("Switch server"),
     "tabBrowse": MessageLookupByLibrary.simpleMessage("Browse"),
     "tabDownloads": MessageLookupByLibrary.simpleMessage("Downloads"),
     "tabHome": MessageLookupByLibrary.simpleMessage("Home"),
     "tabSettings": MessageLookupByLibrary.simpleMessage("Settings"),
-    "trackOfCount": m5,
+    "trackOfCount": m6,
   };
 }

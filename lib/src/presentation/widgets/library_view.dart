@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
+/// A library row: 56 px square artwork, the name, and a chevron (`ice-S-Library`).
 class LibraryView extends ConsumerWidget {
   const LibraryView({
     required this.library,
@@ -20,33 +23,30 @@ class LibraryView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return MouseRegion(
-      cursor: onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            AspectRatio(
-              aspectRatio: 16 / 9,
-              child: Image(
+    final p = AppPalette.from(context);
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 76),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(
+            children: [
+              CoverArt(
+                size: 56,
+                radius: 8,
                 image: libraryImage(ref),
-                fit: BoxFit.fitWidth,
-                errorBuilder: (context, error, stackTrace) =>
-                    Image.asset(Images.librarySample, fit: BoxFit.fitWidth),
+                placeholderIcon: Icons.library_music_outlined,
               ),
-            ),
-            Text(
-              library.name,
-              style: const TextStyle(
-                fontSize: 16,
-                height: 1.2,
-                overflow: TextOverflow.ellipsis,
+              const SizedBox(width: 12),
+              Expanded(
+                child: TitleLines(
+                  title: library.name,
+                ),
               ),
-              maxLines: 1,
-            ),
-          ],
+              Icon(Icons.chevron_right_rounded, size: 18, color: p.muted),
+            ],
+          ),
         ),
       ),
     );

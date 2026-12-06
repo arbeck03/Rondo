@@ -586,6 +586,207 @@ class S {
       args: [name],
     );
   }
+
+  /// `Sign in to Rondo`
+  String get signInToRondo {
+    return Intl.message(
+      'Sign in to Rondo',
+      name: 'signInToRondo',
+      desc: 'Title of the sign-in screen.',
+      args: [],
+    );
+  }
+
+  /// `Navidrome, Subsonic or OpenSubsonic`
+  String get signInSubtitle {
+    return Intl.message(
+      'Navidrome, Subsonic or OpenSubsonic',
+      name: 'signInSubtitle',
+      desc: 'Server types accepted on the sign-in screen.',
+      args: [],
+    );
+  }
+
+  /// `Server URL`
+  String get serverUrl {
+    return Intl.message(
+      'Server URL',
+      name: 'serverUrl',
+      desc: 'Label of the server address field.',
+      args: [],
+    );
+  }
+
+  /// `Login`
+  String get login {
+    return Intl.message(
+      'Login',
+      name: 'login',
+      desc: 'Label of the user name field.',
+      args: [],
+    );
+  }
+
+  /// `Password`
+  String get password {
+    return Intl.message(
+      'Password',
+      name: 'password',
+      desc: 'Label of the password field.',
+      args: [],
+    );
+  }
+
+  /// `Sign In`
+  String get signIn {
+    return Intl.message(
+      'Sign In',
+      name: 'signIn',
+      desc: 'Button that submits the sign-in form.',
+      args: [],
+    );
+  }
+
+  /// `{server} server found`
+  String serverFound(String server) {
+    return Intl.message(
+      '$server server found',
+      name: 'serverFound',
+      desc: 'Confirmation under the server address after a successful probe.',
+      args: [server],
+    );
+  }
+
+  /// `Server URL is required`
+  String get serverUrlRequired {
+    return Intl.message(
+      'Server URL is required',
+      name: 'serverUrlRequired',
+      desc: 'Error when quick connect is used without a server address.',
+      args: [],
+    );
+  }
+
+  /// `Server URL and login are required`
+  String get serverUrlAndLoginRequired {
+    return Intl.message(
+      'Server URL and login are required',
+      name: 'serverUrlAndLoginRequired',
+      desc:
+          'Error when the form is submitted without a server address or user name.',
+      args: [],
+    );
+  }
+
+  /// `Server URL is invalid. Try something like 192.168.1.10:4533 or music.example.com`
+  String get serverUrlInvalid {
+    return Intl.message(
+      'Server URL is invalid. Try something like 192.168.1.10:4533 or music.example.com',
+      name: 'serverUrlInvalid',
+      desc: 'Error when the server address is not a valid URL.',
+      args: [],
+    );
+  }
+
+  /// `Quick Connect`
+  String get quickConnect {
+    return Intl.message(
+      'Quick Connect',
+      name: 'quickConnect',
+      desc: 'Link that starts a Jellyfin quick connect sign-in.',
+      args: [],
+    );
+  }
+
+  /// `Enter a server address`
+  String get enterServerAddress {
+    return Intl.message(
+      'Enter a server address',
+      name: 'enterServerAddress',
+      desc: 'Tooltip of the edit button on the discovered server field.',
+      args: [],
+    );
+  }
+
+  /// `Pick your colors`
+  String get pickYourColors {
+    return Intl.message(
+      'Pick your colors',
+      name: 'pickYourColors',
+      desc: 'Label above the palette picker on the sign-in screen.',
+      args: [],
+    );
+  }
+
+  /// `Loading…`
+  String get loading {
+    return Intl.message(
+      'Loading…',
+      name: 'loading',
+      desc: 'Label under the logo on the splash screen.',
+      args: [],
+    );
+  }
+
+  /// `Select Library`
+  String get selectLibrary {
+    return Intl.message(
+      'Select Library',
+      name: 'selectLibrary',
+      desc: 'Title of the library picker.',
+      args: [],
+    );
+  }
+
+  /// `No libraries found :(`
+  String get noLibraries {
+    return Intl.message(
+      'No libraries found :(',
+      name: 'noLibraries',
+      desc: 'Empty state when the server has no music libraries.',
+      args: [],
+    );
+  }
+
+  /// `Switch server`
+  String get switchServer {
+    return Intl.message(
+      'Switch server',
+      name: 'switchServer',
+      desc: 'Button that opens the server switcher.',
+      args: [],
+    );
+  }
+
+  /// `Logout`
+  String get logout {
+    return Intl.message(
+      'Logout',
+      name: 'logout',
+      desc: 'Button that signs out of the current server.',
+      args: [],
+    );
+  }
+
+  /// `Could not load your libraries.`
+  String get couldNotLoadLibraries {
+    return Intl.message(
+      'Could not load your libraries.',
+      name: 'couldNotLoadLibraries',
+      desc: 'Error state on the library picker.',
+      args: [],
+    );
+  }
+
+  /// `You're offline, so your libraries can't be loaded.`
+  String get offlineLibraries {
+    return Intl.message(
+      'You\'re offline, so your libraries can\'t be loaded.',
+      name: 'offlineLibraries',
+      desc: 'Offline state on the library picker.',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

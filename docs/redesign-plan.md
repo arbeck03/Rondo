@@ -489,3 +489,31 @@ Artifact version at phase start: `1796527951-6b13` (unchanged).
   banner (`H-Notices`, `H-Offline`, `H-ManualOffline`), and the mosaic covers for genre mixes once the
   generator exists. The stub returns no mixes, so the section stays hidden.
 
+### Phase 5 (part 2): Splash, sign-in and library picker (2026-12-06)
+
+Artifact version at phase start: `1796527951-6b13` (unchanged).
+
+- **Splash rebuilt on `ice-S-Splash`:** the accent mark at 104 px, the 34/700 "Rondo" wordmark and a
+  13/600 muted "Loading…", centred over black. `RondoMark` now paints the bare splash geometry and fills
+  its box; the in-app tile scales it to 62.5%, matching `ice-brand` (the old painter had the tile's
+  19 px inset and 0.62 scale baked in, so every mark was about half size).
+- **Sign-in rebuilt on `S-SignIn`, `S-Filled` and `S-Error`:** a 250 px header with the accent logo tile,
+  a 26/800 "Sign in to Rondo" title and the accepted server types; `RondoTextField` server, login and
+  password fields; the accent `PrimaryButton`; the accent "‹server› server found" line; the accent
+  check on a discovered server. The server field, its dropdown, the pencil and the quick-connect action
+  now use palette tokens and Manrope. New strings live in `lib/l10n/intl_en.arb`; the Jellyfin quick
+  connect and the colour picker are kept.
+- **Select library rebuilt on `S-Library` and `S-LibraryOffline`:** 30/800 title; 76 px rows with 56 px
+  square covers (8 px corners), 15/600 names and a muted chevron; a raised "Switch server" button
+  (only when more than one account exists) and an outlined error-coloured "Logout" button. Empty,
+  offline and error states use a 420 px `StateMessage` with Retry; loading uses static skeleton rows.
+  Auto-selecting a single library and the Enter shortcut are kept.
+- **Deterministic fixtures:** `library_page_test` no longer uses unseeded `faker_dart`; the golden harness
+  decodes its assets first (`precacheDesignAssets`) and gives the real decoder a moment before capture,
+  so the first golden in a file no longer depends on another test warming the image cache.
+- **New goldens:** `splash_360/390`, `library_360/390`; the sign-in goldens were refreshed after the
+  mark fix.
+- **Checks:** analyze 502 issues, 0 errors (baseline 536); tests 2318 passed, 19 skipped, 0 failed.
+- **Still to do in this phase:** Browse and Search, then the library/server switcher sheet (`H-Switcher`).
+  The certificate screen (`S-Certificate`) keeps `CertificateTrustDialog`.
+

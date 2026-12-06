@@ -12,6 +12,7 @@ import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/services/server_discovery_service.dart';
 import 'package:jplayer/src/data/services/server_probe_service.dart';
 import 'package:jplayer/src/domain/providers/discovered_servers_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/login_page.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
@@ -19,6 +20,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../app_wrapper.dart';
 import '../../provider_container.dart';
+import '../design/design_harness.dart';
 
 class MockAuthNotifier extends AsyncNotifier<bool?>
     with Mock
@@ -116,15 +118,16 @@ void main() {
     String url,
   ) async {
     await widgetTester.enterText(
-      find.widgetWithText(LabeledTextField, 'Server URL'),
+      find.widgetWithText(RondoTextField, 'Server URL'),
       url,
     );
     await widgetTester.pump();
-    await widgetTester.tap(find.widgetWithText(LabeledTextField, 'Login'));
+    await widgetTester.tap(find.widgetWithText(RondoTextField, 'Login'));
     await widgetTester.pumpAndSettle();
   }
 
-  setUpAll(() {
+  setUpAll(() async {
+    await loadDesignFonts();
     registerFallbackValue(FakeUserCredentials());
   });
 
@@ -147,19 +150,19 @@ void main() {
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
         expect(
-          find.widgetWithText(LabeledTextField, 'Server URL'),
+          find.widgetWithText(RondoTextField, 'Server URL'),
           findsOneWidget,
         );
         expect(
-          find.widgetWithText(LabeledTextField, 'Login'),
+          find.widgetWithText(RondoTextField, 'Login'),
           findsOneWidget,
         );
         expect(
-          find.widgetWithText(LabeledTextField, 'Password'),
+          find.widgetWithText(RondoTextField, 'Password'),
           findsOneWidget,
         );
         expect(
-          find.widgetWithText(ShadowedButton, 'Sign in'),
+          find.widgetWithText(PrimaryButton, 'Sign In'),
           findsOneWidget,
         );
       },
@@ -176,18 +179,18 @@ void main() {
           serverUrl: faker.internet.url(),
         );
         await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Server URL'),
+          find.widgetWithText(RondoTextField, 'Server URL'),
           credentials.serverUrl,
         );
         await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Login'),
+          find.widgetWithText(RondoTextField, 'Login'),
           credentials.username,
         );
         await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Password'),
+          find.widgetWithText(RondoTextField, 'Password'),
           credentials.pw,
         );
-        final signInFinder = find.widgetWithText(ShadowedButton, 'Sign in');
+        final signInFinder = find.widgetWithText(PrimaryButton, 'Sign In');
         await widgetTester.ensureVisible(signInFinder);
         await widgetTester.pumpAndSettle();
         await widgetTester.tap(signInFinder);
@@ -231,10 +234,7 @@ void main() {
         await widgetTester.pump(Duration.zero);
         await enterServerUrlAndUnfocus(widgetTester, 'http://emby.local:8096');
 
-        expect(
-          widgetTester.widget<LoginLogo>(find.byType(LoginLogo)).serverType,
-          ServerType.emby,
-        );
+        expect(find.text('Emby server found'), findsOneWidget);
       },
     );
 
@@ -265,10 +265,10 @@ void main() {
         await widgetTester.pump(Duration.zero);
         await enterServerUrlAndUnfocus(widgetTester, 'jelly.example.com');
         await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Login'),
+          find.widgetWithText(RondoTextField, 'Login'),
           'alex',
         );
-        final signInFinder = find.widgetWithText(ShadowedButton, 'Sign in');
+        final signInFinder = find.widgetWithText(PrimaryButton, 'Sign In');
         await widgetTester.ensureVisible(signInFinder);
         await widgetTester.pumpAndSettle();
         await widgetTester.tap(signInFinder);
@@ -293,10 +293,10 @@ void main() {
         await widgetTester.pump(Duration.zero);
         await enterServerUrlAndUnfocus(widgetTester, 'jelly.local:8096');
         await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Login'),
+          find.widgetWithText(RondoTextField, 'Login'),
           'alex',
         );
-        final signInFinder = find.widgetWithText(ShadowedButton, 'Sign in');
+        final signInFinder = find.widgetWithText(PrimaryButton, 'Sign In');
         await widgetTester.ensureVisible(signInFinder);
         await widgetTester.pumpAndSettle();
         await widgetTester.tap(signInFinder);
@@ -339,7 +339,7 @@ void main() {
         expect(find.byIcon(Icons.check_circle), findsOneWidget);
 
         await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Server URL'),
+          find.widgetWithText(RondoTextField, 'Server URL'),
           'http://jelly.local/other',
         );
         await widgetTester.pumpAndSettle();
@@ -373,7 +373,7 @@ void main() {
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
         await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Server URL'),
+          find.widgetWithText(RondoTextField, 'Server URL'),
           'my.server',
         );
         await widgetTester.pump();
@@ -418,7 +418,7 @@ void main() {
 
         expect(find.byIcon(Icons.edit), findsNothing);
         expect(
-          find.widgetWithText(LabeledTextField, 'Server URL'),
+          find.widgetWithText(RondoTextField, 'Server URL'),
           findsOneWidget,
         );
         expect(serverUrlFieldText(widgetTester), 'http://192.168.1.10:8096');
@@ -618,10 +618,10 @@ void main() {
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pumpAndSettle();
         await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Login'),
+          find.widgetWithText(RondoTextField, 'Login'),
           'alex',
         );
-        final signInFinder = find.widgetWithText(ShadowedButton, 'Sign in');
+        final signInFinder = find.widgetWithText(PrimaryButton, 'Sign In');
         await widgetTester.ensureVisible(signInFinder);
         await widgetTester.pumpAndSettle();
         await widgetTester.tap(signInFinder);
@@ -654,14 +654,14 @@ void main() {
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
         await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Server URL'),
+          find.widgetWithText(RondoTextField, 'Server URL'),
           'http://jelly.local',
         );
         await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Login'),
+          find.widgetWithText(RondoTextField, 'Login'),
           'alex',
         );
-        final signInFinder = find.widgetWithText(ShadowedButton, 'Sign in');
+        final signInFinder = find.widgetWithText(PrimaryButton, 'Sign In');
         await widgetTester.ensureVisible(signInFinder);
         await widgetTester.pumpAndSettle();
         await widgetTester.tap(signInFinder);
@@ -679,7 +679,7 @@ void main() {
       (widgetTester) async {
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
-        final signInFinder = find.widgetWithText(ShadowedButton, 'Sign in');
+        final signInFinder = find.widgetWithText(PrimaryButton, 'Sign In');
         await widgetTester.ensureVisible(signInFinder);
         await widgetTester.pumpAndSettle();
         await widgetTester.tap(signInFinder);
@@ -709,7 +709,7 @@ void main() {
 
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
-        final signInFinder = find.widgetWithText(ShadowedButton, 'Sign in');
+        final signInFinder = find.widgetWithText(PrimaryButton, 'Sign In');
         await widgetTester.ensureVisible(signInFinder);
         await widgetTester.pumpAndSettle();
         await widgetTester.tap(signInFinder);
@@ -717,11 +717,11 @@ void main() {
         expect(find.text('Server URL and login are required'), findsOneWidget);
 
         await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Server URL'),
+          find.widgetWithText(RondoTextField, 'Server URL'),
           'http://jelly.local',
         );
         await widgetTester.enterText(
-          find.widgetWithText(LabeledTextField, 'Login'),
+          find.widgetWithText(RondoTextField, 'Login'),
           'alex',
         );
         await widgetTester.ensureVisible(signInFinder);
@@ -834,4 +834,19 @@ void main() {
       },
     );
   });
+
+  for (final width in [360.0, 390.0]) {
+    testWidgets('sign in at $width px matches the design', (
+      widgetTester,
+    ) async {
+      stubScreenPlugins();
+      useWindow(widgetTester, width, 844);
+      await widgetTester.pumpWidget(getWidgetUT());
+      await widgetTester.pump(const Duration(seconds: 1));
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/login_${width.toInt()}.png'),
+      );
+    });
+  }
 }
