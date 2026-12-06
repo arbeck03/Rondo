@@ -44,9 +44,13 @@ void main() {
     await loadDesignFonts();
   });
 
-  Future<void> openPlayer(WidgetTester tester, double width) async {
+  Future<void> openPlayer(
+    WidgetTester tester,
+    double width, {
+    Map<String, Object> prefs = const {},
+  }) async {
     useWindow(tester, width, 844);
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(prefs);
     const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -142,4 +146,25 @@ void main() {
       matchesGoldenFile('goldens/now_playing_queue_390.png'),
     );
   });
+
+  for (final width in [360.0, 390.0]) {
+    testWidgets('sleep timer sheet at $width px', (tester) async {
+      // A fixed clock time; otherwise the sheet offers "now + 1 hour".
+      await openPlayer(
+        tester,
+        width,
+        prefs: {'app_settings': '{"sleep_timer_last":"time:23:30"}'},
+      );
+      await tester.tap(find.text('Sleep'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Stop in'), findsOneWidget);
+      expect(find.text('Or stop after'), findsOneWidget);
+      expect(find.text('11:30 PM'), findsOneWidget);
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/sleep_timer_${width.toInt()}.png'),
+      );
+    });
+  }
 }

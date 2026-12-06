@@ -1,26 +1,27 @@
 import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/upnp/av_transport.dart';
 import 'package:jplayer/src/core/upnp/upnp_device.dart';
 import 'package:jplayer/src/core/upnp/upnp_renderer.dart';
 import 'package:jplayer/src/core/upnp/upnp_soap_client.dart';
-import 'package:optional_features/jellybox_cloud.dart';
-import 'package:optional_features/upnp_quirks.dart';
 import 'package:jplayer/src/domain/playback/control_point_host_provider.dart';
 import 'package:jplayer/src/domain/playback/output_controller.dart';
 import 'package:jplayer/src/domain/playback/playback_target.dart';
 import 'package:jplayer/src/domain/playback/playback_target_provider.dart';
-import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
 import 'package:jplayer/src/domain/providers/cast_devices_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/upnp_renderers_provider.dart';
 import 'package:jplayer/src/presentation/widgets/playback_target_picker.dart';
 import 'package:jplayer/src/presentation/widgets/volume_control.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:optional_features/jellybox_cloud.dart';
+import 'package:optional_features/upnp_quirks.dart';
 
 class _FakeRenderersNotifier extends UpnpRenderersNotifier {
   _FakeRenderersNotifier(List<UpnpRenderer> renderers)
@@ -188,6 +189,11 @@ void main() {
             cloudProvider.overrideWith((ref) => _FakeCloudNotifier(cloud)),
         ],
         child: MaterialApp(
+          localizationsDelegates: const [
+            DefaultWidgetsLocalizations.delegate,
+            DefaultMaterialLocalizations.delegate,
+            S.delegate,
+          ],
           home: Scaffold(body: PlaybackTargetMenu(onDone: onDone ?? () {})),
         ),
       ),
@@ -281,13 +287,13 @@ void main() {
       ],
     );
 
-    expect(find.byIcon(Icons.tv), findsOneWidget);
-    expect(find.byIcon(Icons.speaker), findsOneWidget);
-    expect(find.byIcon(Icons.settings_input_component), findsOneWidget);
+    expect(_glyph(Icons.tv), findsOneWidget);
+    expect(_glyph(Icons.speaker), findsOneWidget);
+    expect(_glyph(Icons.settings_input_component), findsOneWidget);
     expect(
-      find.byIcon(Icons.laptop_mac).evaluate().length +
-          find.byIcon(Icons.phone_iphone).evaluate().length +
-          find.byIcon(Icons.smartphone).evaluate().length,
+      _glyph(Icons.laptop_mac).evaluate().length +
+          _glyph(Icons.phone_iphone).evaluate().length +
+          _glyph(Icons.smartphone).evaluate().length,
       1,
     );
   });
@@ -307,7 +313,7 @@ void main() {
     final ticked = tester.widget<ListTile>(
       find.ancestor(of: find.text('Kitchen'), matching: find.byType(ListTile)),
     );
-    expect(ticked.trailing, isA<Icon>());
+    expect(ticked.trailing, isA<ActiveDeviceMark>());
 
     final local = tester.widget<ListTile>(
       find.ancestor(
@@ -345,7 +351,7 @@ void main() {
     final ticked = tester.widget<ListTile>(
       find.ancestor(of: find.text('MacBook'), matching: find.byType(ListTile)),
     );
-    expect(ticked.trailing, isA<Icon>());
+    expect(ticked.trailing, isA<ActiveDeviceMark>());
 
     final local = tester.widget<ListTile>(
       find.ancestor(
@@ -389,7 +395,7 @@ void main() {
     ListTile tileOf(String title) => tester.widget<ListTile>(
       find.ancestor(of: find.text(title), matching: find.byType(ListTile)),
     );
-    expect(tileOf('MacBook').trailing, isA<Icon>());
+    expect(tileOf('MacBook').trailing, isA<ActiveDeviceMark>());
     expect(tileOf('Kitchen').trailing, isNull);
     expect(tileOf('This device').trailing, isNull);
   });
@@ -444,6 +450,11 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
+          localizationsDelegates: const [
+            DefaultWidgetsLocalizations.delegate,
+            DefaultMaterialLocalizations.delegate,
+            S.delegate,
+          ],
           home: Scaffold(body: PlaybackTargetMenu(onDone: () {})),
         ),
       ),
@@ -481,6 +492,11 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
+          localizationsDelegates: const [
+            DefaultWidgetsLocalizations.delegate,
+            DefaultMaterialLocalizations.delegate,
+            S.delegate,
+          ],
           home: Scaffold(body: PlaybackTargetMenu(onDone: () {})),
         ),
       ),
@@ -516,6 +532,11 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
+          localizationsDelegates: const [
+            DefaultWidgetsLocalizations.delegate,
+            DefaultMaterialLocalizations.delegate,
+            S.delegate,
+          ],
           home: Scaffold(
             body: PlaybackTargetMenu(onDone: () => closed = true),
           ),
@@ -570,6 +591,11 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
+          localizationsDelegates: const [
+            DefaultWidgetsLocalizations.delegate,
+            DefaultMaterialLocalizations.delegate,
+            S.delegate,
+          ],
           home: Scaffold(
             body: PlaybackTargetMenu(onDone: () => closed = true),
           ),
@@ -776,7 +802,7 @@ void main() {
 
     expect(find.text('Kitchen'), findsNWidgets(2));
     expect(find.byIcon(Icons.settings_input_antenna), findsOneWidget);
-    expect(find.byIcon(Icons.check), findsOneWidget);
+    expect(find.byType(ActiveDeviceMark), findsOneWidget);
   });
 
   testWidgets('- keeps a queueless renderer usable on a desktop', (
@@ -823,6 +849,11 @@ void main() {
           ),
         ],
         child: MaterialApp(
+          localizationsDelegates: const [
+            DefaultWidgetsLocalizations.delegate,
+            DefaultMaterialLocalizations.delegate,
+            S.delegate,
+          ],
           theme: theme,
           home: Scaffold(body: body),
         ),
@@ -909,6 +940,11 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
+            localizationsDelegates: const [
+              DefaultWidgetsLocalizations.delegate,
+              DefaultMaterialLocalizations.delegate,
+              S.delegate,
+            ],
             home: Scaffold(body: Center(child: PlaybackTargetButton())),
           ),
         ),
@@ -1024,3 +1060,7 @@ class _FakeCloudNotifier extends StateNotifier<CloudState>
     implements CloudNotifier {
   _FakeCloudNotifier(super.state);
 }
+
+/// The glyph drawn for a device of the given kind.
+Finder _glyph(IconData kind) =>
+    find.byWidgetPredicate((w) => w is DeviceGlyph && w.icon == kind);

@@ -24,7 +24,9 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m1(name) => "Options for ${name}";
 
-  static String m2(count) =>
+  static String m2(count) => "${count} min";
+
+  static String m3(count) =>
       "${Intl.plural(count, one: '1 song', other: '${count} songs')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -48,6 +50,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "noLyrics": MessageLookupByLibrary.simpleMessage("No lyrics for this song"),
     "openPlayer": MessageLookupByLibrary.simpleMessage("Open player"),
     "optionsFor": m1,
+    "orStopAfter": MessageLookupByLibrary.simpleMessage("Or stop after"),
+    "orStopAt": MessageLookupByLibrary.simpleMessage("Or stop at"),
     "pause": MessageLookupByLibrary.simpleMessage("Pause"),
     "play": MessageLookupByLibrary.simpleMessage("Play"),
     "playOn": MessageLookupByLibrary.simpleMessage("Play on"),
@@ -66,11 +70,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "retry": MessageLookupByLibrary.simpleMessage("Retry"),
     "save": MessageLookupByLibrary.simpleMessage("Save"),
     "saved": MessageLookupByLibrary.simpleMessage("Saved"),
+    "scanAgain": MessageLookupByLibrary.simpleMessage("Scan again"),
     "seeAll": MessageLookupByLibrary.simpleMessage("See all"),
     "shuffle": MessageLookupByLibrary.simpleMessage("Shuffle"),
     "sleep": MessageLookupByLibrary.simpleMessage("Sleep"),
-    "songCount": m2,
+    "sleepClock": MessageLookupByLibrary.simpleMessage("Clock"),
+    "sleepMinutes": m2,
+    "sleepTime": MessageLookupByLibrary.simpleMessage("Time"),
+    "sleepTracks": MessageLookupByLibrary.simpleMessage("Tracks"),
+    "songCount": m3,
     "songOptions": MessageLookupByLibrary.simpleMessage("Song options"),
+    "stopIn": MessageLookupByLibrary.simpleMessage("Stop in"),
+    "stopTimer": MessageLookupByLibrary.simpleMessage("Stop timer"),
     "tabBrowse": MessageLookupByLibrary.simpleMessage("Browse"),
     "tabDownloads": MessageLookupByLibrary.simpleMessage("Downloads"),
     "tabHome": MessageLookupByLibrary.simpleMessage("Home"),

@@ -5,10 +5,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/cast/cast_runtime.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/upnp/upnp_renderer.dart';
-import 'package:optional_features/jellybox_cloud.dart';
 import 'package:jplayer/src/domain/playback/cast_playback_target.dart';
 import 'package:jplayer/src/domain/playback/control_point_host_provider.dart';
 import 'package:jplayer/src/domain/playback/output_controller.dart';
@@ -20,6 +20,8 @@ import 'package:jplayer/src/domain/providers/cast_devices_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/speaker_groups_provider.dart';
 import 'package:jplayer/src/domain/providers/upnp_renderers_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/anchored_dropdown.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/frosted_panel.dart';
@@ -27,6 +29,7 @@ import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
 import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
 import 'package:jplayer/src/presentation/widgets/volume_control.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
+import 'package:optional_features/jellybox_cloud.dart';
 import 'package:optional_features/upnp_quirks.dart';
 
 const _menuWidth = 320.0;
@@ -446,24 +449,39 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.only(left: 16, top: 8, right: 8),
+            padding: const EdgeInsets.fromLTRB(20, 8, 12, 6),
             child: Row(
               children: [
-                Text('Play on', style: theme.textTheme.titleSmall),
+                Text(
+                  S.of(context).playOn,
+                  style: RondoText.sectionTitle.copyWith(
+                    color: AppPalette.from(context).text,
+                  ),
+                ),
                 const Spacer(),
                 if (scanning)
-                  const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: SizedBox.square(
-                      dimension: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                  const SizedBox.square(
+                    dimension: 44,
+                    child: Center(
+                      child: SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
                     ),
                   )
                 else
                   IconButton(
-                    tooltip: 'Scan again',
-                    iconSize: 18,
-                    icon: const Icon(Icons.refresh),
+                    tooltip: S.of(context).scanAgain,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 44,
+                      height: 44,
+                    ),
+                    icon: RondoIcon(
+                      RondoIcons.refresh,
+                      size: 22,
+                      color: AppPalette.from(context).muted,
+                    ),
                     onPressed: _rescan,
                   ),
               ],
@@ -545,14 +563,20 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
 
     if (widget.inSheet) {
       return FrostedPanel(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         child: SafeArea(
           top: false,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * 0.7,
-            ),
-            child: list,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SheetHandle(),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+                ),
+                child: list,
+              ),
+            ],
           ),
         ),
       );
@@ -846,43 +870,96 @@ class _TargetTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final palette = AppPalette.from(context);
     final disabled = onTap == null && !busy;
     final tint = disabled
-        ? theme.disabledColor
-        : (selected ? theme.colorScheme.primary : null);
+        ? palette.muted.withValues(alpha: 0.5)
+        : (selected ? palette.accent : palette.text);
 
     final tile = ListTile(
-      dense: true,
       enabled: !disabled,
-      hoverColor: theme.colorScheme.onSurface.withValues(alpha: 0.06),
-      leading: _TileIcon(icon: icon, image: image, badge: badge, tint: tint),
-      title: Text(title, style: TextStyle(color: tint)),
+      minTileHeight: 60,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+      horizontalTitleGap: 12,
+      hoverColor: palette.text.withValues(alpha: 0.06),
+      leading: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: palette.raised,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        alignment: Alignment.center,
+        child: _TileIcon(
+          icon: icon,
+          image: image,
+          badge: badge,
+          tint: selected ? palette.accent : palette.text,
+        ),
+      ),
+      title: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          height: 1.35,
+          color: tint,
+        ),
+      ),
       subtitle: subtitle == null
           ? null
           : Text(
               subtitle!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                height: 1.35,
+                color: palette.muted,
+              ),
             ),
       trailing: busy
           ? const SizedBox.square(
-              dimension: 16,
+              dimension: 18,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : action ??
-                (selected
-                    ? Icon(
-                        Icons.check,
-                        size: 18,
-                        color: theme.colorScheme.primary,
-                      )
-                    : null),
+          : action ?? (selected ? const ActiveDeviceMark() : null),
       onTap: onTap,
     );
 
     return Material(type: MaterialType.transparency, child: tile);
+  }
+}
+
+/// The accent bars on the device that is playing (`ice-N-PlayOn`).
+class ActiveDeviceMark extends StatelessWidget {
+  const ActiveDeviceMark({super.key});
+
+  @override
+  Widget build(BuildContext context) => RondoIcon(
+    RondoIcons.bars,
+    size: 20,
+    color: AppPalette.from(context).accent,
+  );
+}
+
+/// A device's glyph: the design's icon for its kind, or the Material one
+/// for kinds the design does not draw. [icon] names the kind.
+class DeviceGlyph extends StatelessWidget {
+  const DeviceGlyph(this.icon, {this.color, super.key});
+
+  final IconData icon;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final rondo = _rondoDeviceIcon(icon);
+    return rondo == null
+        ? Icon(icon, color: color, size: 22)
+        : RondoIcon(rondo, size: 22, color: color);
   }
 }
 
@@ -1004,7 +1081,7 @@ class _TileIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fallback = Icon(icon, color: tint, size: 20);
+    final fallback = DeviceGlyph(icon, color: tint);
     final picture = image;
     final glyph = picture == null
         ? fallback
@@ -1054,4 +1131,35 @@ class _TileIcon extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The design's icon for a device kind, when there is one.
+RondoIcons? _rondoDeviceIcon(IconData icon) {
+  if (icon == Icons.smartphone ||
+      icon == Icons.phone_android ||
+      icon == Icons.phone_iphone ||
+      icon == Icons.phone_android_rounded) {
+    return RondoIcons.phone;
+  }
+  if (icon == Icons.laptop ||
+      icon == Icons.computer ||
+      icon == Icons.desktop_windows ||
+      icon == Icons.laptop_mac) {
+    return RondoIcons.laptop;
+  }
+  if (icon == Icons.tv || icon == Icons.connected_tv) return RondoIcons.tv;
+  if (icon == Icons.cast ||
+      icon == Icons.cast_connected ||
+      icon == Icons.airplay ||
+      icon == Icons.bluetooth_audio ||
+      icon == Icons.headphones) {
+    return RondoIcons.cast;
+  }
+  if (icon == Icons.speaker ||
+      icon == Icons.speaker_group ||
+      icon == Icons.speaker_outlined ||
+      icon == Icons.surround_sound) {
+    return RondoIcons.speaker;
+  }
+  return null;
 }

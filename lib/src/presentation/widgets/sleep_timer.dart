@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/sleep_timer_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
 
@@ -111,115 +113,183 @@ class _SleepTimerFormState extends ConsumerState<SleepTimerForm> {
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    minimum: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const ModalFormHeader('Stop in'),
-        const SizedBox(height: 8),
-        RadioGroup<SleepTimerMode>(
-          groupValue: _mode,
-          onChanged: (mode) => setState(() => _mode = mode ?? _mode),
-          child: Column(
-            children: [
-              Row(
+  Widget build(BuildContext context) {
+    final p = AppPalette.from(context);
+    final s = S.of(context);
+    final running = ref.watch(sleepTimerProvider) != null;
+    final groupLabel = RondoText.chip.copyWith(
+      fontWeight: FontWeight.w800,
+      color: p.accent,
+    );
+    Widget group(String text) => Container(
+      height: 44,
+      alignment: Alignment.bottomLeft,
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      child: Semantics(header: true, child: Text(text, style: groupLabel)),
+    );
+
+    return SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(height: 52, child: SheetTitle(s.stopIn)),
+          SizedBox(
+            height: 52,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
                 children: [
-                  const Radio(value: SleepTimerMode.tracks),
-                  SizedBox(width: 64, child: _tracksField()),
-                  const SizedBox(width: 10),
-                  const Text('tracks'),
+                  for (final (mode, label) in [
+                    (SleepTimerMode.minutes, s.sleepTime),
+                    (SleepTimerMode.tracks, s.sleepTracks),
+                    (SleepTimerMode.time, s.sleepClock),
+                  ]) ...[
+                    RondoChip(
+                      label: label,
+                      selected: _mode == mode,
+                      onTap: () => setState(() => _mode = mode),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
                 ],
               ),
-              const SizedBox(height: 8),
-              Row(
+            ),
+          ),
+          SizedBox(
+            height: 56,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
                 children: [
-                  const Radio(value: SleepTimerMode.minutes),
                   Expanded(
-                    child: Slider(
-                      value: _minutes.toDouble(),
-                      min: 1,
-                      max: 60,
-                      divisions: 59,
-                      label: '$_minutes min',
-                      onChanged: (value) => setState(() {
-                        _mode = SleepTimerMode.minutes;
-                        _minutes = value.round();
-                      }),
+                    child: SliderTheme(
+                      data: SliderThemeData(
+                        trackHeight: 4,
+                        activeTrackColor: p.accent,
+                        inactiveTrackColor: p.raised,
+                        thumbColor: p.accent,
+                        overlayShape: SliderComponentShape.noOverlay,
+                        trackShape: const RectangularSliderTrackShape(),
+                        thumbShape: const RoundSliderThumbShape(
+                          enabledThumbRadius: 8,
+                        ),
+                        showValueIndicator: ShowValueIndicator.never,
+                      ),
+                      child: Slider(
+                        value: _minutes.toDouble(),
+                        min: 1,
+                        max: 60,
+                        divisions: 59,
+                        semanticFormatterCallback: (value) =>
+                            s.sleepMinutes(value.round()),
+                        onChanged: (value) => setState(() {
+                          _mode = SleepTimerMode.minutes;
+                          _minutes = value.round();
+                        }),
+                      ),
                     ),
                   ),
-                  SizedBox(width: 56, child: Text('$_minutes min')),
+                  const SizedBox(width: 14),
+                  SizedBox(
+                    width: 56,
+                    child: Text(
+                      s.sleepMinutes(_minutes),
+                      textAlign: TextAlign.right,
+                      style: RondoText.chip.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: p.text,
+                      ),
+                    ),
+                  ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Row(
+            ),
+          ),
+          group(s.orStopAfter),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+            child: RondoTextField(
+              label: s.sleepTracks,
+              controller: _tracksController,
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(3),
+              ],
+              onTap: () => setState(() => _mode = SleepTimerMode.tracks),
+              onChanged: (_) => setState(() => _mode = SleepTimerMode.tracks),
+            ),
+          ),
+          group(s.orStopAt),
+          SizedBox(
+            height: 54,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
                 children: [
-                  const Radio(value: SleepTimerMode.time),
-                  const Text('at'),
-                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      s.sleepTime,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        height: 1.35,
+                        color: p.text,
+                      ),
+                    ),
+                  ),
                   _timeButton(),
                 ],
               ),
-            ],
+            ),
           ),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
+            child: Row(
+              children: [
+                Expanded(
+                  child: SecondaryButton(
+                    label: running ? s.stopTimer : s.cancel,
+                    expand: true,
+                    onPressed: _cancel,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: PrimaryButton(
+                    label: s.save,
+                    onPressed: _canSave ? _save : null,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _timeButton() {
+    final p = AppPalette.from(context);
+    return InkWell(
+      onTap: () => unawaited(_pickTime()),
+      borderRadius: BorderRadius.circular(8),
+      child: SizedBox(
+        height: 44,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            TextButton(
-              onPressed: _cancel,
-              style: ModalFormActions.buttonStyle(context),
-              child: Text(
-                ref.watch(sleepTimerProvider) != null ? 'Stop timer' : 'Cancel',
-              ),
+            Text(
+              _time.format(context),
+              style: RondoText.chip.copyWith(color: p.accent),
             ),
-            TextButton(
-              onPressed: _canSave ? _save : null,
-              style: ModalFormActions.buttonStyle(context, primary: true),
-              child: const Text('Save'),
-            ),
+            const SizedBox(width: 4),
+            RondoIcon(RondoIcons.chevronDown, size: 18, color: p.accent),
           ],
         ),
-      ],
-    ),
-  );
-
-  Widget _timeButton() => TextButton(
-    onPressed: () => unawaited(_pickTime()),
-    style: TextButton.styleFrom(
-      backgroundColor: AppColors.from(context).field,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-    ),
-    child: Text(
-      _time.format(context),
-      style: TextStyle(color: AppColors.from(context).onField),
-    ),
-  );
-
-  Widget _tracksField() => TextField(
-    controller: _tracksController,
-    keyboardType: TextInputType.number,
-    textAlign: TextAlign.center,
-    inputFormatters: [
-      FilteringTextInputFormatter.digitsOnly,
-      LengthLimitingTextInputFormatter(3),
-    ],
-    onTap: () => setState(() => _mode = SleepTimerMode.tracks),
-    onChanged: (_) => setState(() => _mode = SleepTimerMode.tracks),
-    style: TextStyle(color: AppColors.from(context).onField),
-    decoration: InputDecoration(
-      filled: true,
-      fillColor: AppColors.from(context).field,
-      isDense: true,
-      border: OutlineInputBorder(
-        borderSide: BorderSide.none,
-        borderRadius: BorderRadius.circular(10),
       ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-    ),
-  );
+    );
+  }
 }

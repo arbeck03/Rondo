@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/presentation/design/icons/rondo_icons.dart';
 import 'package:jplayer/src/presentation/design/rows.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
@@ -107,7 +108,11 @@ class SheetTitle extends StatelessWidget {
         IconButton(
           tooltip: S.of(context).close,
           onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.close_rounded),
+          icon: RondoIcon(
+            RondoIcons.close,
+            size: 22,
+            color: AppPalette.from(context).text,
+          ),
         ),
       ],
     ),

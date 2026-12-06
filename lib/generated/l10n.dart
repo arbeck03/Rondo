@@ -416,6 +416,96 @@ class S {
       args: [name],
     );
   }
+
+  /// `Scan again`
+  String get scanAgain {
+    return Intl.message(
+      'Scan again',
+      name: 'scanAgain',
+      desc: 'Button that searches for playback devices again.',
+      args: [],
+    );
+  }
+
+  /// `Stop in`
+  String get stopIn {
+    return Intl.message(
+      'Stop in',
+      name: 'stopIn',
+      desc: 'Sleep timer sheet title.',
+      args: [],
+    );
+  }
+
+  /// `Time`
+  String get sleepTime {
+    return Intl.message(
+      'Time',
+      name: 'sleepTime',
+      desc: 'Sleep timer: stop after a number of minutes.',
+      args: [],
+    );
+  }
+
+  /// `Tracks`
+  String get sleepTracks {
+    return Intl.message(
+      'Tracks',
+      name: 'sleepTracks',
+      desc: 'Sleep timer: stop after a number of tracks.',
+      args: [],
+    );
+  }
+
+  /// `Clock`
+  String get sleepClock {
+    return Intl.message(
+      'Clock',
+      name: 'sleepClock',
+      desc: 'Sleep timer: stop at a time of day.',
+      args: [],
+    );
+  }
+
+  /// `Or stop after`
+  String get orStopAfter {
+    return Intl.message(
+      'Or stop after',
+      name: 'orStopAfter',
+      desc: 'Sleep timer group heading above the track count.',
+      args: [],
+    );
+  }
+
+  /// `Or stop at`
+  String get orStopAt {
+    return Intl.message(
+      'Or stop at',
+      name: 'orStopAt',
+      desc: 'Sleep timer group heading above the time of day.',
+      args: [],
+    );
+  }
+
+  /// `Stop timer`
+  String get stopTimer {
+    return Intl.message(
+      'Stop timer',
+      name: 'stopTimer',
+      desc: 'Button that cancels a running sleep timer.',
+      args: [],
+    );
+  }
+
+  /// `{count} min`
+  String sleepMinutes(int count) {
+    return Intl.message(
+      '$count min',
+      name: 'sleepMinutes',
+      desc: 'Sleep timer length in minutes.',
+      args: [count],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

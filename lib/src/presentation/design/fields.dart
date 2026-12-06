@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
 /// A labelled text field: a 12/700 muted label above a 46 px raised field
@@ -16,6 +17,8 @@ class RondoTextField extends StatelessWidget {
     this.autofillHints,
     this.onChanged,
     this.onSubmitted,
+    this.onTap,
+    this.inputFormatters,
     this.enabled = true,
     this.autofocus = false,
     super.key,
@@ -34,6 +37,8 @@ class RondoTextField extends StatelessWidget {
   final Iterable<String>? autofillHints;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+  final VoidCallback? onTap;
+  final List<TextInputFormatter>? inputFormatters;
   final bool enabled;
   final bool autofocus;
 
@@ -56,6 +61,8 @@ class RondoTextField extends StatelessWidget {
           autofillHints: autofillHints,
           onChanged: onChanged,
           onSubmitted: onSubmitted,
+          onTap: onTap,
+          inputFormatters: inputFormatters,
           enabled: enabled,
           autofocus: autofocus,
           style: RondoText.input.copyWith(color: p.text),

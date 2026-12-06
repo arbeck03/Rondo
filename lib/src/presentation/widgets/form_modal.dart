@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:jplayer/src/presentation/themes/app_colors.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
 
 Widget dismissOnEscape(BuildContext context, Widget child) =>
@@ -65,16 +66,23 @@ Future<T?> showFormModal<T>(
       maxHeight: MediaQuery.sizeOf(context).height * 0.9,
     ),
     backgroundColor: AppColors.from(context).sheet,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(4)),
+    shape: RoundedRectangleBorder(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      side: BorderSide(color: AppPalette.from(context).divider),
     ),
     builder: (context) => Padding(
       padding: EdgeInsets.only(
-        top: 12,
         bottom: 16 + MediaQuery.viewInsetsOf(context).bottom,
       ),
       child: SingleChildScrollView(
-        child: dismissOnEscape(context, builder(context)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SheetHandle(),
+            dismissOnEscape(context, builder(context)),
+          ],
+        ),
       ),
     ),
   );

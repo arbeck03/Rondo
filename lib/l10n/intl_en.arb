@@ -161,5 +161,47 @@
         "example": "Song title"
       }
     }
+  },
+  "scanAgain": "Scan again",
+  "@scanAgain": {
+    "description": "Button that searches for playback devices again."
+  },
+  "stopIn": "Stop in",
+  "@stopIn": {
+    "description": "Sleep timer sheet title."
+  },
+  "sleepTime": "Time",
+  "@sleepTime": {
+    "description": "Sleep timer: stop after a number of minutes."
+  },
+  "sleepTracks": "Tracks",
+  "@sleepTracks": {
+    "description": "Sleep timer: stop after a number of tracks."
+  },
+  "sleepClock": "Clock",
+  "@sleepClock": {
+    "description": "Sleep timer: stop at a time of day."
+  },
+  "orStopAfter": "Or stop after",
+  "@orStopAfter": {
+    "description": "Sleep timer group heading above the track count."
+  },
+  "orStopAt": "Or stop at",
+  "@orStopAt": {
+    "description": "Sleep timer group heading above the time of day."
+  },
+  "stopTimer": "Stop timer",
+  "@stopTimer": {
+    "description": "Button that cancels a running sleep timer."
+  },
+  "sleepMinutes": "{count} min",
+  "@sleepMinutes": {
+    "description": "Sleep timer length in minutes.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "30"
+      }
+    }
   }
 }
