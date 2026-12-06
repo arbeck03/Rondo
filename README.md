@@ -29,9 +29,12 @@ server with a music library on it.
 ## Status
 
 Work in progress. Phase 1 (Android only, upstream services removed, Rondo
-identity) is done. Jellyfin and Emby support is still in the code and goes in
-Phase 2, together with the new "Black & Ice" interface. There are no releases
-yet.
+identity) is done, and so are the "Black & Ice" palettes, fonts and shared
+components; the screens are rebuilt on them next. Jellyfin and Emby support is
+still in the code and goes in Phase 2. There are no releases yet.
+
+Fonts: [Manrope](https://github.com/sharanda/manrope), Inter and Onest, each
+under the SIL Open Font License (`assets/fonts/*/OFL.txt`).
 
 ## Features
 

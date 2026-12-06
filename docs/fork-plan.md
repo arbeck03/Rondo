@@ -39,6 +39,21 @@ Bugs found and fixed on the way: the home-screen widget's shuffle/repeat/like bu
 
 **Tests removed with their features**: `core/telemetry/redact_test.dart` (the telemetry redaction only fed Sentry/Plausible; the local log redacts on its own), `core/updates/release_checker_test.dart`, `review_prompt_provider_test.dart`, the picker's "sharing the device list" and "continuity sign-in row" groups (replaced by one test that no sign-in row appears), the Link cases in the fanart tests, the cast-failure "report submitted" case. New: `test/config/app_identity_test.dart`, `test/smoke/subsonic_server_smoke_test.dart` (opt-in, `RONDO_SMOKE=1`).
 
+## Phase 3 result (2026-12-06)
+
+Done before Phase 2 so the screens can be rebuilt on it; Jellyfin and Emby are still in the code.
+
+| Commit | What |
+|---|---|
+| `fca8c4f` | `ColorTheme` = the nine palettes of `palettes.json`, Black & Ice default; old stored names fall back to it (the "original" upgrade pin and its test are gone). `AppPalette` ThemeExtension with the tokens, `ThemeData`/`ColorScheme` built from it with the design's radii; `AppColors` derived from the palette so current screens keep working. Manrope 400–800 bundled with OFL and the default; Inter (now with its OFL) and Onest kept; Gilroy, Montserrat, Archivo removed. `RondoText` type scale. |
+| `d2ecbef` | `lib/src/presentation/design/`: ScreenTitle, SectionHeader, GroupLabel, ListRow (⋯ menu), SettingsTile, SettingsSwitch/RondoSwitch, CoverArt/CoverTile, RondoChip/SegmentedTabs, ActionSheet, PickerSheet, ConfirmDialog, Primary/SecondaryButton, RondoTextField, StateMessage, NoticeBanner, ProgressLine. `LetterRuler` restyled as the A–Z index. Strings via `intl_en.arb` + `intl_utils`. |
+
+Derived colours: on-accent is Black & Ice's own, otherwise a dark tint of the accent or white (higher contrast); error is `#FF8A80` on dark and `#B3261E` on light palettes. Cloud & Grape's volt shuffle colour is 1.1:1 on white, so shuffle uses its accent. Blur is allowed (decision above), overriding "no blur" below.
+
+Tests: `app_palette_test` (palettes match `palettes.json`; text, muted, on-accent and error ≥ 4.5:1 in all nine), `components_test` (behaviour), `design_golden_test` (tap-target, labelled-target and contrast guidelines in all nine palettes; goldens for Black & Ice and Paper & Cobalt at 360 px, text scale 1.0 and 1.3).
+
+Not yet visible in the app beyond the new colours and font: the screens adopt the components in Phases 4–7.
+
 ## 0. What I found before planning
 
 ### 0.1 Design files
