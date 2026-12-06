@@ -13,6 +13,7 @@ import 'package:jplayer/src/domain/providers/search_items_providers.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/browse_page.dart';
+import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../app_wrapper.dart';
@@ -66,7 +67,12 @@ void main() {
     when(libraries.build).thenAnswer((_) async => [library]);
   });
 
+  late ValueNotifier<double> covered;
+  var tabBar = 0.0;
+
   Widget app() {
+    covered = ValueNotifier(0);
+    tabBar = 0;
     final itemList = MockItemListNotifier();
     when(() => itemList.loadMore()).thenAnswer((_) async {});
     for (final list in ItemList.values) {
@@ -103,22 +109,38 @@ void main() {
           serverCapabilitiesProvider.overrideWithValue(
             const MediaServerCapabilities(),
           ),
+          // Show the A-Z ruler, as on a library sorted by name.
+          letterIndexAvailableProvider.overrideWith((_, _) => true),
         ],
       ),
+      // The shell as MainPage builds it: it does not resize for the
+      // keyboard, and tells the page how much of the keyboard covers it.
       home: Scaffold(
+        resizeToAvoidBottomInset: false,
         body: Column(
           children: [
-            const Expanded(child: BrowsePage()),
-            Container(height: 64, color: Colors.grey),
+            Expanded(
+              child: KeyboardOverlap(
+                coveredBelow: covered,
+                child: const BrowsePage(),
+              ),
+            ),
+            SizeReporter(
+              onHeight: (h) => covered.value = h + tabBar,
+              child: Container(height: 64, color: Colors.grey),
+            ),
           ],
         ),
-        bottomNavigationBar: RondoTabBar(
-          tabs: const [
-            RondoTab(icon: RondoIcons.home, label: 'Home'),
-            RondoTab(icon: RondoIcons.disc, label: 'Browse'),
-          ],
-          selected: 1,
-          onSelected: (_) {},
+        bottomNavigationBar: SizeReporter(
+          onHeight: (h) => tabBar = h,
+          child: RondoTabBar(
+            tabs: const [
+              RondoTab(icon: RondoIcons.home, label: 'Home'),
+              RondoTab(icon: RondoIcons.disc, label: 'Browse'),
+            ],
+            selected: 1,
+            onSelected: (_) {},
+          ),
         ),
       ),
     );
@@ -146,8 +168,21 @@ void main() {
       findsNothing,
     );
 
+    // The ruler hides while searching: with the keyboard up it has no room.
+    expect(find.byType(LetterRuler), findsNothing);
+
     tester.view.viewInsets = const FakeViewPadding(bottom: 340);
     await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+    // The page's scroll view ends at the top of the keyboard: no gap where
+    // the covered tab bar and mini player sit, and no squeezed page.
+    expect(
+      tester.getRect(find.byType(CustomScrollView).first).bottom,
+      640 - 340,
+    );
+    expect(field, findsOneWidget);
+
     await tester.enterText(field, 'a');
     await tester.pump(const Duration(milliseconds: 700));
     expect(tester.takeException(), isNull);
@@ -155,5 +190,8 @@ void main() {
     await tester.tap(find.byTooltip('Cancel search'));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNothing);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(find.byType(LetterRuler), findsOneWidget);
   });
 }

@@ -42,6 +42,7 @@ export 'hover_zoom.dart';
 export 'item_carousel.dart';
 export 'item_row_view.dart';
 export 'keep_screen_awake.dart';
+export 'keyboard_overlap.dart';
 export 'labeled_text_field.dart';
 export 'landscape_player.dart';
 export 'lastfm_connect_form.dart';

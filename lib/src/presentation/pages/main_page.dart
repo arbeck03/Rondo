@@ -25,6 +25,19 @@ class _MainPageState extends ConsumerState<MainPage> {
   /// Downloads, Settings. The router keeps Settings before Downloads.
   static const _branchOfTab = [0, 1, 3, 2];
 
+  /// Heights of the mini player and tab bar, which the keyboard covers.
+  double _playerHeight = 0;
+  double _tabBarHeight = 0;
+  final _coveredBelow = ValueNotifier<double>(0);
+
+  void _updateCovered() => _coveredBelow.value = _playerHeight + _tabBarHeight;
+
+  @override
+  void dispose() {
+    _coveredBelow.dispose();
+    super.dispose();
+  }
+
   List<RondoTab> _tabs(S s) => [
     RondoTab(icon: RondoIcons.home, label: s.tabHome),
     RondoTab(icon: RondoIcons.disc, label: s.tabBrowse),
@@ -57,23 +70,41 @@ class _MainPageState extends ConsumerState<MainPage> {
         : null;
 
     return Scaffold(
+      // The keyboard covers the mini player and tab bar; pages make room
+      // for the rest of it (KeyboardOverlap).
+      resizeToAvoidBottomInset: false,
       body: Column(
         children: [
           ?banner,
           Expanded(
-            child: MediaQuery.removePadding(
-              context: context,
-              removeTop: hasBanner,
-              child: widget.shell,
+            child: KeyboardOverlap(
+              coveredBelow: _coveredBelow,
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: hasBanner,
+                child: widget.shell,
+              ),
             ),
           ),
-          const BottomPlayer(),
+          SizeReporter(
+            onHeight: (height) {
+              _playerHeight = height;
+              _updateCovered();
+            },
+            child: const BottomPlayer(),
+          ),
         ],
       ),
-      bottomNavigationBar: RondoTabBar(
-        tabs: _tabs(S.of(context)),
-        selected: _branchOfTab.indexOf(currentIndex).clamp(0, 3),
-        onSelected: (tab) => _navigateToItem(_branchOfTab[tab]),
+      bottomNavigationBar: SizeReporter(
+        onHeight: (height) {
+          _tabBarHeight = height;
+          _updateCovered();
+        },
+        child: RondoTabBar(
+          tabs: _tabs(S.of(context)),
+          selected: _branchOfTab.indexOf(currentIndex).clamp(0, 3),
+          onSelected: (tab) => _navigateToItem(_branchOfTab[tab]),
+        ),
       ),
     );
   }
