@@ -366,12 +366,16 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       key: _scaffoldKey,
       body: ValueListenableBuilder(
         valueListenable: _currentView,
-        builder: (context, view, child) => ValueListenableBuilder(
-          valueListenable: _searchQuery,
-          builder: (context, query, child) => Consumer(
+        builder: (context, view, child) => ListenableBuilder(
+          listenable: Listenable.merge([_searchQuery, _searchOpened]),
+          builder: (context, child) => Consumer(
             builder: (context, ref, child) {
+              final query = _searchQuery.value;
+              // The A–Z ruler needs the full height; with the keyboard up
+              // for search it has no room, so it hides while searching.
               final rulerVisible =
                   query.isEmpty &&
+                  !_searchOpened.value &&
                   (ref.watch(letterIndexAvailableProvider(view)).valueOrNull ??
                       false);
               final reversed = ref.watch(

@@ -308,14 +308,17 @@ class _HomePageState extends ConsumerState<HomePage> {
         // ice-H-Full: the library name as the title, then 44 px actions.
         child: Row(
           children: [
-            Flexible(
-              child: LibrarySelectorButton(
-                size: _device.isMobile ? 32 : 40,
-                showName: true,
-                asTitle: true,
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: LibrarySelectorButton(
+                  size: _device.isMobile ? 32 : 40,
+                  showName: true,
+                  asTitle: true,
+                  maxNameWidth: 280,
+                ),
               ),
             ),
-            const Spacer(),
             if (ref.watch(settingProvider(AppSetting.pinsEnabled)))
               const PinnedItemsButton(iconSize: 22, tapSize: 44),
             if (ref.watch(settingProvider(AppSetting.offlineModeToggle)))

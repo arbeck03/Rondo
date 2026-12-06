@@ -325,9 +325,9 @@ class _TitleButton extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 22,
+                  fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: -0.44,
+                  letterSpacing: -0.4,
                   height: 1.2,
                   color: p.text,
                 ),

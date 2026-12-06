@@ -171,7 +171,14 @@ class SeekBarState extends State<SeekBar> {
           children: [
             SliderTheme(
               data: _sliderThemeData.copyWith(
-                thumbShape: SliderComponentShape.noThumb,
+                // Same thumb size as the top slider (invisible), so both
+                // tracks have the same inset and end at the same pixel.
+                thumbShape: const RoundSliderThumbShape(
+                  enabledThumbRadius: _hoverThumbRadius,
+                  elevation: 0,
+                  pressedElevation: 0,
+                ),
+                thumbColor: Colors.transparent,
                 activeTrackColor: AppPalette.from(context).raised,
                 inactiveTrackColor: AppPalette.from(context).raised,
               ),
