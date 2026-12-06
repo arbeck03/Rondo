@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
-/// The large title at the top of a tab ("Settings", "Downloads"): 30/800,
+/// The large title at the top of a tab ("Settings", "Downloads"): 20/800,
 /// with optional 44 px actions on the right.
 class ScreenTitle extends StatelessWidget {
   const ScreenTitle(this.title, {this.actions = const [], super.key});
@@ -24,7 +24,11 @@ class ScreenTitle extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: RondoText.screenTitle.copyWith(color: p.text),
+                style: RondoText.screenTitle.copyWith(
+                  fontSize: 20,
+                  letterSpacing: -0.4,
+                  color: p.text,
+                ),
               ),
             ),
           ),

@@ -126,7 +126,10 @@ class DownloadsPage extends StatelessWidget {
           children: [
             Text(
               'Downloads',
-              style: RondoText.screenTitle.copyWith(color: palette.text),
+              style: RondoText.screenTitle.copyWith(
+                fontSize: 20,
+                color: palette.text,
+              ),
             ),
             Consumer(
               builder: (context, ref, child) {

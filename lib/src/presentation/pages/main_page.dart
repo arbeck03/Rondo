@@ -57,9 +57,6 @@ class _MainPageState extends ConsumerState<MainPage> {
         : null;
 
     return Scaffold(
-      // Pages resize for the keyboard themselves; the shell stays put and
-      // the keyboard covers the tab bar and mini player.
-      resizeToAvoidBottomInset: false,
       body: Column(
         children: [
           ?banner,
