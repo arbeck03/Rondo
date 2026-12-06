@@ -517,3 +517,28 @@ Artifact version at phase start: `1796527951-6b13` (unchanged).
 - **Still to do in this phase:** Browse and Search, then the library/server switcher sheet (`H-Switcher`).
   The certificate screen (`S-Certificate`) keeps `CertificateTrustDialog`.
 
+
+### Phases 5 to 8 (2026-12-06, second session)
+
+Done in small commits on `fork/1-android-hygiene`, each checked with `flutter analyze` (no new warnings) and the
+full test run.
+
+- **Home fixes:** library title 28 to 22 px; "Jump back in" removed (the resume-point provider stays); play
+  buttons on cards smaller.
+- **Browse and search:** title row with search and add, 52 px chip row (`RondoChip`, the Artists scope chip has its
+  own menu chevron), a muted sort-label row with the layout toggle. Search is the 44 px field of `ice-B-SearchField`
+  with a cancel button; the old pill `ClipRRect` cut the focus border at its corners. Search sections and the
+  "Nothing found" and error states use `SectionHeader` and `StateMessage`.
+- **Album:** back/options bar, centred 200 px cover, 24/800 title, accent artist, favourite, download and play row,
+  then the existing song list. There is no shuffle button yet (no album shuffle in the playback provider).
+- **Settings:** the shared controls were rebuilt from `SettingsTile`, `SettingsSwitch`, `PickerSheet` and
+  `GroupLabel`, so every section follows; the section list and section pages use the design header.
+- **Downloads, artist, playlist:** screen title and counter, `SectionHeader` and `StateMessage` states, 20 px gutters,
+  and one 18/800 `SectionHeading` for all pages.
+- **Brand:** launcher icon is the mark in `#03202E` on `#7FD6FF` (adaptive icon).
+- **README:** Lidarr is no longer listed as a network destination.
+
+**Not done:** the library/server switcher sheet (`H-Switcher`), home notices strip, speaker group, the artist hero,
+playlist and smart-playlist editors, queue cache page, `AppColors` removal (33 files still read it), pre-Android 8
+launcher PNGs, and a shuffle button on the album page. The search black screen could not be reproduced without a
+device.

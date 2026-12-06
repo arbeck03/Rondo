@@ -59,7 +59,6 @@ and only for the feature named:
 | `api.listenbrainz.org` | Only once you connect a ListenBrainz account |
 | `webservice.fanart.tv` | Artist backgrounds, only with your own fanart.tv API key |
 | `artwork.m8tec.top` | Animated covers; off by default |
-| Your Lidarr server, `musicbrainz.org` | Only once you connect Lidarr (MusicBrainz resolves the release to request) |
 | Devices on your network | Chromecast and DLNA discovery and casting (the Google Cast library runs as part of Android) |
 
 The app log stays on the device. **About → Send the app log** opens the
