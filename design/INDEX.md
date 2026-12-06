@@ -1,6 +1,13 @@
 # Design index — Black & Ice (mobile)
 
-Rebuilt from the design artifact's `canvas.json` (page "Black & Ice"): 115 screens in 10 groups.
+Rebuilt from the design artifact's `canvas.json` (page "Black & Ice"): 115 screens in 10 groups, plus
+the brand board `brand/ice-brand.dc.html` (group "0 · Brand").
+
+Source: artifact "Rondo — mobile design" (`f6b5f2a4-3b36-43f9-ade4-0a39af984bf2`), **version
+`1796527951-6b13`**, copied 2026-12-06 together with `canvas.json`. Compared with the copy of 2026-12-05,
+14 screens changed, all in wording or brand only: "the app" became "Rondo", and the placeholder logo
+became the Rondo mark (Splash, Sign in ×3, About, Changelog, Certificate, Share devices, fanart.tv,
+Last.fm, Remote address, Device name; `ice-H-Offline` only re-escaped an `&`). No layout changed.
 Palette directions A–I are in `palettes.json`; their sample Home/Album/Now playing boards are not copied.
 All titles, artists and numbers in the screens are invented sample data.
 
