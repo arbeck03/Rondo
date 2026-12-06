@@ -20,7 +20,12 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'en';
 
-  static String m0(name) => "Options for ${name}";
+  static String m0(name) => "Drag to reorder ${name}";
+
+  static String m1(name) => "Options for ${name}";
+
+  static String m2(count) =>
+      "${Intl.plural(count, one: '1 song', other: '${count} songs')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -28,7 +33,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "cancel": MessageLookupByLibrary.simpleMessage("Cancel"),
     "close": MessageLookupByLibrary.simpleMessage("Close"),
     "closePlayer": MessageLookupByLibrary.simpleMessage("Close player"),
+    "dragToReorder": m0,
     "hideLyrics": MessageLookupByLibrary.simpleMessage("Hide lyrics"),
+    "infinitePlayback": MessageLookupByLibrary.simpleMessage(
+      "Infinite playback",
+    ),
     "letterIndex": MessageLookupByLibrary.simpleMessage("A to Z index"),
     "lookingForLyrics": MessageLookupByLibrary.simpleMessage(
       "Looking for lyrics",
@@ -38,7 +47,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "nextTrack": MessageLookupByLibrary.simpleMessage("Next track"),
     "noLyrics": MessageLookupByLibrary.simpleMessage("No lyrics for this song"),
     "openPlayer": MessageLookupByLibrary.simpleMessage("Open player"),
-    "optionsFor": m0,
+    "optionsFor": m1,
     "pause": MessageLookupByLibrary.simpleMessage("Pause"),
     "play": MessageLookupByLibrary.simpleMessage("Play"),
     "playOn": MessageLookupByLibrary.simpleMessage("Play on"),
@@ -60,6 +69,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "seeAll": MessageLookupByLibrary.simpleMessage("See all"),
     "shuffle": MessageLookupByLibrary.simpleMessage("Shuffle"),
     "sleep": MessageLookupByLibrary.simpleMessage("Sleep"),
+    "songCount": m2,
     "songOptions": MessageLookupByLibrary.simpleMessage("Song options"),
     "tabBrowse": MessageLookupByLibrary.simpleMessage("Browse"),
     "tabDownloads": MessageLookupByLibrary.simpleMessage("Downloads"),

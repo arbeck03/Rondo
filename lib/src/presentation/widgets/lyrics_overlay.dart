@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -418,10 +419,10 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
               style: TextStyle(
                 color: (!isSynced || isActive)
                     ? widget.color
-                    : widget.color.withOpacity(fade),
-                fontSize: (widget.device.isMobile ? 19 : 24) * scale,
-                fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                height: 1.4,
+                    : AppPalette.from(context).muted.withValues(alpha: fade),
+                fontSize: 24 * scale,
+                fontWeight: FontWeight.w800,
+                height: 1.3,
               ),
               child: isActive
                   ? _ActiveLineText(

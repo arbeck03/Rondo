@@ -79,45 +79,46 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                   Expanded(
                     child: ValueListenableBuilder<bool>(
                       valueListenable: _queueShown,
-                      builder: (context, showQueue, _) => FlipPanel(
-                        side: showQueue ? FlipSide.right : FlipSide.front,
-                        front: Column(
-                          children: [
-                            if (lyricsExpanded)
-                              Expanded(child: _artworkArea())
-                            else
-                              // The cover sits under the header (326 px on a
-                              // 390 px phone, 12 px above it) and shrinks on
-                              // short screens; spare room goes below.
-                              Flexible(
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    maxHeight:
-                                        MediaQuery.sizeOf(context).width -
-                                        2 * _sheetHorizontalPadding +
-                                        16,
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(top: 12),
-                                    child: _artworkArea(),
+                      builder: (context, showQueue, _) => AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        child: KeyedSubtree(
+                          key: ValueKey(
+                            showQueue
+                                ? 'queue'
+                                : lyricsExpanded
+                                ? 'lyrics'
+                                : 'player',
+                          ),
+                          child: Column(
+                            children: [
+                              if (showQueue)
+                                const Expanded(child: NowPlayingQueueView())
+                              else if (lyricsExpanded)
+                                Expanded(child: _artworkArea())
+                              else ...[
+                                // The cover sits under the header (326 px on
+                                // a 390 px phone) and shrinks on short
+                                // screens; spare room goes below the controls.
+                                Flexible(
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      maxHeight:
+                                          MediaQuery.sizeOf(context).width -
+                                          2 * _sheetHorizontalPadding +
+                                          16,
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(top: 12),
+                                      child: _artworkArea(),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 250),
-                              transitionBuilder: (child, animation) =>
-                                  SizeTransition(
-                                    sizeFactor: animation,
-                                    axisAlignment: -1,
-                                    child: child,
-                                  ),
-                              child: lyricsExpanded
-                                  ? const SizedBox(width: double.infinity)
-                                  : _sheetDetails(context, currentSong),
-                            ),
-                          ],
+                                _titleBlock(context, currentSong),
+                              ],
+                              _transport(currentSong),
+                            ],
+                          ),
                         ),
-                        right: const NowPlayingQueueView(),
                       ),
                     ),
                   ),
@@ -199,6 +200,32 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     final palette = AppPalette.from(context);
     final s = S.of(context);
     final album = currentSong?.album ?? '';
+    return ValueListenableBuilder<bool>(
+      valueListenable: _queueShown,
+      builder: (context, showQueue, _) => Consumer(
+        builder: (context, ref, _) {
+          final lyricsShown = ref.watch(lyricsShownProvider);
+          final (label, value) = showQueue
+              ? (s.queue, s.songCount(ref.watch(barMediaQueueProvider).length))
+              : lyricsShown
+              ? (s.lyrics, currentSong?.title ?? '')
+              : album.isEmpty
+              ? ('', '')
+              : (s.playingFromAlbum, album);
+          return _headerRow(context, palette, s, currentSong, label, value);
+        },
+      ),
+    );
+  }
+
+  Widget _headerRow(
+    BuildContext context,
+    AppPalette palette,
+    S s,
+    MediaItem? currentSong,
+    String label,
+    String value,
+  ) {
     return SizedBox(
       height: 48,
       child: Padding(
@@ -213,13 +240,13 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
               onTap: () => Navigator.of(context).maybePop(),
             ),
             Expanded(
-              child: album.isEmpty
+              child: value.isEmpty
                   ? const SizedBox.shrink()
                   : Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          s.playingFromAlbum,
+                          label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -230,7 +257,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                           ),
                         ),
                         Text(
-                          album,
+                          value,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -274,8 +301,8 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     ),
   );
 
-  /// Title, artist, heart, stars, seek bar and transport (`ice-N-Playing`).
-  Widget _sheetDetails(BuildContext context, MediaItem? currentSong) {
+  /// Title, artist, heart and stars (`ice-N-Playing`).
+  Widget _titleBlock(BuildContext context, MediaItem? currentSong) {
     final palette = AppPalette.from(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -336,6 +363,15 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
           ),
         ),
         _sheetRatingStars(),
+      ],
+    );
+  }
+
+  /// Seek bar, times, quality and the transport row; shown in every mode.
+  Widget _transport(MediaItem? currentSong) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
           child: Column(

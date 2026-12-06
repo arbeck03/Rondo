@@ -137,5 +137,29 @@
   "moreOptions": "More options",
   "@moreOptions": {
     "description": "Tooltip of a ⋯ button that opens actions."
+  },
+  "songCount": "{count, plural, =1{1 song} other{{count} songs}}",
+  "@songCount": {
+    "description": "Number of songs, e.g. under \"Queue\" in the player header.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "8"
+      }
+    }
+  },
+  "infinitePlayback": "Infinite playback",
+  "@infinitePlayback": {
+    "description": "Divider in the queue before songs added automatically."
+  },
+  "dragToReorder": "Drag to reorder {name}",
+  "@dragToReorder": {
+    "description": "Screen-reader label of a queue row drag handle.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Song title"
+      }
+    }
   }
 }

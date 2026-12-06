@@ -115,9 +115,9 @@ void main() {
       final active = styleOf(tester, 'second line');
       final inactive = styleOf(tester, 'third line');
 
-      expect(active.fontWeight, FontWeight.w700);
+      expect(active.fontWeight, FontWeight.w800);
       expect(active.color, Colors.white);
-      expect(inactive.fontWeight, FontWeight.w500);
+      expect(inactive.fontWeight, FontWeight.w800);
       expect(inactive.color, isNot(Colors.white));
       expect(active.fontSize, inactive.fontSize);
     });
@@ -134,7 +134,7 @@ void main() {
       for (final line in ['plain one', 'plain two']) {
         final style = styleOf(tester, line);
         expect(style.color, Colors.white);
-        expect(style.fontWeight, FontWeight.w500);
+        expect(style.fontWeight, FontWeight.w800);
       }
     });
 

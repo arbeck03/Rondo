@@ -126,4 +126,20 @@ void main() {
       );
     });
   }
+
+  testWidgets('queue mode keeps the transport and titles the header', (
+    tester,
+  ) async {
+    await openPlayer(tester, 390);
+    await tester.tap(find.text('Queue'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('1 song'), findsOneWidget);
+    expect(find.byTooltip('Pause'), findsOneWidget);
+    expect(find.text('Song title'), findsWidgets);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/now_playing_queue_390.png'),
+    );
+  });
 }

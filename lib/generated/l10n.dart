@@ -384,6 +384,38 @@ class S {
       args: [],
     );
   }
+
+  /// `{count, plural, =1{1 song} other{{count} songs}}`
+  String songCount(int count) {
+    return Intl.plural(
+      count,
+      one: '1 song',
+      other: '$count songs',
+      name: 'songCount',
+      desc: 'Number of songs, e.g. under "Queue" in the player header.',
+      args: [count],
+    );
+  }
+
+  /// `Infinite playback`
+  String get infinitePlayback {
+    return Intl.message(
+      'Infinite playback',
+      name: 'infinitePlayback',
+      desc: 'Divider in the queue before songs added automatically.',
+      args: [],
+    );
+  }
+
+  /// `Drag to reorder {name}`
+  String dragToReorder(String name) {
+    return Intl.message(
+      'Drag to reorder $name',
+      name: 'dragToReorder',
+      desc: 'Screen-reader label of a queue row drag handle.',
+      args: [name],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

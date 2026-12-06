@@ -6,9 +6,12 @@ import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/rating_stars.dart';
-import 'package:jplayer/src/presentation/widgets/song_row_view.dart';
+import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/providers/image_service_provider.dart';
 
-const _dividerHeight = 28.0;
+const _dividerHeight = 40.0;
 
 class NowPlayingQueueView extends ConsumerStatefulWidget {
   const NowPlayingQueueView({
@@ -51,7 +54,7 @@ class _NowPlayingQueueViewState extends ConsumerState<NowPlayingQueueView> {
         DeviceType.fromScreenSize(
           MediaQuery.sizeOf(context),
         ).isMobile
-        ? 62.0
+        ? 60.0
         : 72.0;
   }
 
@@ -167,15 +170,14 @@ class _NowPlayingQueueViewState extends ConsumerState<NowPlayingQueueView> {
   }
 }
 
+/// "∞ Infinite playback" between the queue and the songs added for it.
 class _InfinitePlayDivider extends StatelessWidget {
   const _InfinitePlayDivider();
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(
-      context,
-    ).colorScheme.onSurface.withValues(alpha: 0.5);
-    final line = Expanded(child: Divider(color: color.withValues(alpha: 0.25)));
+    final palette = AppPalette.from(context);
+    final line = Expanded(child: Divider(height: 1, color: palette.divider));
     return SizedBox(
       height: _dividerHeight,
       child: Padding(
@@ -188,14 +190,18 @@ class _InfinitePlayDivider extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.all_inclusive, size: 14, color: color),
+                  RondoIcon(
+                    RondoIcons.infinity,
+                    size: 16,
+                    color: palette.muted,
+                  ),
                   const SizedBox(width: 6),
                   Text(
-                    'Infinite playback',
+                    S.of(context).infinitePlayback,
                     style: TextStyle(
                       fontSize: 12,
-                      color: color,
-                      letterSpacing: 0.4,
+                      fontWeight: FontWeight.w600,
+                      color: palette.muted,
                     ),
                   ),
                 ],
@@ -236,15 +242,90 @@ class _QueueRow extends ConsumerStatefulWidget {
 class _QueueRowState extends ConsumerState<_QueueRow> {
   @override
   Widget build(BuildContext context) {
-    final row = SongRowView(
-      song: widget.song,
-      isPlaying: widget.isPlaying,
-      secondaryTextColor: Theme.of(context).colorScheme.onSurface,
-      edgePadding: 16,
-      onTap: (_) => widget.onTap(),
-      onLikePressed: (_) => widget.onLikePressed(),
-      onRatingChanged: (_, rating) => widget.onRatingChanged(rating),
-      trailing: _optionsButton(),
+    final palette = AppPalette.from(context);
+    final s = S.of(context);
+    final song = widget.song;
+    final liked = song.userData.isFavorite;
+    final row = Material(
+      color: widget.isPlaying ? palette.surface : Colors.transparent,
+      child: InkWell(
+        onTap: widget.onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 4, 0),
+          child: Row(
+            children: [
+              ReorderableDragStartListener(
+                index: widget.position,
+                child: Tooltip(
+                  message: s.dragToReorder(song.name),
+                  child: SizedBox.square(
+                    dimension: 36,
+                    child: Center(
+                      child: RondoIcon(
+                        RondoIcons.dragHandle,
+                        size: 20,
+                        color: palette.muted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              CoverArt(
+                size: 44,
+                image: ref.read(imageServiceProvider).itemImage(song),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      song.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        height: 1.35,
+                        color: widget.isPlaying ? palette.accent : palette.text,
+                      ),
+                    ),
+                    Text(
+                      song.artistLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        height: 1.35,
+                        color: palette.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              IconButton(
+                onPressed: widget.onLikePressed,
+                tooltip: liked ? s.removeFavourite : s.addFavourite,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 44,
+                  height: 44,
+                ),
+                icon: RondoIcon(
+                  liked ? RondoIcons.heartFilled : RondoIcons.heart,
+                  size: 20,
+                  color: liked ? palette.favourite : palette.muted,
+                ),
+              ),
+              _optionsButton(),
+            ],
+          ),
+        ),
+      ),
     );
 
     return GestureDetector(
@@ -276,5 +357,12 @@ class _QueueRowState extends ConsumerState<_QueueRow> {
     ),
   ];
 
-  Widget _optionsButton() => ContextMenuButton(actionsBuilder: _menuActions);
+  Widget _optionsButton() => ContextMenuButton(
+    actionsBuilder: _menuActions,
+    header: ContextMenuHeader(
+      title: widget.song.name,
+      subtitle: widget.song.artistLabel,
+      image: ref.read(imageServiceProvider).itemImage(widget.song),
+    ),
+  );
 }
