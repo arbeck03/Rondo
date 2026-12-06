@@ -94,7 +94,14 @@ class _ScrollablePageScaffoldState extends State<ScrollablePageScaffold> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: widget.backgroundColor,
-      body: _withBackground(_body()),
+      // Read MediaQuery inside the Scaffold: the one above it still carries
+      // the keyboard inset the Scaffold has already made room for.
+      body: Builder(
+        builder: (context) {
+          _mediaQuery = MediaQuery.of(context);
+          return _withBackground(_body());
+        },
+      ),
     );
   }
 

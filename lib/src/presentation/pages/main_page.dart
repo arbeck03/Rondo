@@ -79,11 +79,8 @@ class _MainPageState extends ConsumerState<MainPage> {
           Expanded(
             child: KeyboardOverlap(
               coveredBelow: _coveredBelow,
-              child: MediaQuery.removePadding(
-                context: context,
-                removeTop: hasBanner,
-                child: widget.shell,
-              ),
+              removeTop: hasBanner,
+              child: widget.shell,
             ),
           ),
           SizeReporter(

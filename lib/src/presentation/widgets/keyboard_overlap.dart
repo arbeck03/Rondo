@@ -47,11 +47,17 @@ class KeyboardOverlap extends StatelessWidget {
   const KeyboardOverlap({
     required this.coveredBelow,
     required this.child,
+    this.removeTop = false,
     super.key,
   });
 
   final ValueListenable<double> coveredBelow;
   final Widget child;
+
+  /// Drops the top padding, when a banner above already covers the status
+  /// bar. Done here, on the adjusted data: a `MediaQuery.removePadding` built
+  /// from a context above would bring back the full keyboard inset.
+  final bool removeTop;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
@@ -59,12 +65,13 @@ class KeyboardOverlap extends StatelessWidget {
     builder: (context, below, child) {
       final media = MediaQuery.of(context);
       final keyboard = media.viewInsets.bottom;
-      return MediaQuery(
-        data: media.copyWith(
-          viewInsets: media.viewInsets.copyWith(
-            bottom: max(0, keyboard - below),
-          ),
+      final adjusted = media.copyWith(
+        viewInsets: media.viewInsets.copyWith(
+          bottom: max(0, keyboard - below),
         ),
+      );
+      return MediaQuery(
+        data: removeTop ? adjusted.removePadding(removeTop: true) : adjusted,
         child: child!,
       );
     },
