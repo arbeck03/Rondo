@@ -1,143 +1,205 @@
-# Rondo: Deezer catalogue, global search and Lidarr requests: plan
+# Rondo: Deezer catalogue, global search and Lidarr: plan of work
 
-Status: **draft 2026-12-06, waiting for review.** No code yet.
+Status: **in progress (2026-12-06).** User: "start implementing without my approve", so phases run back to back without review stops.
 
-## 0. Decisions so far (2026-12-06)
+## 0. Decisions
 
-| Q | Decision |
+| Q | Decision (2026-12-06) |
 |---|---|
-| Bring the catalogue and Lidarr back? | **Yes.** This reverses redesign-plan Q4–8 ("stay hidden") for the catalogue and Lidarr only. Changelog, update notice and genre mixes stay hidden. |
-| Who can add music? | **Every user of the Navidrome server**, not only the owner. |
+| Bring the catalogue and Lidarr back? | **Yes.** Reverses redesign-plan Q4–8 for the catalogue and Lidarr only. Changelog, update notice and genre mixes stay hidden. |
+| Who can add music? | **Each user enters their own Lidarr server in the app.** A user without Lidarr can browse the catalogue but **cannot request**. Requests for users without Lidarr: **later** (§9). |
 | Deezer 30-second previews | **Off by default** (new setting). |
+| Discover (Deezer search) default | **On**, as today. |
 
 ## 1. Goal
 
-Search covers both your server and the outside world. A search for an artist or album shows your
-library first, then a "Not in your library" section from Deezer. From an artist or album that
-isn't on the server, any user can **request** it. The request goes to Lidarr, which downloads it, and
-Navidrome picks it up on its next scan.
+One search covers your server and the outside world. Your library results come first, then a
+"Not in your library" section with **artists and albums** from Deezer. Outside artists and albums open
+their own pages (cover, tracks, similar artists, optional previews). If you've connected a Lidarr,
+an outside artist or album can be **added to Lidarr** from there. The app follows it through
+"searching → downloading → imported", and the album moves to the library side once Navidrome has
+scanned it.
 
-## 2. What exists today
+## 2. Verified on the real setup (2026-12-06)
+
+| Check | Result |
+|---|---|
+| Lidarr `lidarr.vitalvoi.beer` | **3.1.6.5079**, API `/api/v1`, form login. API key read with the owner's login and stored in `/root/.config/rondo/lidarr.env` (never in git). |
+| Lidarr config | root folder `/music` (1449 GiB free); quality `Any`, `Lossless`, `Standard`; metadata `Standard`, `None`; 37 artists; queue empty. |
+| **Lidarr indexers / download clients** | **0 / 0.** Adding works, but **nothing will download** until an indexer and a download client are configured in Lidarr (owner's task, §8 Q1). |
+| Deezer public API (no key) | `search/album`, `search/artist`, `album/{id}` (with **UPC** and tracks with **preview** URLs), `artist/{id}/related`, `artist/{id}/albums`: all fine. |
+| Barcode chain | Deezer UPC `886443927087` → MusicBrainz release group `aa997ea0…` → Lidarr `album/lookup?term=lidarr:<mbid>` → "Random Access Memories". **The whole match path works.** |
+
+## 3. What exists in the code
 
 | Piece | State |
 |---|---|
-| Search page "Not in your library" section (`search_results_sliver.dart`) | Built for **artists only**; empty because `catalogSources()` returns `[]`. |
-| Catalogue pages `catalog_artist_page`, `catalog_album_page`, `catalog_album_card`, `similar_artists_row`, previews (`catalog_preview_provider`) | Built, hidden; routes removed in the fork. |
-| `CatalogSource` interface and models (`packages/optional_features/lib/src/catalog`) | Complete. The **implementation is a stub** (JellyBox keeps the real one private). |
-| `LidarrClient` (`packages/optional_features/lib/src/lidarr/client.dart`) | Interface complete, **every call is a stub** that throws. |
-| `lidarr_provider.dart`, `LidarrAddSheet`, `lidarr_connect_form`, `lidarr_settings` | Built: add plans, profiles, root folder, monitoring, queue status. Catalogue album → MusicBrainz release group goes **through the barcode (UPC)** (`MusicBrainzClient.releasesByBarcode`, real code). |
-| Multi-user requests | **Nothing.** The app talks to Lidarr directly with the admin API key. |
+| `CatalogSource` interface and models (`packages/optional_features/lib/src/catalog`) | Complete; `catalogSources()` is a **stub** returning `[]`. |
+| `LidarrClient` (`packages/optional_features/lib/src/lidarr/client.dart`) | Interface complete; **every call throws** (stub). `available` is `false`. |
+| `catalog_provider`, `catalog_preview_provider`, `lidarr_provider` (add plans, defaults, queue status, MusicBrainz barcode match) | Real code, idle. |
+| UI: `catalog_artist_page`, `catalog_album_page`, `catalog_album_card`, `catalog_actions`, `similar_artists_row`, `lidarr_add_sheet`, `lidarr_connect_form` (address + API key), `lidarr_settings`, search "Not in your library" section (artists only) | Real code (~3,000 lines), hidden. Route names `catalog-artist` / `catalog-album` still in `config/routes.dart`; the pages are not wired in. |
+| Settings | `catalogDiscovery` (on), `lidarrUrl`, `lidarrHideAddButton`. No previews setting. |
+| `optional_features` | Pure Dart, no Flutter. The JellyBox private override comes through `pubspec_overrides.yaml`; Rondo doesn't use one. |
 
-The `optional_features` package is pure Dart (no Flutter), so the same Lidarr client can run on a server.
+Because the stubs are an open package of our own, the real implementations go **into the same
+files** (no override). The package description and README change to say so (AGPL, ours).
 
-## 3. Architecture
+## 4. Phases
 
-```
-Rondo app ──search──▶ Deezer public API (api.deezer.com, no key)
-    │       └─preview▶ Deezer CDN (only when previews are on)
-    │
-    ├──barcode──▶ musicbrainz.org          (album → release group MBID)
-    │
-    └──request──▶ Rondo Requests service ──▶ Lidarr (API key lives only here)
-                     │
-                     └──auth check──▶ Navidrome (Subsonic getUser)
-```
+Each phase ends with: analyzer clean, all tests green, a debug APK in `/srv/downloads/rondo/`, a short
+note in this file, and a **stop for your review**. One small commit per step. Design artifact version is
+checked at the start of every UI phase (last read `1796527951-6b13`).
 
-**Why a service:** a Lidarr API key is a full admin key. Users other than the owner must never get it.
-So the app never talks to Lidarr. It talks to a small **Rondo Requests** service that runs next to
-Lidarr and holds the key. Users sign in with **their Navidrome login**, so nobody needs a new account.
+### Phase 1 · Deezer catalogue source (M)
 
-The owner also goes through the service (one code path, no key on any phone). The existing
-direct-Lidarr connect form is removed; its add sheet becomes the request sheet.
+1. `packages/optional_features/lib/src/catalog/deezer/`: `DeezerApi` (Dio, Rondo user agent,
+   15 s timeouts, a client-side limiter ≈ 40 requests / 5 s, Deezer's `{"error":{"code":4}}` quota
+   reply → back off and retry once).
+2. `DeezerCatalogSource implements CatalogSource`, `id = 'deezer'`, `CatalogBrand` (name, colour,
+   SVG logo, description):
+   - `searchArtists` → `search/artist`; `artist` → `artist/{id}`; `relatedArtists` → `artist/{id}/related`;
+   - `albums` → `artist/{id}/albums` (paged to the end); `album` → `album/{id}` (tracks, UPC, cover
+     sizes, release date, record type → `CatalogReleaseType`);
+   - `previewUrl` → `track/{id}`.preview (fresh each time, since the URLs are signed and expire);
+   - `findArtist(name, albumTitles)` → search, then rank candidates by normalised name plus overlap
+     with the library album titles. Return `null` under a confidence threshold so wrong matches don't
+     show.
+   - New `searchAlbums(query)` on `CatalogSource` (search needs albums too).
+3. Cache through the existing `CatalogCacheStore` (artist/album details 7 days, search 1 day, related
+   7 days, never previews).
+4. `catalogSources()` returns `[DeezerCatalogSource(...)]`.
+5. Tests: recorded Deezer replies in `packages/optional_features/test/fixtures/deezer/` (parsing,
+   paging, quota error, `findArtist` ranking, missing fields), plus a `RONDO_SMOKE=1` live test
+   (read-only).
 
-## 4. Rondo Requests service
+*Result:* unit tests only; nothing visible yet.
 
-- **Language:** Dart (`shelf`), in this repo under `server/rondo_requests/`, reusing
-  `optional_features`' `LidarrClient`. Ships as a Docker image plus a `compose.yaml` example and a
-  Caddy snippet.
-- **Auth:** each call carries the user's Subsonic credentials (user + token + salt, which the app
-  already has). The service calls Navidrome `getUser` to check them and caches the result for a few
-  minutes. **Admin = Navidrome `adminRole`.** Nothing about the password is stored.
-- **Storage:** SQLite (requests, users seen, settings).
-- **Config (env/file, set by the owner):** Navidrome URL, Lidarr URL + API key, quality profile, metadata
-  profile, root folder, approval mode, per-user limit.
-- **Endpoints** (JSON, `/api/v1`):
-  - `GET  /status?mbid=…&type=album|artist`: in library / in Lidarr / downloading (queue %) / requested
-    (by whom) / not found.
-  - `POST /requests`: body `{type, mbid, title, artist, coverUrl, source: {deezer id}}`.
-  - `GET  /requests?mine=1`: own requests; admins can list all.
-  - `POST /requests/{id}/approve`, `/deny` (with an optional note): admins only.
-  - `DELETE /requests/{id}`: cancel your own pending request.
-  - `GET  /info`: version, approval mode, the caller's limits and role (lets the app adapt).
-- **Approval modes:** `auto` (every request goes straight to Lidarr) or `approve` (admins'
-  requests go straight through, others wait in an approval queue). The default is in Q2.
-- **Lifecycle:** pending → approved → searching → downloading (from Lidarr's queue) → available (Lidarr
-  has the files) / failed / denied. A background job polls Lidarr every few minutes.
-- **Limits:** N requests per user per week (owner-set; admins unlimited). Duplicate requests attach
-  to the existing one.
-- **Discovery:** the app first tries `<navidrome-url>/rondo-requests/api/v1/info` (the Caddy snippet
-  mounts it there). If that fails, the user types the URL once in Settings.
+### Phase 2 · Search, catalogue pages, previews (M)
 
-## 5. App changes
+1. **Search:** "Not in your library" gets an **Albums** row next to Artists
+   (`catalogAlbumSearchProvider`). Deduplicate against library albums by normalised
+   artist + title (strip "Deluxe", "Remastered", brackets). Deezer is queried only after the
+   same debounce as server search, and only with Discover on and online.
+2. **Routes:** wire `catalog-artist` and `catalog-album` again in `app.dart` / `screen_factory.dart`
+   (home and search stacks).
+3. **Library artist page:** "Not in your library" row (Deezer albums the server lacks) and similar
+   artists, both through `catalogMatchProvider`.
+4. **Previews:** new `AppSetting.catalogPreviews` (`catalog_previews`, **default false**, syncs). Off
+   means no play buttons on catalogue tracks and **no request to the Deezer CDN**. On means the
+   existing `catalog_preview_provider` (a preview pauses the main player and resumes it after).
+5. Settings → Integrations → **Discover**: "Discover music on Deezer" (exists) plus "Play 30-second
+   previews" (new, shown only when Discover is on), with notes on what is sent to Deezer.
+6. Tests: widget tests for the search sections, dedupe rules, the setting gating previews (no
+   preview call when off), routes.
 
-1. **Deezer `CatalogSource`** (in `optional_features`, so it replaces the stub): `searchArtists`,
-   `artist`, `relatedArtists`, `albums`, `album` (tracks, UPC, cover), `previewUrl`, `findArtist`
-   (matches a library artist by name and album titles, as the interface intends). It uses the
-   existing `CatalogCacheStore` and the Rondo user agent, and stays polite about Deezer's rate limit
-   (≈50 requests / 5 s).
-2. **Search:** the "Not in your library" section gets **albums too** (Deezer `search/album`), deduplicated
-   against library albums by normalised artist + title. Artists keep their current logic.
-3. **Catalogue pages** come back: routes `catalog-artist` and `catalog-album`, artist page
-   "Not in your library" row and similar artists. Library artist pages show their missing albums.
-4. **Previews:** new setting `catalogPreviews`, **default off**. With it off, preview buttons are not shown
-   and no request goes to the Deezer CDN.
-5. **Request sheet** (rework of `LidarrAddSheet`): shows the service status for the item and offers
-   Request / Cancel. Admins also see "Approve" when it's pending. Quality, root folder and monitoring are
-   no longer chosen on the phone; the service config decides them.
-6. **New screens:** *My requests* (list with status chips and download %) and, for admins, an
-   *Approvals* queue with a badge. Both live under Settings → Integrations → Requests, with a
-   shortcut from the library's "Not in your library" rows.
-7. **Settings → Integrations:** "Discover (Deezer)" toggle (existing `catalogDiscovery`), "Previews"
-   toggle, "Requests" block (status of the service, URL if discovery failed).
-8. **Availability:** when a request reaches *available*, the app clears the cached search and
-   artist results so the item moves to the library side (after Navidrome's scan). No push
-   notifications (no push service in the app); a dot on *My requests* instead.
-9. **Removed:** the direct Lidarr connect form and the Lidarr API key in secure storage (migration
-   deletes a stored key).
+*Result:* search shows outside artists and albums; their pages open; previews work only when enabled.
 
-## 6. Privacy and outbound hosts
+### Phase 3 · Real Lidarr client (M)
 
-New outbound traffic, all of it listed in the README and `docs/fork-plan.md`:
+1. Replace the stub in `lidarr/client.dart` with Lidarr API v1 over Dio with `X-Api-Key`:
+   `system/status`, `rootfolder`, `qualityprofile`, `metadataprofile`, `artist/lookup`,
+   `album/lookup` (including `lidarr:<mbid>`), `artist` (list, by MBID), `album` (by artist, by
+   `foreignAlbumId`), `POST artist`, `POST album` (with `addOptions.searchForNewAlbum`),
+   `PUT album/monitor`, `POST command` (`AlbumSearch`, `ArtistSearch`), `queue` (paged, by artist).
+   `available => true`.
+2. `normalizeBaseUrl`: add a scheme if missing, strip trailing `/` and `/api/v1`, keep a URL base
+   (`https://host/lidarr`).
+3. Errors → `LidarrException` with a kind: unreachable, unauthorized (401), not Lidarr
+   (status call fails or the app name is wrong), rejected (400 with Lidarr's validation messages
+   shown), server error.
+4. Tests: recorded replies from **this** Lidarr 3.1.6 (API key scrubbed) for every call. Live smoke
+   (`RONDO_SMOKE=1`) does **read-only** calls against `lidarr.vitalvoi.beer`. An add/remove smoke test
+   runs only with `RONDO_SMOKE_WRITE=1`, and I'll ask before the first run since it changes your
+   Lidarr.
+
+*Result:* unit and smoke tests; the existing providers can now really talk to Lidarr.
+
+### Phase 4 · Lidarr in the app, per user (M)
+
+1. **Connect form** (existing `lidarr_connect_form`) with two ways in:
+   - **Sign in:** address + Lidarr username and password. The app logs in once (`POST /login`), reads
+     the API key from `/initialize.json`, stores **only the key**, and forgets the password and
+     cookie. If the server uses no auth or basic auth, the same flow handles that too.
+   - **API key:** address + key pasted from Lidarr → Settings → General (the current form).
+   - Both verify with `system/status`, show "Connected to Lidarr 3.1.6", and store the key in secure
+     storage (exists). Per device and per Rondo user: switching Navidrome user switches the stored
+     Lidarr account.
+2. **Defaults** (first connect, then editable in Settings): root folder, quality profile, metadata
+   profile, "monitor new albums" (none / future / all), "search on add" (on). Fetched from the server;
+   the sheet preselects them.
+3. **Add sheet** (`lidarr_add_sheet`), reached from catalogue artist/album pages and the search
+   rows:
+   - *Album:* barcode → MusicBrainz → Lidarr lookup. If the artist isn't in Lidarr, add it
+     unmonitored, then add and monitor just this album and search.
+   - *Artist:* add with the chosen monitor option.
+   - States (from existing providers): not in Lidarr · in Lidarr, not monitored · monitored, missing
+     (offer "Search now") · in queue (progress %) · imported (files present) · no match (offer
+     "Search again" with a manual term).
+4. **Without Lidarr:** the Add button is **not shown** on outside items (no "connect" nag on every
+   page). One line under the "Not in your library" header: "Connect Lidarr in Settings to add music",
+   hidden by `lidarrHideAddButton`.
+5. **After import:** when Lidarr reports the album imported, invalidate catalogue/search/artist
+   caches. If the Navidrome user is admin, trigger `startScan` (new Subsonic call). Otherwise wait for
+   Navidrome's own scan. The item moves to the library side once it's there.
+6. Settings → Integrations → **Lidarr** block: connection status, version, defaults, disconnect,
+   "Hide Add to Lidarr".
+7. Tests: connect flow (sign-in and key, wrong password, not Lidarr, unreachable), the album add plan
+   (artist missing / present), state mapping, gating without Lidarr, cache invalidation, `startScan`
+   only for admins.
+
+*Result:* end to end on your phone. Search → outside album → Add to Lidarr → appears in Lidarr. A
+download happens only after Lidarr has an indexer and a download client (§2).
+
+### Phase 5 · Black & Ice pass and docs (S–M)
+
+1. Restyle the 8 design screens (C-Artist, C-Album, C-Status, C-Add, C-Confirm, C-NotConnected,
+   C-Looking, C-SearchAgain) plus T-Lidarr and the new Discover/Lidarr settings blocks to the design
+   artifact. Follow the style rules (no blur, no `onPrimary` foreground; `style_rules_test` guards
+   it). Screens the design doesn't cover (sign-in variant of the connect form, defaults editor) are
+   built in the same style and listed for your check.
+2. Update `docs/redesign-plan.md` §5 from "Skip" to "Done"; `docs/fork-plan.md` outbound hosts;
+   README: integrations list, what goes to Deezer / MusicBrainz / your Lidarr, previews off by
+   default.
+3. Release APK to `/srv/downloads/rondo/`.
+
+*Result:* release build for you to test.
+
+## 5. Outbound hosts after this work
 
 | Host | When | What it sees |
 |---|---|---|
-| `api.deezer.com` | Discover on (default on) and you search or open an outside artist/album | search text, IP |
+| `api.deezer.com` | Discover on (default) and you search or open an outside artist/album | search text, IP |
 | Deezer CDN (`*.dzcdn.net`) | **only with previews on** | which preview, IP |
-| `musicbrainz.org` | when you open a request sheet | album barcode |
-| your Rondo Requests service | when Requests are set up | your Navidrome user name, your requests |
+| `musicbrainz.org` | opening the add sheet of an outside album (Lidarr connected) | album barcode |
+| the user's Lidarr | only when connected | add/lookup/queue calls |
 
-The phone never contacts Lidarr. Deezer content is shown with Deezer attribution (the existing
-`CatalogBrand`).
+## 6. Security notes
 
-## 7. Phases (stop for review after each)
+- The Lidarr API key is a full admin key for **that user's own** Lidarr; it stays in Android secure
+  storage on their phone, never in logs, diagnostics exports or backups.
+- The sign-in flow never stores the password.
+- Test credentials live only in `/root/.config/rondo/lidarr.env`; recorded fixtures are scrubbed
+  (a test fails if a fixture contains a 32-hex key).
 
-| # | Work | Result you can test |
-|---|---|---|
-| 1 | Deezer source + tests on recorded replies; search albums; catalogue pages and routes back; previews setting | Search shows outside artists and albums; pages open; previews only when enabled |
-| 2 | Real `LidarrClient` (Lidarr API v1) + tests with recorded replies | Unit tests only (it isn't wired to the app yet) |
-| 3 | Rondo Requests service: auth via Navidrome, SQLite, endpoints, Lidarr poller, Docker image, compose + Caddy example, tests | Running it next to your Lidarr; `curl` checks |
-| 4 | App side: discovery, request sheet, My requests, Approvals, settings, migration | End-to-end: request from the phone → Lidarr downloads → appears in the library |
-| 5 | Black & Ice pass over the 8 C-* screens plus the 2 new ones (not in the design artifact, built in the same style), README, outbound hosts | Release APK |
+## 7. Risks
+
+- **Deezer API terms and limits:** a free, keyless API with a per-IP quota; fine for a personal client,
+  with the caching and limiter above. If Deezer changes it, the catalogue simply hides (sources return
+  errors → sections disappear).
+- **Albums without a barcode or MusicBrainz entry:** the sheet falls back to Lidarr's own
+  `album/lookup` by "artist title", and offers "Search again".
+- **`/music` vs the Navidrome library:** imports appear in Navidrome only if Navidrome scans the
+  folder Lidarr writes to (§8 Q2).
 
 ## 8. Open questions
 
-1. **Where does your Lidarr run?** Neither Navidrome nor Lidarr runs on this VM, only Caddy. The service has
-   to reach Lidarr and Navidrome, so it should run on the same host/network as Lidarr. Can I get SSH or
-   Docker access there, or should I hand you the compose file to deploy yourself?
-2. **Approval mode default:** do other users' requests go straight to Lidarr (`auto`), or wait for
-   your approval (`approve`, my recommendation)?
-3. **Request types:** albums and whole artists, or **albums only** for non-admins (a whole artist can be
-   hundreds of releases; my recommendation)?
-4. **Per-user limit:** a number per week for non-admins (I suggest 10), or none?
-5. **Discover default:** `catalogDiscovery` is on by default today (it sends search text to Deezer).
-   Keep it on, or off until the user turns it on?
+1. **Lidarr has 0 indexers and 0 download clients.** Adding will work, but nothing downloads. Will you
+   set those up, or should I? It needs indexer and download-client details.
+2. Does Navidrome scan the same `/music` that Lidarr writes to?
+3. OK to run the write smoke test (adds one album to your Lidarr, then removes it) in phase 3?
+
+## 9. Later (not in this plan)
+
+Requests for users **without** their own Lidarr: a small server-side "Rondo Requests" service next to
+the owner's Lidarr that holds the key, signs users in with their Navidrome login, and has an approval
+queue and per-user limits. Draft design kept in git history (`42a9796`).
