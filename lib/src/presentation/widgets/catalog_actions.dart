@@ -74,7 +74,16 @@ class AddToLidarrButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(lidarrAddVisibleProvider)) return const SizedBox.shrink();
+    if (!ref.watch(lidarrAddVisibleProvider)) {
+      if (!ref.watch(lidarrConnectHintProvider)) return const SizedBox.shrink();
+      return Text(
+        'Connect your Lidarr in Settings > Integrations to add music',
+        style: TextStyle(
+          fontSize: 12,
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+        ),
+      );
+    }
     final status = switch (target) {
       LidarrAlbumTarget(:final album) =>
         ref

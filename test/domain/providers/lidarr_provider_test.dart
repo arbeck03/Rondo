@@ -1,0 +1,409 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
+import 'package:jplayer/src/domain/providers/current_user_provider.dart';
+import 'package:jplayer/src/domain/providers/lidarr_import_watcher.dart';
+import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:optional_features/lidarr.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../provider_container.dart';
+
+class _MemoryStorage extends Mock implements FlutterSecureStorage {
+  final values = <String, String>{};
+
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async => values[key];
+
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    if (value == null) {
+      values.remove(key);
+    } else {
+      values[key] = value;
+    }
+  }
+
+  @override
+  Future<void> delete({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async => values.remove(key);
+}
+
+class _FakeLidarr extends LidarrClient {
+  _FakeLidarr({this.reject = false})
+    : super(baseUrl: 'https://lidarr.example', apiKey: 'k');
+
+  final bool reject;
+  final byId = <int, LidarrAlbum?>{};
+  final asked = <int>[];
+
+  @override
+  Future<LidarrSystem> status() async {
+    if (reject) {
+      throw const LidarrException(
+        'Lidarr refused the API key',
+        statusCode: 401,
+      );
+    }
+    return const LidarrSystem(version: '3.1.6', appName: 'Lidarr');
+  }
+
+  @override
+  Future<LidarrAlbum?> album(int id) async {
+    asked.add(id);
+    return byId[id];
+  }
+}
+
+class _FakeSignIn extends LidarrSignIn {
+  final logins = <(String, String, String)>[];
+
+  @override
+  Future<String> apiKey({
+    required String url,
+    required String username,
+    required String password,
+  }) async {
+    logins.add((url, username, password));
+    if (password != 'right') {
+      throw const LidarrException(
+        'Lidarr refused this username or password',
+        statusCode: 401,
+      );
+    }
+    return 'key-from-login';
+  }
+}
+
+LidarrAlbum _album(int id, {required bool downloaded}) => LidarrAlbum(
+  id: id,
+  foreignAlbumId: 'rg-$id',
+  title: 'Album $id',
+  trackCount: 10,
+  trackFileCount: downloaded ? 10 : 0,
+  percentOfTracks: downloaded ? 100 : 0,
+);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late _MemoryStorage storage;
+  late _FakeSignIn signIn;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    storage = _MemoryStorage();
+    signIn = _FakeSignIn();
+  });
+
+  ProviderContainer build({String? user = 'alice', bool reject = false}) {
+    final container = createProviderContainer(
+      overrides: [
+        secureStorageProvider.overrideWithValue(storage),
+        lidarrAccountProvider.overrideWith(
+          (ref) => LidarrAccountNotifier(
+            ref,
+            userId: ref.watch(
+              currentUserProvider.select((user) => user?.userId),
+            ),
+            signIn: signIn,
+            clientFor: (url, key) => _FakeLidarr(reject: reject),
+          ),
+        ),
+      ],
+    );
+    if (user != null) {
+      container.read(currentUserProvider.notifier).state = User(
+        userId: user,
+        token: 't',
+      );
+    }
+    return container;
+  }
+
+  Future<LidarrAccount> settled(ProviderContainer container) async {
+    container.read(lidarrAccountProvider);
+    await container.read(sharedPreferencesProvider.future);
+    await pumpEventQueue();
+    return container.read(lidarrAccountProvider);
+  }
+
+  group('account', () {
+    test('nothing stored means disconnected', () async {
+      expect(
+        (await settled(build())).status,
+        LidarrStatus.disconnected,
+      );
+    });
+
+    test('connect stores address and key under the user', () async {
+      final container = build();
+      await settled(container);
+
+      final ok = await container
+          .read(lidarrAccountProvider.notifier)
+          .connect('lidarr.example/', ' key ');
+
+      expect(ok, isTrue);
+      final account = container.read(lidarrAccountProvider);
+      expect(account.isConnected, isTrue);
+      expect(account.url, 'https://lidarr.example');
+      expect(account.version, '3.1.6');
+      expect(
+        storage.values[LidarrAccountNotifier.storageKey('alice')],
+        '{"url":"https://lidarr.example","apiKey":"key"}',
+      );
+    });
+
+    test('each user has their own Lidarr', () async {
+      storage.values[LidarrAccountNotifier.storageKey('alice')] =
+          '{"url":"https://a.example","apiKey":"ka"}';
+      final container = build();
+      expect((await settled(container)).url, 'https://a.example');
+
+      container.read(currentUserProvider.notifier).state = const User(
+        userId: 'bob',
+        token: 't',
+      );
+      expect((await settled(container)).status, LidarrStatus.disconnected);
+
+      container.read(currentUserProvider.notifier).state = const User(
+        userId: 'alice',
+        token: 't',
+      );
+      expect((await settled(container)).isConnected, isTrue);
+    });
+
+    test('without a signed-in user nothing connects', () async {
+      final container = build(user: null);
+      await settled(container);
+
+      final ok = await container
+          .read(lidarrAccountProvider.notifier)
+          .connect('lidarr.example', 'key');
+
+      expect(ok, isFalse);
+      expect(storage.values, isEmpty);
+    });
+
+    test('a device-wide key from before moves to the user', () async {
+      SharedPreferences.setMockInitialValues({
+        'app_settings': jsonEncode({
+          AppSetting.lidarrUrl.key: 'https://old.example',
+        }),
+      });
+      storage.values[LidarrAccountNotifier.legacyApiKeyKey] = 'old-key';
+      final container = build();
+
+      final account = await settled(container);
+
+      expect(account.isConnected, isTrue);
+      expect(account.url, 'https://old.example');
+      expect(storage.values.containsKey('lidarr_api_key'), isFalse);
+      expect(
+        storage.values[LidarrAccountNotifier.storageKey('alice')],
+        contains('old-key'),
+      );
+      expect(
+        container
+            .read(appSettingsProvider.notifier)
+            .valueOf(AppSetting.lidarrUrl),
+        isEmpty,
+      );
+    });
+
+    test('a refused key is reported and not stored', () async {
+      final container = build(reject: true);
+      await settled(container);
+
+      final ok = await container
+          .read(lidarrAccountProvider.notifier)
+          .connect('lidarr.example', 'bad');
+
+      expect(ok, isFalse);
+      expect(container.read(lidarrAccountProvider).error, contains('refused'));
+      expect(storage.values, isEmpty);
+    });
+
+    test('sign in reads the key and keeps only the key', () async {
+      final container = build();
+      await settled(container);
+
+      final ok = await container
+          .read(lidarrAccountProvider.notifier)
+          .connectWithLogin('lidarr.example', ' admin ', 'right');
+
+      expect(ok, isTrue);
+      expect(signIn.logins.single, (
+        'https://lidarr.example',
+        'admin',
+        'right',
+      ));
+      expect(container.read(lidarrAccountProvider).apiKey, 'key-from-login');
+      expect(storage.values.values.join(), isNot(contains('right')));
+    });
+
+    test('a wrong password is reported', () async {
+      final container = build();
+      await settled(container);
+
+      final ok = await container
+          .read(lidarrAccountProvider.notifier)
+          .connectWithLogin('lidarr.example', 'admin', 'wrong');
+
+      expect(ok, isFalse);
+      expect(
+        container.read(lidarrAccountProvider).error,
+        'Lidarr refused this username or password',
+      );
+    });
+
+    test('disconnect forgets only this user', () async {
+      storage.values[LidarrAccountNotifier.storageKey('alice')] =
+          '{"url":"https://a.example","apiKey":"ka"}';
+      storage.values[LidarrAccountNotifier.storageKey('bob')] =
+          '{"url":"https://b.example","apiKey":"kb"}';
+      final container = build();
+      await settled(container);
+
+      await container.read(lidarrAccountProvider.notifier).disconnect();
+
+      expect(storage.values.keys, [LidarrAccountNotifier.storageKey('bob')]);
+    });
+  });
+
+  group('Add to Lidarr visibility', () {
+    test('without a Lidarr: no button, a hint instead', () async {
+      final container = build();
+      await settled(container);
+
+      expect(container.read(lidarrAddVisibleProvider), isFalse);
+      expect(container.read(lidarrConnectHintProvider), isTrue);
+    });
+
+    test('connected: the button, no hint', () async {
+      final container = build();
+      await settled(container);
+      await container
+          .read(lidarrAccountProvider.notifier)
+          .connect('lidarr.example', 'key');
+
+      expect(container.read(lidarrAddVisibleProvider), isTrue);
+      expect(container.read(lidarrConnectHintProvider), isFalse);
+    });
+
+    test('hiding the button hides the hint too', () async {
+      final container = build();
+      await settled(container);
+      container
+          .read(appSettingsProvider.notifier)
+          .setEnabled(AppSetting.lidarrHideAddButton, value: true);
+
+      expect(container.read(lidarrAddVisibleProvider), isFalse);
+      expect(container.read(lidarrConnectHintProvider), isFalse);
+    });
+  });
+
+  group('import watcher', () {
+    late _FakeLidarr lidarr;
+    late int scans;
+
+    (ProviderContainer, LidarrImportWatcher) watcher({bool connected = true}) {
+      lidarr = _FakeLidarr();
+      scans = 0;
+      final container = createProviderContainer(
+        overrides: [
+          secureStorageProvider.overrideWithValue(storage),
+          lidarrClientProvider.overrideWithValue(connected ? lidarr : null),
+          lidarrImportWatcherProvider.overrideWith((ref) {
+            final watcher = LidarrImportWatcher(
+              ref,
+              interval: const Duration(hours: 1),
+              settleDelay: const Duration(hours: 1),
+              scanLibrary: () async => scans++,
+            );
+            ref.onDispose(watcher.dispose);
+            return watcher;
+          }),
+        ],
+      );
+      return (container, container.read(lidarrImportWatcherProvider));
+    }
+
+    test('keeps waiting while the album is still downloading', () async {
+      final (_, watch) = watcher();
+      lidarr.byId[5] = _album(5, downloaded: false);
+
+      watch.watch(5);
+      await watch.poll();
+
+      expect(watch.pending, {5});
+      expect(scans, 0);
+    });
+
+    test('an imported album starts one scan and stops the watch', () async {
+      final (_, watch) = watcher();
+      lidarr.byId[5] = _album(5, downloaded: true);
+      lidarr.byId[6] = _album(6, downloaded: true);
+
+      watch
+        ..watch(5)
+        ..watch(6);
+      await watch.poll();
+
+      expect(watch.pending, isEmpty);
+      expect(scans, 1);
+
+      await watch.poll();
+      expect(lidarr.asked, [5, 6]);
+    });
+
+    test('an album deleted in Lidarr is dropped', () async {
+      final (_, watch) = watcher();
+
+      watch.watch(9);
+      await watch.poll();
+
+      expect(watch.pending, isEmpty);
+    });
+
+    test('disconnecting Lidarr drops everything', () async {
+      final (_, watch) = watcher(connected: false);
+
+      watch.watch(5);
+      await watch.poll();
+
+      expect(watch.pending, isEmpty);
+      expect(scans, 0);
+    });
+  });
+}

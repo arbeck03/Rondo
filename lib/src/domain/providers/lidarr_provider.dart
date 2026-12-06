@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,8 @@ import 'package:jplayer/src/core/http/user_agent.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/storages/keychain_access.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
+import 'package:jplayer/src/domain/providers/current_user_provider.dart';
+import 'package:jplayer/src/domain/providers/lidarr_import_watcher.dart';
 import 'package:jplayer/src/domain/providers/musicbrainz_provider.dart';
 import 'package:optional_features/catalog.dart';
 import 'package:optional_features/lidarr.dart';
@@ -54,35 +57,62 @@ class LidarrAccount {
   bool get isConnected => status == LidarrStatus.connected;
 }
 
+/// The Lidarr connection of the signed-in Rondo user.
+///
+/// Each user of the media server keeps their own Lidarr: the address and API
+/// key are stored together in secure storage under the user's id, so signing
+/// in as someone else on the same phone shows their Lidarr, or none.
 class LidarrAccountNotifier extends StateNotifier<LidarrAccount> {
-  LidarrAccountNotifier(Ref ref, {bool restore = true})
-    : _ref = ref,
-      super(const LidarrAccount(status: LidarrStatus.loading)) {
-    if (restore) unawaited(_restore());
+  LidarrAccountNotifier(
+    Ref ref, {
+    String? userId,
+    bool restore = true,
+    LidarrSignIn? signIn,
+    LidarrClient Function(String url, String apiKey)? clientFor,
+  }) : _ref = ref,
+       _userId = userId,
+       _signIn = signIn,
+       _clientFor = clientFor,
+       super(const LidarrAccount(status: LidarrStatus.loading)) {
+    if (restore) {
+      unawaited(_restore());
+    } else {
+      state = _disconnected;
+    }
   }
 
-  static const apiKeyKey = 'lidarr_api_key';
+  /// Where a single, device-wide key was kept before accounts were per user.
+  static const legacyApiKeyKey = 'lidarr_api_key';
   static const _disconnected = LidarrAccount(status: LidarrStatus.disconnected);
 
+  static String storageKey(String userId) => 'lidarr_account:$userId';
+
   final Ref _ref;
+  final String? _userId;
+  final LidarrSignIn? _signIn;
+  final LidarrClient Function(String url, String apiKey)? _clientFor;
   var _attempt = 0;
 
   Future<void> _restore() async {
     final attempt = _attempt;
+    final userId = _userId;
+    if (userId == null) {
+      state = _disconnected;
+      return;
+    }
     try {
       await _ref.read(sharedPreferencesProvider.future);
-      final url = _ref
-          .read(appSettingsProvider.notifier)
-          .valueOf(AppSetting.lidarrUrl);
-      final apiKey = await KeychainAccess(
-        _ref.read(secureStorageProvider),
-      ).readSessionKey(apiKeyKey);
+      final storage = _ref.read(secureStorageProvider);
+      var saved = _decode(
+        await KeychainAccess(storage).readSessionKey(storageKey(userId)),
+      );
+      saved ??= await _migrateLegacy(userId);
       if (!mounted || attempt != _attempt) return;
-      if (url.isNotEmpty && apiKey != null && apiKey.isNotEmpty) {
+      if (saved != null) {
         state = LidarrAccount(
           status: LidarrStatus.connected,
-          url: url,
-          apiKey: apiKey,
+          url: saved.url,
+          apiKey: saved.apiKey,
         );
         return;
       }
@@ -92,9 +122,52 @@ class LidarrAccountNotifier extends StateNotifier<LidarrAccount> {
     if (mounted && attempt == _attempt) state = _disconnected;
   }
 
+  /// Moves a device-wide connection from older versions to [userId].
+  Future<({String url, String apiKey})?> _migrateLegacy(String userId) async {
+    final settings = _ref.read(appSettingsProvider.notifier);
+    final url = settings.valueOf(AppSetting.lidarrUrl);
+    final storage = _ref.read(secureStorageProvider);
+    final key = await KeychainAccess(storage).readSessionKey(legacyApiKeyKey);
+    if (url.isEmpty || key == null || key.isEmpty) return null;
+    final saved = (url: url, apiKey: key);
+    await storage.write(key: storageKey(userId), value: _encode(saved));
+    await storage.delete(key: legacyApiKeyKey);
+    settings.setValue(AppSetting.lidarrUrl, '');
+    return saved;
+  }
+
+  /// Signs in with the Lidarr username and password, reads the server's API
+  /// key and connects with it. Only the key is kept.
+  Future<bool> connectWithLogin(
+    String url,
+    String username,
+    String password,
+  ) async {
+    final base = LidarrClient.normalizeBaseUrl(url);
+    if (base.isEmpty) return _fail('Enter the address of your Lidarr server');
+    final attempt = ++_attempt;
+    state = LidarrAccount(status: LidarrStatus.connecting, url: base);
+    final String key;
+    try {
+      key = await (_signIn ?? LidarrSignIn(userAgent: rondoUserAgent())).apiKey(
+        url: base,
+        username: username.trim(),
+        password: password,
+      );
+    } on LidarrException catch (error) {
+      return _fail(error.message, url: base);
+    } on Object catch (error) {
+      return _fail('Could not reach Lidarr: $error', url: base);
+    }
+    if (!mounted || attempt != _attempt) return false;
+    return connect(base, key);
+  }
+
   Future<bool> connect(String url, String apiKey) async {
     final base = LidarrClient.normalizeBaseUrl(url);
     final key = apiKey.trim();
+    final userId = _userId;
+    if (userId == null) return _fail('Sign in to your music server first');
     if (base.isEmpty) return _fail('Enter the address of your Lidarr server');
     if (key.isEmpty) return _fail('Enter the Lidarr API key');
 
@@ -110,13 +183,15 @@ class LidarrAccountNotifier extends StateNotifier<LidarrAccount> {
     }
     if (!mounted || attempt != _attempt) return false;
     try {
-      await _ref.read(secureStorageProvider).write(key: apiKeyKey, value: key);
+      await _ref
+          .read(secureStorageProvider)
+          .write(
+            key: storageKey(userId),
+            value: _encode((url: base, apiKey: key)),
+          );
     } on Object catch (error) {
-      debugPrint('[Lidarr] could not store the API key: $error');
+      debugPrint('[Lidarr] could not store the connection: $error');
     }
-    _ref
-        .read(appSettingsProvider.notifier)
-        .setValue(AppSetting.lidarrUrl, base);
     if (!mounted || attempt != _attempt) return false;
     state = LidarrAccount(
       status: LidarrStatus.connected,
@@ -131,14 +206,15 @@ class LidarrAccountNotifier extends StateNotifier<LidarrAccount> {
     _attempt++;
     state = _disconnected;
     _ref.read(appSettingsProvider.notifier)
-      ..setValue(AppSetting.lidarrUrl, '')
       ..setValue(AppSetting.lidarrRootFolder, '')
       ..setValue(AppSetting.lidarrQualityProfile, '')
       ..setValue(AppSetting.lidarrMetadataProfile, '');
+    final userId = _userId;
+    if (userId == null) return;
     try {
-      await _ref.read(secureStorageProvider).delete(key: apiKeyKey);
+      await _ref.read(secureStorageProvider).delete(key: storageKey(userId));
     } on Object catch (error) {
-      debugPrint('[Lidarr] could not remove the API key: $error');
+      debugPrint('[Lidarr] could not remove the connection: $error');
     }
   }
 
@@ -153,29 +229,66 @@ class LidarrAccountNotifier extends StateNotifier<LidarrAccount> {
     return false;
   }
 
+  static String _encode(({String url, String apiKey}) saved) =>
+      jsonEncode({'url': saved.url, 'apiKey': saved.apiKey});
+
+  static ({String url, String apiKey})? _decode(String? value) {
+    if (value == null || value.isEmpty) return null;
+    try {
+      final json = jsonDecode(value);
+      if (json case {
+        'url': final String url,
+        'apiKey': final String apiKey,
+      } when url.isNotEmpty && apiKey.isNotEmpty) {
+        return (url: url, apiKey: apiKey);
+      }
+    } on FormatException {
+      return null;
+    }
+    return null;
+  }
+
   LidarrClient? get client =>
       state.isConnected ? _client(state.url, state.apiKey) : null;
 
-  LidarrClient _client(String url, String apiKey) => LidarrClient(
-    baseUrl: url,
-    apiKey: apiKey,
-    userAgent: rondoUserAgent(),
-  );
+  LidarrClient _client(String url, String apiKey) =>
+      _clientFor?.call(url, apiKey) ??
+      LidarrClient(baseUrl: url, apiKey: apiKey, userAgent: rondoUserAgent());
 }
 
 final lidarrAvailableProvider = Provider<bool>(
   (ref) => LidarrClient(baseUrl: '', apiKey: '').available,
 );
 
+/// "Add to Lidarr" shows only for users who connected their own Lidarr.
 final lidarrAddVisibleProvider = Provider<bool>(
   (ref) =>
       ref.watch(lidarrAvailableProvider) &&
+      ref.watch(lidarrAccountProvider.select((a) => a.isConnected)) &&
+      !ref.watch(settingProvider(AppSetting.lidarrHideAddButton)),
+);
+
+/// Users without a Lidarr see a short hint where the button would be,
+/// unless they hid the button.
+final lidarrConnectHintProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(lidarrAvailableProvider) &&
+      ref.watch(
+        lidarrAccountProvider.select(
+          (a) =>
+              a.status == LidarrStatus.disconnected ||
+              a.status == LidarrStatus.rejected,
+        ),
+      ) &&
       !ref.watch(settingProvider(AppSetting.lidarrHideAddButton)),
 );
 
 final lidarrAccountProvider =
     StateNotifierProvider<LidarrAccountNotifier, LidarrAccount>(
-      LidarrAccountNotifier.new,
+      (ref) => LidarrAccountNotifier(
+        ref,
+        userId: ref.watch(currentUserProvider.select((user) => user?.userId)),
+      ),
     );
 
 final lidarrClientProvider = Provider<LidarrClient?>((ref) {
@@ -449,12 +562,13 @@ class LidarrAdder {
     bool monitorArtist = true,
   }) async {
     if (album.isAdded) return LidarrAddOutcome.alreadyAdded;
-    await _client.addAlbum(
+    final added = await _client.addAlbum(
       album,
       defaults: defaults,
       search: search,
       monitorArtist: monitorArtist,
     );
+    if (added.isAdded) _ref.read(lidarrImportWatcherProvider).watch(added.id);
     _refreshStatuses();
     return LidarrAddOutcome.added;
   }
@@ -465,7 +579,19 @@ class LidarrAdder {
     required bool search,
   }) async {
     if (artist.isAdded) return LidarrAddOutcome.alreadyAdded;
-    await _client.addArtist(artist, defaults: defaults, search: search);
+    final monitor = _ref
+        .read(appSettingsProvider.notifier)
+        .valueOf(AppSetting.lidarrArtistMonitor);
+    await _client.addArtist(
+      artist,
+      defaults: defaults,
+      search: search,
+      monitor: switch (monitor) {
+        LidarrClient.monitorFuture => LidarrClient.monitorFuture,
+        LidarrClient.monitorNone => LidarrClient.monitorNone,
+        _ => LidarrClient.monitorAll,
+      },
+    );
     _refreshStatuses();
     return LidarrAddOutcome.added;
   }
@@ -473,11 +599,13 @@ class LidarrAdder {
   Future<void> monitorAlbum(int albumId, {required bool search}) async {
     await _client.monitorAlbum(albumId);
     if (search) await _client.searchAlbum(albumId);
+    _ref.read(lidarrImportWatcherProvider).watch(albumId);
     _refreshStatuses();
   }
 
   Future<void> searchAlbum(int albumId) async {
     await _client.searchAlbum(albumId);
+    _ref.read(lidarrImportWatcherProvider).watch(albumId);
     _refreshStatuses();
   }
 

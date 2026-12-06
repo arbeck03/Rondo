@@ -98,6 +98,7 @@ enum AppSetting {
     defaultValue: '',
   ),
   lidarrSearchOnAdd('lidarr_search_on_add', defaultValue: true),
+  lidarrArtistMonitor('lidarr_artist_monitor', defaultValue: 'all'),
   lidarrHideAddButton('lidarr_hide_add_button'),
   lidarrMonitorArtistConfirmed(
     'lidarr_monitor_artist_confirmed',

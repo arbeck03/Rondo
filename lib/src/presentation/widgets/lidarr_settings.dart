@@ -148,6 +148,17 @@ class _PlacementSettings extends ConsumerWidget {
           onChanged: (value) =>
               settings.setValue(AppSetting.lidarrQualityProfile, '$value'),
         ),
+        _SettingRow<String>(
+          label: 'New artists monitor',
+          value: settings.valueOf(AppSetting.lidarrArtistMonitor),
+          options: const {
+            'all': 'All albums',
+            'future': 'Future albums',
+            'none': 'Nothing',
+          },
+          onChanged: (value) =>
+              settings.setValue(AppSetting.lidarrArtistMonitor, value),
+        ),
         _SettingRow<int>(
           label: 'Metadata profile',
           value: placement?.metadataProfile?.id ?? 0,

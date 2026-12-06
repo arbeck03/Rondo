@@ -30,6 +30,9 @@ class _LidarrConnectFormState extends ConsumerState<LidarrConnectForm> {
     text: ref.read(lidarrAccountProvider).url,
   );
   final _apiKeyController = TextEditingController();
+  final _usernameController = TextEditingController();
+  final _passwordController = TextEditingController();
+  var _useApiKey = false;
   String? _error;
   var _submitting = false;
 
@@ -37,6 +40,8 @@ class _LidarrConnectFormState extends ConsumerState<LidarrConnectForm> {
   void dispose() {
     _urlController.dispose();
     _apiKeyController.dispose();
+    _usernameController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
@@ -46,9 +51,15 @@ class _LidarrConnectFormState extends ConsumerState<LidarrConnectForm> {
       _submitting = true;
       _error = null;
     });
-    final connected = await ref
-        .read(lidarrAccountProvider.notifier)
-        .connect(_urlController.text, _apiKeyController.text);
+    final account = ref.read(lidarrAccountProvider.notifier);
+    final connected = _useApiKey
+        ? await account.connect(_urlController.text, _apiKeyController.text)
+        : await account.connectWithLogin(
+            _urlController.text,
+            _usernameController.text,
+            _passwordController.text,
+          );
+    _passwordController.clear();
     if (!mounted) return;
     if (connected) {
       if (widget.onConnected case final onConnected?) {
@@ -79,7 +90,10 @@ class _LidarrConnectFormState extends ConsumerState<LidarrConnectForm> {
             const SizedBox(height: 8),
           ],
           Text(
-            'The API key is under Settings > General in Lidarr.',
+            _useApiKey
+                ? 'The API key is under Settings > General in Lidarr.'
+                : 'Sign in with your Lidarr login. Rondo reads the API key '
+                      'and keeps only that, never the password.',
             style: TextStyle(
               fontSize: 14,
               color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
@@ -95,12 +109,45 @@ class _LidarrConnectFormState extends ConsumerState<LidarrConnectForm> {
             autofocus: !widget.embedded,
           ),
           const SizedBox(height: 12),
-          LabeledTextField(
-            controller: _apiKeyController,
-            label: 'API key',
-            placeholder: 'API key',
-            obscureText: true,
-            textInputAction: TextInputAction.done,
+          if (_useApiKey)
+            LabeledTextField(
+              controller: _apiKeyController,
+              label: 'API key',
+              placeholder: 'API key',
+              obscureText: true,
+              textInputAction: TextInputAction.done,
+            )
+          else ...[
+            LabeledTextField(
+              controller: _usernameController,
+              label: 'Username',
+              placeholder: 'Lidarr username',
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 12),
+            LabeledTextField(
+              controller: _passwordController,
+              label: 'Password',
+              placeholder: 'Lidarr password',
+              obscureText: true,
+              textInputAction: TextInputAction.done,
+            ),
+          ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: _submitting
+                  ? null
+                  : () => setState(() {
+                      _useApiKey = !_useApiKey;
+                      _error = null;
+                    }),
+              child: Text(
+                _useApiKey
+                    ? 'Sign in with your Lidarr login instead'
+                    : 'Paste an API key instead',
+              ),
+            ),
           ),
           if (_error case final error?)
             Padding(

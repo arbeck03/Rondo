@@ -274,6 +274,14 @@ class SubsonicApi {
 
   Future<void> unstar(String id) => call('unstar', {'id': id});
 
+  /// The `user` section of `getUser` for [username] (roles such as
+  /// `adminRole`).
+  Future<Map<String, dynamic>> getUser(String username) async =>
+      _section(await call('getUser', {'username': username}), 'user');
+
+  /// Asks the server to rescan its music folders (admins only).
+  Future<void> startScan() => call('startScan');
+
   Future<void> setRating(String id, int rating) =>
       call('setRating', {'id': id, 'rating': rating});
 

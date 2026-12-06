@@ -138,6 +138,16 @@ class LidarrClient {
         },
       );
 
+  /// The album with Lidarr id [id], or null when it is gone.
+  Future<LidarrAlbum?> album(int id) async {
+    try {
+      return LidarrAlbum.fromJson(await _object('album/$id'));
+    } on LidarrException catch (error) {
+      if (error.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
   Future<LidarrAlbum?> albumByReleaseGroup(String releaseGroupId) async =>
       (await albums(foreignAlbumId: releaseGroupId)).firstOrNull;
 

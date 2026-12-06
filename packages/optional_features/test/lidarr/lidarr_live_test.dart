@@ -79,4 +79,24 @@ void main() {
       ),
     );
   }, skip: skip);
+
+  test('signing in with the Lidarr login reads the same API key', () async {
+    final user = env['RONDO_LIDARR_USER'] ?? '';
+    final password = env['RONDO_LIDARR_PASS'] ?? '';
+    if (user.isEmpty) return;
+    final read = await LidarrSignIn().apiKey(
+      url: url,
+      username: user,
+      password: password,
+    );
+    expect(read == key, isTrue, reason: 'the keys differ');
+    await expectLater(
+      LidarrSignIn().apiKey(
+        url: url,
+        username: user,
+        password: 'wrong-$password',
+      ),
+      throwsA(isA<LidarrException>()),
+    );
+  }, skip: skip);
 }

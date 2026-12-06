@@ -1607,4 +1607,33 @@ void main() {
       },
     );
   });
+
+  group('library scan', () {
+    test('an admin is read from getUser for the signed-in user', () async {
+      server.ok('getUser', {
+        'user': {'username': 'joe', 'adminRole': true},
+      });
+
+      expect(await client.isAdmin(), isTrue);
+      expect(server.calls('getUser').single.queryParameters['username'], 'joe');
+    });
+
+    test('a user without adminRole is not an admin', () async {
+      server.ok('getUser', {
+        'user': {'username': 'joe', 'adminRole': false},
+      });
+
+      expect(await client.isAdmin(), isFalse);
+    });
+
+    test('startScan asks the server to rescan', () async {
+      server.ok('startScan', {
+        'scanStatus': {'scanning': true},
+      });
+
+      await client.startScan();
+
+      expect(server.calls('startScan'), hasLength(1));
+    });
+  });
 }

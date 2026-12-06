@@ -73,6 +73,13 @@ class SubsonicClient implements MediaServerClient {
 
   final SubsonicApi _api;
   final String userId;
+
+  /// Whether this user may start a library scan (Subsonic `adminRole`).
+  Future<bool> isAdmin() async =>
+      (await _api.getUser(userId))['adminRole'] == true;
+
+  /// Starts a scan of the server's music folders, so new files appear.
+  Future<void> startScan() => _api.startScan();
   final String token;
   final String deviceId;
   final Random _random;
