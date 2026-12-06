@@ -120,7 +120,7 @@ class SeekBar extends StatefulWidget {
 }
 
 class SeekBarState extends State<SeekBar> {
-  static const _hoverThumbRadius = 8.0;
+  static const _hoverThumbRadius = 6.0;
 
   double? _dragValue;
   double? _hoverX;
@@ -132,8 +132,13 @@ class SeekBarState extends State<SeekBar> {
   void didChangeDependencies() {
     super.didChangeDependencies();
 
+    final palette = AppPalette.from(context);
     _sliderThemeData = SliderTheme.of(context).copyWith(
-      trackHeight: 2,
+      trackHeight: 4,
+      activeTrackColor: palette.accent,
+      thumbColor: palette.accent,
+      overlayShape: SliderComponentShape.noOverlay,
+      trackShape: const RectangularSliderTrackShape(),
     );
   }
 
@@ -167,8 +172,8 @@ class SeekBarState extends State<SeekBar> {
             SliderTheme(
               data: _sliderThemeData.copyWith(
                 thumbShape: SliderComponentShape.noThumb,
-                activeTrackColor: AppColors.from(context).trackBuffered,
-                inactiveTrackColor: AppColors.from(context).track,
+                activeTrackColor: AppPalette.from(context).raised,
+                inactiveTrackColor: AppPalette.from(context).raised,
               ),
               child: ExcludeSemantics(
                 child: Slider(

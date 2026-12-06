@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/src/presentation/design/icons/rondo_icons.dart';
 import 'package:jplayer/src/presentation/widgets/rating_stars.dart';
 
 void main() {
@@ -25,15 +26,17 @@ void main() {
   }
 
   int filledStars(WidgetTester tester) =>
-      find.byIcon(Icons.star_rounded).evaluate().length;
+      find.byKey(const ValueKey(starFilledKey)).evaluate().length;
 
-  double firstStarAlpha(WidgetTester tester) =>
-      tester.widget<Icon>(find.byIcon(Icons.star_rounded).first).color!.a;
+  double firstStarAlpha(WidgetTester tester) => tester
+      .widget<RondoIcon>(find.byKey(const ValueKey(starFilledKey)).first)
+      .color!
+      .a;
 
   group('RatingStars', () {
     testWidgets('- tapping a star sets that value', (tester) async {
       await pumpStars(tester);
-      final stars = find.byIcon(Icons.star_rounded);
+      final stars = find.byKey(const ValueKey(starFilledKey));
       await tester.tap(stars.at(1));
       expect(changes, [2]);
     });
@@ -42,7 +45,7 @@ void main() {
       tester,
     ) async {
       await pumpStars(tester, rating: 1);
-      await tester.tap(find.byIcon(Icons.star_rounded));
+      await tester.tap(find.byKey(const ValueKey(starFilledKey)));
       expect(changes, [0]);
     });
 

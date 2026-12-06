@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:jplayer/src/presentation/themes/app_colors.dart';
+import 'package:jplayer/src/presentation/themes/app_palette.dart';
 import 'package:jplayer/src/core/audio/quality_extras.dart';
 
 class AudioQualityBadge extends StatelessWidget {
@@ -64,19 +64,21 @@ class AudioQualityBadge extends StatelessWidget {
 
     if (label.isEmpty) return const SizedBox.shrink();
 
+    final palette = AppPalette.from(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
       decoration: BoxDecoration(
-        color: backgroundColor ?? AppColors.from(context).subtle(0.15),
-        borderRadius: BorderRadius.circular(4),
+        color: backgroundColor,
+        border: Border.all(color: palette.divider),
+        borderRadius: BorderRadius.circular(5),
       ),
       child: Text(
         label,
         style: TextStyle(
           fontSize: fontSize,
-          fontWeight: FontWeight.w600,
-          color: textColor,
-          height: 1.2,
+          fontWeight: FontWeight.w700,
+          color: textColor ?? palette.muted,
+          height: 1.35,
         ),
       ),
     );

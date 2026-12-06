@@ -64,6 +64,11 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
           ? () => showLongPressContextMenuSheet(
               context,
               actions: widget.optionsBuilder!(context),
+              header: ContextMenuHeader(
+                title: item.name,
+                subtitle: _subtitle,
+                image: ref.read(imageServiceProvider).itemImage(item),
+              ),
             )
           : null,
       onSecondaryTapUp: widget.optionsBuilder != null
@@ -154,7 +159,11 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
             if (widget.optionsBuilder case final builder?)
               ContextMenuButton(
                 actionsBuilder: builder,
-                icon: Icons.more_horiz,
+                header: ContextMenuHeader(
+                  title: item.name,
+                  subtitle: _subtitle,
+                  image: ref.watch(imageServiceProvider).itemImage(item),
+                ),
               ),
           ],
         ),

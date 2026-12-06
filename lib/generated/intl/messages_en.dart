@@ -24,21 +24,43 @@ class MessageLookup extends MessageLookupByLibrary {
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
+    "addFavourite": MessageLookupByLibrary.simpleMessage("Add to favourites"),
     "cancel": MessageLookupByLibrary.simpleMessage("Cancel"),
     "close": MessageLookupByLibrary.simpleMessage("Close"),
     "closePlayer": MessageLookupByLibrary.simpleMessage("Close player"),
+    "hideLyrics": MessageLookupByLibrary.simpleMessage("Hide lyrics"),
     "letterIndex": MessageLookupByLibrary.simpleMessage("A to Z index"),
+    "lookingForLyrics": MessageLookupByLibrary.simpleMessage(
+      "Looking for lyrics",
+    ),
+    "lyrics": MessageLookupByLibrary.simpleMessage("Lyrics"),
+    "moreOptions": MessageLookupByLibrary.simpleMessage("More options"),
     "nextTrack": MessageLookupByLibrary.simpleMessage("Next track"),
+    "noLyrics": MessageLookupByLibrary.simpleMessage("No lyrics for this song"),
     "openPlayer": MessageLookupByLibrary.simpleMessage("Open player"),
     "optionsFor": m0,
     "pause": MessageLookupByLibrary.simpleMessage("Pause"),
     "play": MessageLookupByLibrary.simpleMessage("Play"),
+    "playOn": MessageLookupByLibrary.simpleMessage("Play on"),
     "playOnDevice": MessageLookupByLibrary.simpleMessage(
       "Play on another device",
     ),
+    "playingFromAlbum": MessageLookupByLibrary.simpleMessage(
+      "Playing from album",
+    ),
     "previousTrack": MessageLookupByLibrary.simpleMessage("Previous track"),
+    "queue": MessageLookupByLibrary.simpleMessage("Queue"),
+    "removeFavourite": MessageLookupByLibrary.simpleMessage(
+      "Remove from favourites",
+    ),
+    "repeat": MessageLookupByLibrary.simpleMessage("Repeat"),
     "retry": MessageLookupByLibrary.simpleMessage("Retry"),
+    "save": MessageLookupByLibrary.simpleMessage("Save"),
+    "saved": MessageLookupByLibrary.simpleMessage("Saved"),
     "seeAll": MessageLookupByLibrary.simpleMessage("See all"),
+    "shuffle": MessageLookupByLibrary.simpleMessage("Shuffle"),
+    "sleep": MessageLookupByLibrary.simpleMessage("Sleep"),
+    "songOptions": MessageLookupByLibrary.simpleMessage("Song options"),
     "tabBrowse": MessageLookupByLibrary.simpleMessage("Browse"),
     "tabDownloads": MessageLookupByLibrary.simpleMessage("Downloads"),
     "tabHome": MessageLookupByLibrary.simpleMessage("Home"),

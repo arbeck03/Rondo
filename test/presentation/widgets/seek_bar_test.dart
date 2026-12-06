@@ -46,8 +46,8 @@ void main() {
       await mouse.moveTo(center + const Offset(40, 0));
       await tester.pump();
 
-      expect(find.text('1:50'), findsOneWidget);
-      final bubble = tester.getRect(find.text('1:50'));
+      expect(find.text('1:48'), findsOneWidget);
+      final bubble = tester.getRect(find.text('1:48'));
       expect(bubble.bottom, lessThan(center.dy));
       expect(bubble.bottom, greaterThan(center.dy - 40));
       expect(bubble.center.dx, moreOrLessEquals(center.dx + 40, epsilon: 1));
@@ -55,7 +55,7 @@ void main() {
       await mouse.moveTo(Offset.zero);
       await tester.pump();
 
-      expect(find.text('1:50'), findsNothing);
+      expect(find.text('1:48'), findsNothing);
     });
 
     testWidgets('- leaving after the track loses its duration mid-hover', (

@@ -141,6 +141,11 @@ class SongRowView extends ConsumerWidget {
           ? () => showLongPressContextMenuSheet(
               context,
               actions: optionsBuilder!(context),
+              header: ContextMenuHeader(
+                title: song.name,
+                subtitle: song.artistLabel,
+                image: _coverImage(ref),
+              ),
             )
           : null,
       onSecondaryTapUp: optionsBuilder != null
@@ -293,7 +298,14 @@ class SongRowView extends ConsumerWidget {
                 size: isTablet ? 22 : 20,
               ),
             if (optionsBuilder != null)
-              ContextMenuButton(actionsBuilder: optionsBuilder!),
+              ContextMenuButton(
+                actionsBuilder: optionsBuilder!,
+                header: ContextMenuHeader(
+                  title: song.name,
+                  subtitle: song.artistLabel,
+                  image: _coverImage(ref),
+                ),
+              ),
             if (trailing case final trailing?) trailing,
           ],
         ),

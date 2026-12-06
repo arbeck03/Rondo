@@ -73,5 +73,69 @@
   "closePlayer": "Close player",
   "@closePlayer": {
     "description": "Button that closes the full-screen player."
+  },
+  "playingFromAlbum": "Playing from album",
+  "@playingFromAlbum": {
+    "description": "Small label above the album name at the top of the player."
+  },
+  "songOptions": "Song options",
+  "@songOptions": {
+    "description": "Tooltip of the ⋯ button in the player."
+  },
+  "lyrics": "Lyrics",
+  "@lyrics": {
+    "description": "Player action that shows lyrics."
+  },
+  "hideLyrics": "Hide lyrics",
+  "@hideLyrics": {
+    "description": "Player action that hides lyrics."
+  },
+  "noLyrics": "No lyrics for this song",
+  "@noLyrics": {
+    "description": "Tooltip when the song has no lyrics."
+  },
+  "lookingForLyrics": "Looking for lyrics",
+  "@lookingForLyrics": {
+    "description": "Tooltip while lyrics are being searched."
+  },
+  "playOn": "Play on",
+  "@playOn": {
+    "description": "Player action that opens the device picker."
+  },
+  "sleep": "Sleep",
+  "@sleep": {
+    "description": "Player action that opens the sleep timer."
+  },
+  "queue": "Queue",
+  "@queue": {
+    "description": "Player action that shows the queue."
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Player action that downloads the song."
+  },
+  "saved": "Saved",
+  "@saved": {
+    "description": "Player action label once the song is downloaded."
+  },
+  "shuffle": "Shuffle",
+  "@shuffle": {
+    "description": "Shuffle button."
+  },
+  "repeat": "Repeat",
+  "@repeat": {
+    "description": "Repeat button."
+  },
+  "addFavourite": "Add to favourites",
+  "@addFavourite": {
+    "description": "Heart button when the song is not a favourite."
+  },
+  "removeFavourite": "Remove from favourites",
+  "@removeFavourite": {
+    "description": "Heart button when the song is a favourite."
+  },
+  "moreOptions": "More options",
+  "@moreOptions": {
+    "description": "Tooltip of a ⋯ button that opens actions."
   }
 }

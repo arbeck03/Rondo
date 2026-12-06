@@ -1,3 +1,4 @@
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
@@ -42,7 +43,8 @@ class PositionLabels extends ConsumerWidget {
     final remaining = total - position;
     final style = TextStyle(
       fontSize: fontSize,
-      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+      fontWeight: FontWeight.w600,
+      color: AppPalette.from(context).muted,
     );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),

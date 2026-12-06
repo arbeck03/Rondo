@@ -1,9 +1,14 @@
 import 'dart:async';
 
+import 'package:jplayer/src/presentation/design/icons/rondo_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 typedef RatingChanged = FutureOr<void> Function(int rating);
+
+/// Keys of the star icons, for tests.
+const starFilledKey = 'star-filled';
+const starEmptyKey = 'star-empty';
 
 class RatingStars extends StatefulWidget {
   const RatingStars({
@@ -165,8 +170,9 @@ class _Star extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = Icon(
-      filled ? Icons.star_rounded : Icons.star_outline_rounded,
+    final icon = RondoIcon(
+      RondoIcons.star,
+      key: ValueKey(filled ? starFilledKey : starEmptyKey),
       size: size,
       color: color,
     );

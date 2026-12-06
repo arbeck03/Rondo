@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/config/routes.dart';
@@ -24,7 +26,6 @@ import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart'
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
-import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_picker_sheet.dart';
 import 'package:jplayer/src/presentation/widgets/resume_set_button.dart';
@@ -177,7 +178,11 @@ class ContextMenuAction {
     required this.label,
     this.run,
     this.children = const [],
+    this.active = false,
   });
+
+  /// Draws the row in the accent (a song that is already a favourite).
+  final bool active;
 
   final ContextMenuEntry entry;
   final Widget icon;
@@ -186,6 +191,77 @@ class ContextMenuAction {
   final List<ContextMenuAction> children;
 
   bool get isSubmenu => children.isNotEmpty;
+
+  /// The design's icon for this kind of action.
+  RondoIcons get rondoIcon => switch (entry) {
+    ContextMenuEntry.play || ContextMenuEntry.resume => RondoIcons.play,
+    ContextMenuEntry.addToPlaylist => RondoIcons.queue,
+    ContextMenuEntry.playNext ||
+    ContextMenuEntry.preview => RondoIcons.playOutline,
+    ContextMenuEntry.addToQueue ||
+    ContextMenuEntry.addToLidarr => RondoIcons.plus,
+    ContextMenuEntry.instantMix || ContextMenuEntry.genreMix => RondoIcons.mix,
+    ContextMenuEntry.download => RondoIcons.download,
+    ContextMenuEntry.like => active ? RondoIcons.heartFilled : RondoIcons.heart,
+    ContextMenuEntry.goToArtist => RondoIcons.speaker,
+    ContextMenuEntry.goToAlbum => RondoIcons.disc,
+    ContextMenuEntry.metadataLinks => RondoIcons.external,
+    ContextMenuEntry.removeFromQueue ||
+    ContextMenuEntry.removeFromPlaylist ||
+    ContextMenuEntry.deletePlaylist ||
+    ContextMenuEntry.removeMix ||
+    ContextMenuEntry.deleteSmartPlaylist => RondoIcons.trash,
+    ContextMenuEntry.pin => RondoIcons.pin,
+    ContextMenuEntry.editCover => RondoIcons.edit,
+    ContextMenuEntry.editSmartRules => RondoIcons.sliders,
+    ContextMenuEntry.saveSmartAsPlaylist => RondoIcons.playlist,
+  };
+
+  /// A row of the design's action sheet: 22 px icon, 15 px label.
+  Widget toSheetRow(BuildContext context, {VoidCallback? onSelected}) {
+    final palette = AppPalette.from(context);
+    final color = active ? palette.accent : palette.text;
+    return InkWell(
+      onTap: () {
+        onSelected?.call();
+        isSubmenu
+            ? unawaited(showContextMenuSheet(context, actions: children))
+            : run?.call().ignore();
+      },
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 50),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(
+            children: [
+              RondoIcon(
+                rondoIcon,
+                size: 22,
+                color: active ? palette.accent : palette.muted,
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: DefaultTextStyle.merge(
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
+                  child: label,
+                ),
+              ),
+              if (isSubmenu)
+                RondoIcon(
+                  RondoIcons.chevronRight,
+                  size: 20,
+                  color: palette.muted,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget get menuIcon =>
       Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: icon);
@@ -585,17 +661,29 @@ class _MenuLayout extends SingleChildLayoutDelegate {
 Future<void> showLongPressContextMenuSheet(
   BuildContext context, {
   required List<ContextMenuAction> actions,
+  ContextMenuHeader? header,
 }) {
   if (actions.isEmpty) return Future.value();
   HapticFeedback.mediumImpact().ignore();
-  return showContextMenuSheet(context, actions: actions);
+  return showContextMenuSheet(context, actions: actions, header: header);
+}
+
+/// The item an action sheet is about, shown above its actions.
+class ContextMenuHeader {
+  const ContextMenuHeader({required this.title, this.subtitle, this.image});
+
+  final String title;
+  final String? subtitle;
+  final ImageProvider? image;
 }
 
 Future<void> showContextMenuSheet(
   BuildContext context, {
   required List<ContextMenuAction> actions,
+  ContextMenuHeader? header,
 }) async {
   if (actions.isEmpty) return;
+  final palette = AppPalette.from(context);
   await showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
@@ -604,55 +692,86 @@ Future<void> showContextMenuSheet(
       maxWidth: 640,
       maxHeight: MediaQuery.sizeOf(context).height * 0.9,
     ),
-    backgroundColor: AppColors.from(context).sheet,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-    ),
     builder: (sheetContext) => dismissOnEscape(
       sheetContext,
       SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final action in actions)
-                action.toListTile(
-                  context,
-                  onSelected: () => Navigator.of(sheetContext).pop(),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SheetHandle(),
+            if (header != null) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+                child: Row(
+                  children: [
+                    CoverArt(size: 52, image: header.image, radius: 6),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: TitleLines(
+                        title: header.title,
+                        subtitle: header.subtitle,
+                        titleStyle: RondoText.itemTitle,
+                      ),
+                    ),
+                  ],
                 ),
+              ),
+              Divider(height: 1, color: palette.divider),
             ],
-          ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final action in actions)
+                      action.toSheetRow(
+                        context,
+                        onSelected: () => Navigator.of(sheetContext).pop(),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     ),
   );
 }
 
+/// The ⋯ button of a row or header (design: 22 px dots, muted, 44 px).
 class ContextMenuButton extends StatelessWidget {
   const ContextMenuButton({
     required this.actionsBuilder,
-    this.icon = Icons.more_vert,
-    this.style,
-    this.hoverColor,
+    this.header,
+    this.color,
     super.key,
   });
 
   final List<ContextMenuAction> Function(BuildContext context) actionsBuilder;
-  final IconData icon;
-  final ButtonStyle? style;
-  final Color? hoverColor;
+  final ContextMenuHeader? header;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    return HoverIconButton(
-      icon: Icon(icon),
-      tooltip: 'More',
-      style: style,
-      hoverColor: hoverColor,
-      mutedHover: true,
-      onPressed: () =>
-          showContextMenuSheet(context, actions: actionsBuilder(context)),
+    final s = S.of(context);
+    final title = header?.title;
+    return IconButton(
+      tooltip: title == null ? s.moreOptions : s.optionsFor(title),
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+      icon: RondoIcon(
+        RondoIcons.more,
+        size: 22,
+        color: color ?? AppPalette.from(context).muted,
+      ),
+      onPressed: () => showContextMenuSheet(
+        context,
+        actions: actionsBuilder(context),
+        header: header,
+      ),
     );
   }
 }
@@ -1017,6 +1136,7 @@ class _ContextMenuActions {
     final isFavorite = item.userData.isFavorite;
     return ContextMenuAction(
       entry: ContextMenuEntry.like,
+      active: isFavorite,
       icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
       label: Text(
         isFavorite ? 'Remove from favourites' : 'Add to favourites',

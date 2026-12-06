@@ -1,0 +1,129 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
+import 'package:jplayer/src/data/backend/media_server_client.dart';
+import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
+import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
+import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/widgets.dart';
+import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../provider_container.dart';
+import '../design/design_harness.dart';
+
+class _FakePlayback extends StateNotifier<PlaybackState>
+    with Mock
+    implements PlaybackNotifier {
+  _FakePlayback(super.state);
+}
+
+class _MockClient extends Mock implements MediaServerClient {}
+
+// Placeholder data for the test only.
+const _song = LibraryItem(
+  id: 'song-1',
+  name: 'Song title',
+  kind: ItemKind.song,
+  albumArtist: 'Artist name',
+  albumName: 'Album name',
+);
+
+void main() {
+  setUpAll(() async {
+    registerFallbackValue(_song);
+    await loadDesignFonts();
+  });
+
+  Future<void> openPlayer(WidgetTester tester, double width) async {
+    useWindow(tester, width, 844);
+    SharedPreferences.setMockInitialValues({});
+    const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+      pathProvider,
+      (_) async => Directory.systemTemp.path,
+    );
+    addTearDown(() => messenger.setMockMethodCallHandler(pathProvider, null));
+    for (final name in [
+      'dev.fluttercommunity.plus/connectivity',
+      'dev.fluttercommunity.plus/connectivity_status',
+    ]) {
+      final channel = MethodChannel(name);
+      messenger.setMockMethodCallHandler(
+        channel,
+        (call) async => call.method == 'check' ? ['wifi'] : null,
+      );
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    }
+    final playback = _FakePlayback(
+      PlaybackState(
+        album: null,
+        songs: const [_song],
+        status: PlaybackStatus.playing,
+        position: const Duration(seconds: 94),
+        cacheProgress: const Duration(seconds: 120),
+        currentMediaIndex: 0,
+      ),
+    );
+    final client = _MockClient();
+    when(() => client.capabilities).thenReturn(const MediaServerCapabilities());
+    when(playback.playPause).thenAnswer((_) async {});
+    final container = createProviderContainer(
+      overrides: [
+        playbackProvider.overrideWith((_) => playback),
+        mediaServerClientProvider.overrideWith((_) => client),
+        isSongDownloadedProvider.overrideWith((_, _) => false),
+        ratingsEnabledProvider.overrideWithValue(true),
+        isOfflineProvider.overrideWithValue(false),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: Themes.of(ColorTheme.blackIce),
+          localizationsDelegates: const [
+            DefaultWidgetsLocalizations.delegate,
+            DefaultMaterialLocalizations.delegate,
+            S.delegate,
+          ],
+          supportedLocales: S.delegate.supportedLocales,
+          home: const Scaffold(
+            body: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [BottomPlayer()],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('Song title').first);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  for (final width in [360.0, 390.0]) {
+    testWidgets('now playing at $width px', (tester) async {
+      await openPlayer(tester, width);
+      expect(find.byTooltip('Close player'), findsOneWidget);
+      expect(find.text('Playing from album'), findsOneWidget);
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/now_playing_${width.toInt()}.png'),
+      );
+    });
+  }
+}

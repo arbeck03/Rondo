@@ -224,6 +224,166 @@ class S {
       args: [],
     );
   }
+
+  /// `Playing from album`
+  String get playingFromAlbum {
+    return Intl.message(
+      'Playing from album',
+      name: 'playingFromAlbum',
+      desc: 'Small label above the album name at the top of the player.',
+      args: [],
+    );
+  }
+
+  /// `Song options`
+  String get songOptions {
+    return Intl.message(
+      'Song options',
+      name: 'songOptions',
+      desc: 'Tooltip of the ⋯ button in the player.',
+      args: [],
+    );
+  }
+
+  /// `Lyrics`
+  String get lyrics {
+    return Intl.message(
+      'Lyrics',
+      name: 'lyrics',
+      desc: 'Player action that shows lyrics.',
+      args: [],
+    );
+  }
+
+  /// `Hide lyrics`
+  String get hideLyrics {
+    return Intl.message(
+      'Hide lyrics',
+      name: 'hideLyrics',
+      desc: 'Player action that hides lyrics.',
+      args: [],
+    );
+  }
+
+  /// `No lyrics for this song`
+  String get noLyrics {
+    return Intl.message(
+      'No lyrics for this song',
+      name: 'noLyrics',
+      desc: 'Tooltip when the song has no lyrics.',
+      args: [],
+    );
+  }
+
+  /// `Looking for lyrics`
+  String get lookingForLyrics {
+    return Intl.message(
+      'Looking for lyrics',
+      name: 'lookingForLyrics',
+      desc: 'Tooltip while lyrics are being searched.',
+      args: [],
+    );
+  }
+
+  /// `Play on`
+  String get playOn {
+    return Intl.message(
+      'Play on',
+      name: 'playOn',
+      desc: 'Player action that opens the device picker.',
+      args: [],
+    );
+  }
+
+  /// `Sleep`
+  String get sleep {
+    return Intl.message(
+      'Sleep',
+      name: 'sleep',
+      desc: 'Player action that opens the sleep timer.',
+      args: [],
+    );
+  }
+
+  /// `Queue`
+  String get queue {
+    return Intl.message(
+      'Queue',
+      name: 'queue',
+      desc: 'Player action that shows the queue.',
+      args: [],
+    );
+  }
+
+  /// `Save`
+  String get save {
+    return Intl.message(
+      'Save',
+      name: 'save',
+      desc: 'Player action that downloads the song.',
+      args: [],
+    );
+  }
+
+  /// `Saved`
+  String get saved {
+    return Intl.message(
+      'Saved',
+      name: 'saved',
+      desc: 'Player action label once the song is downloaded.',
+      args: [],
+    );
+  }
+
+  /// `Shuffle`
+  String get shuffle {
+    return Intl.message(
+      'Shuffle',
+      name: 'shuffle',
+      desc: 'Shuffle button.',
+      args: [],
+    );
+  }
+
+  /// `Repeat`
+  String get repeat {
+    return Intl.message(
+      'Repeat',
+      name: 'repeat',
+      desc: 'Repeat button.',
+      args: [],
+    );
+  }
+
+  /// `Add to favourites`
+  String get addFavourite {
+    return Intl.message(
+      'Add to favourites',
+      name: 'addFavourite',
+      desc: 'Heart button when the song is not a favourite.',
+      args: [],
+    );
+  }
+
+  /// `Remove from favourites`
+  String get removeFavourite {
+    return Intl.message(
+      'Remove from favourites',
+      name: 'removeFavourite',
+      desc: 'Heart button when the song is a favourite.',
+      args: [],
+    );
+  }
+
+  /// `More options`
+  String get moreOptions {
+    return Intl.message(
+      'More options',
+      name: 'moreOptions',
+      desc: 'Tooltip of a ⋯ button that opens actions.',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {
