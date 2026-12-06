@@ -11,6 +11,7 @@ import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_editor.dart';
@@ -27,9 +28,8 @@ class BrowsePage extends ConsumerStatefulWidget {
 
 class _BrowsePageState extends ConsumerState<BrowsePage>
     with TickerProviderStateMixin {
-  static const _searchButtonWidth = 48.0;
   static const _searchDismissScrollDistance = 64.0;
-  static const _searchFieldHeight = 42.0;
+  static const _searchFieldHeight = 44.0;
   static const _iconRowHeight = 48.0;
   static const _chipsRowHeight = 48.0;
   static const _barRowsSpacing = 4.0;
@@ -209,9 +209,6 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   double get _navigationBarHeight => _device.isMobile
       ? _iconRowHeight + _barRowsSpacing + _chipsRowHeight
       : 100;
-
-  double get _searchTrailingWidth =>
-      _device.isMobile ? _searchButtonWidth + 40 : 40 + 12 + 40;
 
   double get _rowExtent => (_device.isMobile ? 46.0 : 56.0) + 16;
 
@@ -899,11 +896,6 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   Widget _navigationBarContent() => LayoutBuilder(
     builder: (context, constraints) {
       final fullWidth = constraints.maxWidth;
-      final collapsedLeft =
-          fullWidth - _searchTrailingWidth - _searchButtonWidth;
-      final collapsedTop = _device.isMobile
-          ? (_iconRowHeight - _searchFieldHeight) / 2
-          : (_navigationBarHeight - _searchFieldHeight) / 2;
       final expandedTop = (_navigationBarHeight - _searchFieldHeight) / 2;
 
       return AnimatedBuilder(
@@ -926,16 +918,11 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
                 ),
               if (progress > 0)
                 Positioned(
-                  left: collapsedLeft * (1 - progress),
-                  right: _searchTrailingWidth * (1 - progress),
-                  top: collapsedTop + (expandedTop - collapsedTop) * progress,
+                  left: 0,
+                  right: 0,
+                  top: expandedTop,
                   height: _searchFieldHeight,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(40),
-                    child: progress < 1
-                        ? _collapsingSearchField()
-                        : _searchField(),
-                  ),
+                  child: Opacity(opacity: progress, child: _searchBar()),
                 ),
             ],
           );
@@ -994,46 +981,55 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     icon: const Icon(JPlayer.search),
   );
 
-  Widget _collapsingSearchField() => Container(
-    height: 42,
-    alignment: Alignment.centerLeft,
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    color: AppColors.from(context).subtle(0.24),
-    child: const Icon(JPlayer.search),
-  );
-
-  Widget _searchField() => TextField(
-    controller: _searchController,
-    focusNode: _searchFocusNode,
-    onChanged: _onSearchChanged,
-    keyboardType: TextInputType.text,
-    textInputAction: TextInputAction.search,
-    style: const TextStyle(fontSize: 16, height: 1.2),
-    decoration: InputDecoration(
-      filled: true,
-      fillColor: AppColors.from(context).subtle(0.24),
-      isDense: true,
-      contentPadding: const EdgeInsets.all(9),
-      border: OutlineInputBorder(
-        borderSide: BorderSide.none,
-        borderRadius: BorderRadius.circular(40),
-      ),
-      prefixIcon: const Icon(JPlayer.search),
-      suffixIcon: IconButton(
-        onPressed: () {
-          if (_searchController.text.isEmpty) {
-            _closeSearch();
-          } else {
-            _searchController.clear();
-            _onSearchChanged('');
-          }
-        },
-        padding: EdgeInsets.zero,
-        icon: const Icon(JPlayer.close),
-      ),
-      hintText: 'Search',
-    ),
-  );
+  /// `ice-B-SearchField`: a 44 px raised field with 12 px corners, then a
+  /// 44 px cancel button. No clipping, so the focus border stays whole.
+  Widget _searchBar() {
+    final p = AppPalette.from(context);
+    const radius = BorderRadius.all(Radius.circular(12));
+    OutlineInputBorder border(Color? color) => OutlineInputBorder(
+      borderRadius: radius,
+      borderSide: color == null
+          ? BorderSide.none
+          : BorderSide(color: color, width: 1.5),
+    );
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            controller: _searchController,
+            focusNode: _searchFocusNode,
+            onChanged: _onSearchChanged,
+            keyboardType: TextInputType.text,
+            textInputAction: TextInputAction.search,
+            style: RondoText.input.copyWith(color: p.text),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: p.raised,
+              isDense: true,
+              constraints: const BoxConstraints(minHeight: _searchFieldHeight),
+              contentPadding: const EdgeInsets.fromLTRB(0, 14, 14, 14),
+              prefixIcon: Padding(
+                padding: const EdgeInsets.only(left: 14, right: 10),
+                child: RondoIcon(RondoIcons.search, size: 18, color: p.muted),
+              ),
+              prefixIconConstraints: const BoxConstraints(),
+              border: border(null),
+              enabledBorder: border(null),
+              focusedBorder: border(p.accent),
+              hintText: 'Search',
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: 'Cancel search',
+          onPressed: _closeSearch,
+          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+          padding: EdgeInsets.zero,
+          icon: RondoIcon(RondoIcons.close, size: 20, color: p.muted),
+        ),
+      ],
+    );
+  }
 
   Widget _addButton() => ValueListenableBuilder(
     valueListenable: _currentView,

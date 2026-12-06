@@ -345,24 +345,14 @@ void main() {
     );
 
     testWidgets(
-      '- reveals a search field with clear button when search is tapped',
+      '- reveals a search field with a cancel button when search is tapped',
       (widgetTester) async {
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
         await widgetTester.tap(find.widgetWithIcon(IconButton, JPlayer.search));
         await widgetTester.pumpAndSettle();
-        final searchFieldFinder = find.widgetWithIcon(
-          TextField,
-          JPlayer.search,
-        );
-        expect(searchFieldFinder, findsOneWidget);
-        expect(
-          find.descendant(
-            of: searchFieldFinder,
-            matching: find.widgetWithIcon(IconButton, JPlayer.close),
-          ),
-          findsOneWidget,
-        );
+        expect(find.byType(TextField), findsOneWidget);
+        expect(find.byTooltip('Cancel search'), findsOneWidget);
       },
     );
 

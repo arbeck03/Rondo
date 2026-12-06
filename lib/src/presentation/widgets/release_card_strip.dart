@@ -267,7 +267,7 @@ class _ReleaseCardState extends ConsumerState<ReleaseCard> {
         opacity: isPlayVisible ? 1 : 0,
         duration: const Duration(milliseconds: 150),
         child: CirclePlayButton(
-          size: size * 0.55,
+          size: size * 0.42,
           isLoading: _isPlayLoading,
           isPlaying: _isSourcePlaying,
           onPressed: _onPlayPressed,

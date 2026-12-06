@@ -134,7 +134,7 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
                     Positioned(
                       right: 8,
                       bottom: 8,
-                      child: _playButton(40),
+                      child: _playButton(32),
                     ),
                 ],
               ),

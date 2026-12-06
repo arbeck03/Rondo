@@ -325,9 +325,9 @@ class _TitleButton extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 28,
+                  fontSize: 22,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: -0.56,
+                  letterSpacing: -0.44,
                   height: 1.2,
                   color: p.text,
                 ),
@@ -335,7 +335,7 @@ class _TitleButton extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          RondoIcon(RondoIcons.chevronDown, size: 20, color: p.text),
+          RondoIcon(RondoIcons.chevronDown, size: 18, color: p.text),
         ],
       ),
     );

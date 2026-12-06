@@ -41,7 +41,6 @@ export 'hover_text_button.dart';
 export 'hover_zoom.dart';
 export 'item_carousel.dart';
 export 'item_row_view.dart';
-export 'jump_back_in.dart';
 export 'keep_screen_awake.dart';
 export 'labeled_text_field.dart';
 export 'landscape_player.dart';
