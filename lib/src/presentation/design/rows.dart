@@ -10,6 +10,7 @@ class TitleLines extends StatelessWidget {
     this.titleStyle = RondoText.rowTitle,
     this.titleColor,
     this.subtitleLeading,
+    this.titleLines = 1,
     super.key,
   });
 
@@ -17,6 +18,9 @@ class TitleLines extends StatelessWidget {
   final String? subtitle;
   final TextStyle titleStyle;
   final Color? titleColor;
+
+  /// Lines the title may wrap to; settings rows allow two.
+  final int titleLines;
 
   /// Small badges before the subtitle (downloaded, explicit).
   final Widget? subtitleLeading;
@@ -31,7 +35,7 @@ class TitleLines extends StatelessWidget {
       children: [
         Text(
           title,
-          maxLines: 1,
+          maxLines: titleLines,
           overflow: TextOverflow.ellipsis,
           style: titleStyle.copyWith(color: titleColor ?? p.text),
         ),
@@ -197,6 +201,7 @@ class SettingsTile extends StatelessWidget {
                   title: title,
                   subtitle: subtitle,
                   titleStyle: RondoText.rowTitleStrong,
+                  titleLines: 2,
                 ),
               ),
               if (current != null)
@@ -255,6 +260,7 @@ class SettingsSwitch extends StatelessWidget {
                     title: title,
                     subtitle: subtitle,
                     titleStyle: RondoText.rowTitleStrong,
+                    titleLines: 2,
                   ),
                 ),
                 const SizedBox(width: 12),

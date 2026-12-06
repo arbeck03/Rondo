@@ -1,15 +1,15 @@
-import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
-import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
 
 ButtonStyle settingsButtonStyle() => TextButton.styleFrom(
-  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+  minimumSize: const Size(44, 44),
+  padding: const EdgeInsets.symmetric(horizontal: 20),
+  alignment: Alignment.centerLeft,
+  shape: const RoundedRectangleBorder(),
 );
 
 class SettingsGroupHeader extends StatelessWidget {
@@ -18,17 +18,7 @@ class SettingsGroupHeader extends StatelessWidget {
   final String title;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 12, top: 20, bottom: 4),
-    child: Text(
-      title,
-      style: const TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
-        height: 1.2,
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => GroupLabel(title);
 }
 
 class SettingNote extends StatelessWidget {
@@ -38,13 +28,12 @@ class SettingNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 12, top: 2, right: 12),
+    padding: const EdgeInsets.fromLTRB(20, 2, 20, 8),
     child: Text(
       text,
-      style: TextStyle(
-        fontSize: 12,
-        height: 1.3,
-        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+      style: RondoText.caption.copyWith(
+        color: AppPalette.from(context).muted,
+        height: 1.4,
       ),
     ),
   );
@@ -65,10 +54,9 @@ class SettingCheckbox extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final enabled = ref.watch(settingProvider(setting));
-    return AppCheckbox(
-      padding: const EdgeInsets.fromLTRB(9, 8, 12, 8),
+    return SettingsSwitch(
+      title: label,
       value: enabled,
-      label: Text(label),
       onChanged: (enabled) {
         ref
             .read(appSettingsProvider.notifier)
@@ -99,89 +87,29 @@ class SettingDropdown<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final mobile = DeviceType.fromScreenSize(
-      MediaQuery.sizeOf(context),
-    ).isMobile;
-    final text = Text(
-      label,
-      style: TextStyle(
-        fontSize: 14,
-        height: 1.2,
-        color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-      ),
-    );
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 12,
-        right: mobile ? 12 : 0,
-        top: 4,
-        bottom: 4,
-      ),
-      child: Row(
-        mainAxisSize: mobile ? MainAxisSize.max : MainAxisSize.min,
-        children: [
-          if (mobile)
-            Expanded(child: text)
-          else
-            SizedBox(width: 170, child: text),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: width,
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton2<T>(
-                isExpanded: true,
-                buttonStyleData: ButtonStyleData(
-                  height: 30,
-                  padding: const EdgeInsets.only(left: 10, right: 6),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
-                    ),
-                  ),
-                ),
-                iconStyleData: const IconStyleData(iconSize: 20),
-                menuItemStyleData: const MenuItemStyleData(
-                  height: 34,
-                  padding: EdgeInsets.symmetric(horizontal: 8),
-                ),
-                dropdownStyleData: DropdownStyleData(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  offset: const Offset(0, -6),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                ),
-                items: [
-                  for (final entry in options.entries)
-                    DropdownMenuItem<T>(
-                      value: entry.key,
-                      child: Text(
-                        entry.value,
-                        style: TextStyle(
-                          fontSize: 13,
-                          height: 1.2,
-                          color: (entry.key == value)
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.onSurface,
-                        ),
-                      ),
-                    ),
-                ],
-                value: value,
-                onChanged: (selected) {
-                  if (selected != null) onChanged(selected);
-                },
-              ),
-            ),
-          ),
-          if (trailing != null) ...[
-            const SizedBox(width: 4),
-            trailing!,
+    final extra = trailing;
+    final tile = SettingsTile(
+      title: label,
+      value: options[value],
+      onTap: () async {
+        final picked = await showPickerSheet<T>(
+          context,
+          title: label,
+          options: [
+            for (final entry in options.entries)
+              PickerOption(entry.key, entry.value),
           ],
-        ],
-      ),
+          selected: value,
+        );
+        if (picked != null) onChanged(picked);
+      },
+    );
+    if (extra == null) return tile;
+    return Row(
+      children: [
+        Expanded(child: tile),
+        Padding(padding: const EdgeInsets.only(right: 12), child: extra),
+      ],
     );
   }
 }
@@ -245,7 +173,7 @@ class ColorThemePicker extends ConsumerWidget {
     ];
     return Padding(
       padding: EdgeInsets.symmetric(
-        horizontal: scrollable ? 0 : 12,
+        horizontal: scrollable ? 0 : 20,
         vertical: 4,
       ),
       child: Column(
@@ -364,56 +292,35 @@ class SettingSlider extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
+    final p = AppPalette.from(context);
     final current = ref.watch(value);
     return Padding(
-      padding: const EdgeInsets.only(left: 12, top: 4, bottom: 4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 170,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 14,
-                height: 1.2,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          SizedBox(
-            width: 140,
-            child: SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                trackHeight: 3,
-                overlayShape: SliderComponentShape.noOverlay,
-                thumbShape: const RoundSliderThumbShape(
-                  enabledThumbRadius: 7,
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: RondoText.rowTitleStrong.copyWith(color: p.text),
                 ),
               ),
-              child: Slider(
-                value: current.clamp(min, max),
-                min: min,
-                max: max,
-                divisions: ((max - min) / step).round(),
-                onChanged: (selected) => ref
-                    .read(appSettingsProvider.notifier)
-                    .setNumber(setting, selected),
+              Text(
+                '${current.round()}$suffix',
+                style: RondoText.caption.copyWith(color: p.muted),
               ),
-            ),
+            ],
           ),
-          const SizedBox(width: 10),
-          SizedBox(
-            width: suffix.isEmpty ? 32 : 44,
-            child: Text(
-              '${current.round()}$suffix',
-              style: TextStyle(
-                fontSize: 13,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-              ),
-            ),
+          Slider(
+            value: current.clamp(min, max),
+            min: min,
+            max: max,
+            divisions: ((max - min) / step).round(),
+            onChanged: (selected) => ref
+                .read(appSettingsProvider.notifier)
+                .setNumber(setting, selected),
           ),
         ],
       ),

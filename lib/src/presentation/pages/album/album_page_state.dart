@@ -9,7 +9,9 @@ import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/album/album_page.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
@@ -365,12 +367,16 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   Widget likeAlbumButton() => IconButton(
     onPressed: onLikeAlbumPressed,
-    icon: Icon(CupertinoIcons.heart, color: theme.colorScheme.onSurface),
-    selectedIcon: Icon(
-      CupertinoIcons.heart_fill,
-      color: theme.colorScheme.primary,
+    tooltip: isFavorite ? 'Remove from favourites' : 'Add to favourites',
+    constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+    padding: EdgeInsets.zero,
+    icon: RondoIcon(
+      isFavorite ? RondoIcons.heartFilled : RondoIcons.heart,
+      size: 22,
+      color: isFavorite
+          ? AppPalette.from(context).accent
+          : AppPalette.from(context).text,
     ),
-    isSelected: isFavorite,
   );
 
   Widget albumRatingStars({

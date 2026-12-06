@@ -20,7 +20,7 @@ enum SettingsSection {
     home => 'Rows and pins on the home page',
     interface => 'Start page, browse lists, colours',
     player => 'Landscape player and lyrics',
-    integrations => 'Scrobbling, artwork, Lidarr',
+    integrations => 'Scrobbling and artwork',
     about => 'App log, version',
   };
 

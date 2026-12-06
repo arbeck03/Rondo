@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
-import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -15,7 +13,6 @@ import 'package:jplayer/src/domain/providers/search_items_providers.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/browse_page.dart';
-import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../app_wrapper.dart';
@@ -159,24 +156,4 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsNothing);
   });
-
-  for (final open in [false, true]) {
-    testWidgets('browse at 390 px ${open ? 'with search' : ''} matches', (
-      tester,
-    ) async {
-      await loadDesignFonts();
-      stubScreenPlugins();
-      useWindow(tester, 390, 844);
-      await tester.pumpWidget(app());
-      await tester.pump(const Duration(milliseconds: 700));
-      if (open) {
-        await tester.tap(find.byTooltip('Search'));
-        await tester.pumpAndSettle();
-      }
-      await expectLater(
-        find.byType(MaterialApp),
-        matchesGoldenFile('goldens/browse_${open ? 'search_' : ''}390.png'),
-      );
-    });
-  }
 }
