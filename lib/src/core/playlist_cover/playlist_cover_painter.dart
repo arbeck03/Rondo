@@ -427,11 +427,9 @@ class PlaylistCoverPainter extends CustomPainter {
   ];
 
   static String _fontFamily(AppFont font) => switch (font) {
-    AppFont.gilroy => FontFamily.gilroy,
+    AppFont.manrope => FontFamily.manrope,
     AppFont.inter => FontFamily.inter,
     AppFont.onest => FontFamily.onest,
-    AppFont.montserrat => FontFamily.montserrat,
-    AppFont.archivo => FontFamily.archivo,
   };
 
   @override

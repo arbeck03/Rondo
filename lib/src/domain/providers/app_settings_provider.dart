@@ -5,15 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/providers/shared_preferences_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum AppSetting {
   nowPlayingHalo('now_playing_halo'),
   albumArtTint('album_art_tint', defaultValue: true),
-  colorTheme('color_theme', defaultValue: 'oxblood'),
-  appFont('app_font', defaultValue: 'gilroy'),
+  colorTheme('color_theme', defaultValue: 'blackIce'),
+  appFont('app_font', defaultValue: 'manrope'),
   artworkAccent('artwork_accent', defaultValue: true),
   animatedCovers('animated_covers', defaultValue: 'never'),
   desktopAnimatedCovers('desktop_animated_covers', defaultValue: true),
@@ -256,21 +255,21 @@ final animatedCoversProvider = Provider<AnimatedCovers>((ref) {
 });
 
 final colorThemeProvider = Provider<ColorTheme>(
-  (ref) =>
-      ColorTheme.values.asNameMap()[_asString(
-        ref.watch(appSettingsProvider)[AppSetting.colorTheme],
-        AppSetting.colorTheme,
-      )] ??
-      ColorTheme.oxblood,
+  (ref) => ColorTheme.byName(
+    _asString(
+      ref.watch(appSettingsProvider)[AppSetting.colorTheme],
+      AppSetting.colorTheme,
+    ),
+  ),
 );
 
 final appFontProvider = Provider<AppFont>(
-  (ref) =>
-      AppFont.values.asNameMap()[_asString(
-        ref.watch(appSettingsProvider)[AppSetting.appFont],
-        AppSetting.appFont,
-      )] ??
-      AppFont.gilroy,
+  (ref) => AppFont.byName(
+    _asString(
+      ref.watch(appSettingsProvider)[AppSetting.appFont],
+      AppSetting.appFont,
+    ),
+  ),
 );
 
 final volumeNormalizationProvider = Provider<VolumeNormalization>(
@@ -465,20 +464,6 @@ class AppSettingsNotifier extends StateNotifier<Map<AppSetting, Object>> {
         else if (prefs.getBool(setting.key) case final bool legacy)
           setting: legacy,
     };
-  }
-
-  static Future<void> pinColorTheme(SharedPreferences prefs) async {
-    final stored = prefs.getString(_storageKey);
-    final decoded = stored == null
-        ? <String, dynamic>{}
-        : jsonDecode(stored) as Map<String, dynamic>;
-    if (decoded.containsKey(AppSetting.colorTheme.key)) return;
-    final upgrading =
-        stored != null ||
-        prefs.containsKey(CurrentLibraryNotifier.libraryIdStorageKey);
-    decoded[AppSetting.colorTheme.key] =
-        (upgrading ? ColorTheme.original : ColorTheme.oxblood).name;
-    await prefs.setString(_storageKey, jsonEncode(decoded));
   }
 
   static bool isEnabledIn(SharedPreferences? prefs, AppSetting setting) =>

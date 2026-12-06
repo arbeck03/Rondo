@@ -28,11 +28,9 @@ class InterfaceSettings extends ConsumerWidget {
   };
 
   static const Map<AppFont, String> _fontLabels = {
-    AppFont.gilroy: 'Gilroy',
+    AppFont.manrope: 'Manrope',
     AppFont.inter: 'Inter',
     AppFont.onest: 'Onest',
-    AppFont.montserrat: 'Montserrat',
-    AppFont.archivo: 'Archivo',
   };
 
   static const _dropdownWidth = 180.0;

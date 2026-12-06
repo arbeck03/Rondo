@@ -52,9 +52,15 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    final loader = FontLoader(FontFamily.gilroy);
-    for (final weight in ['Regular', 'Medium', 'Semibold', 'Bold']) {
-      final file = File('assets/fonts/Gilroy/Gilroy-$weight.ttf');
+    final loader = FontLoader(FontFamily.manrope);
+    for (final weight in [
+      'Regular',
+      'Medium',
+      'SemiBold',
+      'Bold',
+      'ExtraBold',
+    ]) {
+      final file = File('assets/fonts/Manrope/Manrope-$weight.ttf');
       if (file.existsSync()) {
         loader.addFont(
           Future.value(ByteData.sublistView(file.readAsBytesSync())),

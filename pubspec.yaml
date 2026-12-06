@@ -108,26 +108,18 @@ flutter:
 
 
   fonts:
-    - family: Gilroy
+    - family: Manrope
       fonts:
-        - asset: assets/fonts/Gilroy/Gilroy-Thin.ttf
-          weight: 100
-        - asset: assets/fonts/Gilroy/Gilroy-UltraLight.ttf
-          weight: 200
-        - asset: assets/fonts/Gilroy/Gilroy-Light.ttf
-          weight: 300
-        - asset: assets/fonts/Gilroy/Gilroy-Regular.ttf
+        - asset: assets/fonts/Manrope/Manrope-Regular.ttf
           weight: 400
-        - asset: assets/fonts/Gilroy/Gilroy-Medium.ttf
+        - asset: assets/fonts/Manrope/Manrope-Medium.ttf
           weight: 500
-        - asset: assets/fonts/Gilroy/Gilroy-Semibold.ttf
+        - asset: assets/fonts/Manrope/Manrope-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/Gilroy/Gilroy-Bold.ttf
+        - asset: assets/fonts/Manrope/Manrope-Bold.ttf
           weight: 700
-        - asset: assets/fonts/Gilroy/Gilroy-Extrabold.ttf
+        - asset: assets/fonts/Manrope/Manrope-ExtraBold.ttf
           weight: 800
-        - asset: assets/fonts/Gilroy/Gilroy-Black.ttf
-          weight: 900
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter/Inter-Thin.ttf
@@ -157,26 +149,6 @@ flutter:
         - asset: assets/fonts/Onest/Onest-SemiBold.ttf
           weight: 600
         - asset: assets/fonts/Onest/Onest-Bold.ttf
-          weight: 700
-    - family: Montserrat
-      fonts:
-        - asset: assets/fonts/Montserrat/Montserrat-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/Montserrat/Montserrat-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Montserrat/Montserrat-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/Montserrat/Montserrat-Bold.ttf
-          weight: 700
-    - family: Archivo
-      fonts:
-        - asset: assets/fonts/Archivo/Archivo-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/Archivo/Archivo-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Archivo/Archivo-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/Archivo/Archivo-Bold.ttf
           weight: 700
     - family: JPlayer
       fonts:

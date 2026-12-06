@@ -18,7 +18,6 @@ import 'package:jplayer/src/core/downloads/download_paths.dart';
 import 'package:jplayer/src/core/media_notification/media_notification_handler.dart';
 import 'package:jplayer/src/core/errors/image_error_filter.dart';
 import 'package:jplayer/src/core/network/certificate_trust.dart';
-import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/pending_media_play_provider.dart';
 import 'package:jplayer/src/screen_factory.dart';
@@ -68,7 +67,6 @@ Future<void> main() async {
   unawaited(initializeCast());
 
   final prefs = await SharedPreferences.getInstance();
-  await AppSettingsNotifier.pinColorTheme(prefs);
   await CertificateTrust.instance.load(prefs);
   HttpOverrides.global = TrustedCertificateHttpOverrides(
     CertificateTrust.instance,

@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
@@ -149,7 +150,7 @@ void main() {
       ),
     );
 
-    expect(button.color, AppColors.oxblood.accent);
+    expect(button.color, AppColors.of(ColorTheme.blackIce).accent);
     expect(button.shape, const CircleBorder());
     expect(find.byIcon(Icons.play_arrow_outlined), findsOneWidget);
   });

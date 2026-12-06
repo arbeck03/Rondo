@@ -67,7 +67,7 @@ void main() {
     container: createProviderContainer(overrides: overrides()),
     child: MaterialApp.router(
       debugShowCheckedModeBanner: false,
-      theme: Themes.of(ColorTheme.oxblood),
+      theme: Themes.of(ColorTheme.blackIce),
       routerConfig: GoRouter(
         routes: [
           GoRoute(

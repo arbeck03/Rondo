@@ -17,7 +17,7 @@ void main() {
       seed: 42,
       title: 'Late night drive',
       placement: CoverTitlePlacement.center,
-      font: AppFont.archivo,
+      font: AppFont.onest,
       icon: 'moonStars',
       titleScale: 1.4,
     );
@@ -39,7 +39,7 @@ void main() {
 
     expect(design.shape, CoverShape.orbs);
     expect(design.placement, CoverTitlePlacement.bottom);
-    expect(design.font, AppFont.gilroy);
+    expect(design.font, AppFont.manrope);
     expect(design.icon, isNull);
     expect(design.titleScale, 1);
   });

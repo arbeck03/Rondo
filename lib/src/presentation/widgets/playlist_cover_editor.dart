@@ -525,19 +525,15 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
   );
 
   static String _fontName(AppFont font) => switch (font) {
-    AppFont.gilroy => 'Gilroy',
+    AppFont.manrope => 'Manrope',
     AppFont.inter => 'Inter',
     AppFont.onest => 'Onest',
-    AppFont.montserrat => 'Montserrat',
-    AppFont.archivo => 'Archivo',
   };
 
   static String _fontFamily(AppFont font) => switch (font) {
-    AppFont.gilroy => FontFamily.gilroy,
+    AppFont.manrope => FontFamily.manrope,
     AppFont.inter => FontFamily.inter,
     AppFont.onest => FontFamily.onest,
-    AppFont.montserrat => FontFamily.montserrat,
-    AppFont.archivo => FontFamily.archivo,
   };
 }
 

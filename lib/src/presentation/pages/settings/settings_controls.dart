@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
-import 'package:jplayer/src/presentation/themes/app_colors.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
 
@@ -228,20 +228,6 @@ class ColorThemePicker extends ConsumerWidget {
   final bool centered;
   final bool scrollable;
 
-  static const Map<ColorTheme, String> labels = {
-    ColorTheme.oxblood: 'Oxblood',
-    ColorTheme.midnightBrass: 'Midnight Brass',
-    ColorTheme.champagne: 'Champagne',
-    ColorTheme.racingGreen: 'Racing Green',
-    ColorTheme.copperNoir: 'Copper Noir',
-    ColorTheme.plumVelvet: 'Plum Velvet',
-    ColorTheme.inkAndIce: 'Ink & Ice',
-    ColorTheme.original: 'Original',
-    ColorTheme.leica: 'Leica',
-    ColorTheme.classicBlue: 'Classic Blue',
-    ColorTheme.hermes: 'Hermès',
-  };
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -250,7 +236,7 @@ class ColorThemePicker extends ConsumerWidget {
       for (final option in ColorTheme.values)
         _ColorThemeSwatch(
           colors: AppColors.of(option),
-          label: labels[option]!,
+          label: AppPalette.of(option).name,
           selected: option == selected,
           onTap: () => ref
               .read(appSettingsProvider.notifier)

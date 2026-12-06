@@ -155,7 +155,7 @@ class PlaylistCoverDesign {
     this.seed = 0,
     this.title = '',
     this.placement = CoverTitlePlacement.bottom,
-    this.font = AppFont.gilroy,
+    this.font = AppFont.manrope,
     this.icon,
     this.titleScale = 1,
   });
@@ -179,7 +179,7 @@ class PlaylistCoverDesign {
         placement:
             _byName(CoverTitlePlacement.values, json['placement']) ??
             CoverTitlePlacement.bottom,
-        font: _byName(AppFont.values, json['font']) ?? AppFont.gilroy,
+        font: _byName(AppFont.values, json['font']) ?? AppFont.manrope,
         icon: json['icon'] as String?,
         titleScale: ((json['titleScale'] as num?)?.toDouble() ?? 1).clamp(
           coverTitleScaleMin,

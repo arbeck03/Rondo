@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/presentation/themes/app_palette.dart';
 
+/// The colour roles the existing widgets use, derived from an [AppPalette].
+///
+/// New code should read [AppPalette] directly; this extension keeps the older
+/// widgets working until their screens are rebuilt.
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
@@ -20,171 +25,45 @@ class AppColors extends ThemeExtension<AppColors> {
     this.field = fieldFill,
     this.onField = onFieldFill,
     this.muted = const Color(0xFF9E9E9E),
-    this.scrim = const Color(0x59000000),
+    this.scrim = const Color(0x8C000000),
     this.onScrim = const Color(0xFFFFFFFF),
     this.track = const Color(0xFFE0E0E0),
     this.trackBuffered = const Color(0xFFFFFFFF),
+    this.accentText,
   });
 
-  factory AppColors.of(ColorTheme theme) => switch (theme) {
-    ColorTheme.oxblood => oxblood,
-    ColorTheme.midnightBrass => midnightBrass,
-    ColorTheme.champagne => champagne,
-    ColorTheme.racingGreen => racingGreen,
-    ColorTheme.copperNoir => copperNoir,
-    ColorTheme.plumVelvet => plumVelvet,
-    ColorTheme.inkAndIce => inkAndIce,
-    ColorTheme.original => original,
-    ColorTheme.leica => leica,
-    ColorTheme.classicBlue => classicBlue,
-    ColorTheme.hermes => hermes,
-  };
+  factory AppColors.fromPalette(AppPalette p) => AppColors(
+    primary: p.accent,
+    accent: p.accent,
+    panel: p.surface,
+    surface: p.isLight ? p.background : p.surface,
+    surfaceRaised: p.raised,
+    chip: p.raised,
+    indicator: p.raised,
+    brightness: p.brightness,
+    text: p.text,
+    sheet: p.surface,
+    sheetAlt: p.raised,
+    banner: p.raised,
+    card: p.surface,
+    field: p.raised,
+    onField: p.text,
+    muted: p.muted,
+    scrim: p.scrim,
+    track: p.raised,
+    trackBuffered: p.muted,
+    accentText: p.onAccent,
+  );
+
+  factory AppColors.of(ColorTheme theme) =>
+      AppColors.fromPalette(AppPalette.of(theme));
+
+  static final AppColors _fallback = AppColors.fromPalette(
+    AppPalette.blackIce,
+  );
 
   static AppColors from(BuildContext context) =>
-      Theme.of(context).extension<AppColors>() ?? oxblood;
-
-  static const oxblood = AppColors(
-    primary: Color(0xFFC9505C),
-    accent: Color(0xFF8C2D39),
-    panel: Color(0xFF2A1418),
-    surface: Color(0xFF161012),
-    surfaceRaised: Color(0xFF21171A),
-    chip: Color(0xFF2F2023),
-    indicator: Color(0xFF3B1A20),
-  );
-
-  static const midnightBrass = AppColors(
-    primary: Color(0xFFC9A86A),
-    accent: Color(0xFF2C4876),
-    panel: Color(0xFF141A28),
-    surface: Color(0xFF0D1119),
-    surfaceRaised: Color(0xFF161C29),
-    chip: Color(0xFF212A3B),
-    indicator: Color(0xFF2A2416),
-  );
-
-  static const champagne = AppColors(
-    primary: Color(0xFFD6C2A1),
-    accent: Color(0xFF7A6448),
-    panel: Color(0xFF1D1D1F),
-    surface: Color(0xFF121213),
-    surfaceRaised: Color(0xFF1A1A1C),
-    chip: Color(0xFF2A2A2C),
-    indicator: Color(0xFF2A251D),
-  );
-
-  static const racingGreen = AppColors(
-    primary: Color(0xFF86BC9E),
-    accent: Color(0xFF1F5C45),
-    panel: Color(0xFF11201A),
-    surface: Color(0xFF0C1310),
-    surfaceRaised: Color(0xFF141E19),
-    chip: Color(0xFF1E2B24),
-    indicator: Color(0xFF183026),
-  );
-
-  static const copperNoir = AppColors(
-    primary: Color(0xFFD08A5B),
-    accent: Color(0xFF8A4A2C),
-    panel: Color(0xFF21160F),
-    surface: Color(0xFF120E0B),
-    surfaceRaised: Color(0xFF1C1612),
-    chip: Color(0xFF2B211A),
-    indicator: Color(0xFF33200F),
-  );
-
-  static const plumVelvet = AppColors(
-    primary: Color(0xFFB896D8),
-    accent: Color(0xFF5B3B84),
-    panel: Color(0xFF1F1629),
-    surface: Color(0xFF120E17),
-    surfaceRaised: Color(0xFF1B1522),
-    chip: Color(0xFF2A2233),
-    indicator: Color(0xFF2B1E3B),
-  );
-
-  static const inkAndIce = AppColors(
-    primary: Color(0xFF9CC1E0),
-    accent: Color(0xFF2F5D8A),
-    panel: Color(0xFF101821),
-    surface: Color(0xFF0A0F15),
-    surfaceRaised: Color(0xFF131B25),
-    chip: Color(0xFF1E2833),
-    indicator: Color(0xFF16283A),
-  );
-
-  static const original = AppColors(
-    primary: Color(0xFFFD2F2F),
-    accent: Color(0xFF0066FF),
-    panel: Color(0xFF471F27),
-    surface: Color(0xFF1C1518),
-    surfaceRaised: Color(0xFF2B1D23),
-    chip: Color(0xFF362A30),
-    indicator: Color(0xFF341010),
-  );
-
-  static const leica = AppColors(
-    primary: Color(0xFFE2001A),
-    accent: Color(0xFF141414),
-    panel: Color(0xFFFFFFFF),
-    surface: Color(0xFFF4F4F5),
-    surfaceRaised: Color(0xFFFFFFFF),
-    chip: Color(0xFFE6E6E8),
-    indicator: Color(0xFFFBDBDF),
-    brightness: Brightness.light,
-    text: Color(0xFF141414),
-    sheet: Color(0xFFFFFFFF),
-    sheetAlt: Color(0xFFFFFFFF),
-    banner: Color(0xFFE6E6E8),
-    card: Color(0xFFFFFFFF),
-    field: Color(0xFFE6E6E8),
-    onField: Color(0xFF141414),
-    muted: Color(0xFF8A8A8E),
-    track: Color(0x26141414),
-    trackBuffered: Color(0x73141414),
-  );
-
-  static const classicBlue = AppColors(
-    primary: Color(0xFF0F4C81),
-    accent: Color(0xFF0F4C81),
-    panel: Color(0xFFEEF0F3),
-    surface: Color(0xFFF7F8FA),
-    surfaceRaised: Color(0xFFFFFFFF),
-    chip: Color(0xFFE3E6EA),
-    indicator: Color(0xFFCFD9E3),
-    brightness: Brightness.light,
-    text: Color(0xFF14202C),
-    sheet: Color(0xFFFFFFFF),
-    sheetAlt: Color(0xFFFFFFFF),
-    banner: Color(0xFFE3E6EA),
-    card: Color(0xFFFFFFFF),
-    field: Color(0xFFE3E6EA),
-    onField: Color(0xFF14202C),
-    muted: Color(0xFF8A9199),
-    track: Color(0x2614202C),
-    trackBuffered: Color(0x7314202C),
-  );
-
-  static const hermes = AppColors(
-    primary: Color(0xFFB84A16),
-    accent: Color(0xFFE8601C),
-    panel: Color(0xFFEDE3D2),
-    surface: Color(0xFFF6F0E6),
-    surfaceRaised: Color(0xFFFBF7F0),
-    chip: Color(0xFFE9DFCE),
-    indicator: Color(0xFFE6CEB8),
-    brightness: Brightness.light,
-    text: Color(0xFF3B2416),
-    sheet: Color(0xFFFBF7F0),
-    sheetAlt: Color(0xFFFBF7F0),
-    banner: Color(0xFFE9DFCE),
-    card: Color(0xFFFBF7F0),
-    field: Color(0xFFE9DFCE),
-    onField: Color(0xFF3B2416),
-    muted: Color(0xFF9A8878),
-    track: Color(0x263B2416),
-    trackBuffered: Color(0x733B2416),
-  );
+      Theme.of(context).extension<AppColors>() ?? _fallback;
 
   final Color primary;
   final Color accent;
@@ -207,6 +86,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color track;
   final Color trackBuffered;
 
+  /// Text and icons on an accent fill; the palette's onAccent.
+  final Color? accentText;
+
   bool get isLight => brightness == Brightness.light;
 
   Color get artist => isLight ? text : primary;
@@ -218,14 +100,13 @@ class AppColors extends ThemeExtension<AppColors> {
   static const fieldFill = Color(0xFFEEEEEE);
   static const onFieldFill = Color(0xDD000000);
   static const onFieldHint = Color(0x8A000000);
-
   static const _darkText = Color(0xFF141414);
 
-  Color get onPrimaryFill => readableOn(primary);
+  Color get onPrimaryFill => accentText ?? readableOn(primary);
 
-  Color get onAccent => readableOn(accent);
+  Color get onAccent => accentText ?? readableOn(accent);
 
-  Color get secondaryText => text.withValues(alpha: isLight ? 0.7 : 0.51);
+  Color get secondaryText => muted;
 
   Color subtle(double alpha) =>
       text.withValues(alpha: isLight ? alpha * 0.5 : alpha);
@@ -261,6 +142,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? onScrim,
     Color? track,
     Color? trackBuffered,
+    Color? accentText,
   }) => AppColors(
     primary: primary ?? this.primary,
     accent: accent ?? this.accent,
@@ -282,6 +164,7 @@ class AppColors extends ThemeExtension<AppColors> {
     onScrim: onScrim ?? this.onScrim,
     track: track ?? this.track,
     trackBuffered: trackBuffered ?? this.trackBuffered,
+    accentText: accentText ?? this.accentText,
   );
 
   @override
@@ -308,6 +191,7 @@ class AppColors extends ThemeExtension<AppColors> {
       onScrim: Color.lerp(onScrim, other.onScrim, t)!,
       track: Color.lerp(track, other.track, t)!,
       trackBuffered: Color.lerp(trackBuffered, other.trackBuffered, t)!,
+      accentText: Color.lerp(accentText, other.accentText, t),
     );
   }
 }

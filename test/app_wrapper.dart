@@ -20,7 +20,7 @@ Widget createTestApp({
         S.delegate,
       ],
       supportedLocales: S.delegate.supportedLocales,
-      theme: Themes.of(ColorTheme.oxblood),
+      theme: Themes.of(ColorTheme.blackIce),
       home: home,
     ),
   );

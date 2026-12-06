@@ -1,6 +1,6 @@
 export 'animated_covers.dart';
-export 'app_font.dart';
 export 'animation_speed.dart';
+export 'app_font.dart';
 export 'artist_scope.dart';
 export 'browse_layout.dart';
 export 'color_theme.dart';

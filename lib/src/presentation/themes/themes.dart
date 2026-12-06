@@ -3,8 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
+import 'package:jplayer/src/presentation/themes/app_palette.dart';
+import 'package:jplayer/src/presentation/themes/rondo_text.dart';
 
 export 'app_colors.dart';
+export 'app_palette.dart';
+export 'rondo_text.dart';
 
 abstract class Themes {
   static const tooltipDelay = Duration(milliseconds: 350);
@@ -17,10 +21,10 @@ abstract class Themes {
   static const _tooltipText = TextStyle(fontSize: 13, height: 1.2);
 
   static TextStyle tooltipTextStyle(BuildContext context) =>
-      _tooltipText.copyWith(color: AppColors.from(context).text);
+      _tooltipText.copyWith(color: AppPalette.from(context).text);
 
   static BoxDecoration tooltipDecoration(BuildContext context) =>
-      _tooltipBox(AppColors.from(context).surface);
+      _tooltipBox(AppPalette.from(context).raised);
 
   static BoxDecoration _tooltipBox(Color color) => BoxDecoration(
     color: color,
@@ -34,187 +38,266 @@ abstract class Themes {
     ],
   );
 
-  static final Map<(ColorTheme, AppFont, bool), ThemeData> _cache = {};
+  static final Map<(ColorTheme, AppFont), ThemeData> _cache = {};
 
-  static ThemeData of(
-    ColorTheme theme, {
-    AppFont font = AppFont.gilroy,
-    bool tv = false,
-  }) => _cache.putIfAbsent((theme, font, tv), () {
-    final colors = AppColors.of(theme);
-    final base = _build(colors, fontFamily(font));
-    return tv ? _tv(base, colors) : base;
-  });
+  static ThemeData of(ColorTheme theme, {AppFont font = AppFont.manrope}) =>
+      _cache.putIfAbsent(
+        (theme, font),
+        () => build(AppPalette.of(theme), fontFamily(font)),
+      );
 
   static String fontFamily(AppFont font) => switch (font) {
-    AppFont.gilroy => FontFamily.gilroy,
+    AppFont.manrope => FontFamily.manrope,
     AppFont.inter => FontFamily.inter,
     AppFont.onest => FontFamily.onest,
-    AppFont.montserrat => FontFamily.montserrat,
-    AppFont.archivo => FontFamily.archivo,
   };
 
-  static ThemeData _build(AppColors colors, String font) {
-    final light = colors.isLight;
-    final background = light ? colors.surface : Colors.black;
+  static ColorScheme colorScheme(AppPalette p) => ColorScheme(
+    brightness: p.brightness,
+    primary: p.accent,
+    onPrimary: p.onAccent,
+    primaryContainer: p.raised,
+    onPrimaryContainer: p.text,
+    secondary: p.accent,
+    onSecondary: p.onAccent,
+    secondaryContainer: p.raised,
+    onSecondaryContainer: p.text,
+    tertiary: p.accent,
+    onTertiary: p.onAccent,
+    error: p.error,
+    onError: p.isLight ? Colors.white : Colors.black,
+    surface: p.background,
+    onSurface: p.text,
+    onSurfaceVariant: p.muted,
+    surfaceContainerLowest: p.background,
+    surfaceContainerLow: p.surface,
+    surfaceContainer: p.surface,
+    surfaceContainerHigh: p.raised,
+    surfaceContainerHighest: p.raised,
+    outline: p.muted,
+    outlineVariant: p.raised,
+    shadow: Colors.black,
+    scrim: Colors.black,
+    inverseSurface: p.text,
+    onInverseSurface: p.background,
+    inversePrimary: p.accent,
+    surfaceTint: Colors.transparent,
+  );
+
+  static ThemeData build(AppPalette p, String font) {
+    final colors = AppColors.fromPalette(p);
+    const clickable = ButtonStyle(
+      mouseCursor: WidgetStateMouseCursor.clickable,
+    );
+    const field = BorderRadius.all(Radius.circular(12));
     final base = ThemeData(
       useMaterial3: true,
-      visualDensity: VisualDensity.adaptivePlatformDensity,
-      brightness: colors.brightness,
+      visualDensity: VisualDensity.standard,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      brightness: p.brightness,
       fontFamily: font,
-      colorScheme: light
-          ? ColorScheme.light(
-              primary: colors.primary,
-              onPrimary: colors.text,
-              surface: colors.surfaceRaised,
-              onSurface: colors.text,
-            )
-          : ColorScheme.dark(
-              primary: colors.primary,
-              onPrimary: Colors.white,
-            ),
-      extensions: [colors],
-      scaffoldBackgroundColor: background,
-      iconTheme: light ? IconThemeData(color: colors.text) : null,
+      colorScheme: colorScheme(p),
+      extensions: [p, colors],
+      scaffoldBackgroundColor: p.background,
+      canvasColor: p.background,
+      dividerColor: p.raised,
+      dividerTheme: DividerThemeData(color: p.raised, thickness: 1, space: 1),
+      iconTheme: IconThemeData(color: p.text, size: 22),
       cupertinoOverrideTheme: NoDefaultCupertinoThemeData(
-        primaryColor: colors.text,
-        primaryContrastingColor: colors.primary,
-        barBackgroundColor: colors.panel,
-        scaffoldBackgroundColor: background,
-        textTheme: light
-            ? CupertinoTextThemeData(primaryColor: colors.text)
-            : null,
+        primaryColor: p.text,
+        primaryContrastingColor: p.accent,
+        barBackgroundColor: p.surface,
+        scaffoldBackgroundColor: p.background,
+        textTheme: CupertinoTextThemeData(primaryColor: p.text),
       ),
-      snackBarTheme: const SnackBarThemeData(
-        backgroundColor: Colors.black87,
-        contentTextStyle: TextStyle(color: Colors.white),
+      appBarTheme: AppBarTheme(
+        backgroundColor: p.background,
+        foregroundColor: p.text,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: p.raised,
+        contentTextStyle: RondoText.body.copyWith(color: p.text),
+        actionTextColor: p.accent,
+        shape: const RoundedRectangleBorder(borderRadius: field),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: p.accent,
+        linearTrackColor: p.raised,
+        linearMinHeight: 2,
+        circularTrackColor: Colors.transparent,
       ),
       sliderTheme: SliderThemeData(
         trackHeight: 4,
+        activeTrackColor: p.accent,
+        inactiveTrackColor: p.raised,
         overlayColor: Colors.transparent,
-        thumbColor: light ? colors.text : Colors.white,
-        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 16),
+        thumbColor: p.text,
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+      ),
+      switchTheme: SwitchThemeData(
+        mouseCursor: WidgetStateMouseCursor.clickable,
+        thumbColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? p.onAccent : p.muted,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? p.accent : p.raised,
+        ),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
       checkboxTheme: CheckboxThemeData(
-        checkColor: WidgetStatePropertyAll(colors.onPrimaryFill),
-        mouseCursor: WidgetStateMouseCursor.clickable,
-      ),
-      radioTheme: const RadioThemeData(
-        mouseCursor: WidgetStateMouseCursor.clickable,
-      ),
-      switchTheme: const SwitchThemeData(
-        mouseCursor: WidgetStateMouseCursor.clickable,
-      ),
-      listTileTheme: const ListTileThemeData(
-        mouseCursor: WidgetStateMouseCursor.clickable,
-      ),
-      popupMenuTheme: const PopupMenuThemeData(
-        mouseCursor: WidgetStateMouseCursor.clickable,
-      ),
-      tabBarTheme: const TabBarThemeData(
-        mouseCursor: WidgetStateMouseCursor.clickable,
-      ),
-      iconButtonTheme: const IconButtonThemeData(
-        style: ButtonStyle(mouseCursor: WidgetStateMouseCursor.clickable),
-      ),
-      outlinedButtonTheme: const OutlinedButtonThemeData(
-        style: ButtonStyle(mouseCursor: WidgetStateMouseCursor.clickable),
-      ),
-      filledButtonTheme: const FilledButtonThemeData(
-        style: ButtonStyle(mouseCursor: WidgetStateMouseCursor.clickable),
-      ),
-      elevatedButtonTheme: const ElevatedButtonThemeData(
-        style: ButtonStyle(mouseCursor: WidgetStateMouseCursor.clickable),
-      ),
-      menuButtonTheme: const MenuButtonThemeData(
-        style: ButtonStyle(mouseCursor: WidgetStateMouseCursor.clickable),
-      ),
-      bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: colors.panel,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(38)),
+        checkColor: WidgetStatePropertyAll(p.onAccent),
+        fillColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? p.accent : null,
         ),
+        mouseCursor: WidgetStateMouseCursor.clickable,
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? p.accent : p.muted,
+        ),
+        mouseCursor: WidgetStateMouseCursor.clickable,
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: p.text,
+        textColor: p.text,
+        minTileHeight: 48,
+        mouseCursor: WidgetStateMouseCursor.clickable,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: p.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: field,
+          side: BorderSide(color: p.raised),
+        ),
+        mouseCursor: WidgetStateMouseCursor.clickable,
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelColor: p.text,
+        unselectedLabelColor: p.muted,
+        indicatorColor: p.accent,
+        dividerColor: Colors.transparent,
+        mouseCursor: WidgetStateMouseCursor.clickable,
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          foregroundColor: p.text,
+          minimumSize: const Size.square(44),
+        ).merge(clickable),
+      ),
+      outlinedButtonTheme: const OutlinedButtonThemeData(style: clickable),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: p.accent,
+          foregroundColor: p.onAccent,
+          minimumSize: const Size(44, 44),
+          textStyle: RondoText.button.copyWith(fontFamily: font),
+          shape: const RoundedRectangleBorder(borderRadius: field),
+        ).merge(clickable),
+      ),
+      elevatedButtonTheme: const ElevatedButtonThemeData(style: clickable),
+      menuButtonTheme: const MenuButtonThemeData(style: clickable),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        modalBarrierColor: p.scrim,
+        dragHandleColor: p.muted,
+        dragHandleSize: const Size(36, 4),
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          side: BorderSide(color: p.raised),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        barrierColor: p.scrim,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(color: p.raised),
+        ),
+        titleTextStyle: RondoText.sectionTitle.copyWith(
+          color: p.text,
+          fontFamily: font,
+        ),
+        contentTextStyle: RondoText.body.copyWith(
+          color: p.text,
+          fontFamily: font,
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: p.raised,
+        hintStyle: RondoText.input.copyWith(color: p.muted),
+        labelStyle: RondoText.label.copyWith(color: p.muted),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 13,
+        ),
+        border: const OutlineInputBorder(
+          borderRadius: field,
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: field,
+          borderSide: BorderSide(color: p.accent, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: field,
+          borderSide: BorderSide(color: p.error, width: 1.5),
+        ),
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: p.accent,
+        selectionColor: p.accent.withValues(alpha: 0.35),
+        selectionHandleColor: p.accent,
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        backgroundColor: colors.panel,
+        backgroundColor: p.background,
+        selectedItemColor: p.text,
+        unselectedItemColor: p.muted,
       ),
-      navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: colors.panel,
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: p.background,
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: Colors.transparent,
+        height: 56,
       ),
+      navigationRailTheme: NavigationRailThemeData(backgroundColor: p.surface),
       chipTheme: ChipThemeData(
-        labelPadding: const EdgeInsets.symmetric(horizontal: 11),
-        backgroundColor: colors.chip,
-        selectedColor: colors.accent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        backgroundColor: p.raised,
+        selectedColor: p.accent,
+        checkmarkColor: p.onAccent,
+        labelStyle: RondoText.chip.copyWith(color: p.text),
+        secondaryLabelStyle: RondoText.chip.copyWith(color: p.onAccent),
+        shape: const StadiumBorder(),
         side: BorderSide.none,
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           padding: EdgeInsets.zero,
-          foregroundColor: colors.text,
-          textStyle: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
+          foregroundColor: p.text,
+          textStyle: TextStyle(
+            fontFamily: font,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
           ),
-        ).copyWith(mouseCursor: WidgetStateMouseCursor.clickable),
+        ).merge(clickable),
       ),
       tooltipTheme: TooltipThemeData(
-        decoration: _tooltipBox(colors.surface),
-        textStyle: _tooltipText.copyWith(color: colors.text),
+        decoration: _tooltipBox(p.raised),
+        textStyle: _tooltipText.copyWith(color: p.text),
         padding: tooltipPadding,
         waitDuration: tooltipDelay,
       ),
     );
-    if (!light) return base;
     return base.copyWith(
-      textTheme: base.textTheme.apply(
-        bodyColor: colors.text,
-        displayColor: colors.text,
-      ),
+      textTheme: base.textTheme.apply(bodyColor: p.text, displayColor: p.text),
     );
   }
-
-  static ThemeData _tv(ThemeData base, AppColors colors) => base.copyWith(
-    scaffoldBackgroundColor: const Color(0xFF121212),
-    visualDensity: VisualDensity.standard,
-    focusColor: Colors.white24,
-    splashFactory: NoSplash.splashFactory,
-    dialogTheme: DialogThemeData(
-      backgroundColor: colors.surface,
-      surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(16)),
-      ),
-      titleTextStyle: const TextStyle(
-        fontSize: 22,
-        fontWeight: FontWeight.w600,
-        color: Colors.white,
-      ),
-      contentTextStyle: const TextStyle(fontSize: 16, color: Colors.white),
-    ),
-    textButtonTheme: TextButtonThemeData(
-      style:
-          TextButton.styleFrom(
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-            textStyle: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
-          ).copyWith(
-            backgroundColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.focused)
-                  ? Colors.white
-                  : Colors.white10,
-            ),
-            foregroundColor: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.focused)
-                  ? Colors.black
-                  : Colors.white,
-            ),
-          ),
-    ),
-  );
 }
