@@ -1,0 +1,332 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:optional_features/catalog.dart';
+import 'package:test/test.dart';
+
+Map<String, Object?> fixture(String name) =>
+    jsonDecode(File('test/fixtures/deezer/$name.json').readAsStringSync())
+        as Map<String, Object?>;
+
+class FakeDeezer {
+  FakeDeezer(this.routes);
+
+  final Map<String, Object> routes;
+  final calls = <String>[];
+
+  Future<Map<String, Object?>> call(
+    String path,
+    Map<String, String> query,
+  ) async {
+    final index = query['index'];
+    final key = index == null || index == '0' ? path : '$path@$index';
+    calls.add(key);
+    final route = routes[key] ?? routes[path];
+    if (route == null) return fixture('error');
+    if (route is Map<String, Object?>) return route;
+    if (route is List<Map<String, Object?>>) return route.removeAt(0);
+    return fixture(route as String);
+  }
+}
+
+class MemoryCache implements CatalogCacheStore {
+  final entries = <String, CatalogCacheEntry>{};
+
+  @override
+  Future<CatalogCacheEntry?> read(String source, String key) async =>
+      entries['$source/$key'];
+
+  @override
+  Future<void> write(
+    String source,
+    String key,
+    String json, {
+    required DateTime expires,
+  }) async {
+    entries['$source/$key'] = CatalogCacheEntry(
+      json: json,
+      fetchedAt: DateTime.now(),
+      expires: expires,
+    );
+  }
+}
+
+DeezerCatalogSource sourceWith(
+  FakeDeezer fake, {
+  CatalogCacheStore? cache,
+  DateTime Function()? clock,
+}) => DeezerCatalogSource(
+  api: DeezerApi(fetch: fake.call, wait: (_) async {}),
+  cache: cache,
+  clock: clock,
+);
+
+void main() {
+  test('catalogSources installs Deezer', () {
+    final sources = catalogSources();
+    expect(sources.single.id, 'deezer');
+    expect(sources.single.brand.name, 'Deezer');
+  });
+
+  group('mapping', () {
+    test('artist search reads id, name, picture, fans and link', () async {
+      final fake = FakeDeezer({'search/artist': 'search_artist'});
+      final artists = await sourceWith(fake).searchArtists('radiohead');
+
+      final first = artists.first;
+      expect(first.source, 'deezer');
+      expect(first.id, '399');
+      expect(first.name, 'Radiohead');
+      expect(first.fans, greaterThan(1000000));
+      expect(first.pictureUrl, contains('dzcdn'));
+      expect(first.url.toString(), contains('deezer.com'));
+    });
+
+    test('album search reads the artist name and release type', () async {
+      final fake = FakeDeezer({'search/album': 'search_album'});
+      final albums = await sourceWith(fake).searchAlbums('ok computer');
+
+      expect(albums.first.title, 'OK Computer');
+      expect(albums.first.artistName, 'Radiohead');
+      expect(albums.first.releaseType, CatalogReleaseType.album);
+      expect(albums.first.coverUrl, isNotNull);
+    });
+
+    test('an empty query sends nothing', () async {
+      final fake = FakeDeezer({});
+      expect(await sourceWith(fake).searchArtists('  '), isEmpty);
+      expect(await sourceWith(fake).searchAlbums(''), isEmpty);
+      expect(fake.calls, isEmpty);
+    });
+
+    test('album detail has the barcode and numbered tracks', () async {
+      final fake = FakeDeezer({
+        'album/14879699': 'album',
+        'album/14879699/tracks': 'album_tracks',
+      });
+      final detail = await sourceWith(fake).album('14879699');
+
+      expect(detail!.album.upc, '634904078164');
+      expect(detail.album.releaseDate, DateTime(1997, 6, 17));
+      expect(detail.album.additionalData['tracks'], 12);
+      expect(detail.tracks, hasLength(12));
+      final first = detail.tracks.first;
+      expect(first.trackNumber, 1);
+      expect(first.discNumber, 1);
+      expect(first.isrc, 'GBAYE9701274');
+      expect(first.hasPreview, isTrue);
+      expect(first.duration, greaterThan(Duration.zero));
+    });
+
+    test('an unknown album is null', () async {
+      final fake = FakeDeezer({});
+      expect(await sourceWith(fake).album('1'), isNull);
+    });
+
+    test('artist albums follow next links to the end', () async {
+      final fake = FakeDeezer({
+        'artist/399': 'artist',
+        'artist/399/albums': {
+          ...fixture('albums_page1'),
+          'total': 4,
+        },
+        'artist/399/albums@2': {
+          ...fixture('albums_page2'),
+          'total': 4,
+          'next': null,
+        },
+      });
+      final albums = await sourceWith(fake).albums('399');
+
+      expect(albums, hasLength(4));
+      expect(albums.every((album) => album.artistName == 'Radiohead'), isTrue);
+      expect(fake.calls, contains('artist/399/albums@2'));
+    });
+
+    test('related artists are limited', () async {
+      final fake = FakeDeezer({'artist/399/related': 'related'});
+      final related = await sourceWith(fake).relatedArtists('399', limit: 2);
+      expect(related, hasLength(2));
+      expect(related.first.name, isNotEmpty);
+    });
+
+    test('preview comes fresh from the track', () async {
+      final fake = FakeDeezer({'track/1': 'track'});
+      final source = sourceWith(fake, cache: MemoryCache());
+      final first = await source.previewUrl('1');
+      await source.previewUrl('1');
+
+      expect(first.toString(), startsWith('https://'));
+      expect(fake.calls.where((call) => call == 'track/1'), hasLength(2));
+    });
+
+    test('record types map to release types', () {
+      expect(DeezerCatalogSource.releaseTypeOf('ep'), CatalogReleaseType.ep);
+      expect(
+        DeezerCatalogSource.releaseTypeOf('single'),
+        CatalogReleaseType.single,
+      );
+      expect(
+        DeezerCatalogSource.releaseTypeOf('compile'),
+        CatalogReleaseType.compilation,
+      );
+      expect(
+        DeezerCatalogSource.releaseTypeOf(null),
+        CatalogReleaseType.album,
+      );
+    });
+  });
+
+  group('cache', () {
+    test('a second search is served from the cache until it expires', () async {
+      var now = DateTime(2026, 12, 6);
+      final fake = FakeDeezer({'search/artist': 'search_artist'});
+      final source = sourceWith(fake, cache: MemoryCache(), clock: () => now);
+
+      await source.searchArtists('Radiohead');
+      final cached = await source.searchArtists('radiohead');
+      expect(cached.first.name, 'Radiohead');
+      expect(fake.calls, hasLength(1));
+
+      now = now.add(const Duration(days: 2));
+      await source.searchArtists('radiohead');
+      expect(fake.calls, hasLength(2));
+    });
+
+    test('a broken cache entry is reloaded', () async {
+      final cache = MemoryCache();
+      await cache.write(
+        'deezer',
+        'artist:399',
+        '{"nonsense": true}',
+        expires: DateTime(2100),
+      );
+      final fake = FakeDeezer({'artist/399': 'artist'});
+      final artist = await sourceWith(fake, cache: cache).artist('399');
+      expect(artist?.name, 'Radiohead');
+    });
+  });
+
+  group('findArtist', () {
+    CatalogArtist artist(String id, String name, int fans) =>
+        CatalogArtist(source: 'deezer', id: id, name: name, fans: fans);
+
+    Map<String, Object?> searchOf(List<CatalogArtist> artists) => {
+      'data': [
+        for (final a in artists)
+          {'id': int.parse(a.id), 'name': a.name, 'nb_fan': a.fans},
+      ],
+    };
+
+    Map<String, Object?> albumsOf(List<String> titles) => {
+      'data': [
+        for (final (i, title) in titles.indexed)
+          {'id': i + 1, 'title': title, 'record_type': 'album'},
+      ],
+      'total': titles.length,
+    };
+
+    test('no exact name match returns null', () async {
+      final fake = FakeDeezer({
+        'search/artist': searchOf([artist('1', 'Radiohead Tribute', 10)]),
+      });
+      expect(await sourceWith(fake).findArtist('Radiohead'), isNull);
+    });
+
+    test('a single exact match wins, ignoring case and punctuation', () async {
+      final fake = FakeDeezer({
+        'search/artist': searchOf([
+          artist('1', 'AC/DC', 10),
+          artist('2', 'AC/DC Tribute', 99),
+        ]),
+      });
+      expect((await sourceWith(fake).findArtist('ac dc'))?.id, '1');
+    });
+
+    test('shared names are settled by album titles', () async {
+      final fake = FakeDeezer({
+        'search/artist': searchOf([
+          artist('1', 'Low', 900),
+          artist('2', 'Low', 50),
+        ]),
+        'artist/1': {'id': 1, 'name': 'Low'},
+        'artist/2': {'id': 2, 'name': 'Low'},
+        'artist/1/albums': albumsOf(['Bass Music']),
+        'artist/2/albums': albumsOf([
+          'Things We Lost in the Fire',
+          'Double Negative',
+        ]),
+      });
+      final found = await sourceWith(
+        fake,
+      ).findArtist('Low', albumTitles: ['Double Negative']);
+      expect(found?.id, '2');
+    });
+
+    test('without album titles the most followed wins', () async {
+      final fake = FakeDeezer({
+        'search/artist': searchOf([
+          artist('1', 'Low', 50),
+          artist('2', 'Low', 900),
+        ]),
+      });
+      expect((await sourceWith(fake).findArtist('Low'))?.id, '2');
+    });
+  });
+
+  group('api', () {
+    test('a quota reply is retried once after a pause', () async {
+      final waits = <Duration>[];
+      final fake = FakeDeezer({
+        'artist/399': [
+          {
+            'error': {'code': 4, 'message': 'Quota limit exceeded'},
+          },
+          fixture('artist'),
+        ],
+      });
+      final api = DeezerApi(fetch: fake.call, wait: (d) async => waits.add(d));
+      final json = await api.get('artist/399');
+
+      expect(json['name'], 'Radiohead');
+      expect(waits, [const Duration(seconds: 5)]);
+    });
+
+    test('other errors throw a CatalogException', () async {
+      final fake = FakeDeezer({
+        'x': {
+          'error': {'code': 100, 'message': 'boom'},
+        },
+      });
+      final api = DeezerApi(fetch: fake.call, wait: (_) async {});
+      await expectLater(api.get('x'), throwsA(isA<CatalogException>()));
+    });
+
+    test('transport failures become DeezerApiException', () async {
+      final api = DeezerApi(
+        fetch: (_, _) async => throw const SocketException('offline'),
+      );
+      await expectLater(api.get('x'), throwsA(isA<DeezerApiException>()));
+    });
+
+    test('the limiter waits once the window is full', () async {
+      var now = DateTime(2026);
+      final waits = <Duration>[];
+      final api = DeezerApi(
+        fetch: (_, _) async => const {'ok': true},
+        maxRequests: 2,
+        clock: () => now,
+        wait: (d) async {
+          waits.add(d);
+          now = now.add(d);
+        },
+      );
+      await api.get('a');
+      now = now.add(const Duration(seconds: 1));
+      await api.get('b');
+      await api.get('c');
+
+      expect(waits, [const Duration(seconds: 4)]);
+    });
+  });
+}

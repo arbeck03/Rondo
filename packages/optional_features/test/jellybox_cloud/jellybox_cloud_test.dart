@@ -3,8 +3,7 @@ import 'package:test/test.dart';
 
 class _Host implements CloudHost<String> {
   @override
-  dynamic noSuchMethod(Invocation invocation) =>
-      super.noSuchMethod(invocation);
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {

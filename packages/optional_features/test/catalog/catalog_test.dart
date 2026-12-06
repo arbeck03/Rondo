@@ -2,10 +2,6 @@ import 'package:optional_features/catalog.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('the stub installs no catalog sources', () {
-    expect(catalogSources(), isEmpty);
-  });
-
   test('models round-trip through json with their additional data', () {
     final album = CatalogAlbum(
       source: 'test',

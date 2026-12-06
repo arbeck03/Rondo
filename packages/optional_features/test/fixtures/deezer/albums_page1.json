@@ -1,0 +1,42 @@
+{
+ "data": [
+  {
+   "id": 792320571,
+   "title": "Hail to the Thief (Live Recordings 2003-2009)",
+   "link": "https://www.deezer.com/album/792320571",
+   "cover": "https://api.deezer.com/album/792320571/image",
+   "cover_small": "https://cdn-images.dzcdn.net/images/cover/93741fef5a0ab42a872f71da222eccb5/56x56-000000-80-0-0.jpg",
+   "cover_medium": "https://cdn-images.dzcdn.net/images/cover/93741fef5a0ab42a872f71da222eccb5/250x250-000000-80-0-0.jpg",
+   "cover_big": "https://cdn-images.dzcdn.net/images/cover/93741fef5a0ab42a872f71da222eccb5/500x500-000000-80-0-0.jpg",
+   "cover_xl": "https://cdn-images.dzcdn.net/images/cover/93741fef5a0ab42a872f71da222eccb5/1000x1000-000000-80-0-0.jpg",
+   "md5_image": "93741fef5a0ab42a872f71da222eccb5",
+   "genre_id": 85,
+   "fans": 6263,
+   "release_date": "2025-08-13",
+   "record_type": "album",
+   "tracklist": "https://api.deezer.com/album/792320571/tracks",
+   "explicit_lyrics": true,
+   "type": "album"
+  },
+  {
+   "id": 265569082,
+   "title": "KID A MNESIA",
+   "link": "https://www.deezer.com/album/265569082",
+   "cover": "https://api.deezer.com/album/265569082/image",
+   "cover_small": "https://cdn-images.dzcdn.net/images/cover/53ea5c29e10b55dfcf018530390df458/56x56-000000-80-0-0.jpg",
+   "cover_medium": "https://cdn-images.dzcdn.net/images/cover/53ea5c29e10b55dfcf018530390df458/250x250-000000-80-0-0.jpg",
+   "cover_big": "https://cdn-images.dzcdn.net/images/cover/53ea5c29e10b55dfcf018530390df458/500x500-000000-80-0-0.jpg",
+   "cover_xl": "https://cdn-images.dzcdn.net/images/cover/53ea5c29e10b55dfcf018530390df458/1000x1000-000000-80-0-0.jpg",
+   "md5_image": "53ea5c29e10b55dfcf018530390df458",
+   "genre_id": 85,
+   "fans": 31256,
+   "release_date": "2021-11-05",
+   "record_type": "album",
+   "tracklist": "https://api.deezer.com/album/265569082/tracks",
+   "explicit_lyrics": false,
+   "type": "album"
+  }
+ ],
+ "total": 45,
+ "next": "https://api.deezer.com/artist/399/albums?limit=2&index=2"
+}

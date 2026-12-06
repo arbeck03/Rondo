@@ -1,0 +1,43 @@
+{
+ "data": [
+  {
+   "id": 14879823,
+   "title": "A Moon Shaped Pool",
+   "link": "https://www.deezer.com/album/14879823",
+   "cover": "https://api.deezer.com/album/14879823/image",
+   "cover_small": "https://cdn-images.dzcdn.net/images/cover/e9232e4391ed1206cc0bd6ab17822177/56x56-000000-80-0-0.jpg",
+   "cover_medium": "https://cdn-images.dzcdn.net/images/cover/e9232e4391ed1206cc0bd6ab17822177/250x250-000000-80-0-0.jpg",
+   "cover_big": "https://cdn-images.dzcdn.net/images/cover/e9232e4391ed1206cc0bd6ab17822177/500x500-000000-80-0-0.jpg",
+   "cover_xl": "https://cdn-images.dzcdn.net/images/cover/e9232e4391ed1206cc0bd6ab17822177/1000x1000-000000-80-0-0.jpg",
+   "md5_image": "e9232e4391ed1206cc0bd6ab17822177",
+   "genre_id": 85,
+   "fans": 50897,
+   "release_date": "2016-05-09",
+   "record_type": "album",
+   "tracklist": "https://api.deezer.com/album/14879823/tracks",
+   "explicit_lyrics": false,
+   "type": "album"
+  },
+  {
+   "id": 14880501,
+   "title": "TKOL RMX 1234567",
+   "link": "https://www.deezer.com/album/14880501",
+   "cover": "https://api.deezer.com/album/14880501/image",
+   "cover_small": "https://cdn-images.dzcdn.net/images/cover/f021503e5ef8cac555001b8b9493b103/56x56-000000-80-0-0.jpg",
+   "cover_medium": "https://cdn-images.dzcdn.net/images/cover/f021503e5ef8cac555001b8b9493b103/250x250-000000-80-0-0.jpg",
+   "cover_big": "https://cdn-images.dzcdn.net/images/cover/f021503e5ef8cac555001b8b9493b103/500x500-000000-80-0-0.jpg",
+   "cover_xl": "https://cdn-images.dzcdn.net/images/cover/f021503e5ef8cac555001b8b9493b103/1000x1000-000000-80-0-0.jpg",
+   "md5_image": "f021503e5ef8cac555001b8b9493b103",
+   "genre_id": 85,
+   "fans": 9977,
+   "release_date": "2011-10-10",
+   "record_type": "album",
+   "tracklist": "https://api.deezer.com/album/14880501/tracks",
+   "explicit_lyrics": false,
+   "type": "album"
+  }
+ ],
+ "total": 45,
+ "prev": "https://api.deezer.com/artist/399/albums?limit=2&index=0",
+ "next": "https://api.deezer.com/artist/399/albums?limit=2&index=4"
+}

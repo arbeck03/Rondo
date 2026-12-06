@@ -14,6 +14,15 @@ class CatalogBrand {
   final String description;
 }
 
+class CatalogException implements Exception {
+  const CatalogException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'CatalogException: $message';
+}
+
 abstract class CatalogSource {
   String get id;
 
@@ -25,6 +34,8 @@ abstract class CatalogSource {
   });
 
   Future<List<CatalogArtist>> searchArtists(String query, {int limit = 20});
+
+  Future<List<CatalogAlbum>> searchAlbums(String query, {int limit = 20});
 
   Future<CatalogArtist?> artist(String id);
 
