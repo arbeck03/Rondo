@@ -101,8 +101,8 @@ class ModalFormHeader extends StatelessWidget {
         HoverIconButton(
           onPressed: () => Navigator.of(context).pop(),
           tooltip: 'Close',
-          color: theme.colorScheme.onPrimary.withValues(alpha: 0.6),
-          hoverColor: theme.colorScheme.onPrimary,
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+          hoverColor: theme.colorScheme.onSurface,
           iconSize: 24,
           style: const ButtonStyle(visualDensity: VisualDensity.compact),
           icon: const Icon(Icons.close),

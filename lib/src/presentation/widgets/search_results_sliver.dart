@@ -75,7 +75,7 @@ class SearchResultsSliver extends ConsumerWidget {
               hasError ? 'Search failed. Try again.' : 'Nothing found',
               style: TextStyle(
                 fontSize: device.isMobile ? 14 : 16,
-                color: Theme.of(context).colorScheme.onPrimary.withOpacity(0.6),
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
               ),
             ),
           ),

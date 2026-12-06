@@ -125,7 +125,7 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
                 child: Text(
                   'Could not load albums.',
                   style: TextStyle(
-                    color: _theme.colorScheme.onPrimary.withValues(alpha: 0.7),
+                    color: _theme.colorScheme.onSurface.withValues(alpha: 0.7),
                   ),
                 ),
               ),
@@ -163,7 +163,7 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
   }
 
   Widget _headerPanel() {
-    final faded = _theme.colorScheme.onPrimary.withValues(alpha: 0.7);
+    final faded = _theme.colorScheme.onSurface.withValues(alpha: 0.7);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

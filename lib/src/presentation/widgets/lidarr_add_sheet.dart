@@ -153,7 +153,7 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onPrimary.withValues(alpha: 0.7);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.7);
     final connected = ref.watch(lidarrClientProvider) != null;
     final placement = ref.watch(lidarrPlacementProvider);
     final plan = _plan;

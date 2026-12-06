@@ -8,12 +8,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/entypo_icons.dart';
 import 'package:jplayer/resources/resources.dart';
-import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/lyrics_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/audio_quality_badge.dart';
-import 'package:jplayer/src/presentation/widgets/aurora_background.dart';
 import 'package:jplayer/src/presentation/widgets/flip_panel.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
 import 'package:jplayer/src/presentation/widgets/keep_screen_awake.dart';
@@ -198,9 +196,6 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
         fit: StackFit.expand,
         children: [
           ColoredBox(color: _theme.scaffoldBackgroundColor),
-          AuroraBackground(
-            animate: ref.watch(animationSpeedProvider).isAnimated,
-          ),
           KeepScreenAwake(
             force:
                 _panel == _Panel.lyrics &&
@@ -279,7 +274,7 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
     ),
   );
 
-  Color get _foreground => _theme.colorScheme.onPrimary;
+  Color get _foreground => _theme.colorScheme.onSurface;
 
   void _showPanel(_Panel panel) =>
       setState(() => _panel = _panel == panel ? _Panel.player : panel);
@@ -457,7 +452,7 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
   Widget _playPauseButton(ColorScheme colorScheme) => PlayPauseButton(
     onPressed: ref.read(barControlsProvider).togglePlay,
     background: _foreground,
-    foreground: colorScheme.primaryContainer,
+    foreground: _theme.scaffoldBackgroundColor,
     stateNotifier: _isPlaying,
   );
 

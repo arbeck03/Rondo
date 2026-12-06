@@ -1,5 +1,4 @@
 import 'dart:math';
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -199,15 +198,9 @@ class _MobileCoverScaffoldState extends State<MobileCoverScaffold> {
   Widget _floatingNavBar(ThemeData theme, Color background) =>
       ValueListenableBuilder(
         valueListenable: _barOpacity,
-        builder: (context, opacity, child) => ClipRect(
-          child: BackdropFilter(
-            enabled: opacity > 0,
-            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-            child: ColoredBox(
-              color: background.withValues(alpha: 0.8 * opacity),
-              child: child,
-            ),
-          ),
+        builder: (context, opacity, child) => ColoredBox(
+          color: background.withValues(alpha: opacity),
+          child: child,
         ),
         child: CupertinoNavigationBar(
           previousPageTitle: widget.previousPageTitle,
@@ -223,7 +216,7 @@ class _MobileCoverScaffoldState extends State<MobileCoverScaffold> {
               overflow: TextOverflow.clip,
               style: TextStyle(
                 fontSize: widget.titleFontSize,
-                color: theme.colorScheme.onPrimary,
+                color: theme.colorScheme.onSurface,
               ),
             ),
           ),

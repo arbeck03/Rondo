@@ -103,7 +103,7 @@ class ItemCarousel extends StatelessWidget {
       style: TextStyle(
         fontSize: device.isMobile ? 20 : 24,
         fontWeight: FontWeight.w600,
-        color: theme.colorScheme.onPrimary,
+        color: theme.colorScheme.onSurface,
       ),
     );
     if (onTitleTap == null) return text;
@@ -119,7 +119,7 @@ class ItemCarousel extends StatelessWidget {
             Icon(
               Icons.chevron_right,
               size: device.isMobile ? 24 : 28,
-              color: theme.colorScheme.onPrimary,
+              color: theme.colorScheme.onSurface,
             ),
           ],
         ),
@@ -181,7 +181,7 @@ class ItemCarousel extends StatelessWidget {
               child: Text(
                 text,
                 style: TextStyle(
-                  color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                 ),
               ),
             ),

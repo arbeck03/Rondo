@@ -104,7 +104,7 @@ class SongRowView extends ConsumerWidget {
     final currentTask = ref.watch(songDownloadTaskProvider(song.id));
     final quality = song.audioSources.firstOrNull;
     final secondaryColor =
-        secondaryTextColor ?? theme.colorScheme.onPrimary.withOpacity(0.6);
+        secondaryTextColor ?? theme.colorScheme.onSurface.withOpacity(0.6);
     final isCached = ref.watch(
       forwardCacheProvider.select((ids) => ids.contains(song.id)),
     );
@@ -152,7 +152,7 @@ class SongRowView extends ConsumerWidget {
           : null,
       child: SimpleListTile(
         onTap: onTap != null ? () => onTap!(song) : null,
-        hoverColor: theme.colorScheme.onPrimary.withOpacity(0.06),
+        hoverColor: theme.colorScheme.onSurface.withOpacity(0.06),
         backgroundColor: isPlaying
             ? playingColor ??
                   theme.bottomSheetTheme.backgroundColor?.withOpacity(0.75)
@@ -205,7 +205,7 @@ class SongRowView extends ConsumerWidget {
               RatingStars(
                 rating: song.userData.rating,
                 size: 12,
-                emptyColor: theme.colorScheme.onPrimary.withValues(alpha: 0.3),
+                emptyColor: theme.colorScheme.onSurface.withValues(alpha: 0.3),
               ),
             ],
             if (isCached) ...[
@@ -238,7 +238,7 @@ class SongRowView extends ConsumerWidget {
                 fontSize: isTablet ? 11 : 9,
                 textColor:
                     secondaryTextColor ??
-                    theme.colorScheme.onPrimary.withOpacity(0.7),
+                    theme.colorScheme.onSurface.withOpacity(0.7),
               ),
             ],
           ],
@@ -278,7 +278,7 @@ class SongRowView extends ConsumerWidget {
                             CircularProgressIndicator(
                               key: testKeys?.downloadProgressIndicator,
                               value: progress,
-                              backgroundColor: theme.colorScheme.onPrimary
+                              backgroundColor: theme.colorScheme.onSurface
                                   .withValues(alpha: 0.24),
                               strokeWidth: 2,
                             ),

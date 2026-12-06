@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
 class BlurredCoverArt extends StatelessWidget {
@@ -36,27 +34,6 @@ class BlurredCoverArt extends StatelessWidget {
             children: [
               Image(image: image, fit: BoxFit.cover, gaplessPlayback: true),
               if (overlay != null) overlay!,
-              ShaderMask(
-                shaderCallback: (bounds) => LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: const [Colors.transparent, Colors.black],
-                  stops: [blurStart, 1],
-                ).createShader(bounds),
-                blendMode: BlendMode.dstIn,
-                child: ImageFiltered(
-                  imageFilter: ImageFilter.blur(
-                    sigmaX: sigma,
-                    sigmaY: sigma,
-                    tileMode: TileMode.mirror,
-                  ),
-                  child: Image(
-                    image: image,
-                    fit: BoxFit.cover,
-                    gaplessPlayback: true,
-                  ),
-                ),
-              ),
               DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(

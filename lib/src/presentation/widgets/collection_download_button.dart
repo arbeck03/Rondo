@@ -58,7 +58,7 @@ class _CollectionDownloadButtonState
         (!widget.canDownload || ref.watch(isOfflineProvider))) {
       return const SizedBox.shrink();
     }
-    final onPrimary = Theme.of(context).colorScheme.onPrimary;
+    final onPrimary = Theme.of(context).colorScheme.onSurface;
     if (_preparing || badge == DownloadBadge.downloading) {
       return HoverIconButton(
         key: widget.testKeys?.delete,

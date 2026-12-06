@@ -46,7 +46,7 @@ class _HoverTextButtonState extends State<HoverTextButton> {
               TextStyle(
                 fontSize: widget.fontSize,
                 fontWeight: FontWeight.w600,
-                color: _hovered ? accent : theme.colorScheme.onPrimary,
+                color: _hovered ? accent : theme.colorScheme.onSurface,
               ),
             ),
             child: Text(widget.label),

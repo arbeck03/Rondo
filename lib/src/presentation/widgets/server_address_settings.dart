@@ -42,7 +42,7 @@ class ServerAddressSettings extends ConsumerWidget {
     final remote = addresses.remote;
     final connection = ref.watch(serverConnectionProvider);
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onPrimary.withValues(alpha: 0.7);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.7);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -161,7 +161,7 @@ class _ActionIcon extends StatelessWidget {
         iconColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.hovered)
               ? theme.colorScheme.primary
-              : theme.colorScheme.onPrimary.withValues(alpha: 0.7),
+              : theme.colorScheme.onSurface.withValues(alpha: 0.7),
         ),
       ),
       icon: Icon(icon),
@@ -265,7 +265,7 @@ class _HomeAddressFormState extends ConsumerState<HomeAddressForm> {
             'moved to a new IP or domain; you stay signed in.',
             style: TextStyle(
               fontSize: 14,
-              color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
             ),
           ),
           const SizedBox(height: 16),
@@ -368,7 +368,7 @@ class _RemoteAddressFormState extends ConsumerState<RemoteAddressForm> {
             'when it answers and switches to this one when it does not.',
             style: TextStyle(
               fontSize: 14,
-              color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
             ),
           ),
           const SizedBox(height: 16),

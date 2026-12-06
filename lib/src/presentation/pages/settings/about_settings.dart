@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,7 +49,7 @@ class AboutSettings extends ConsumerWidget {
         style: TextStyle(
           fontSize: 12,
           height: 1.2,
-          color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.5),
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
         ),
       ),
     );

@@ -28,7 +28,7 @@ class OfflineNotice extends ConsumerWidget {
       foregroundColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.hovered)
             ? theme.colorScheme.primary
-            : theme.colorScheme.onPrimary,
+            : theme.colorScheme.onSurface,
       ),
     );
 
@@ -62,7 +62,7 @@ class OfflineNotice extends ConsumerWidget {
           Icon(
             isOffline ? Icons.cloud_off_outlined : Icons.error_outline,
             size: 32,
-            color: theme.colorScheme.onPrimary.withValues(alpha: 0.6),
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
           ),
           const SizedBox(height: 12),
           Text(

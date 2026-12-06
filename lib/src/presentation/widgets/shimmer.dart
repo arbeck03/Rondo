@@ -47,7 +47,7 @@ class _ShimmerBoxState extends State<ShimmerBox>
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onPrimary;
+    final color = Theme.of(context).colorScheme.onSurface;
     final radius = BorderRadius.circular(widget.radius);
 
     return SizedBox(

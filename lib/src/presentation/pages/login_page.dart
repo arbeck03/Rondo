@@ -513,7 +513,7 @@ class LoginPageState extends ConsumerState<LoginPage> {
       minimumSize: Size.zero,
       visualDensity: VisualDensity.compact,
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      foregroundColor: Theme.of(context).colorScheme.onPrimary,
+      foregroundColor: Theme.of(context).colorScheme.onSurface,
     ),
     child: Text(
       'Quick Connect',
@@ -521,9 +521,9 @@ class LoginPageState extends ConsumerState<LoginPage> {
         fontFamily: FontFamily.inter,
         fontSize: 12,
         fontWeight: FontWeight.w700,
-        color: Theme.of(context).colorScheme.onPrimary,
+        color: Theme.of(context).colorScheme.onSurface,
         decoration: TextDecoration.underline,
-        decorationColor: Theme.of(context).colorScheme.onPrimary,
+        decorationColor: Theme.of(context).colorScheme.onSurface,
       ),
     ),
   );

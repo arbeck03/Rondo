@@ -12,7 +12,7 @@ class OfflineBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final foreground = theme.colorScheme.onPrimary;
+    final foreground = theme.colorScheme.onSurface;
 
     return Material(
       color: theme.colorScheme.primary.withValues(alpha: 0.24),

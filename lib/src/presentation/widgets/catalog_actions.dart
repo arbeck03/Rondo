@@ -107,7 +107,7 @@ class AddToLidarrButton extends ConsumerWidget {
       ),
       LidarrEntityState.downloaded => ('Added', Icons.check),
     };
-    final color = Theme.of(context).colorScheme.onPrimary;
+    final color = Theme.of(context).colorScheme.onSurface;
     final albumId = status?.albumId;
     final canSearch =
         status?.state == LidarrEntityState.monitored && albumId != null;

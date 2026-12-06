@@ -109,19 +109,16 @@ class _ScrollablePageScaffoldState extends State<ScrollablePageScaffold> {
     super.dispose();
   }
 
-  Widget _appBar() => ClipRect(
-    child: ValueListenableBuilder(
-      valueListenable: _blurAppBar,
-      builder: (context, blur, child) => BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: blur ? 8 : 0,
-          sigmaY: blur ? 8 : 0,
-        ),
-        child: child,
-      ),
-      child: GradientPanelDecoration(
-        child: widget.navigationBar,
-      ),
+  Widget _appBar() => ValueListenableBuilder(
+    valueListenable: _blurAppBar,
+    builder: (context, scrolled, child) => ColoredBox(
+      color: scrolled
+          ? Theme.of(context).scaffoldBackgroundColor
+          : Colors.transparent,
+      child: child,
+    ),
+    child: GradientPanelDecoration(
+      child: widget.navigationBar,
     ),
   );
 

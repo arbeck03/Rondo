@@ -433,7 +433,7 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
           label,
           style: _bioStyle?.copyWith(
             fontWeight: FontWeight.bold,
-            color: _theme.colorScheme.onPrimary,
+            color: _theme.colorScheme.onSurface,
           ),
         ),
       ),

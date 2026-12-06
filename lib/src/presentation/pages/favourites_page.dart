@@ -71,7 +71,7 @@ class _FavouritesPageState extends ConsumerState<FavouritesPage> {
               style: TextStyle(
                 fontSize: _device.isMobile ? 22 : 26,
                 fontWeight: FontWeight.w600,
-                color: _theme.colorScheme.onPrimary,
+                color: _theme.colorScheme.onSurface,
               ),
             ),
           ],
@@ -112,7 +112,7 @@ class _FavouritesPageState extends ConsumerState<FavouritesPage> {
                   "You haven't favourited anything yet.",
                   style: TextStyle(
                     fontSize: _device.isMobile ? 14 : 16,
-                    color: _theme.colorScheme.onPrimary.withValues(alpha: 0.6),
+                    color: _theme.colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
                 ),
               ),

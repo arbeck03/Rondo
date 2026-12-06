@@ -56,8 +56,7 @@ class _MainPageState extends ConsumerState<MainPage> {
     final isOffline = ref.watch(isOfflineProvider);
     final manualOffline = ref.watch(manualOfflineProvider);
     final pluginNotice = ref.watch(visiblePluginNoticeProvider);
-    final hasBanner =
-        isOffline || manualOffline || pluginNotice != null;
+    final hasBanner = isOffline || manualOffline || pluginNotice != null;
     final banner = isOffline
         ? const OfflineBanner()
         : manualOffline
@@ -82,7 +81,7 @@ class _MainPageState extends ConsumerState<MainPage> {
       ),
       bottomNavigationBar: CupertinoTabBar(
         activeColor: _theme.colorScheme.primary,
-        inactiveColor: _theme.colorScheme.onPrimary,
+        inactiveColor: _theme.colorScheme.onSurface,
         iconSize: _device.isMobile ? 28 : 24,
         height: _device.isMobile ? 56 : 50,
         currentIndex: min(currentIndex, _menuItems.length - 1),

@@ -23,7 +23,7 @@ class AlbumDetailsRow extends StatelessWidget {
       child: Icon(
         Icons.circle,
         size: 4,
-        color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.6),
+        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
       ),
     );
     return DefaultTextStyle.merge(

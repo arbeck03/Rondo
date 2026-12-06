@@ -38,7 +38,7 @@ class LinkPrivacySheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onPrimary.withValues(alpha: 0.7);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.7);
 
     return SafeArea(
       top: false,
@@ -58,7 +58,7 @@ class LinkPrivacySheet extends StatelessWidget {
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                   height: 1.2,
-                  color: theme.colorScheme.onPrimary,
+                  color: theme.colorScheme.onSurface,
                 ),
               ),
             ),

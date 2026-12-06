@@ -253,9 +253,7 @@ class _SleevePainter extends CustomPainter {
         sleeve.shift(Offset(0, radius * 0.1)),
         Radius.circular(radius * 0.08),
       ),
-      Paint()
-        ..color = Colors.black54
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius * 0.18),
+      Paint()..color = Colors.black54,
     );
   }
 
@@ -276,9 +274,7 @@ class _SleevePainter extends CustomPainter {
       ..drawCircle(
         center.translate(0, radius * 0.08),
         radius,
-        Paint()
-          ..color = Colors.black45
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius * 0.12),
+        Paint()..color = Colors.black45,
       )
       ..drawCircle(
         center,

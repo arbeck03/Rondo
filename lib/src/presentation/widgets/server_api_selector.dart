@@ -30,7 +30,7 @@ class ServerApiSelector extends StatelessWidget {
         style: TextStyle(
           fontFamily: FontFamily.inter,
           fontSize: 12,
-          color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.7),
+          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
         ),
       ),
       const SizedBox(height: 6),
@@ -66,7 +66,7 @@ class ServerApiSelector extends StatelessWidget {
                   ? Colors.transparent
                   : Theme.of(
                       context,
-                    ).colorScheme.onPrimary.withValues(alpha: 0.38),
+                    ).colorScheme.onSurface.withValues(alpha: 0.38),
             ),
           ),
           child: FittedBox(
@@ -89,8 +89,8 @@ class ServerApiSelector extends StatelessWidget {
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: selected
-                        ? AppColors.onFieldFill
-                        : Theme.of(context).colorScheme.onPrimary,
+                        ? AppColors.from(context).onField
+                        : Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 if (experimental) ...[
@@ -101,10 +101,10 @@ class ServerApiSelector extends StatelessWidget {
                       fontFamily: FontFamily.inter,
                       fontSize: 11,
                       color: selected
-                          ? AppColors.onFieldHint
+                          ? AppColors.from(context).muted
                           : Theme.of(
                               context,
-                            ).colorScheme.onPrimary.withValues(alpha: 0.6),
+                            ).colorScheme.onSurface.withValues(alpha: 0.6),
                     ),
                   ),
                 ],

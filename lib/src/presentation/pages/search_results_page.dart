@@ -105,7 +105,7 @@ class _SearchResultsPageState extends ConsumerState<SearchResultsPage> {
           child: Row(
             children: [
               CupertinoNavigationBarBackButton(
-                color: _theme.colorScheme.onPrimary,
+                color: _theme.colorScheme.onSurface,
                 previousPageTitle: 'Browse',
                 onPressed: () => context.pop(),
               ),
@@ -121,7 +121,7 @@ class _SearchResultsPageState extends ConsumerState<SearchResultsPage> {
                           style: TextStyle(
                             fontSize: _device.isMobile ? 14 : 18,
                             fontWeight: FontWeight.w400,
-                            color: _theme.colorScheme.onPrimary.withOpacity(
+                            color: _theme.colorScheme.onSurface.withOpacity(
                               0.6,
                             ),
                           ),
@@ -132,7 +132,7 @@ class _SearchResultsPageState extends ConsumerState<SearchResultsPage> {
                   style: TextStyle(
                     fontSize: _device.isMobile ? 18 : 24,
                     fontWeight: FontWeight.w600,
-                    color: _theme.colorScheme.onPrimary,
+                    color: _theme.colorScheme.onSurface,
                   ),
                 ),
               ),

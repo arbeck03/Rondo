@@ -106,7 +106,7 @@ class _CatalogAlbumPageState extends ConsumerState<CatalogAlbumPage> {
             child: Text(
               'Could not load this album.',
               style: TextStyle(
-                color: _theme.colorScheme.onPrimary.withValues(alpha: 0.7),
+                color: _theme.colorScheme.onSurface.withValues(alpha: 0.7),
               ),
             ),
           ),
@@ -391,7 +391,7 @@ class _TrackRowState extends State<_TrackRow> {
     final isTablet = widget.device.isTablet;
     final playable = widget.onTap != null;
     final active = widget.status != _PreviewStatus.idle;
-    final onPrimary = theme.colorScheme.onPrimary;
+    final onPrimary = theme.colorScheme.onSurface;
     final secondary = onPrimary.withValues(alpha: 0.6);
     final artist = widget.track.artistName;
 

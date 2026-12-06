@@ -75,7 +75,7 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
           : null,
       child: SimpleListTile(
         onTap: widget.onTap != null ? () => widget.onTap!(item) : null,
-        hoverColor: theme.colorScheme.onPrimary.withValues(alpha: 0.06),
+        hoverColor: theme.colorScheme.onSurface.withValues(alpha: 0.06),
         padding: EdgeInsets.fromLTRB(
           horizontal,
           8,
@@ -132,7 +132,7 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
                   fontSize: isTablet ? 16 : 12,
                   fontWeight: FontWeight.w400,
                   height: 1.2,
-                  color: theme.colorScheme.onPrimary.withValues(alpha: 0.6),
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                   overflow: TextOverflow.ellipsis,
                 ),
               )

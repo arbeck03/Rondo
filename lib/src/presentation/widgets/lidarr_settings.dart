@@ -27,7 +27,7 @@ class LidarrSettings extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final account = ref.watch(lidarrAccountProvider);
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onPrimary.withValues(alpha: 0.7);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.7);
 
     return switch (account.status) {
       LidarrStatus.loading => const SizedBox.shrink(),
@@ -106,7 +106,7 @@ class _PlacementSettings extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final options = ref.watch(lidarrOptionsProvider);
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onPrimary.withValues(alpha: 0.7);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.7);
     return switch (options) {
       AsyncData(value: final options?) => _dropdowns(ref, options),
       AsyncError(:final error) => Padding(
@@ -190,7 +190,7 @@ class _SettingRow<T> extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                color: theme.colorScheme.onPrimary.withValues(alpha: 0.8),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
               ),
             ),
           ),

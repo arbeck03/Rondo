@@ -212,7 +212,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   Widget _discHeader(DiscSection section) {
     final coverArt = section.coverArt;
-    final headerColor = theme.colorScheme.onPrimary.withValues(alpha: 0.8);
+    final headerColor = theme.colorScheme.onSurface.withValues(alpha: 0.8);
     return DiscHeader(
       title:
           section.title ??
@@ -325,7 +325,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         style: style.copyWith(
           fontSize: 13,
           fontWeight: FontWeight.normal,
-          color: theme.colorScheme.onPrimary.withValues(alpha: 0.6),
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
         ),
       ),
     );
@@ -365,7 +365,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   Widget likeAlbumButton() => IconButton(
     onPressed: onLikeAlbumPressed,
-    icon: Icon(CupertinoIcons.heart, color: theme.colorScheme.onPrimary),
+    icon: Icon(CupertinoIcons.heart, color: theme.colorScheme.onSurface),
     selectedIcon: Icon(
       CupertinoIcons.heart_fill,
       color: theme.colorScheme.primary,
@@ -387,7 +387,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         size: size,
         spacing: spacing,
         color: theme.colorScheme.primary,
-        emptyColor: theme.colorScheme.onPrimary.withValues(alpha: 0.35),
+        emptyColor: theme.colorScheme.onSurface.withValues(alpha: 0.35),
         onChanged: isOffline ? null : _onRateAlbum,
       ),
     );
@@ -476,7 +476,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final style = TextStyle(
       fontSize: 14,
       height: 1.4,
-      color: theme.colorScheme.onPrimary.withValues(alpha: 0.8),
+      color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
     );
     const collapsedLines = 4;
     return LayoutBuilder(
@@ -518,7 +518,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
                       descriptionExpanded ? 'Show less' : 'Read more',
                       style: style.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onPrimary,
+                        color: theme.colorScheme.onSurface,
                       ),
                     ),
                   ),

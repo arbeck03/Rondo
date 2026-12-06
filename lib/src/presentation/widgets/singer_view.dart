@@ -33,7 +33,7 @@ class SingerView extends StatelessWidget {
         style: TextStyle(
           fontSize: isTablet ? 20 : 16,
           height: 1.2,
-          color: theme.colorScheme.onPrimary,
+          color: theme.colorScheme.onSurface,
           overflow: TextOverflow.ellipsis,
         ),
         maxLines: 1,
@@ -43,7 +43,7 @@ class SingerView extends StatelessWidget {
         style: TextStyle(
           fontSize: isTablet ? 16 : 12,
           height: 1.2,
-          color: theme.colorScheme.onPrimary.withOpacity(0.61),
+          color: theme.colorScheme.onSurface.withOpacity(0.61),
         ),
       ),
       trailing: const Icon(JPlayer.chevron_right),

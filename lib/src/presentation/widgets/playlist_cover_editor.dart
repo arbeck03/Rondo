@@ -399,7 +399,7 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
             '${(scale * 100).round()}%',
             style: TextStyle(
               fontSize: 13,
-              color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
             ),
           ),
         ),

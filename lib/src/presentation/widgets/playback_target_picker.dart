@@ -123,7 +123,7 @@ class _PlaybackTargetButtonState extends ConsumerState<PlaybackTargetButton> {
     final target = ref.watch(playbackTargetProvider);
     final casting = target.kind != PlaybackTargetKind.local;
 
-    final idleColor = widget.color ?? theme.colorScheme.onPrimary;
+    final idleColor = widget.color ?? theme.colorScheme.onSurface;
     final activeColor =
         widget.activeColor ?? ref.watch<Color>(accentColorProvider);
 
@@ -1055,4 +1055,3 @@ class _TileIcon extends StatelessWidget {
     );
   }
 }
-

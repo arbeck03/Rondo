@@ -149,7 +149,7 @@ class ConnectionSettings extends ConsumerWidget {
     constraints: const BoxConstraints.tightFor(width: 30, height: 30),
     visualDensity: VisualDensity.compact,
     tooltip: 'Empty cache',
-    color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.7),
+    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
   );
 
   Future<void> _onPurgeCachePressed(BuildContext context, WidgetRef ref) async {
@@ -228,8 +228,7 @@ class ConnectionSettings extends ConsumerWidget {
         },
         tooltip: 'Refresh now',
         iconSize: 20,
-        color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.7),
+        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
         icon: const Icon(Icons.refresh),
       );
 }
-

@@ -105,7 +105,7 @@ class LibrarySelectorButton extends ConsumerWidget {
           fontSize: size >= 40 ? 18 : 16,
           fontWeight: FontWeight.w500,
           height: 1.2,
-          color: theme.colorScheme.onPrimary,
+          color: theme.colorScheme.onSurface,
         ),
       ),
     );

@@ -265,7 +265,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         overflow: TextOverflow.clip,
         style: TextStyle(
           fontSize: _device.isMobile ? 14 : 20,
-          color: _theme.colorScheme.onPrimary,
+          color: _theme.colorScheme.onSurface,
         ),
       ),
       slivers: [

@@ -77,7 +77,7 @@ class _ListenBrainzConnectFormState
             'Paste the user token from your ListenBrainz settings.',
             style: TextStyle(
               fontSize: 14,
-              color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
             ),
           ),
           const SizedBox(height: 16),

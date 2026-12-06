@@ -100,12 +100,12 @@ class _ServerUrlFieldState extends State<ServerUrlField> {
                   padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
                   child: Row(
                     children: [
-                      Expanded(child: serverSummary(server)),
+                      Expanded(child: serverSummary(context, server)),
                       if (widget.scanning) const DiscoveringSpinner(),
                       if (expandable)
-                        const Icon(
+                        Icon(
                           Icons.keyboard_arrow_down,
-                          color: AppColors.onFieldHint,
+                          color: AppColors.from(context).muted,
                           size: 22,
                         ),
                     ],
@@ -117,9 +117,9 @@ class _ServerUrlFieldState extends State<ServerUrlField> {
               onPressed: widget.onEdit,
               visualDensity: VisualDensity.compact,
               tooltip: 'Enter a server address',
-              icon: const Icon(
+              icon: Icon(
                 Icons.edit,
-                color: AppColors.onFieldHint,
+                color: AppColors.from(context).muted,
                 size: 20,
               ),
             ),
@@ -175,7 +175,7 @@ class _ServerUrlFieldState extends State<ServerUrlField> {
   }
 }
 
-Widget serverSummary(DiscoveredServer server) => Row(
+Widget serverSummary(BuildContext context, DiscoveredServer server) => Row(
   children: [
     SvgPicture.asset(serverLogoAsset(server.serverType), height: 22),
     const SizedBox(width: 10),
@@ -188,20 +188,20 @@ Widget serverSummary(DiscoveredServer server) => Row(
             server.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: FontFamily.inter,
               fontSize: 15,
-              color: AppColors.onFieldFill,
+              color: AppColors.from(context).onField,
             ),
           ),
           Text(
             server.serverUrl,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: FontFamily.inter,
               fontSize: 12,
-              color: AppColors.onFieldHint,
+              color: AppColors.from(context).muted,
             ),
           ),
         ],
@@ -227,9 +227,11 @@ class _HoverableServerState extends State<_HoverableServer> {
     onEnter: (_) => setState(() => _hovered = true),
     onExit: (_) => setState(() => _hovered = false),
     child: Container(
-      color: _hovered ? Colors.black12 : Colors.transparent,
+      color: _hovered
+          ? AppColors.from(context).text.withValues(alpha: 0.06)
+          : Colors.transparent,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: serverSummary(widget.server),
+      child: serverSummary(context, widget.server),
     ),
   );
 }
@@ -238,15 +240,15 @@ class DiscoveringSpinner extends StatelessWidget {
   const DiscoveringSpinner({super.key});
 
   @override
-  Widget build(BuildContext context) => const Center(
+  Widget build(BuildContext context) => Center(
     widthFactor: 1,
     child: Padding(
-      padding: EdgeInsets.symmetric(horizontal: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: SizedBox.square(
         dimension: 18,
         child: CircularProgressIndicator(
           strokeWidth: 2,
-          color: AppColors.onFieldHint,
+          color: AppColors.from(context).muted,
         ),
       ),
     ),

@@ -25,7 +25,7 @@ class ListenBrainzSettings extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final account = ref.watch(listenBrainzAccountProvider);
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onPrimary.withValues(alpha: 0.7);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.7);
 
     return switch (account.status) {
       ListenBrainzStatus.loading => const SizedBox.shrink(),

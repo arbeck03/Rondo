@@ -68,7 +68,7 @@ class LabeledTextField extends StatelessWidget {
     maxLength: maxLength,
     inputFormatters: inputFormatters,
     style: TextStyle(
-      color: AppColors.onFieldFill,
+      color: AppColors.from(context).onField,
       fontSize: dense ? 14 : null,
     ),
     decoration: InputDecoration(
@@ -88,9 +88,9 @@ class LabeledTextField extends StatelessWidget {
           : const EdgeInsets.symmetric(horizontal: 12),
       hintText: placeholder,
       counterText: maxLength == null ? null : '',
-      hintStyle: const TextStyle(
+      hintStyle: TextStyle(
         fontSize: 16,
-        color: AppColors.onFieldHint,
+        color: AppColors.from(context).muted,
       ),
     ),
     autofocus: autofocus,

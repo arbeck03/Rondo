@@ -133,10 +133,10 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
               child: Builder(
                 builder: (context) {
                   final color = entry.isHeader
-                      ? theme.colorScheme.onPrimary.withValues(alpha: 0.6)
+                      ? theme.colorScheme.onSurface.withValues(alpha: 0.6)
                       : entry.value == widget.value
                       ? theme.colorScheme.primary
-                      : theme.colorScheme.onPrimary;
+                      : theme.colorScheme.onSurface;
                   return Row(
                     children: [
                       if (entry.leadingBuilder case final builder?) ...[

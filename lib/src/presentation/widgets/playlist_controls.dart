@@ -147,7 +147,7 @@ class _PlaylistControlsState extends State<PlaylistControls>
           HoverIconButton(
             iconSize: 20,
             icon: const Icon(JPlayer.mix),
-            color: Theme.of(context).colorScheme.onPrimary,
+            color: Theme.of(context).colorScheme.onSurface,
             tooltip: 'Shuffle play',
             onPressed: widget.isPlayLoading ? null : widget.onShuffle,
           ),
@@ -217,7 +217,7 @@ class _PlaylistControlsState extends State<PlaylistControls>
   Widget _searchButton() => HoverIconButton(
     key: _searchButtonKey,
     icon: const Icon(JPlayer.search),
-    color: Theme.of(context).colorScheme.onPrimary,
+    color: Theme.of(context).colorScheme.onSurface,
     tooltip: 'Search',
     onPressed: _openSearch,
   );
@@ -267,7 +267,7 @@ class _PlaylistControlsState extends State<PlaylistControls>
             widget.onSearchChanged?.call('');
           }
         },
-        color: Theme.of(context).colorScheme.onPrimary,
+        color: Theme.of(context).colorScheme.onSurface,
         iconSize: 14,
         style: const ButtonStyle(
           padding: WidgetStatePropertyAll(EdgeInsets.zero),

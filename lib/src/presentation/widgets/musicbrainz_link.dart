@@ -27,7 +27,7 @@ class MusicBrainzLink extends ConsumerWidget {
     );
     final color = Theme.of(
       context,
-    ).colorScheme.onPrimary.withValues(alpha: 0.6);
+    ).colorScheme.onSurface.withValues(alpha: 0.6);
     final style = TextStyle(fontSize: 12, color: color);
 
     final url = match.valueOrNull?.releaseGroupId;

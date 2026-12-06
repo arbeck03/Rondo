@@ -4,8 +4,8 @@ Status: **approved 2026-12-06**, with these answers to §10:
 
 | Q | Decision |
 |---|---|
-| 1 Blur | **Blur stays allowed** (overrides the brief's no-blur rule). The 9 blur widgets are restyled, not removed; nothing else in §3.4/§7 about removing blur applies. |
-| 2 Lyrics blur setting | Becomes **"Dim other lines"** (opacity only). |
+| 1 Blur | First "blur is ok"; then (later the same day) **"remove all the blur, except in lyrics"**. Done: blur remains only in the lyrics overlay (backdrop and the blur of other lines). A test enforces it. |
+| 2 Lyrics blur setting | Superseded by the blur answer: lyrics keep their blur, so the "Blur of other lines" setting stays as is. |
 | 3 Removed features | Stay removed; their screens are skipped. |
 | 4–8 (as one answer) | Changelog, update notice, genre mixes, catalogue and Lidarr **stay hidden**. |
 | 10 Old theme names | **Map to the nearest palette** (§3.2). |
@@ -448,3 +448,23 @@ Artifact version at phase start: `1796527951-6b13` (unchanged).
 - **Blur is allowed (Q1),** so there is no blur lint test.
 - **Goldens:** the two Paper & Cobalt goldens were regenerated; only the divider and border pixels changed.
   The 390 px goldens come with phase 2.
+
+### Fix after phase 1: readability, blur, now-playing handle (2026-12-06)
+
+You reported unreadable elements (near-black text and icons on near-black backgrounds), asked to remove all
+blur except in lyrics, and asked to remove the thick line in the now-playing screen.
+
+- **Cause of the dark-on-dark text:** JellyBox used `colorScheme.onPrimary` as the general foreground colour,
+  white in its themes; about 190 places in 65 files. In the Rondo theme, `onPrimary` is the on-accent colour,
+  which is dark on most palettes (Black & Ice `#03202E`). All those uses now take `onSurface`, the palette's
+  text colour. The sign-in fields used fixed black text and hint constants; they now take the palette's field
+  text and muted colours. The A–Z ruler no longer takes the cover-derived scheme for its bubble, which could put
+  a dark letter on a dark bubble. The landscape play button matches the portrait one.
+- **Blur removed** from the frosted panel (opaque now), the artist header, scrolling page bars (solid once
+  content scrolls under), the album/playlist cover bar, the queue drag, the cover header (the cover fades into
+  the background without the blurred copy), the vinyl pull-to-refresh shadows and the landscape player's aurora
+  background. The lyrics overlay keeps both of its blurs.
+- **Now playing:** the 113×10 px handle bar at the top is replaced by the design's "Close player" chevron
+  (top left, 44 px target).
+- **Guard test** `test/presentation/themes/style_rules_test.dart`: fails on `colorScheme.onPrimary` used outside
+  the theme, any blur outside the lyrics overlay, or the fixed black field colours.

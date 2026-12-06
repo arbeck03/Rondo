@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -10,7 +8,6 @@ import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/rating_stars.dart';
 import 'package:jplayer/src/presentation/widgets/song_row_view.dart';
 
-const _dragBlur = 8.0;
 const _dividerHeight = 28.0;
 
 class NowPlayingQueueView extends ConsumerStatefulWidget {
@@ -133,17 +130,7 @@ class _NowPlayingQueueViewState extends ConsumerState<NowPlayingQueueView> {
           final lift = Curves.easeOut.transform(animation.value);
           return Transform.scale(
             scale: 1 + 0.04 * lift,
-            child: lift < 0.01
-                ? dragged
-                : ClipRect(
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(
-                        sigmaX: _dragBlur * lift,
-                        sigmaY: _dragBlur * lift,
-                      ),
-                      child: dragged,
-                    ),
-                  ),
+            child: dragged,
           );
         },
         child: child,
@@ -187,7 +174,7 @@ class _InfinitePlayDivider extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = Theme.of(
       context,
-    ).colorScheme.onPrimary.withValues(alpha: 0.5);
+    ).colorScheme.onSurface.withValues(alpha: 0.5);
     final line = Expanded(child: Divider(color: color.withValues(alpha: 0.25)));
     return SizedBox(
       height: _dividerHeight,
@@ -252,7 +239,7 @@ class _QueueRowState extends ConsumerState<_QueueRow> {
     final row = SongRowView(
       song: widget.song,
       isPlaying: widget.isPlaying,
-      secondaryTextColor: Theme.of(context).colorScheme.onPrimary,
+      secondaryTextColor: Theme.of(context).colorScheme.onSurface,
       edgePadding: 16,
       onTap: (_) => widget.onTap(),
       onLikePressed: (_) => widget.onLikePressed(),

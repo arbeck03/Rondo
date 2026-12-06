@@ -12,7 +12,7 @@ class PluginNoticeBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final foreground = theme.colorScheme.onPrimary;
+    final foreground = theme.colorScheme.onSurface;
     final message =
         notice.message ??
         'The JellyBox Relay plugin on this server is out of date. '

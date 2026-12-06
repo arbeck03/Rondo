@@ -82,7 +82,7 @@ class _LastFmConnectFormState extends ConsumerState<LastFmConnectForm> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = theme.colorScheme.onPrimary.withValues(alpha: 0.7);
+    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.7);
     final authorizing = ref.watch(
       lastFmAccountProvider.select((account) => account.isAuthorizing),
     );

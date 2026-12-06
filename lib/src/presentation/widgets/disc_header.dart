@@ -20,7 +20,7 @@ class DiscHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = Theme.of(
       context,
-    ).colorScheme.onPrimary.withValues(alpha: 0.8);
+    ).colorScheme.onSurface.withValues(alpha: 0.8);
     return Padding(
       padding: EdgeInsets.fromLTRB(edgePadding, 14, edgePadding, 2),
       child: Row(

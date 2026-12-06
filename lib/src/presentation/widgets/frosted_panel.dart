@@ -1,8 +1,5 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/src/providers/color_scheme_provider.dart';
 
 class FrostedPanel extends ConsumerWidget {
   const FrostedPanel({
@@ -29,10 +26,8 @@ class FrostedPanel extends ConsumerWidget {
     final theme = Theme.of(context);
     final tint =
         color ??
-        (ref.watch(artworkSchemeProvider).valueOrNull?.surface ??
-                theme.bottomSheetTheme.backgroundColor ??
-                Colors.black)
-            .withValues(alpha: 0.88);
+        theme.bottomSheetTheme.backgroundColor ??
+        theme.colorScheme.surfaceContainer;
     final scrim = this.scrim;
 
     return Material(
@@ -41,10 +36,7 @@ class FrostedPanel extends ConsumerWidget {
       elevation: elevation,
       borderRadius: borderRadius,
       clipBehavior: Clip.antiAlias,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-        child: child,
-      ),
+      child: child,
     );
   }
 }

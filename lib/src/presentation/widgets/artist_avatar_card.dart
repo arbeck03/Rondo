@@ -112,7 +112,7 @@ class ArtistAvatarCard extends StatelessWidget {
                   maxLines: 1,
                   style: TextStyle(
                     fontSize: subtitleFontSize,
-                    color: theme.colorScheme.onPrimary.withValues(alpha: 0.6),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
                 ),
             ],

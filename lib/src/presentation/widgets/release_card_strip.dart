@@ -71,7 +71,7 @@ class ReleaseCardStrip extends StatelessWidget {
             style: TextStyle(
               fontSize: device.isMobile ? 20 : 24,
               fontWeight: FontWeight.w600,
-              color: theme.colorScheme.onPrimary,
+              color: theme.colorScheme.onSurface,
             ),
           ),
         ),
@@ -146,7 +146,7 @@ class ReleaseCardStrip extends StatelessWidget {
           child: Text(
             'Could not load this section.',
             style: TextStyle(
-              color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
             ),
           ),
         ),
@@ -404,7 +404,7 @@ class ReleaseCardFace extends ConsumerWidget {
                         fontSize: titleSize,
                         fontWeight: FontWeight.w600,
                         height: 1.2,
-                        color: theme.colorScheme.onPrimary,
+                        color: theme.colorScheme.onSurface,
                       ),
                     ),
                     if (subtitle.isNotEmpty)
@@ -415,7 +415,7 @@ class ReleaseCardFace extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: subtitleSize,
                           height: 1.3,
-                          color: theme.colorScheme.onPrimary.withValues(
+                          color: theme.colorScheme.onSurface.withValues(
                             alpha: 0.72,
                           ),
                         ),

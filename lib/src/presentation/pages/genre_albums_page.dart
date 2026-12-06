@@ -80,7 +80,7 @@ class _GenreAlbumsPageState extends ConsumerState<GenreAlbumsPage> {
           child: Row(
             children: [
               CupertinoNavigationBarBackButton(
-                color: _theme.colorScheme.onPrimary,
+                color: _theme.colorScheme.onSurface,
                 previousPageTitle: 'Genres',
                 onPressed: () => context.pop(),
               ),
@@ -92,7 +92,7 @@ class _GenreAlbumsPageState extends ConsumerState<GenreAlbumsPage> {
                   style: TextStyle(
                     fontSize: _device.isMobile ? 18 : 24,
                     fontWeight: FontWeight.w600,
-                    color: _theme.colorScheme.onPrimary,
+                    color: _theme.colorScheme.onSurface,
                   ),
                 ),
               ),

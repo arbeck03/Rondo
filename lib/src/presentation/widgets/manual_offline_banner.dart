@@ -8,7 +8,7 @@ class ManualOfflineBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final foreground = theme.colorScheme.onPrimary;
+    final foreground = theme.colorScheme.onSurface;
     final style = TextStyle(fontSize: 13, height: 1.2, color: foreground);
 
     return Material(

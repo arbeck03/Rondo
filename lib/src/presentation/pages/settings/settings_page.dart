@@ -169,7 +169,7 @@ class SettingsSectionPage extends StatelessWidget {
                 style: TextStyle(
                   fontSize: device.isMobile ? 22 : 26,
                   fontWeight: FontWeight.w600,
-                  color: theme.colorScheme.onPrimary,
+                  color: theme.colorScheme.onSurface,
                 ),
               ),
             ],
@@ -220,7 +220,7 @@ class _SettingsSectionTileState extends State<SettingsSectionTile> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final onPrimary = theme.colorScheme.onPrimary;
+    final onPrimary = theme.colorScheme.onSurface;
     final radius = BorderRadius.circular(6);
     return Padding(
       padding: EdgeInsets.only(top: _compact ? 4 : 12),

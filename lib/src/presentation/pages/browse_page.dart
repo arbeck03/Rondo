@@ -15,7 +15,6 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_editor.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
-import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 
@@ -428,9 +427,6 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
                       child: LetterRuler(
                         reversed: reversed,
                         haptics: _device.isMobile,
-                        colorScheme: ref
-                            .watch(artworkSchemeProvider)
-                            .valueOrNull,
                         onLetterSelected: _onLetterSelected,
                       ),
                     ),
@@ -775,7 +771,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
                             height: 1.2,
                             color: scope == selected
                                 ? _theme.colorScheme.primary
-                                : _theme.colorScheme.onPrimary,
+                                : _theme.colorScheme.onSurface,
                           ),
                         ),
                       ),
@@ -993,7 +989,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   Widget _searchButton() => HoverIconButton(
     onPressed: _openSearch,
     iconSize: 24,
-    color: Theme.of(context).colorScheme.onPrimary,
+    color: Theme.of(context).colorScheme.onSurface,
     tooltip: 'Search',
     icon: const Icon(JPlayer.search),
   );

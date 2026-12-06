@@ -44,7 +44,7 @@ class SettingNote extends StatelessWidget {
       style: TextStyle(
         fontSize: 12,
         height: 1.3,
-        color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.5),
+        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
       ),
     ),
   );
@@ -108,7 +108,7 @@ class SettingDropdown<T> extends StatelessWidget {
       style: TextStyle(
         fontSize: 14,
         height: 1.2,
-        color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
+        color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
       ),
     );
     return Padding(
@@ -137,7 +137,7 @@ class SettingDropdown<T> extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: theme.colorScheme.onPrimary.withValues(alpha: 0.2),
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
                     ),
                   ),
                 ),
@@ -164,7 +164,7 @@ class SettingDropdown<T> extends StatelessWidget {
                           height: 1.2,
                           color: (entry.key == value)
                               ? theme.colorScheme.primary
-                              : theme.colorScheme.onPrimary,
+                              : theme.colorScheme.onSurface,
                         ),
                       ),
                     ),
@@ -259,7 +259,7 @@ class ColorThemePicker extends ConsumerWidget {
             style: TextStyle(
               fontSize: 14,
               height: 1.2,
-              color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
             ),
           ),
           if (scrollable)
@@ -313,8 +313,8 @@ class _ColorThemeSwatch extends StatelessWidget {
             shape: BoxShape.circle,
             border: Border.all(
               color: selected
-                  ? Theme.of(context).colorScheme.onPrimary
-                  : Theme.of(context).colorScheme.onPrimary.withValues(
+                  ? Theme.of(context).colorScheme.onSurface
+                  : Theme.of(context).colorScheme.onSurface.withValues(
                       alpha: 0.24,
                     ),
               width: selected ? 2 : 1,
@@ -378,7 +378,7 @@ class SettingSlider extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 14,
                 height: 1.2,
-                color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
               ),
             ),
           ),
@@ -411,7 +411,7 @@ class SettingSlider extends ConsumerWidget {
               '${current.round()}$suffix',
               style: TextStyle(
                 fontSize: 13,
-                color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
               ),
             ),
           ),

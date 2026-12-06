@@ -55,7 +55,7 @@ class CatalogAttribution extends ConsumerWidget {
     final url = this.url;
     final color = Theme.of(
       context,
-    ).colorScheme.onPrimary.withValues(alpha: 0.6);
+    ).colorScheme.onSurface.withValues(alpha: 0.6);
     final row = Row(
       mainAxisSize: MainAxisSize.min,
       children: [

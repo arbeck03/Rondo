@@ -122,7 +122,7 @@ class _MixPageScaffoldState extends State<MixPageScaffold> {
         overflow: TextOverflow.clip,
         style: TextStyle(
           fontSize: _device.isMobile ? 14 : 20,
-          color: _theme.colorScheme.onPrimary,
+          color: _theme.colorScheme.onSurface,
         ),
       ),
       slivers: [
@@ -238,7 +238,7 @@ class _MixPageScaffoldState extends State<MixPageScaffold> {
               child: Icon(
                 Icons.circle,
                 size: 4,
-                color: _theme.colorScheme.onPrimary.withValues(alpha: 0.6),
+                color: _theme.colorScheme.onSurface.withValues(alpha: 0.6),
               ),
             ),
           ],

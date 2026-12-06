@@ -49,7 +49,7 @@ class ResumeSetButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final point = ref.watch(resumeOfferProvider(item.id));
     if (point == null) return const SizedBox.shrink();
-    final color = Theme.of(context).colorScheme.onPrimary;
+    final color = Theme.of(context).colorScheme.onSurface;
     final busy = ref.watch(setPlaybackProvider) == item.id;
     return Padding(
       padding: const EdgeInsets.only(left: 8),

@@ -28,7 +28,7 @@ class AppChip extends StatelessWidget {
   static Color labelColor(BuildContext context, {required bool selected}) =>
       selected
       ? AppColors.from(context).onAccent
-      : Theme.of(context).colorScheme.onPrimary;
+      : Theme.of(context).colorScheme.onSurface;
 
   static bool _mobile(BuildContext context) =>
       DeviceType.fromScreenSize(MediaQuery.sizeOf(context)).isMobile;

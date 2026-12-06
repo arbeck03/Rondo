@@ -82,7 +82,7 @@ class _LidarrConnectFormState extends ConsumerState<LidarrConnectForm> {
             'The API key is under Settings > General in Lidarr.',
             style: TextStyle(
               fontSize: 14,
-              color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
             ),
           ),
           const SizedBox(height: 16),

@@ -190,13 +190,15 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
 
   Widget _sheetHeader(BuildContext context) => SizedBox(
     height: kMinInteractiveDimension,
-    child: Center(
-      child: Container(
-        width: 113,
-        height: 10,
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-          borderRadius: BorderRadius.circular(5),
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(start: 12),
+        child: IconButton(
+          onPressed: () => Navigator.of(context).maybePop(),
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+          color: Theme.of(context).colorScheme.onSurface,
+          icon: const Icon(Icons.keyboard_arrow_down, size: 28),
         ),
       ),
     ),
@@ -206,7 +208,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     valueListenable: _queueShown,
     builder: (context, isShown, _) => HoverIconButton(
       onPressed: () => _queueShown.value = !isShown,
-      color: _theme.colorScheme.onPrimary,
+      color: _theme.colorScheme.onSurface,
       iconSize: _isMobile ? 26 : 24,
       tooltip: isShown ? 'Hide queue' : 'Queue',
       icon: const Icon(Icons.queue_music),
@@ -577,7 +579,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
 
   Widget _moreButton(MediaItem? currentSong) => HoverIconButton(
     onPressed: () => _onMorePressed(currentSong),
-    color: _theme.colorScheme.onPrimary,
+    color: _theme.colorScheme.onSurface,
     iconSize: _isMobile ? 26 : 24,
     icon: const Icon(Icons.more_vert),
   );
@@ -613,7 +615,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
         spacing: spacing,
         touchPadding: touchPadding,
         color: _theme.colorScheme.primary,
-        emptyColor: _theme.colorScheme.onPrimary.withValues(alpha: 0.35),
+        emptyColor: _theme.colorScheme.onSurface.withValues(alpha: 0.35),
         onChanged: song == null || isOffline
             ? null
             : (rating) => _onRateCurrent(song, rating),
@@ -691,21 +693,21 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
 
   Widget _playPauseButton() => PlayPauseButton(
     onPressed: ref.read(barControlsProvider).togglePlay,
-    background: _theme.colorScheme.onPrimary,
+    background: _theme.colorScheme.onSurface,
     foreground: _theme.scaffoldBackgroundColor,
     stateNotifier: _isPlaying,
   );
 
   Widget _prevTrackButton({double size = 24}) => HoverIconButton(
     onPressed: ref.read(barControlsProvider).previous,
-    color: _theme.colorScheme.onPrimary,
+    color: _theme.colorScheme.onSurface,
     iconSize: size,
     icon: const Icon(Entypo.fast_backward),
   );
 
   Widget _nextTrackButton({double size = 24}) => HoverIconButton(
     onPressed: ref.read(barControlsProvider).next,
-    color: _theme.colorScheme.onPrimary,
+    color: _theme.colorScheme.onSurface,
     iconSize: size,
     icon: const Icon(Entypo.fast_forward),
   );
@@ -716,7 +718,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
       return HoverIconButton(
         onPressed: () =>
             ref.read(barControlsProvider).setShuffle(enabled: !enabled),
-        color: _theme.colorScheme.onPrimary,
+        color: _theme.colorScheme.onSurface,
         iconSize: size,
         icon: const Icon(JPlayer.mix),
         selectedIcon: const Icon(JPlayer.mix),
@@ -739,7 +741,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
             LoopMode.one => LoopMode.off,
           },
         ),
-        color: _theme.colorScheme.onPrimary,
+        color: _theme.colorScheme.onSurface,
         iconSize: size,
         icon: icon,
         selectedIcon: icon,
@@ -749,7 +751,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
   );
 
   Widget _sleepTimerButton({double size = 24}) => SleepTimerButton(
-    color: _theme.colorScheme.onPrimary,
+    color: _theme.colorScheme.onSurface,
     iconSize: size,
   );
 
@@ -758,7 +760,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     bool showsDeviceName = false,
   }) => PlaybackTargetButton(
     size: size,
-    color: _theme.colorScheme.onPrimary,
+    color: _theme.colorScheme.onSurface,
     showsDeviceName: showsDeviceName,
   );
 
@@ -775,8 +777,8 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                 ref.read(lyricsVisibleProvider.notifier).state = !isShown;
               }
             : null,
-        color: _theme.colorScheme.onPrimary,
-        disabledColor: _theme.colorScheme.onPrimary.withOpacity(0.3),
+        color: _theme.colorScheme.onSurface,
+        disabledColor: _theme.colorScheme.onSurface.withOpacity(0.3),
         iconSize: size,
         tooltip: switch ((hasLyrics, isShown)) {
           (_, true) => 'Hide lyrics',
@@ -820,7 +822,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
               return HoverIconButton(
                 onPressed: () =>
                     ref.read(downloadManagerProvider).downloadSong(currentSong),
-                color: _theme.colorScheme.onPrimary,
+                color: _theme.colorScheme.onSurface,
                 iconSize: _isMobile ? 26 : 24,
                 icon: const Icon(JPlayer.download),
               );
@@ -843,7 +845,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
       return HoverIconButton(
         onPressed: () =>
             ref.read(downloadManagerProvider).downloadSong(currentSong),
-        color: _theme.colorScheme.onPrimary,
+        color: _theme.colorScheme.onSurface,
         iconSize: _isMobile ? 26 : 24,
         icon: const Icon(JPlayer.download),
       );
@@ -855,7 +857,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
       final song = ref.watch(barSongProvider);
       return HoverIconButton(
         onPressed: song == null ? null : () => _onLikeCurrent(song),
-        color: _theme.colorScheme.onPrimary,
+        color: _theme.colorScheme.onSurface,
         mutedHover: true,
         iconSize: size,
         icon: const Icon(CupertinoIcons.heart),

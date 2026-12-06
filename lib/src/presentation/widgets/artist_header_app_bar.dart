@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
@@ -60,17 +58,11 @@ class ArtistHeaderAppBar extends StatelessWidget {
         listenable: withTitle ? fade : controller,
         builder: (context, _) {
           final opacity = _barOpacity(withTitle: withTitle);
-          return ClipRect(
-            child: BackdropFilter(
-              enabled: opacity > 0,
-              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-              child: ColoredBox(
-                color: (barColor ?? theme.scaffoldBackgroundColor).withValues(
-                  alpha: 0.9 * opacity,
-                ),
-                child: const SizedBox.expand(),
-              ),
+          return ColoredBox(
+            color: (barColor ?? theme.scaffoldBackgroundColor).withValues(
+              alpha: opacity,
             ),
+            child: const SizedBox.expand(),
           );
         },
       );
@@ -138,7 +130,7 @@ class _ArtistTitle extends StatelessWidget {
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w700,
-            color: Theme.of(context).colorScheme.onPrimary,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
       ),

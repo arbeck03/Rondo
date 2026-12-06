@@ -58,7 +58,7 @@ class SortMenuButton<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => HoverIconButton(
     icon: const Icon(Icons.sort),
-    color: Theme.of(context).colorScheme.onPrimary,
+    color: Theme.of(context).colorScheme.onSurface,
     tooltip: 'Sort',
     onPressed: () => _open(context).ignore(),
   );

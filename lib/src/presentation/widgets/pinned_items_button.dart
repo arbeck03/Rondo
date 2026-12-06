@@ -179,7 +179,7 @@ class _PinnedGrid extends ConsumerWidget {
         'menu of an album, artist, playlist or song.',
         style: TextStyle(
           fontSize: 13,
-          color: theme.colorScheme.onPrimary.withValues(alpha: 0.7),
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
         ),
       );
     }
@@ -338,7 +338,7 @@ class _PinnedCardState extends ConsumerState<_PinnedCard> {
                 fontSize: _cardNameSize,
                 fontWeight: FontWeight.w500,
                 height: 1.2,
-                color: theme.colorScheme.onPrimary,
+                color: theme.colorScheme.onSurface,
               ),
             ),
             Text(
@@ -347,7 +347,7 @@ class _PinnedCardState extends ConsumerState<_PinnedCard> {
               style: TextStyle(
                 fontSize: _cardKindSize,
                 height: 1.2,
-                color: theme.colorScheme.onPrimary.withValues(alpha: 0.6),
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
               ),
             ),
           ],

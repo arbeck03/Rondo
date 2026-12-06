@@ -168,7 +168,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         icon: const Icon(Icons.delete_outline),
         iconSize: 20,
         tooltip: 'Forget mixes, restart to re-sync (debug)',
-        color: Theme.of(context).colorScheme.onPrimary,
+        color: Theme.of(context).colorScheme.onSurface,
       ),
       IconButton(
         onPressed: () =>
@@ -176,7 +176,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         icon: const Icon(Icons.refresh),
         iconSize: 20,
         tooltip: 'Rebuild mixes (debug)',
-        color: Theme.of(context).colorScheme.onPrimary,
+        color: Theme.of(context).colorScheme.onSurface,
       ),
     ],
   );
