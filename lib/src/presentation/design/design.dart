@@ -9,6 +9,7 @@ export 'cover_tile.dart';
 export 'dialogs.dart';
 export 'fields.dart';
 export 'headers.dart';
+export 'icons/rondo_icons.dart';
 export 'rondo_chip.dart';
 export 'rows.dart';
 export 'sheets.dart';
