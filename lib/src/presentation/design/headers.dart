@@ -42,12 +42,20 @@ class SectionHeader extends StatelessWidget {
     this.title, {
     this.actionLabel,
     this.onAction,
+    this.trailing,
+    this.horizontalPadding = 20,
     super.key,
   });
 
   final String title;
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// A 44 px control after the action (the playlists sort button).
+  final Widget? trailing;
+
+  /// Space before the title; the action side keeps 12 px for its tap area.
+  final double horizontalPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +64,7 @@ class SectionHeader extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 44),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 12, 0),
+        padding: EdgeInsets.fromLTRB(horizontalPadding, 0, 12, 0),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -87,6 +95,7 @@ class SectionHeader extends StatelessWidget {
                 ),
                 child: Text(action),
               ),
+            ?trailing,
           ],
         ),
       ),

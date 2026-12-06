@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Loads Manrope and the Material icon font so goldens show real glyphs
 /// instead of the test font's boxes.
@@ -49,4 +52,29 @@ void useWindow(WidgetTester tester, double width, double height) {
     ..physicalSize = Size(width, height)
     ..devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+}
+
+/// Answers the platform calls a full screen makes in a golden test: the
+/// image cache's folders, connectivity and shared preferences.
+void stubScreenPlugins([Map<String, Object> prefs = const {}]) {
+  SharedPreferences.setMockInitialValues(prefs);
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
+  messenger.setMockMethodCallHandler(
+    pathProvider,
+    (_) async => Directory.systemTemp.path,
+  );
+  addTearDown(() => messenger.setMockMethodCallHandler(pathProvider, null));
+  for (final name in [
+    'dev.fluttercommunity.plus/connectivity',
+    'dev.fluttercommunity.plus/connectivity_status',
+  ]) {
+    final channel = MethodChannel(name);
+    messenger.setMockMethodCallHandler(
+      channel,
+      (call) async => call.method == 'check' ? ['wifi'] : null,
+    );
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  }
 }

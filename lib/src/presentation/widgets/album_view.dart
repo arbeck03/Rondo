@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
-import 'package:jplayer/src/presentation/themes/app_colors.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/circle_play_button.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/download_badge_icon.dart';
@@ -27,9 +27,10 @@ class AlbumView extends ConsumerStatefulWidget {
     super.key,
   });
 
-  static const coverTextSpacing = 6.0;
-  static const titleFontSize = 16.0;
-  static const subtitleFontSize = 14.0;
+  static const coverTextSpacing = 8.0;
+  static const titleFontSize = 13.0;
+  static const subtitleFontSize = 12.0;
+  static const lineHeight = 1.35;
 
   final LibraryItem album;
   final bool showArtist;
@@ -110,11 +111,11 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
                 children: [
                   NowPlayingGlow(
                     item: widget.album,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                     child:
                         widget.coverOverride ??
                         ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(10),
                           child: Image(
                             image: _libraryImage,
                             fit: BoxFit.cover,
@@ -183,10 +184,11 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
 
   Widget _titleText() => Text(
     widget.album.name,
-    style: const TextStyle(
+    style: TextStyle(
       fontSize: AlbumView.titleFontSize,
-      fontWeight: FontWeight.w500,
-      height: 1.2,
+      fontWeight: FontWeight.w700,
+      height: AlbumView.lineHeight,
+      color: AppPalette.from(context).text,
       overflow: TextOverflow.ellipsis,
     ).merge(widget.mainTextStyle),
     maxLines: 1,
@@ -196,9 +198,9 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
     _subtitleText,
     style: TextStyle(
       fontSize: AlbumView.subtitleFontSize,
-      fontWeight: FontWeight.w400,
-      height: 1.2,
-      color: AppColors.from(context).secondaryText,
+      fontWeight: FontWeight.w500,
+      height: AlbumView.lineHeight,
+      color: AppPalette.from(context).muted,
       overflow: TextOverflow.ellipsis,
     ).merge(widget.subTextStyle),
     maxLines: 1,

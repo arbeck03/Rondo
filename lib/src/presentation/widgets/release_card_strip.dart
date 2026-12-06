@@ -1,13 +1,14 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/circle_play_button.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
@@ -29,8 +30,8 @@ class ReleaseCardStrip extends StatelessWidget {
     super.key,
   });
 
-  static const rows = 2;
-  static const mobilePageFraction = 0.7;
+  /// Card width on a phone (`ice-H-Full`): the next card peeks in.
+  static const mobileCardWidth = 250.0;
   static const columnWidth = 340.0;
 
   final String title;
@@ -43,10 +44,13 @@ class ReleaseCardStrip extends StatelessWidget {
   final VoidCallback? onRetry;
   final double horizontalPadding;
 
-  double get _spacing => device.isMobile ? 8 : 12;
+  /// One row on a phone, two on wider screens.
+  int get _rows => device.isMobile ? 1 : 2;
+
+  double get _spacing => 12;
 
   double get _height =>
-      ReleaseCard.heightFor(device) * rows + _spacing * (rows - 1);
+      ReleaseCard.heightFor(device) * _rows + _spacing * (_rows - 1);
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +60,7 @@ class ReleaseCardStrip extends StatelessWidget {
           list.isEmpty ? null : _strip(list.length, (i) => _card(list[i])),
       error: (error, stackTrace) => _message(theme, showRetry: true),
       loading: () =>
-          _strip((device.isMobile ? 3 : 6) * rows, (_) => _shimmer()),
+          _strip((device.isMobile ? 3 : 6) * _rows, (_) => _shimmer()),
     );
 
     if (content == null) return const SizedBox.shrink();
@@ -64,20 +68,9 @@ class ReleaseCardStrip extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-          child: Text(
-            title,
-            style: TextStyle(
-              fontSize: device.isMobile ? 20 : 24,
-              fontWeight: FontWeight.w600,
-              color: theme.colorScheme.onSurface,
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
+        SectionHeader(title, horizontalPadding: horizontalPadding),
         content,
-        const SizedBox(height: 28),
+        const SizedBox(height: 8),
       ],
     );
   }
@@ -90,10 +83,13 @@ class ReleaseCardStrip extends StatelessWidget {
     optionsBuilder: optionsBuilder,
   );
 
-  Widget _shimmer() =>
-      ShimmerBox(height: ReleaseCard.heightFor(device), radius: 12);
+  Widget _shimmer() => ShimmerBox(
+    height: ReleaseCard.heightFor(device),
+    radius: ReleaseCardFace.radius,
+  );
 
   Widget _strip(int count, Widget Function(int) builder) {
+    final rows = _rows;
     final pages = (count / rows).ceil();
     Widget page(int page) => Column(
       spacing: _spacing,
@@ -114,10 +110,16 @@ class ReleaseCardStrip extends StatelessWidget {
     return SizedBox(
       height: _height,
       child: device.isMobile
-          ? _MobilePages(
-              count: pages,
-              leadingInset: horizontalPadding,
-              builder: (index) => spaced(page(index)),
+          ? ListView.builder(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.only(
+                left: horizontalPadding,
+                right: max(0, horizontalPadding - _spacing),
+              ),
+              itemCount: pages,
+              itemBuilder: (context, index) => spaced(
+                SizedBox(width: mobileCardWidth, child: page(index)),
+              ),
             )
           : HorizontalScrollRegion(
               controlsInset: horizontalPadding / 2,
@@ -157,45 +159,6 @@ class ReleaseCardStrip extends StatelessWidget {
   );
 }
 
-class _MobilePages extends StatefulWidget {
-  const _MobilePages({
-    required this.count,
-    required this.leadingInset,
-    required this.builder,
-  });
-
-  final int count;
-  final double leadingInset;
-  final Widget Function(int) builder;
-
-  @override
-  State<_MobilePages> createState() => _MobilePagesState();
-}
-
-class _MobilePagesState extends State<_MobilePages> {
-  final _controller = PageController(
-    viewportFraction: ReleaseCardStrip.mobilePageFraction,
-  );
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(left: widget.leadingInset),
-    child: PageView.builder(
-      controller: _controller,
-      padEnds: false,
-      allowImplicitScrolling: true,
-      itemCount: widget.count,
-      itemBuilder: (context, index) => widget.builder(index),
-    ),
-  );
-}
-
 class ReleaseCard extends ConsumerStatefulWidget {
   const ReleaseCard({
     required this.item,
@@ -213,9 +176,9 @@ class ReleaseCard extends ConsumerStatefulWidget {
   final List<ContextMenuAction> Function(BuildContext, LibraryItem)?
   optionsBuilder;
 
-  static double heightFor(DeviceType device) => device.isMobile ? 56 : 72;
+  static double heightFor(DeviceType device) => device.isMobile ? 100 : 72;
 
-  static double paddingFor(DeviceType device) => device.isMobile ? 6 : 8;
+  static double paddingFor(DeviceType device) => device.isMobile ? 10 : 8;
 
   @override
   ConsumerState<ReleaseCard> createState() => _ReleaseCardState();
@@ -276,7 +239,7 @@ class _ReleaseCardState extends ConsumerState<ReleaseCard> {
         padding: ReleaseCard.paddingFor(device),
         titleSize: device.isMobile ? 14 : 15,
         subtitleSize: device.isMobile ? 12 : 13,
-        coverOverlay: _playButton(height),
+        coverOverlay: _playButton(height - 2 * ReleaseCard.paddingFor(device)),
       ),
     );
 
@@ -325,7 +288,7 @@ class ReleaseCardFace extends ConsumerWidget {
     super.key,
   });
 
-  static const radius = 12.0;
+  static const radius = 14.0;
   static const _baseTint = Color(0x12FFFFFF);
 
   final LibraryItem item;
@@ -334,9 +297,6 @@ class ReleaseCardFace extends ConsumerWidget {
   final double titleSize;
   final double subtitleSize;
   final Widget? coverOverlay;
-
-  String _subtitle(BuildContext context) =>
-      [?item.albumArtist, ?_releaseLabel(context)].join(' · ');
 
   String? _releaseLabel(BuildContext context) {
     final date = item.originalReleaseDate;
@@ -356,12 +316,14 @@ class ReleaseCardFace extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
+    final palette = AppPalette.from(context);
+    final soft = palette.text.withValues(alpha: 0.82);
     final tinted = ref.watch(settingProvider(AppSetting.recentReleasesTinted));
     final scheme = tinted
         ? ref.watch(itemCoverSchemeProvider(item)).valueOrNull
         : null;
-    final subtitle = _subtitle(context);
+    final artist = item.albumArtist;
+    final released = _releaseLabel(context);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -373,7 +335,7 @@ class ReleaseCardFace extends ConsumerWidget {
         height: height,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(radius),
-          color: tinted ? null : AppColors.from(context).card,
+          color: tinted ? null : palette.raised,
           gradient: scheme == null
               ? null
               : LinearGradient(
@@ -383,15 +345,13 @@ class ReleaseCardFace extends ConsumerWidget {
                   ],
                 ),
         ),
+        padding: EdgeInsets.all(padding),
         child: Row(
           children: [
             _cover(ref),
             Expanded(
               child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: padding + 2,
-                  vertical: padding,
-                ),
+                padding: const EdgeInsets.only(left: 12),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,22 +362,33 @@ class ReleaseCardFace extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: titleSize,
-                        fontWeight: FontWeight.w600,
-                        height: 1.2,
-                        color: theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.w800,
+                        height: 1.35,
+                        color: palette.text,
                       ),
                     ),
-                    if (subtitle.isNotEmpty)
+                    if (artist != null && artist.isNotEmpty)
                       Text(
-                        subtitle,
+                        artist,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: subtitleSize,
-                          height: 1.3,
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.72,
-                          ),
+                          fontWeight: FontWeight.w600,
+                          height: 1.35,
+                          color: soft,
+                        ),
+                      ),
+                    if (released != null)
+                      Text(
+                        released,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: subtitleSize - 1,
+                          fontWeight: FontWeight.w600,
+                          height: 1.35,
+                          color: soft,
                         ),
                       ),
                   ],
@@ -431,14 +402,12 @@ class ReleaseCardFace extends ConsumerWidget {
   }
 
   Widget _cover(WidgetRef ref) => SizedBox.square(
-    dimension: height,
+    dimension: height - 2 * padding,
     child: Stack(
       fit: StackFit.expand,
       children: [
         ClipRRect(
-          borderRadius: const BorderRadius.horizontal(
-            left: Radius.circular(radius),
-          ),
+          borderRadius: BorderRadius.circular(8),
           child: Image(
             image: ref.watch(imageServiceProvider).itemImage(item),
             fit: BoxFit.cover,

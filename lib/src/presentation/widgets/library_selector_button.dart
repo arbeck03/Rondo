@@ -10,6 +10,8 @@ import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/data/storages/account_store.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/app_dropdown.dart';
 import 'package:jplayer/src/presentation/widgets/server_accounts.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
@@ -66,8 +68,13 @@ class LibrarySelectorButton extends ConsumerWidget {
     required this.size,
     this.showName = false,
     this.maxNameWidth = 180,
+    this.asTitle = false,
     super.key,
   });
+
+  /// Shows the library name as the screen title with a chevron
+  /// (`ice-H-Full`) instead of the cover and a small name.
+  final bool asTitle;
 
   final double size;
   final bool showName;
@@ -91,8 +98,11 @@ class LibrarySelectorButton extends ConsumerWidget {
   }
 
   Widget _customButton(WidgetRef ref, ThemeData theme, LibraryItem? library) {
-    final avatar = _avatar(ref, theme, library, size);
     final name = library?.name;
+    if (asTitle && name != null && name.isNotEmpty) {
+      return _TitleButton(name: name, maxWidth: maxNameWidth);
+    }
+    final avatar = _avatar(ref, theme, library, size);
     if (!showName || name == null || name.isEmpty) return avatar;
 
     final label = ConstrainedBox(
@@ -289,6 +299,45 @@ class LibrarySelectorButton extends ConsumerWidget {
           _customButton(ref, theme, selected ?? current),
       onChanged: (choice) => _onChanged(context, ref, choice, activeId),
       entries: entries,
+    );
+  }
+}
+
+class _TitleButton extends StatelessWidget {
+  const _TitleButton({required this.name, required this.maxWidth});
+
+  final String name;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.from(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxWidth),
+              child: Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.56,
+                  height: 1.2,
+                  color: p.text,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          RondoIcon(RondoIcons.chevronDown, size: 20, color: p.text),
+        ],
+      ),
     );
   }
 }

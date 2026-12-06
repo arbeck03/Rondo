@@ -56,3 +56,6 @@ packages/*/build/
 
 # Staged input for the Flatpak build (linux/packaging/flatpak/stage.sh)
 linux/packaging/flatpak/stage/
+
+# Flutter golden test failure output (regenerate with --update-goldens)
+test/**/failures/

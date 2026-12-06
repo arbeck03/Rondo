@@ -24,10 +24,14 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m1(name) => "Options for ${name}";
 
-  static String m2(count) => "${count} min";
+  static String m2(name) => "Resume ${name}";
 
-  static String m3(count) =>
+  static String m3(count) => "${count} min";
+
+  static String m4(count) =>
       "${Intl.plural(count, one: '1 song', other: '${count} songs')}";
+
+  static String m5(index, count) => "Track ${index} of ${count}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -39,9 +43,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Couldn\'t load lyrics",
     ),
     "dragToReorder": m0,
+    "goOffline": MessageLookupByLibrary.simpleMessage("Go offline"),
     "hideLyrics": MessageLookupByLibrary.simpleMessage("Hide lyrics"),
     "infinitePlayback": MessageLookupByLibrary.simpleMessage(
       "Infinite playback",
+    ),
+    "leaveOfflineMode": MessageLookupByLibrary.simpleMessage(
+      "Leave offline mode",
     ),
     "letterIndex": MessageLookupByLibrary.simpleMessage("A to Z index"),
     "lookingForLyrics": MessageLookupByLibrary.simpleMessage(
@@ -58,6 +66,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "orStopAfter": MessageLookupByLibrary.simpleMessage("Or stop after"),
     "orStopAt": MessageLookupByLibrary.simpleMessage("Or stop at"),
     "pause": MessageLookupByLibrary.simpleMessage("Pause"),
+    "pinned": MessageLookupByLibrary.simpleMessage("Pinned"),
     "play": MessageLookupByLibrary.simpleMessage("Play"),
     "playOn": MessageLookupByLibrary.simpleMessage("Play on"),
     "playOnDevice": MessageLookupByLibrary.simpleMessage(
@@ -75,6 +84,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Remove from queue",
     ),
     "repeat": MessageLookupByLibrary.simpleMessage("Repeat"),
+    "resumeItem": m2,
     "retry": MessageLookupByLibrary.simpleMessage("Retry"),
     "save": MessageLookupByLibrary.simpleMessage("Save"),
     "saved": MessageLookupByLibrary.simpleMessage("Saved"),
@@ -83,16 +93,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "shuffle": MessageLookupByLibrary.simpleMessage("Shuffle"),
     "sleep": MessageLookupByLibrary.simpleMessage("Sleep"),
     "sleepClock": MessageLookupByLibrary.simpleMessage("Clock"),
-    "sleepMinutes": m2,
+    "sleepMinutes": m3,
     "sleepTime": MessageLookupByLibrary.simpleMessage("Time"),
     "sleepTracks": MessageLookupByLibrary.simpleMessage("Tracks"),
-    "songCount": m3,
+    "songCount": m4,
     "songOptions": MessageLookupByLibrary.simpleMessage("Song options"),
+    "sortPlaylists": MessageLookupByLibrary.simpleMessage("Sort playlists"),
     "stopIn": MessageLookupByLibrary.simpleMessage("Stop in"),
     "stopTimer": MessageLookupByLibrary.simpleMessage("Stop timer"),
     "tabBrowse": MessageLookupByLibrary.simpleMessage("Browse"),
     "tabDownloads": MessageLookupByLibrary.simpleMessage("Downloads"),
     "tabHome": MessageLookupByLibrary.simpleMessage("Home"),
     "tabSettings": MessageLookupByLibrary.simpleMessage("Settings"),
+    "trackOfCount": m5,
   };
 }

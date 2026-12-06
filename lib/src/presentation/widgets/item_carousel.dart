@@ -4,11 +4,12 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/album_card_metrics.dart';
 import 'package:jplayer/src/presentation/widgets/album_view.dart';
-import 'package:jplayer/src/presentation/widgets/clickable_widget.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/horizontal_scroll_region.dart';
 import 'package:jplayer/src/presentation/widgets/shimmer.dart';
@@ -67,63 +68,16 @@ class ItemCarousel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            horizontalPadding,
-            0,
-            horizontalPadding,
-            12,
-          ),
-          child: _header(theme),
+        SectionHeader(
+          title,
+          horizontalPadding: horizontalPadding,
+          actionLabel: onTitleTap == null ? null : S.of(context).seeAll,
+          onAction: onTitleTap,
+          trailing: trailing,
         ),
         content,
-        const SizedBox(height: 28),
+        const SizedBox(height: 8),
       ],
-    );
-  }
-
-  Widget _header(ThemeData theme) {
-    final label = _title(theme);
-    final action = trailing;
-    if (action == null) return label;
-
-    return Row(
-      children: [
-        Expanded(
-          child: Align(alignment: Alignment.centerLeft, child: label),
-        ),
-        action,
-      ],
-    );
-  }
-
-  Widget _title(ThemeData theme) {
-    final text = Text(
-      title,
-      style: TextStyle(
-        fontSize: device.isMobile ? 20 : 24,
-        fontWeight: FontWeight.w600,
-        color: theme.colorScheme.onSurface,
-      ),
-    );
-    if (onTitleTap == null) return text;
-
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: ClickableWidget(
-        onPressed: onTitleTap,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            text,
-            Icon(
-              Icons.chevron_right,
-              size: device.isMobile ? 24 : 28,
-              color: theme.colorScheme.onSurface,
-            ),
-          ],
-        ),
-      ),
     );
   }
 

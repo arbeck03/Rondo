@@ -3,10 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/anchored_dropdown.dart';
 import 'package:jplayer/src/presentation/widgets/circle_play_button.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
@@ -100,7 +103,7 @@ class _PinnedItemsButtonState extends ConsumerState<PinnedItemsButton> {
       child: HoverZoom(
         builder: (context, hovered) => IconButton(
           onPressed: _dropdown.toggle,
-          tooltip: 'Pinned',
+          tooltip: S.of(context).pinned,
           padding: EdgeInsets.zero,
           constraints: BoxConstraints.tight(Size.square(widget.tapSize)),
           style: IconButton.styleFrom(
@@ -123,10 +126,8 @@ class _PinnedIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = Icon(
-      count > 0 ? Icons.push_pin : Icons.push_pin_outlined,
-      size: size,
-    );
+    final p = AppPalette.from(context);
+    final icon = RondoIcon(RondoIcons.pin, size: size, color: p.text);
     if (count == 0) return icon;
 
     return Stack(
@@ -134,23 +135,24 @@ class _PinnedIcon extends StatelessWidget {
       children: [
         icon,
         Positioned(
-          top: -4,
-          right: -7,
-          child: DecoratedBox(
+          top: -7,
+          right: -9,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 16),
+            height: 16,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.error,
+              color: p.accent,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-              child: Text(
-                '$count',
-                style: const TextStyle(
-                  fontSize: 10,
-                  height: 1.2,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                ),
+            child: Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w800,
+                height: 1,
+                color: p.onAccent,
               ),
             ),
           ),

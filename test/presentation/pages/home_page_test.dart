@@ -1,4 +1,3 @@
-import 'package:faker_dart/faker_dart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +31,7 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../app_wrapper.dart';
 import '../../provider_container.dart';
+import '../design/design_harness.dart';
 
 class MockCurrentLibraryNotifier extends AutoDisposeAsyncNotifier<LibraryItem?>
     with Mock
@@ -62,6 +62,16 @@ class FakeTodaysPlaylistsNotifier extends TodaysPlaylistsNotifier {
   Future<void> regenerate() async => regenerateCount++;
 }
 
+String _kindLabel(ItemKind kind) => switch (kind) {
+  ItemKind.album => 'Album',
+  ItemKind.playlist => 'Playlist',
+  ItemKind.song => 'Song',
+  ItemKind.artist => 'Artist',
+  ItemKind.genre => 'Genre',
+  ItemKind.library => 'Library',
+  ItemKind.unknown => 'Item',
+};
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -73,24 +83,23 @@ void main() {
   late MockDownloadDatabase mockDownloadDatabase;
   late MockPlayHistoryDatabase mockPlayHistory;
 
-  final faker = Faker.instance;
-
-  List<LibraryItem> createItems(int count, ItemKind kind) => List.generate(
-    count,
-    (_) => LibraryItem(
-      id: faker.datatype.uuid(),
-      name: faker.lorem.sentence(),
-      kind: kind,
-      albumArtist: faker.name.fullName(),
-    ),
-  );
+  List<LibraryItem> createItems(int count, ItemKind kind, {String? prefix}) =>
+      List.generate(
+        count,
+        (index) => LibraryItem(
+          id: '${prefix ?? kind.name}-${index + 1}',
+          name: '${_kindLabel(kind)} ${index + 1}',
+          kind: kind,
+          albumArtist: 'Artist ${index + 1}',
+        ),
+      );
 
   List<GeneratedPlaylist> createGenerated(int count) => List.generate(
     count,
     (index) => GeneratedPlaylist(
       item: LibraryItem(
         id: 'generated-$index',
-        name: '${faker.lorem.word()} mix $index',
+        name: 'Mix ${index + 1}',
         kind: ItemKind.playlist,
       ),
       coverSongs: const [],
@@ -98,8 +107,8 @@ void main() {
   );
 
   final mockLibrary = LibraryItem(
-    id: faker.datatype.uuid(),
-    name: faker.lorem.word(),
+    id: 'library-1',
+    name: 'Music',
     kind: ItemKind.library,
     collectionType: 'music',
   );
@@ -139,27 +148,38 @@ void main() {
               AppSetting.recentReleasesHidden,
             ).overrideWithValue(true),
           recentReleasesProvider.overrideWith(
-            (_) async => recentReleases ?? createItems(10, ItemKind.album),
+            (_) async =>
+                recentReleases ??
+                createItems(10, ItemKind.album, prefix: 'release'),
           ),
           itemCoverSchemeProvider.overrideWith((_, _) async => null),
           favouriteSongsProvider.overrideWith((_) async => const LibraryPage()),
           favouriteAlbumsProvider.overrideWith(
-            (_) async => favourites ?? createItems(3, ItemKind.album),
+            (_) async =>
+                favourites ??
+                createItems(3, ItemKind.album, prefix: 'favourite'),
           ),
           favouritePlaylistsProvider.overrideWith((_) async => const []),
           recentlyPlayedAlbumsProvider.overrideWith(
-            (_) async => recentlyPlayed ?? createItems(3, ItemKind.album),
+            (_) async =>
+                recentlyPlayed ??
+                createItems(3, ItemKind.album, prefix: 'played'),
           ),
           recentlyAddedAlbumsProvider.overrideWith((_) async {
             onRecentlyAddedFetch?.call();
-            return recentlyAdded ?? createItems(3, ItemKind.album);
+            return recentlyAdded ??
+                createItems(3, ItemKind.album, prefix: 'added');
           }),
           if (!playlistsFromServer)
             homePlaylistsProvider.overrideWith(
-              (_) async => playlists ?? createItems(3, ItemKind.playlist),
+              (_) async =>
+                  playlists ??
+                  createItems(3, ItemKind.playlist, prefix: 'playlist'),
             ),
           frequentlyPlayedAlbumsProvider.overrideWith(
-            (_) async => frequentlyPlayed ?? createItems(3, ItemKind.album),
+            (_) async =>
+                frequentlyPlayed ??
+                createItems(3, ItemKind.album, prefix: 'frequent'),
           ),
           todaysPlaylistsProvider.overrideWith(() {
             return fakeTodaysPlaylists = FakeTodaysPlaylistsNotifier(
@@ -225,7 +245,8 @@ void main() {
     await widgetTester.pump(Duration.zero);
   }
 
-  setUpAll(() {
+  setUpAll(() async {
+    await loadDesignFonts();
     registerFallbackValue(const LibraryQuery());
     registerFallbackValue(likedSongsPlaylistFor('user-1'));
     registerFallbackValue(Duration.zero);
@@ -270,7 +291,7 @@ void main() {
         ) async {
           when(() => mockClient.getPlaylists(any())).thenAnswer(
             (_) async => LibraryPage(
-              items: createItems(3, ItemKind.playlist),
+              items: createItems(3, ItemKind.playlist, prefix: 'playlist'),
               totalRecordCount: 3,
             ),
           );
@@ -282,7 +303,7 @@ void main() {
               of: find.text('Playlists'),
               matching: find.byType(ItemCarousel),
             ),
-            matching: find.byIcon(Icons.sort),
+            matching: find.byTooltip('Sort playlists'),
           );
           expect(sortButton, findsOneWidget);
           await widgetTester.tap(sortButton);
@@ -332,17 +353,15 @@ void main() {
     ) async {
       await pumpHome(widgetTester);
 
+      // One row of 250 px cards (ice-H-Full); the second peeks in.
       final cards = find.byType(ReleaseCard);
       final first = widgetTester.getRect(cards.first);
       final second = widgetTester.getRect(cards.at(1));
-      final third = widgetTester.getRect(cards.at(2));
-      expect(first.left, 16);
-      expect(first.right, lessThan(390 - 80));
-      expect(second.left, first.left);
-      expect(second.top, greaterThan(first.bottom));
-      expect(third.left, greaterThan(first.right));
-      expect(third.left, lessThan(390));
-      expect(third.top, first.top);
+      expect(first.left, 20);
+      expect(first.width, 250);
+      expect(second.left, first.right + 12);
+      expect(second.left, lessThan(390));
+      expect(second.top, first.top);
     });
 
     testWidgets('- hides recent releases when the setting is on', (
@@ -565,26 +584,26 @@ void main() {
       expect(find.text('Recently added'), findsNothing);
     });
 
-    testWidgets('- gives only favourites and playlists a title chevron', (
-      widgetTester,
-    ) async {
-      await pumpHome(widgetTester);
+    testWidgets(
+      '- gives recently added, favourites and playlists a See all link',
+      (
+        widgetTester,
+      ) async {
+        await pumpHome(widgetTester);
 
-      final titleChevron = find.descendant(
-        of: find.byType(ClickableWidget),
-        matching: find.byIcon(Icons.chevron_right),
-      );
-      expect(titleChevron, findsNWidgets(2));
-      for (final title in ['Favourites', 'Playlists']) {
-        expect(
-          find.ancestor(
-            of: titleChevron,
-            matching: find.widgetWithText(ItemCarousel, title),
-          ),
-          findsOneWidget,
-        );
-      }
-    });
+        final seeAll = find.text('See all');
+        expect(seeAll, findsNWidgets(3));
+        for (final title in ['Recently added', 'Favourites', 'Playlists']) {
+          expect(
+            find.ancestor(
+              of: seeAll,
+              matching: find.widgetWithText(ItemCarousel, title),
+            ),
+            findsOneWidget,
+          );
+        }
+      },
+    );
 
     testWidgets('- rebuilds the mixes from the debug action', (
       widgetTester,
@@ -642,4 +661,16 @@ void main() {
       expect(find.text(mockLibrary.name), findsOneWidget);
     });
   });
+
+  for (final width in [360.0, 390.0]) {
+    testWidgets('home at $width px matches the design', (widgetTester) async {
+      stubScreenPlugins();
+      await pumpHome(widgetTester, size: Size(width, 1400));
+      await widgetTester.pump(const Duration(seconds: 1));
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/home_${width.toInt()}.png'),
+      );
+    });
+  }
 }

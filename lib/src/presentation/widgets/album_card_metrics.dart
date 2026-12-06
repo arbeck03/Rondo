@@ -5,17 +5,19 @@ import 'package:jplayer/src/presentation/widgets/album_view.dart';
 class AlbumCardMetrics {
   const AlbumCardMetrics._();
 
-  static double maxWidth(DeviceType device) => carouselWidth(device);
+  static double maxWidth(DeviceType device) => width(device);
 
   static double width(DeviceType device) => 175;
 
-  static double mainAxisSpacing(DeviceType device) => device.isMobile ? 15 : 24;
+  static double mainAxisSpacing(DeviceType device) => device.isMobile ? 16 : 24;
 
-  static double crossAxisSpacing(DeviceType device) => device.isMobile ? 8 : 28;
+  static double crossAxisSpacing(DeviceType device) =>
+      device.isMobile ? 16 : 28;
 
-  static double carouselWidth(DeviceType device) => width(device);
+  static double carouselWidth(DeviceType device) =>
+      device.isMobile ? 140 : width(device);
 
-  static double carouselSpacing(DeviceType device) => device.isMobile ? 12 : 20;
+  static double carouselSpacing(DeviceType device) => device.isMobile ? 14 : 20;
 
   static double carouselHeight(DeviceType device) =>
       height(carouselWidth(device));
@@ -23,8 +25,8 @@ class AlbumCardMetrics {
   static double height(double width) =>
       width +
       AlbumView.coverTextSpacing +
-      AlbumView.titleFontSize * 1.2 +
-      AlbumView.subtitleFontSize * 1.2;
+      AlbumView.titleFontSize * AlbumView.lineHeight +
+      AlbumView.subtitleFontSize * AlbumView.lineHeight;
 
   static SliverGridDelegate gridDelegate(DeviceType device) {
     final cardWidth = maxWidth(device);

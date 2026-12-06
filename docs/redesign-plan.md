@@ -468,3 +468,24 @@ blur except in lyrics, and asked to remove the thick line in the now-playing scr
   (top left, 44 px target).
 - **Guard test** `test/presentation/themes/style_rules_test.dart`: fails on `colorScheme.onPrimary` used outside
   the theme, any blur outside the lyrics overlay, or the fixed black field colours.
+
+### Phase 5 (part 1): Home (2026-12-06)
+
+Artifact version at phase start: `1796527951-6b13` (unchanged).
+
+- **Home rebuilt on `ice-H-Full`:** 20 px gutters; album cards 140 px wide with 14 px gaps; release cards
+  250 px; section headers 18/800 with the 44 px "See all"; the library name as a 28/800 title with its
+  chevron; 44 px pinned and offline actions, with the pin count as an accent badge.
+- **See all** is on Recently added, Favourites and Playlists. Recently added opens Browse with the Albums
+  view selected.
+- **Jump back in** is a new 96 px card (`JumpBackInStrip`): cover, name, "artist · position", a progress
+  line and an accent play button. It replaces the old carousel for resume points.
+- **Recent releases** is one row of 250 px cards on a phone (two rows on wider screens), with the cover
+  inset and the release date on its own line when the server sends one.
+- **Fixtures are deterministic:** `home_page_test` no longer uses unseeded `faker_dart` data, so the new
+  360 px and 390 px goldens are reproducible. Golden failure output is gitignored.
+- **Checks:** analyze 505 issues, 0 errors (baseline 536); tests 2311 passed, 19 skipped, 0 failed.
+- **Still to do on Home:** the notices strip and the offline/manual-offline variants beyond the current
+  banner (`H-Notices`, `H-Offline`, `H-ManualOffline`), and the mosaic covers for genre mixes once the
+  generator exists. The stub returns no mixes, so the section stays hidden.
+

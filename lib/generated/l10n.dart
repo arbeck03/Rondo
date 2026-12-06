@@ -526,6 +526,66 @@ class S {
       args: [],
     );
   }
+
+  /// `Pinned`
+  String get pinned {
+    return Intl.message(
+      'Pinned',
+      name: 'pinned',
+      desc: 'Button that opens the pinned items.',
+      args: [],
+    );
+  }
+
+  /// `Go offline`
+  String get goOffline {
+    return Intl.message(
+      'Go offline',
+      name: 'goOffline',
+      desc: 'Button that turns on offline mode.',
+      args: [],
+    );
+  }
+
+  /// `Leave offline mode`
+  String get leaveOfflineMode {
+    return Intl.message(
+      'Leave offline mode',
+      name: 'leaveOfflineMode',
+      desc: 'Button that turns off offline mode.',
+      args: [],
+    );
+  }
+
+  /// `Sort playlists`
+  String get sortPlaylists {
+    return Intl.message(
+      'Sort playlists',
+      name: 'sortPlaylists',
+      desc: 'Sort button next to Playlists on Home.',
+      args: [],
+    );
+  }
+
+  /// `Track {index} of {count}`
+  String trackOfCount(int index, int count) {
+    return Intl.message(
+      'Track $index of $count',
+      name: 'trackOfCount',
+      desc: 'Screen-reader progress of a set to resume.',
+      args: [index, count],
+    );
+  }
+
+  /// `Resume {name}`
+  String resumeItem(String name) {
+    return Intl.message(
+      'Resume $name',
+      name: 'resumeItem',
+      desc: 'Play button on a Jump back in card.',
+      args: [name],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

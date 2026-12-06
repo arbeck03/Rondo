@@ -4,12 +4,15 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -29,7 +32,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   late DeviceType _device;
   Timer? _updateTimer;
 
-  double get _horizontalPadding => _device.isMobile ? 16 : 30;
+  double get _horizontalPadding => _device.isMobile ? 20 : 30;
 
   double get _navigationBarHeight => _device.isMobile ? _iconRowHeight : 100;
 
@@ -184,7 +187,19 @@ class _HomePageState extends ConsumerState<HomePage> {
   Widget _playlistSortButton() {
     final sort = ref.watch(homePlaylistSortProvider);
     return AppDropdown<EntityFilter>(
-      icon: Icons.sort,
+      buttonBuilder: (_) => Tooltip(
+        message: S.of(context).sortPlaylists,
+        child: SizedBox.square(
+          dimension: 44,
+          child: Center(
+            child: RondoIcon(
+              RondoIcons.sort,
+              size: 22,
+              color: AppPalette.from(context).text,
+            ),
+          ),
+        ),
+      ),
       value: sort.orderBy,
       onChanged: (value) => ref
           .read(appSettingsProvider.notifier)
@@ -284,6 +299,11 @@ class _HomePageState extends ConsumerState<HomePage> {
   void _onFavouritesTap() =>
       context.pushNamed(branchAwareName(context, Routes.favourites));
 
+  void _onRecentlyAddedTap() {
+    ref.read(browseViewRequestProvider.notifier).state = ItemList.albums;
+    context.goNamed(Routes.browse.name);
+  }
+
   void _onPlaylistsTap() {
     ref.read(browseViewRequestProvider.notifier).state = ItemList.playlists;
     context.goNamed(Routes.browse.name);
@@ -308,22 +328,25 @@ class _HomePageState extends ConsumerState<HomePage> {
             );
 
     return ScrollablePageScaffold(
-      useGradientBackground: true,
+      useGradientBackground: false,
       navigationBar: PageNavigationBar(
         height: _navigationBarHeight,
         horizontalPadding: _horizontalPadding,
+        // ice-H-Full: the library name as the title, then 44 px actions.
         child: Row(
-          spacing: 12,
           children: [
-            LibrarySelectorButton(
-              size: _device.isMobile ? 32 : 40,
-              showName: true,
+            Flexible(
+              child: LibrarySelectorButton(
+                size: _device.isMobile ? 32 : 40,
+                showName: true,
+                asTitle: true,
+              ),
             ),
             const Spacer(),
-            if (ref.watch(settingProvider(AppSetting.offlineModeToggle)))
-              const OfflineModeButton(iconSize: 28),
             if (ref.watch(settingProvider(AppSetting.pinsEnabled)))
-              const PinnedItemsButton(),
+              const PinnedItemsButton(iconSize: 22, tapSize: 44),
+            if (ref.watch(settingProvider(AppSetting.offlineModeToggle)))
+              const OfflineModeButton(),
           ],
         ),
       ),
@@ -350,6 +373,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               horizontalPadding: _horizontalPadding,
               onItemTap: _onAlbumTap,
               onPlayPressed: _onPlayAlbum,
+              onTitleTap: _onRecentlyAddedTap,
               optionsBuilder: _cardOptions(recentlyAddedAlbumsProvider),
               onRetry: () => ref.invalidate(recentlyAddedAlbumsProvider),
               onRefresh: () => ref.refresh(recentlyAddedAlbumsProvider.future),
@@ -389,17 +413,12 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           if (resumePoints.isNotEmpty)
             SliverToBoxAdapter(
-              child: ItemCarousel(
+              child: JumpBackInStrip(
                 title: 'Jump back in',
-                items: AsyncValue.data([
-                  for (final point in resumePoints) point.item,
-                ]),
-                device: _device,
+                points: resumePoints,
                 horizontalPadding: _horizontalPadding,
-                onItemTap: _onResumeItemTap,
-                onPlayPressed: _onResume,
-                coverBuilder: _instantMixCover,
-                optionsBuilder: _setOptions,
+                onOpen: _onResumeItemTap,
+                onResume: _onResume,
               ),
             ),
           if (!ref.watch(settingProvider(AppSetting.recentlyPlayedHidden)))

@@ -211,5 +211,45 @@
   "couldNotLoadLyrics": "Couldn't load lyrics",
   "@couldNotLoadLyrics": {
     "description": "Shown in the lyrics view when the lyrics request failed."
+  },
+  "pinned": "Pinned",
+  "@pinned": {
+    "description": "Button that opens the pinned items."
+  },
+  "goOffline": "Go offline",
+  "@goOffline": {
+    "description": "Button that turns on offline mode."
+  },
+  "leaveOfflineMode": "Leave offline mode",
+  "@leaveOfflineMode": {
+    "description": "Button that turns off offline mode."
+  },
+  "sortPlaylists": "Sort playlists",
+  "@sortPlaylists": {
+    "description": "Sort button next to Playlists on Home."
+  },
+  "trackOfCount": "Track {index} of {count}",
+  "@trackOfCount": {
+    "description": "Screen-reader progress of a set to resume.",
+    "placeholders": {
+      "index": {
+        "type": "int",
+        "example": "3"
+      },
+      "count": {
+        "type": "int",
+        "example": "12"
+      }
+    }
+  },
+  "resumeItem": "Resume {name}",
+  "@resumeItem": {
+    "description": "Play button on a Jump back in card.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Album name"
+      }
+    }
   }
 }
