@@ -126,15 +126,27 @@ class _ArtistCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final picture = artist.artist.pictureUrl;
+    // MusicBrainz search results have no photos; the full record borrows one
+    // from Deezer. Only cards on screen are built, so only they ask.
+    final picture =
+        artist.artist.pictureUrl ??
+        (artist.owned == null
+            ? ref
+                  .watch(catalogArtistProvider(artist.artist.key))
+                  .valueOrNull
+                  ?.pictureUrl
+            : null);
     final owned = artist.owned;
+    final about = artist.artist.additionalData['disambiguation'];
     final target = owned == null ? LidarrArtistTarget(artist.artist) : null;
     final lidarr = target != null && ref.watch(lidarrAddVisibleProvider);
     return ArtistAvatarCard(
       name: artist.artist.name,
       size: size,
       image: picture == null ? null : CachedNetworkImageProvider(picture),
-      subtitle: owned != null ? 'In your library' : null,
+      subtitle: owned != null
+          ? 'In your library'
+          : (about is String ? about : null),
       badge: owned == null
           ? CatalogSourceBadge(
               source: artist.artist.source,

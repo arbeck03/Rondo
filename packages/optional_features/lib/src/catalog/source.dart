@@ -28,9 +28,15 @@ abstract class CatalogSource {
 
   CatalogBrand get brand;
 
+  /// The catalogue artist for a library artist named [name].
+  ///
+  /// [musicBrainzId], when the server knows it, names the artist exactly;
+  /// sources that can use it skip the guessing from [name] and
+  /// [albumTitles].
   Future<CatalogArtist?> findArtist(
     String name, {
     Iterable<String> albumTitles = const [],
+    String? musicBrainzId,
   });
 
   Future<List<CatalogArtist>> searchArtists(String query, {int limit = 20});

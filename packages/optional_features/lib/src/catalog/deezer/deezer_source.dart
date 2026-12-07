@@ -1,6 +1,5 @@
-import 'dart:convert';
-
 import 'package:optional_features/src/catalog/cache.dart';
+import 'package:optional_features/src/catalog/cached.dart';
 import 'package:optional_features/src/catalog/deezer/deezer_api.dart';
 import 'package:optional_features/src/catalog/models.dart';
 import 'package:optional_features/src/catalog/source.dart';
@@ -13,8 +12,7 @@ class DeezerCatalogSource implements CatalogSource {
     String? userAgent,
     DateTime Function()? clock,
   }) : _api = api ?? DeezerApi(userAgent: userAgent),
-       _cache = cache,
-       _clock = clock ?? DateTime.now;
+       _cache = CatalogCacheAccess(sourceId, cache, clock: clock);
 
   static const sourceId = 'deezer';
 
@@ -39,8 +37,10 @@ class DeezerCatalogSource implements CatalogSource {
   );
 
   final DeezerApi _api;
-  final CatalogCacheStore? _cache;
-  final DateTime Function() _clock;
+  final CatalogCacheAccess _cache;
+
+  /// The API client, shared with sources that borrow Deezer's extras.
+  DeezerApi get api => _api;
 
   @override
   String get id => sourceId;
@@ -55,7 +55,7 @@ class DeezerCatalogSource implements CatalogSource {
   }) async {
     final term = query.trim();
     if (term.isEmpty) return const [];
-    return _cachedList(
+    return _cache.list(
       'search-artist:$limit:${term.toLowerCase()}',
       searchTtl,
       CatalogArtist.fromJson,
@@ -77,7 +77,7 @@ class DeezerCatalogSource implements CatalogSource {
   }) async {
     final term = query.trim();
     if (term.isEmpty) return const [];
-    return _cachedList(
+    return _cache.list(
       'search-album:$limit:${term.toLowerCase()}',
       searchTtl,
       CatalogAlbum.fromJson,
@@ -93,7 +93,7 @@ class DeezerCatalogSource implements CatalogSource {
   }
 
   @override
-  Future<CatalogArtist?> artist(String id) => _cachedOne(
+  Future<CatalogArtist?> artist(String id) => _cache.one(
     'artist:$id',
     detailTtl,
     CatalogArtist.fromJson,
@@ -108,7 +108,7 @@ class DeezerCatalogSource implements CatalogSource {
   Future<List<CatalogArtist>> relatedArtists(
     String artistId, {
     int limit = 20,
-  }) => _cachedList(
+  }) => _cache.list(
     'related:$limit:$artistId',
     detailTtl,
     CatalogArtist.fromJson,
@@ -122,7 +122,7 @@ class DeezerCatalogSource implements CatalogSource {
   );
 
   @override
-  Future<List<CatalogAlbum>> albums(String artistId) => _cachedList(
+  Future<List<CatalogAlbum>> albums(String artistId) => _cache.list(
     'albums:$artistId',
     detailTtl,
     CatalogAlbum.fromJson,
@@ -137,7 +137,7 @@ class DeezerCatalogSource implements CatalogSource {
   );
 
   @override
-  Future<CatalogAlbumDetail?> album(String id) => _cachedOne(
+  Future<CatalogAlbumDetail?> album(String id) => _cache.one(
     'album:$id',
     detailTtl,
     CatalogAlbumDetail.fromJson,
@@ -171,6 +171,7 @@ class DeezerCatalogSource implements CatalogSource {
   Future<CatalogArtist?> findArtist(
     String name, {
     Iterable<String> albumTitles = const [],
+    String? musicBrainzId,
   }) async {
     final wanted = normalizeCatalogName(name);
     if (wanted.isEmpty) return null;
@@ -280,76 +281,5 @@ class DeezerCatalogSource implements CatalogSource {
   static Uri? _uri(Object? value) {
     final text = _string(value);
     return text == null ? null : Uri.tryParse(text);
-  }
-
-  // ---- cache ---------------------------------------------------------------
-
-  Future<List<T>> _cachedList<T>(
-    String key,
-    Duration ttl,
-    T Function(Map<String, dynamic>) decode,
-    Map<String, Object?> Function(T) encode,
-    Future<List<T>> Function() load,
-  ) async {
-    final cached = await _read(key);
-    if (cached is List) {
-      try {
-        return [
-          for (final item in cached) decode(item as Map<String, dynamic>),
-        ];
-      } on Object {
-        // A cache entry from an older format: load it again.
-      }
-    }
-    final value = await load();
-    await _write(key, [for (final item in value) encode(item)], ttl);
-    return value;
-  }
-
-  Future<T?> _cachedOne<T>(
-    String key,
-    Duration ttl,
-    T Function(Map<String, dynamic>) decode,
-    Map<String, Object?> Function(T) encode,
-    Future<T?> Function() load,
-  ) async {
-    final cached = await _read(key);
-    if (cached is Map<String, dynamic>) {
-      try {
-        return decode(cached);
-      } on Object {
-        // A cache entry from an older format: load it again.
-      }
-    }
-    final value = await load();
-    if (value != null) await _write(key, encode(value), ttl);
-    return value;
-  }
-
-  Future<Object?> _read(String key) async {
-    final cache = _cache;
-    if (cache == null) return null;
-    try {
-      final entry = await cache.read(sourceId, key);
-      if (entry == null || !entry.expires.isAfter(_clock())) return null;
-      return jsonDecode(entry.json);
-    } on Object {
-      return null;
-    }
-  }
-
-  Future<void> _write(String key, Object value, Duration ttl) async {
-    final cache = _cache;
-    if (cache == null) return;
-    try {
-      await cache.write(
-        sourceId,
-        key,
-        jsonEncode(value),
-        expires: _clock().add(ttl),
-      );
-    } on Object {
-      // The cache is an optimisation; a failed write must not fail the call.
-    }
   }
 }

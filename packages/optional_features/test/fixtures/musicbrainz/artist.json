@@ -1,0 +1,1248 @@
+{
+ "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+ "isnis": [
+  "0000000123486830"
+ ],
+ "area": {
+  "disambiguation": "",
+  "id": "489ce91b-6658-3307-9877-795b68554c98",
+  "name": "United States",
+  "sort-name": "United States",
+  "type-id": null,
+  "iso-3166-1-codes": [
+   "US"
+  ],
+  "type": null
+ },
+ "gender-id": null,
+ "ipis": [],
+ "gender": null,
+ "life-span": {
+  "end": "1994-04-05",
+  "ended": true,
+  "begin": "1987"
+ },
+ "relations": [
+  {
+   "begin": null,
+   "attributes": [],
+   "type": "allmusic",
+   "target-credit": "",
+   "url": {
+    "id": "4a425cd3-641d-409c-a282-2334935bf1bd",
+    "resource": "https://www.allmusic.com/artist/mn0000357406"
+   },
+   "end": null,
+   "source-credit": "",
+   "attribute-values": {},
+   "attribute-ids": {},
+   "direction": "forward",
+   "ended": false,
+   "type-id": "6b3e3c85-0002-4f34-aca6-80ace0d7e846",
+   "target-type": "url"
+  },
+  {
+   "direction": "forward",
+   "attribute-ids": {},
+   "attribute-values": {},
+   "source-credit": "",
+   "url": {
+    "id": "9306ca3d-bc38-467e-b6da-382876da7fb9",
+    "resource": "https://nirvana.bandcamp.com/"
+   },
+   "end": null,
+   "target-type": "url",
+   "type-id": "c550166e-0548-4a18-b1d4-e2ae423a3e88",
+   "ended": false,
+   "begin": null,
+   "attributes": [],
+   "target-credit": "",
+   "type": "bandcamp"
+  },
+  {
+   "begin": null,
+   "attributes": [],
+   "target-credit": "",
+   "type": "bandsintown",
+   "attribute-ids": {},
+   "direction": "forward",
+   "end": null,
+   "url": {
+    "id": "d61fa523-4b43-47ed-ba9c-904c2221673e",
+    "resource": "https://www.bandsintown.com/a/184"
+   },
+   "attribute-values": {},
+   "source-credit": "",
+   "type-id": "ea45ed3d-2d5e-456e-8c32-94b6f51426e2",
+   "target-type": "url",
+   "ended": false
+  },
+  {
+   "attribute-ids": {},
+   "direction": "forward",
+   "url": {
+    "resource": "https://www.bbc.co.uk/music/artists/5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+    "id": "627ce98c-0eef-41c7-b28f-cc3387b98aab"
+   },
+   "end": "2020-11-19",
+   "source-credit": "",
+   "attribute-values": {},
+   "type-id": "d028a975-000c-4525-9333-d3c8425e4b54",
+   "target-type": "url",
+   "ended": true,
+   "attributes": [],
+   "begin": null,
+   "target-credit": "",
+   "type": "BBC Music page"
+  },
+  {
+   "url": {
+    "id": "d3e2c5bf-f684-458b-a8e0-5d03bf220530",
+    "resource": "https://www.pirate-punk.net/groupe-musique-punk/?band=Nirvana"
+   },
+   "end": null,
+   "source-credit": "",
+   "attribute-values": {},
+   "attribute-ids": {},
+   "direction": "forward",
+   "ended": false,
+   "type-id": "4fb0eeec-a6eb-4ae3-ad52-b55765b94e8f",
+   "target-type": "url",
+   "begin": null,
+   "attributes": [],
+   "type": "discography page",
+   "target-credit": ""
+  },
+  {
+   "target-credit": "",
+   "type": "discography page",
+   "begin": null,
+   "attributes": [],
+   "target-type": "url",
+   "type-id": "4fb0eeec-a6eb-4ae3-ad52-b55765b94e8f",
+   "ended": false,
+   "direction": "forward",
+   "attribute-ids": {},
+   "source-credit": "",
+   "attribute-values": {},
+   "end": null,
+   "url": {
+    "resource": "https://www.punk-lyrics.net/band/nirvana",
+    "id": "cb44e60e-958e-45ff-9955-bd4c73f17d65"
+   }
+  },
+  {
+   "type": "discography page",
+   "target-credit": "",
+   "attributes": [],
+   "begin": null,
+   "ended": false,
+   "type-id": "4fb0eeec-a6eb-4ae3-ad52-b55765b94e8f",
+   "target-type": "url",
+   "end": null,
+   "url": {
+    "id": "73a6779b-8aaa-42ff-9833-e550ad974be4",
+    "resource": "http://www.livenirvana.com/bootography/listing85a9.html?listingquery=all"
+   },
+   "source-credit": "",
+   "attribute-values": {},
+   "attribute-ids": {},
+   "direction": "forward"
+  },
+  {
+   "ended": false,
+   "type-id": "4fb0eeec-a6eb-4ae3-ad52-b55765b94e8f",
+   "target-type": "url",
+   "url": {
+    "resource": "http://www.livenirvana.com/digitalnirvana/discography/index.html",
+    "id": "aa2f9928-f2d0-4ce3-9714-af7566b9df94"
+   },
+   "end": null,
+   "source-credit": "",
+   "attribute-values": {},
+   "attribute-ids": {},
+   "direction": "forward",
+   "type": "discography page",
+   "target-credit": "",
+   "attributes": [],
+   "begin": null
+  },
+  {
+   "attributes": [],
+   "begin": null,
+   "target-credit": "",
+   "type": "discography page",
+   "direction": "forward",
+   "attribute-ids": {},
+   "source-credit": "",
+   "attribute-values": {},
+   "end": null,
+   "url": {
+    "resource": "http://www.nirvanaarchive.com/",
+    "id": "d0498330-0679-4174-a145-273dd974e09e"
+   },
+   "target-type": "url",
+   "type-id": "4fb0eeec-a6eb-4ae3-ad52-b55765b94e8f",
+   "ended": false
+  },
+  {
+   "target-type": "url",
+   "type-id": "04a5b104-a4c2-4bac-99a1-7b837c37d9e4",
+   "ended": false,
+   "direction": "forward",
+   "attribute-ids": {},
+   "source-credit": "",
+   "attribute-values": {},
+   "url": {
+    "resource": "https://www.discogs.com/artist/125246",
+    "id": "81846eca-af41-43d0-bcae-b62dbf5cfa2f"
+   },
+   "end": null,
+   "target-credit": "",
+   "type": "discogs",
+   "begin": null,
+   "attributes": []
+  },
+  {
+   "url": {
+    "id": "74c7fc4f-cb3d-45ef-9c83-f7a1061f0272",
+    "resource": "http://www.livenirvana.com/"
+   },
+   "end": null,
+   "source-credit": "",
+   "attribute-values": {},
+   "attribute-ids": {},
+   "direction": "forward",
+   "ended": false,
+   "type-id": "f484f897-81cc-406e-96f9-cd799a04ee24",
+   "target-type": "url",
+   "attributes": [],
+   "begin": null,
+   "type": "fanpage",
+   "target-credit": ""
+  },
+  {
+   "type": "fanpage",
+   "target-credit": "",
+   "begin": null,
+   "attributes": [],
+   "ended": false,
+   "type-id": "f484f897-81cc-406e-96f9-cd799a04ee24",
+   "target-type": "url",
+   "url": {
+    "resource": "http://www.nirvanaclub.com/",
+    "id": "e42476ce-e923-498e-8e98-d11ae200aebb"
+   },
+   "end": null,
+   "source-credit": "",
+   "attribute-values": {},
+   "attribute-ids": {},
+   "direction": "forward"
+  },
+  {
+   "ended": false,
+   "target-type": "url",
+   "type-id": "769085a1-c2f7-4c24-a532-2375a77693bd",
+   "source-credit": "",
+   "attribute-values": {},
+   "url": {
+    "id": "4a8e9801-d93e-4542-85c9-bcdec13dc43f",
+    "resource": "https://audiomack.com/nirvana"
+   },
+   "end": null,
+   "direction": "forward",
+   "attribute-ids": {},
+   "type": "free streaming",
+   "target-credit": "",
+   "begin": null,
+   "attributes": []
+  },
+  {
+   "ended": false,
+   "type-id": "769085a1-c2f7-4c24-a532-2375a77693bd",
+   "target-type": "url",
+   "url": {
+    "id": "a87e2d85-3d4d-46a2-bb31-1053b321753f",
+    "resource": "https://music.yandex.com/artist/9262"
+   },
+   "end": null,
+   "attribute-values": {},
+   "source-credit": "",
+   "attribute-ids": {},
+   "direction": "forward",
+   "type": "free streaming",
+   "target-credit": "",
+   "attributes": [],
+   "begin": null
+  },
+  {
+   "begin": null,
+   "attributes": [],
+   "target-credit": "",
+   "type": "free streaming",
+   "direction": "forward",
+   "attribute-ids": {},
+   "attribute-values": {},
+   "source-credit": "",
+   "url": {
+    "resource": "https://open.spotify.com/artist/6olE6TJLqED3rqDCT0FyPh",
+    "id": "f6a499eb-5959-4861-95f1-13caec960006"
+   },
+   "end": null,
+   "target-type": "url",
+   "type-id": "769085a1-c2f7-4c24-a532-2375a77693bd",
+   "ended": false
+  },
+  {
+   "attribute-values": {},
+   "source-credit": "",
+   "end": null,
+   "url": {
+    "resource": "https://www.deezer.com/artist/415",
+    "id": "05fd4bd7-b7c8-44f3-afdd-0f6b6b0b6092"
+   },
+   "direction": "forward",
+   "attribute-ids": {},
+   "ended": false,
+   "target-type": "url",
+   "type-id": "769085a1-c2f7-4c24-a532-2375a77693bd",
+   "attributes": [],
+   "begin": null,
+   "type": "free streaming",
+   "target-credit": ""
+  },
+  {
+   "target-credit": "",
+   "type": "free streaming",
+   "attributes": [],
+   "begin": null,
+   "target-type": "url",
+   "type-id": "769085a1-c2f7-4c24-a532-2375a77693bd",
+   "ended": false,
+   "direction": "forward",
+   "attribute-ids": {},
+   "attribute-values": {},
+   "source-credit": "",
+   "end": null,
+   "url": {
+    "id": "c29fa499-8e33-455a-aaa0-d93ea088c55f",
+    "resource": "http://www.pandora.com/nirvana"
+   }
+  },
+  {
+   "ended": false,
+   "target-type": "url",
+   "type-id": "221132e9-e30e-43f2-a741-15afc4c5fa7c",
+   "attribute-values": {},
+   "source-credit": "",
+   "end": null,
+   "url": {
+    "resource": "https://commons.wikimedia.org/wiki/File:Nirvana_around_1992.jpg",
+    "id": "88867281-e540-4b37-9fce-870dda1bfd8b"
+   },
+   "direction": "forward",
+   "attribute-ids": {},
+   "type": "image",
+   "target-credit": "",
+   "attributes": [],
+   "begin": null
+  },
+  {
+   "direction": "forward",
+   "attribute-ids": {},
+   "attribute-values": {},
+   "source-credit": "",
+   "end": null,
+   "url": {
+    "id": "85229dcd-cc79-4ce8-a3be-4b0539e9148a",
+    "resource": "https://www.imdb.com/name/nm1110321/"
+   },
+   "target-type": "url",
+   "type-id": "94c8b0cc-4477-4106-932c-da60e63de61c",
+   "ended": false,
+   "attributes": [],
+   "begin": null,
+   "target-credit": "",
+   "type": "IMDb"
+  },
+  {
+   "type-id": "08db8098-c0df-4b78-82c3-c8697b4bba7f",
+   "target-type": "url",
+   "ended": false,
+   "attribute-ids": {},
+   "direction": "forward",
+   "end": null,
+   "url": {
+    "resource": "https://www.last.fm/music/Nirvana",
+    "id": "36dc918b-2a58-4d31-9ccd-10af003e7386"
+   },
+   "attribute-values": {},
+   "source-credit": "",
+   "target-credit": "",
+   "type": "last.fm",
+   "attributes": [],
+   "begin": null
+  },
+  {
+   "target-credit": "",
+   "type": "lyrics",
+   "attributes": [],
+   "begin": null,
+   "type-id": "e4d73442-3762-45a8-905c-401da65544ed",
+   "target-type": "url",
+   "ended": false,
+   "attribute-ids": {},
+   "direction": "forward",
+   "end": null,
+   "url": {
+    "resource": "http://muzikum.eu/en/122-4216/nirvana/lyrics.html",
+    "id": "740505c7-3a30-4482-8ca6-10183b37d308"
+   },
+   "source-credit": "",
+   "attribute-values": {}
+  },
+  {
+   "attribute-values": {},
+   "source-credit": "",
+   "url": {
+    "id": "eb2efdf0-05cf-4ea8-bc00-b1b0d2bcdcfb",
+    "resource": "https://genius.com/artists/Nirvana"
+   },
+   "end": null,
+   "direction": "forward",
+   "attribute-ids": {},
+   "ended": false,
+   "target-type": "url",
+   "type-id": "e4d73442-3762-45a8-905c-401da65544ed",
+   "attributes": [],
+   "begin": null,
+   "type": "lyrics",
+   "target-credit": ""
+  },
+  {
+   "direction": "forward",
+   "attribute-ids": {},
+   "source-credit": "",
+   "attribute-values": {},
+   "url": {
+    "resource": "https://www.musixmatch.com/artist/Nirvana",
+    "id": "b7863533-0c1f-405a-9ca0-cd5c09f94efd"
+   },
+   "end": null,
+   "target-type": "url",
+   "type-id": "e4d73442-3762-45a8-905c-401da65544ed",
+   "ended": false,
+   "attributes": [],
+   "begin": null,
+   "target-credit": "",
+   "type": "lyrics"
+  },
+  {
+   "attributes": [],
+   "begin": null,
+   "type": "myspace",
+   "target-credit": "",
+   "end": null,
+   "url": {
+    "id": "706cb178-5d5c-49e0-a07f-149751b94043",
+    "resource": "https://myspace.com/nirvana"
+   },
+   "source-credit": "",
+   "attribute-values": {},
+   "attribute-ids": {},
+   "direction": "forward",
+   "ended": false,
+   "type-id": "bac47923-ecde-4b59-822e-d08f0cd10156",
+   "target-type": "url"
+  },
+  {
+   "source-credit": "",
+   "attribute-values": {},
+   "end": null,
+   "url": {
+    "id": "508e1dc5-bd9e-46ee-a48d-0852fb715029",
+    "resource": "https://www.nirvana.com/"
+   },
+   "direction": "forward",
+   "attribute-ids": {},
+   "ended": false,
+   "target-type": "url",
+   "type-id": "fe33d22f-c3b0-4d68-bd53-a856badf2b15",
+   "attributes": [],
+   "begin": null,
+   "type": "official homepage",
+   "target-credit": ""
+  },
+  {
+   "target-type": "url",
+   "type-id": "d94fb61c-fa20-4e3c-a19a-71a949fb2c55",
+   "ended": true,
+   "direction": "forward",
+   "attribute-ids": {},
+   "attribute-values": {},
+   "source-credit": "",
+   "end": "2025-12-17",
+   "url": {
+    "resource": "https://jaxsta.com/profile/9ae3aff5-1dc2-46ba-a3e5-6654d7ff1b38",
+    "id": "1e0fdace-e389-4a40-a0d6-e54d5f5026b7"
+   },
+   "target-credit": "",
+   "type": "other databases",
+   "attributes": [],
+   "begin": null
+  },
+  {
+   "ended": false,
+   "target-type": "url",
+   "type-id": "d94fb61c-fa20-4e3c-a19a-71a949fb2c55",
+   "attribute-values": {},
+   "source-credit": "",
+   "url": {
+    "id": "222144c5-b46d-4d67-9f56-e9fb654e2e86",
+    "resource": "http://id.loc.gov/authorities/names/n92011111"
+   },
+   "end": null,
+   "direction": "forward",
+   "attribute-ids": {},
+   "type": "other databases",
+   "target-credit": "",
+   "begin": null,
+   "attributes": []
+  },
+  {
+   "direction": "forward",
+   "attribute-ids": {},
+   "attribute-values": {},
+   "source-credit": "",
+   "end": null,
+   "url": {
+    "resource": "http://musicmoz.org/Bands_and_Artists/N/Nirvana/",
+    "id": "21daaa31-4c41-4fc9-b07d-e77b3f01d3e6"
+   },
+   "target-type": "url",
+   "type-id": "d94fb61c-fa20-4e3c-a19a-71a949fb2c55",
+   "ended": false,
+   "attributes": [],
+   "begin": null,
+   "target-credit": "",
+   "type": "other databases"
+  },
+  {
+   "end": null,
+   "url": {
+    "id": "96d41441-df74-4dda-8a0f-c99462b22a7c",
+    "resource": "https://catalogue.bnf.fr/ark:/12148/cb13944446b"
+   },
+   "attribute-values": {},
+   "source-credit": "",
+   "attribute-ids": {},
+   "direction": "forward",
+   "ended": false,
+   "type-id": "d94fb61c-fa20-4e3c-a19a-71a949fb2c55",
+   "target-type": "url",
+   "attributes": [],
+   "begin": null,
+   "type": "other databases",
+   "target-credit": ""
+  },
+  {
+   "type-id": "d94fb61c-fa20-4e3c-a19a-71a949fb2c55",
+   "target-type": "url",
+   "ended": false,
+   "attribute-ids": {},
+   "direction": "forward",
+   "end": null,
+   "url": {
+    "resource": "https://d-nb.info/gnd/10295339-9",
+    "id": "88a3f586-d383-4cd8-9458-f48512533799"
+   },
+   "attribute-values": {},
+   "source-credit": "",
+   "target-credit": "",
+   "type": "other databases",
+   "attributes": [],
+   "begin": null
+  },
+  {
+   "begin": null,
+   "attributes": [],
+   "type": "other databases",
+   "target-credit": "",
+   "url": {
+    "resource": "https://imvdb.com/n/nirvana",
+    "id": "984aef79-06a7-471f-96ef-0f2dd1fd20de"
+   },
+   "end": null,
+   "attribute-values": {},
+   "source-credit": "",
+   "attribute-ids": {},
+   "direction": "forward",
+   "ended": false,
+   "type-id": "d94fb61c-fa20-4e3c-a19a-71a949fb2c55",
+   "target-type": "url"
+  },
+  {
+   "target-credit": "",
+   "type": "other databases",
+   "begin": null,
+   "attributes": [],
+   "target-type": "url",
+   "type-id": "d94fb61c-fa20-4e3c-a19a-71a949fb2c55",
+   "ended": false,
+   "direction": "forward",
+   "attribute-ids": {},
+   "source-credit": "",
+   "attribute-values": {},
+   "end": null,
+   "url": {
+    "id": "1631d12d-9c1f-4899-a2d4-f54ffe615ca1",
+    "resource": "https://nla.gov.au/nla.party-1179730"
+   }
+  },
+  {
+   "attributes": [],
+   "begin": null,
+   "type": "other databases",
+   "target-credit": "",
+   "attribute-values": {},
+   "source-credit": "",
+   "end": null,
+   "url": {
+    "id": "07a468c6-3ceb-4e44-b0b9-f46cca1151dc",
+    "resource": "https://rateyourmusic.com/artist/nirvana"
+   },
+   "direction": "forward",
+   "attribute-ids": {},
+   "ended": false,
+   "target-type": "url",
+   "type-id": "d94fb61c-fa20-4e3c-a19a-71a949fb2c55"
+  },
+  {
+   "target-credit": "",
+   "type": "other databases",
+   "attributes": [],
+   "begin": null,
+   "target-type": "url",
+   "type-id": "d94fb61c-fa20-4e3c-a19a-71a949fb2c55",
+   "ended": false,
+   "direction": "forward",
+   "attribute-ids": {},
+   "attribute-values": {},
+   "source-credit": "",
+   "end": null,
+   "url": {
+    "resource": "https://www.45cat.com/artist/nirvana-us",
+    "id": "856db026-ed62-4d4b-b91e-301ab15bc89f"
+   }
+  },
+  {
+   "ended": false,
+   "type-id": "d94fb61c-fa20-4e3c-a19a-71a949fb2c55",
+   "target-type": "url",
+   "url": {
+    "id": "e9488186-c1c4-4b4a-bf0e-7803f16b7a5c",
+    "resource": "https://www.idref.fr/033595739"
+   },
+   "end": null,
+   "source-credit": "",
+   "attribute-values": {},
+   "attribute-ids": {},
+   "direction": "forward",
+   "type": "other databases",
+   "target-credit": "",
+   "begin": null,
+   "attributes": []
+  },
+  {
+   "begin": null,
+   "attributes": [],
+   "type": "other databases",
+   "target-credit": "",
+   "end": null,
+   "url": {
+    "id": "059071fd-b921-4ee4-a031-de11e2c8d4d3",
+    "resource": "https://www.livefans.jp/artists/21724"
+   },
+   "source-credit": "",
+   "attribute-values": {},
+   "attribute-ids": {},
+   "direction": "forward",
+   "ended": false,
+   "type-id": "d94fb61c-fa20-4e3c-a19a-71a949fb2c55",
+   "target-type": "url"
+  },
+  {
+   "attributes": [],
+   "begin": null,
+   "target-credit": "",
+   "type": "other databases",
+   "direction": "forward",
+   "attribute-ids": {},
+   "attribute-values": {},
+   "source-credit": "",
+   "url": {
+    "id": "902a6503-ed52-4207-ae6e-f1a64dc53888",
+    "resource": "https://www.musik-sammler.de/artist/nirvana/"
+   },
+   "end": null,
+   "target-type": "url",
+   "type-id": "d94fb61c-fa20-4e3c-a19a-71a949fb2c55",
+   "ended": false
+  },
+  {
+   "end": null,
+   "url": {
+    "resource": "https://www.spirit-of-metal.com/en/band/Nirvana",
+    "id": "dc807420-0cd6-4c4f-8c2e-0c70cbe37f64"
+   },
+   "source-credit": "",
+   "attribute-values": {},
+   "attribute-ids": {},
+   "direction": "forward",
+   "ended": false,
+   "type-id": "d94fb61c-fa20-4e3c-a19a-71a949fb2c55",
+   "target-type": "url",
+   "attributes": [],
+   "begin": null,
+   "type": "other databases",
+   "target-credit": ""
+  },
+  {
+   "begin": null,
+   "attributes": [],
+   "target-credit": "",
+   "type": "other databases",
+   "direction": "forward",
+   "attribute-ids": {},
+   "source-credit": "",
+   "attribute-values": {},
+   "url": {
+    "id": "805e0346-cdfb-4eae-a8c4-f27937288cda",
+    "resource": "https://www.whosampled.com/Nirvana/"
+   },
+   "end": null,
+   "target-type": "url",
+   "type-id": "d94fb61c-fa20-4e3c-a19a-71a949fb2c55",
+   "ended": false
+  },
+  {
+   "source-credit": "",
+   "attribute-values": {},
+   "url": {
+    "id": "2127a8c5-befb-401c-a6f0-057b4f4a4581",
+    "resource": "http://www.worldcat.org/wcidentities/lccn-n92-11111"
+   },
+   "end": null,
+   "direction": "forward",
+   "attribute-ids": {},
+   "ended": true,
+   "target-type": "url",
+   "type-id": "d94fb61c-fa20-4e3c-a19a-71a949fb2c55",
+   "begin": null,
+   "attributes": [],
+   "type": "other databases",
+   "target-credit": ""
+  },
+  {
+   "attributes": [],
+   "begin": null,
+   "type": "purchase for download",
+   "target-credit": "",
+   "attribute-values": {},
+   "source-credit": "",
+   "url": {
+    "resource": "https://play.google.com/store/music/artist?id=Apyli2ev5del3s42qsjpnmqwuue",
+    "id": "adb16d0b-c38d-471c-b3da-4f715267f620"
+   },
+   "end": "2020-10-12",
+   "direction": "forward",
+   "attribute-ids": {},
+   "ended": true,
+   "target-type": "url",
+   "type-id": "f8319a2f-f824-4617-81c8-be6560b3b203"
+  },
+  {
+   "begin": null,
+   "attributes": [],
+   "type": "purchase for download",
+   "target-credit": "",
+   "url": {
+    "id": "930d6ea3-5ce7-4588-8edf-7ef465acca0c",
+    "resource": "https://music.apple.com/us/artist/112018"
+   },
+   "end": null,
+   "source-credit": "",
+   "attribute-values": {},
+   "attribute-ids": {},
+   "direction": "forward",
+   "ended": false,
+   "type-id": "f8319a2f-f824-4617-81c8-be6560b3b203",
+   "target-type": "url"
+  },
+  {
+   "target-type": "url",
+   "type-id": "f8319a2f-f824-4617-81c8-be6560b3b203",
+   "ended": false,
+   "direction": "forward",
+   "attribute-ids": {},
+   "attribute-values": {},
+   "source-credit": "",
+   "url": {
+    "resource": "https://open.qobuz.com/artist/46708",
+    "id": "344a7791-ddb8-41a3-bb2c-83fa8cc05479"
+   },
+   "end": null,
+   "target-credit": "",
+   "type": "purchase for download",
+   "attributes": [],
+   "begin": null
+  },
+  {
+   "type": "purchase for download",
+   "target-credit": "",
+   "attributes": [],
+   "begin": null,
+   "ended": false,
+   "type-id": "f8319a2f-f824-4617-81c8-be6560b3b203",
+   "target-type": "url",
+   "url": {
+    "resource": "https://us.7digital.com/artist/nirvana",
+    "id": "d1f77e8a-8483-4add-aaf0-ad362795872c"
+   },
+   "end": null,
+   "attribute-values": {},
+   "source-credit": "",
+   "attribute-ids": {},
+   "direction": "forward"
+  },
+  {
+   "attributes": [],
+   "begin": null,
+   "type": "purchase for download",
+   "target-credit": "",
+   "source-credit": "",
+   "attribute-values": {},
+   "url": {
+    "id": "5b9a913e-3024-4754-bd0b-abafcfa098d8",
+    "resource": "https://www.junodownload.com/artists/Nirvana/releases/"
+   },
+   "end": null,
+   "direction": "forward",
+   "attribute-ids": {},
+   "ended": false,
+   "target-type": "url",
+   "type-id": "f8319a2f-f824-4617-81c8-be6560b3b203"
+  },
+  {
+   "type": "purchase for download",
+   "target-credit": "",
+   "begin": null,
+   "attributes": [],
+   "ended": false,
+   "type-id": "f8319a2f-f824-4617-81c8-be6560b3b203",
+   "target-type": "url",
+   "url": {
+    "id": "090feea3-0c9b-4de6-8a2e-c490405d05bb",
+    "resource": "https://www.qobuz.com/us-en/interpreter/nirvana/46708"
+   },
+   "end": null,
+   "attribute-values": {},
+   "source-credit": "",
+   "attribute-ids": {},
+   "direction": "forward"
+  },
+  {
+   "ended": true,
+   "target-type": "url",
+   "type-id": "f8319a2f-f824-4617-81c8-be6560b3b203",
+   "source-credit": "",
+   "attribute-values": {},
+   "end": null,
+   "url": {
+    "resource": "https://itunes.apple.com/us/artist/id112018",
+    "id": "9fc44b9f-8ca9-4079-952f-fcd8a2976dbf"
+   },
+   "direction": "forward",
+   "attribute-ids": {},
+   "type": "purchase for download",
+   "target-credit": "",
+   "attributes": [],
+   "begin": null
+  },
+  {
+   "target-credit": "",
+   "type": "purchase for mail-order",
+   "begin": null,
+   "attributes": [],
+   "type-id": "611b1862-67af-4253-a64f-34adba305d1d",
+   "target-type": "url",
+   "ended": false,
+   "attribute-ids": {},
+   "direction": "forward",
+   "url": {
+    "id": "7be83207-f706-435b-81f2-5f57f109e652",
+    "resource": "https://www.cdjapan.co.jp/person/700298036"
+   },
+   "end": null,
+   "attribute-values": {},
+   "source-credit": ""
+  },
+  {
+   "direction": "forward",
+   "attribute-ids": {},
+   "source-credit": "",
+   "attribute-values": {},
+   "url": {
+    "resource": "http://www.purevolume.com/Nirvana109A",
+    "id": "61139a11-0318-481d-b305-bf569e400e50"
+   },
+   "end": "2018-06-30",
+   "target-type": "url",
+   "type-id": "b6f02157-a9d3-4f24-9057-0675b2dbc581",
+   "ended": true,
+   "begin": null,
+   "attributes": [],
+   "target-credit": "",
+   "type": "purevolume"
+  },
+  {
+   "type": "secondhandsongs",
+   "target-credit": "",
+   "begin": null,
+   "attributes": [],
+   "ended": false,
+   "type-id": "79c5b84d-a206-4f4c-9832-78c028c312c3",
+   "target-type": "url",
+   "url": {
+    "resource": "https://secondhandsongs.com/artist/169",
+    "id": "5f33ae58-aa56-40bd-ad14-ab7db9b3d3fd"
+   },
+   "end": null,
+   "attribute-values": {},
+   "source-credit": "",
+   "attribute-ids": {},
+   "direction": "forward"
+  },
+  {
+   "end": null,
+   "url": {
+    "resource": "https://www.setlist.fm/setlists/nirvana-7bd69ee8.html",
+    "id": "47616077-74cb-47c6-8bd4-cf34753a9af0"
+   },
+   "source-credit": "",
+   "attribute-values": {},
+   "attribute-ids": {},
+   "direction": "forward",
+   "ended": false,
+   "type-id": "bf5d0d5e-27a1-4e94-9df7-3cdc67b3b207",
+   "target-type": "url",
+   "attributes": [],
+   "begin": null,
+   "type": "setlistfm",
+   "target-credit": ""
+  },
+  {
+   "attributes": [],
+   "begin": null,
+   "target-credit": "",
+   "type": "social network",
+   "direction": "forward",
+   "attribute-ids": {},
+   "attribute-values": {},
+   "source-credit": "",
+   "end": null,
+   "url": {
+    "resource": "https://www.facebook.com/Nirvana",
+    "id": "a9cec2d1-0544-4dc9-a4b2-640751654573"
+   },
+   "target-type": "url",
+   "type-id": "99429741-f3f6-484b-84f8-23af51991770",
+   "ended": false
+  },
+  {
+   "type": "social network",
+   "target-credit": "",
+   "begin": null,
+   "attributes": [],
+   "ended": true,
+   "type-id": "99429741-f3f6-484b-84f8-23af51991770",
+   "target-type": "url",
+   "end": null,
+   "url": {
+    "id": "f5cfd704-b99a-45fc-9aed-8747257cad03",
+    "resource": "https://twitter.com/Nirvana"
+   },
+   "attribute-values": {},
+   "source-credit": "",
+   "attribute-ids": {},
+   "direction": "forward"
+  },
+  {
+   "type-id": "aac9c4bc-a5b9-30b8-9839-e3ac314c6e58",
+   "target-type": "url",
+   "ended": false,
+   "attribute-ids": {},
+   "direction": "forward",
+   "url": {
+    "id": "e2be65a6-62e6-4b72-a855-dfd5a0b46c46",
+    "resource": "https://www.songkick.com/artists/250695"
+   },
+   "end": null,
+   "attribute-values": {},
+   "source-credit": "",
+   "target-credit": "",
+   "type": "songkick",
+   "attributes": [],
+   "begin": null
+  },
+  {
+   "ended": false,
+   "target-type": "url",
+   "type-id": "89e4a949-0976-440d-bda1-5f772c1e5710",
+   "source-credit": "",
+   "attribute-values": {},
+   "url": {
+    "resource": "https://soundcloud.com/nirvana",
+    "id": "14c6ec03-4bd8-4f12-bfef-f2450746adab"
+   },
+   "end": null,
+   "direction": "forward",
+   "attribute-ids": {},
+   "type": "soundcloud",
+   "target-credit": "",
+   "attributes": [],
+   "begin": null
+  },
+  {
+   "type": "streaming",
+   "target-credit": "",
+   "begin": null,
+   "attributes": [],
+   "ended": true,
+   "type-id": "63cc5d1f-f096-4c94-a43f-ecb32ea94161",
+   "target-type": "url",
+   "url": {
+    "resource": "https://us.napster.com/artist/nirvana",
+    "id": "821d7ca7-1b18-4df9-8cdd-db892caf2cc7"
+   },
+   "end": "2022-06-08",
+   "source-credit": "",
+   "attribute-values": {},
+   "attribute-ids": {},
+   "direction": "forward"
+  },
+  {
+   "type-id": "63cc5d1f-f096-4c94-a43f-ecb32ea94161",
+   "target-type": "url",
+   "ended": false,
+   "attribute-ids": {},
+   "direction": "forward",
+   "url": {
+    "id": "0d12ebdb-3408-4ef7-ae8f-ef1d88c378af",
+    "resource": "https://music.amazon.com/artists/B001DTD5NQ"
+   },
+   "end": null,
+   "source-credit": "",
+   "attribute-values": {},
+   "target-credit": "",
+   "type": "streaming",
+   "attributes": [],
+   "begin": null
+  },
+  {
+   "attribute-ids": {},
+   "direction": "forward",
+   "end": null,
+   "url": {
+    "id": "6be3392f-147c-4a93-bd8e-85004f7650c6",
+    "resource": "https://music.apple.com/gb/artist/112018"
+   },
+   "source-credit": "",
+   "attribute-values": {},
+   "type-id": "63cc5d1f-f096-4c94-a43f-ecb32ea94161",
+   "target-type": "url",
+   "ended": false,
+   "begin": null,
+   "attributes": [],
+   "target-credit": "",
+   "type": "streaming"
+  },
+  {
+   "source-credit": "",
+   "attribute-values": {},
+   "end": null,
+   "url": {
+    "resource": "https://music.apple.com/us/artist/112018",
+    "id": "930d6ea3-5ce7-4588-8edf-7ef465acca0c"
+   },
+   "direction": "forward",
+   "attribute-ids": {},
+   "ended": false,
+   "target-type": "url",
+   "type-id": "63cc5d1f-f096-4c94-a43f-ecb32ea94161",
+   "attributes": [],
+   "begin": null,
+   "type": "streaming",
+   "target-credit": ""
+  },
+  {
+   "ended": false,
+   "type-id": "63cc5d1f-f096-4c94-a43f-ecb32ea94161",
+   "target-type": "url",
+   "url": {
+    "resource": "https://open.qobuz.com/artist/46708",
+    "id": "344a7791-ddb8-41a3-bb2c-83fa8cc05479"
+   },
+   "end": null,
+   "source-credit": "",
+   "attribute-values": {},
+   "attribute-ids": {},
+   "direction": "forward",
+   "type": "streaming",
+   "target-credit": "",
+   "begin": null,
+   "attributes": []
+  },
+  {
+   "attributes": [],
+   "begin": null,
+   "type": "streaming",
+   "target-credit": "",
+   "source-credit": "",
+   "attribute-values": {},
+   "end": null,
+   "url": {
+    "id": "a39c4986-e579-4c23-85a4-4137a5d0e63e",
+    "resource": "https://tidal.com/artist/19368"
+   },
+   "direction": "forward",
+   "attribute-ids": {},
+   "ended": false,
+   "target-type": "url",
+   "type-id": "63cc5d1f-f096-4c94-a43f-ecb32ea94161"
+  },
+  {
+   "attribute-ids": {},
+   "direction": "forward",
+   "end": null,
+   "url": {
+    "resource": "https://www.qobuz.com/us-en/interpreter/nirvana/46708",
+    "id": "090feea3-0c9b-4de6-8a2e-c490405d05bb"
+   },
+   "source-credit": "",
+   "attribute-values": {},
+   "type-id": "63cc5d1f-f096-4c94-a43f-ecb32ea94161",
+   "target-type": "url",
+   "ended": false,
+   "attributes": [],
+   "begin": null,
+   "target-credit": "",
+   "type": "streaming"
+  },
+  {
+   "attribute-values": {},
+   "source-credit": "",
+   "end": null,
+   "url": {
+    "resource": "http://viaf.org/viaf/138573893",
+    "id": "421a959a-c50f-4a52-99e4-3c603dd37145"
+   },
+   "direction": "forward",
+   "attribute-ids": {},
+   "ended": false,
+   "target-type": "url",
+   "type-id": "e8571dcc-35d4-4e91-a577-a3382fd84460",
+   "begin": null,
+   "attributes": [],
+   "type": "VIAF",
+   "target-credit": ""
+  },
+  {
+   "target-credit": "",
+   "type": "wikidata",
+   "attributes": [],
+   "begin": null,
+   "type-id": "689870a4-a1e4-4912-b17f-7b2664215698",
+   "target-type": "url",
+   "ended": false,
+   "attribute-ids": {},
+   "direction": "forward",
+   "url": {
+    "resource": "https://www.wikidata.org/wiki/Q11649",
+    "id": "1221730c-3a48-49fa-8001-beaa6e93c892"
+   },
+   "end": null,
+   "source-credit": "",
+   "attribute-values": {}
+  },
+  {
+   "url": {
+    "resource": "https://www.youtube.com/channel/UCFMZHIQMgBXTSxsr86Caazw",
+    "id": "0fa3c7c4-9dde-4cf5-9bf9-1224edab4218"
+   },
+   "end": null,
+   "attribute-values": {},
+   "source-credit": "",
+   "attribute-ids": {},
+   "direction": "forward",
+   "ended": false,
+   "type-id": "6a540e5b-58c6-4192-b6ba-dbc71ec8fcf0",
+   "target-type": "url",
+   "attributes": [],
+   "begin": null,
+   "type": "youtube",
+   "target-credit": ""
+  },
+  {
+   "target-type": "url",
+   "type-id": "6a540e5b-58c6-4192-b6ba-dbc71ec8fcf0",
+   "ended": false,
+   "direction": "forward",
+   "attribute-ids": {},
+   "attribute-values": {},
+   "source-credit": "",
+   "end": null,
+   "url": {
+    "id": "c8d415be-b993-4ade-bd28-d3ab4806fcbd",
+    "resource": "https://www.youtube.com/channel/UCzGrGrvf9g8CVVzh_LvGf-g"
+   },
+   "target-credit": "",
+   "type": "youtube",
+   "begin": null,
+   "attributes": []
+  },
+  {
+   "type-id": "631712a0-7525-42ba-b7a3-605aa7a238c4",
+   "target-type": "url",
+   "ended": false,
+   "attribute-ids": {},
+   "direction": "forward",
+   "url": {
+    "resource": "https://music.youtube.com/channel/UCrPe3hLA51968GwxHSZ1llw",
+    "id": "823e955c-8496-4ba2-bead-ad3f21e9907a"
+   },
+   "end": null,
+   "source-credit": "",
+   "attribute-values": {},
+   "target-credit": "",
+   "type": "youtube music",
+   "begin": null,
+   "attributes": []
+  }
+ ],
+ "type": "Group",
+ "end-area": null,
+ "begin-area": {
+  "sort-name": "Aberdeen",
+  "name": "Aberdeen",
+  "type": null,
+  "id": "a640b45c-c173-49b1-8030-973603e895b5",
+  "disambiguation": "",
+  "type-id": null
+ },
+ "disambiguation": "1980s\u20131990s US grunge band",
+ "country": "US",
+ "sort-name": "Nirvana",
+ "name": "Nirvana",
+ "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+}

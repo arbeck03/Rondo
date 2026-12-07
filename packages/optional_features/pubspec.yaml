@@ -1,6 +1,6 @@
 name: optional_features
 description: >
-  Optional features: the Deezer catalogue and the Lidarr client (open, written
+  Optional features: the MusicBrainz and Deezer catalogue and the Lidarr client (open, written
   for Rondo), plus inert stubs for UPnP renderer quirks, genre-mix playlists
   and cross-device continuity.
 version: 0.1.0

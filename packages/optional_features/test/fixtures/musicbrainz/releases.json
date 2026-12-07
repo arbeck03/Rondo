@@ -1,0 +1,312 @@
+{
+ "release-offset": 0,
+ "releases": [
+  {
+   "quality": "normal",
+   "date": "1991-09-24",
+   "country": "US",
+   "id": "006cb56d-6eff-4b7d-853f-ecd2db97f3b2",
+   "asin": null,
+   "status": "Official",
+   "packaging": null,
+   "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+   "barcode": "720642442517",
+   "text-representation": {
+    "language": "eng",
+    "script": "Latn"
+   },
+   "release-events": [
+    {
+     "area": {
+      "iso-3166-1-codes": [
+       "US"
+      ],
+      "id": "489ce91b-6658-3307-9877-795b68554c98",
+      "type-id": null,
+      "name": "United States",
+      "type": null,
+      "sort-name": "United States",
+      "disambiguation": ""
+     },
+     "date": "1991-09-24"
+    }
+   ],
+   "cover-art-archive": {
+    "count": 6,
+    "artwork": true,
+    "back": true,
+    "darkened": false,
+    "front": true
+   },
+   "title": "Nevermind",
+   "packaging-id": null,
+   "media": [
+    {
+     "position": 1,
+     "format": "Vinyl",
+     "title": "",
+     "track-count": 12,
+     "id": "bba3fdf4-19cd-377d-9776-bcaf7ab29902",
+     "format-id": "10e17707-9751-3aaf-95b2-2432acd5374c"
+    }
+   ],
+   "disambiguation": ""
+  },
+  {
+   "barcode": "00602547866967",
+   "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+   "packaging": "None",
+   "status": "Official",
+   "asin": null,
+   "id": "0173cdb7-d43c-4497-8a2e-f0b0d27ac474",
+   "country": "XW",
+   "date": "2011-10-11",
+   "quality": "normal",
+   "media": [
+    {
+     "id": "4ec38f7e-13f7-3b3c-aa11-d1a6839f0e5b",
+     "format-id": "907a28d9-b3b2-3ef6-89a8-7b18d91d4794",
+     "track-count": 13,
+     "title": "",
+     "position": 1,
+     "format": "Digital Media"
+    }
+   ],
+   "disambiguation": "Remastered",
+   "title": "Nevermind",
+   "packaging-id": "119eba76-b343-3e02-a292-f0f00644bb9b",
+   "cover-art-archive": {
+    "front": true,
+    "darkened": false,
+    "back": false,
+    "artwork": true,
+    "count": 1
+   },
+   "release-events": [
+    {
+     "area": {
+      "id": "525d4e18-3d00-31b9-a58b-a146a916de8f",
+      "iso-3166-1-codes": [
+       "XW"
+      ],
+      "type-id": null,
+      "type": null,
+      "name": "[Worldwide]",
+      "disambiguation": "",
+      "sort-name": "[Worldwide]"
+     },
+     "date": "2011-10-11"
+    }
+   ],
+   "text-representation": {
+    "language": "eng",
+    "script": "Latn"
+   }
+  },
+  {
+   "disambiguation": "BIEM/MCPS, Made in France by Cinram Optical Discs",
+   "media": [
+    {
+     "position": 1,
+     "format": "CD",
+     "title": "",
+     "track-count": 12,
+     "id": "913c9b44-38e5-3d1f-be96-6980ccac75cb",
+     "format-id": "9712d52a-4509-3d4b-a1a2-67c88c643e31"
+    }
+   ],
+   "title": "Nevermind",
+   "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+   "text-representation": {
+    "script": null,
+    "language": null
+   },
+   "cover-art-archive": {
+    "count": 5,
+    "artwork": true,
+    "back": true,
+    "darkened": false,
+    "front": true
+   },
+   "release-events": [
+    {
+     "area": {
+      "disambiguation": "",
+      "sort-name": "Europe",
+      "type": null,
+      "name": "Europe",
+      "type-id": null,
+      "id": "89a675c2-3e37-3518-b83c-418bad59a85a",
+      "iso-3166-1-codes": [
+       "XE"
+      ]
+     },
+     "date": ""
+    }
+   ],
+   "status": "Official",
+   "id": "02c001e4-42ad-48b5-8e50-cfd58a15005f",
+   "asin": null,
+   "barcode": "720642442524",
+   "packaging": "Jewel Case",
+   "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+   "quality": "normal",
+   "country": "XE",
+   "date": ""
+  },
+  {
+   "cover-art-archive": {
+    "back": true,
+    "darkened": false,
+    "front": true,
+    "count": 4,
+    "artwork": true
+   },
+   "release-events": [
+    {
+     "area": {
+      "name": "Japan",
+      "type": null,
+      "sort-name": "Japan",
+      "disambiguation": "",
+      "iso-3166-1-codes": [
+       "JP"
+      ],
+      "id": "2db42837-c832-3c27-b4a3-08198f75693c",
+      "type-id": null
+     },
+     "date": "1996"
+    }
+   ],
+   "text-representation": {
+    "script": "Latn",
+    "language": "eng"
+   },
+   "media": [
+    {
+     "title": "",
+     "position": 1,
+     "format": "12\" Vinyl",
+     "id": "8a4b1d19-49c0-491a-a905-af86caeee8fe",
+     "format-id": "3e9080b0-5e6c-34ab-bd15-f526b6306a64",
+     "track-count": 12
+    }
+   ],
+   "disambiguation": "200 gram, remastered",
+   "title": "Nevermind",
+   "packaging-id": "e724a489-a7e8-30a1-a17c-30dfd6831202",
+   "country": "JP",
+   "date": "1996",
+   "quality": "normal",
+   "barcode": "015775125810",
+   "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+   "packaging": "Gatefold Cover",
+   "status": "Official",
+   "asin": null,
+   "id": "0436a889-bd7f-49ce-a899-6df9d61d3ca0"
+  },
+  {
+   "quality": "normal",
+   "date": "2011-09-27",
+   "country": "XW",
+   "id": "08283094-dd62-4bd7-8884-0d072d19c8e6",
+   "asin": null,
+   "status": "Official",
+   "status-id": "4e304316-386d-3409-af2e-78857eec5cfe",
+   "packaging": "None",
+   "barcode": "00602527805641",
+   "text-representation": {
+    "language": "eng",
+    "script": "Latn"
+   },
+   "release-events": [
+    {
+     "area": {
+      "type": null,
+      "name": "[Worldwide]",
+      "disambiguation": "",
+      "sort-name": "[Worldwide]",
+      "id": "525d4e18-3d00-31b9-a58b-a146a916de8f",
+      "iso-3166-1-codes": [
+       "XW"
+      ],
+      "type-id": null
+     },
+     "date": "2011-09-27"
+    }
+   ],
+   "cover-art-archive": {
+    "count": 2,
+    "artwork": true,
+    "back": false,
+    "darkened": false,
+    "front": true
+   },
+   "packaging-id": "119eba76-b343-3e02-a292-f0f00644bb9b",
+   "title": "Nevermind",
+   "media": [
+    {
+     "format": "Digital Media",
+     "position": 1,
+     "title": "",
+     "track-count": 13,
+     "format-id": "907a28d9-b3b2-3ef6-89a8-7b18d91d4794",
+     "id": "5a83a5bf-ee7e-3d8d-a6e2-ce508f7132a0"
+    }
+   ],
+   "disambiguation": ""
+  },
+  {
+   "text-representation": {
+    "script": "Latn",
+    "language": "eng"
+   },
+   "cover-art-archive": {
+    "front": true,
+    "darkened": false,
+    "back": true,
+    "artwork": true,
+    "count": 4
+   },
+   "release-events": [
+    {
+     "area": {
+      "sort-name": "Europe",
+      "disambiguation": "",
+      "name": "Europe",
+      "type": null,
+      "type-id": null,
+      "iso-3166-1-codes": [
+       "XE"
+      ],
+      "id": "89a675c2-3e37-3518-b83c-418bad59a85a"
+     },
+     "date": "2011-09-22"
+    }
+   ],
+   "media": [
+    {
+     "title": "",
+     "format": "CD",
+     "position": 1,
+     "format-id": "9712d52a-4509-3d4b-a1a2-67c88c643e31",
+     "id": "089430f1-366f-33cc-aa1e-9c4336f8ea16",
+     "track-count": 12
+    }
+   ],
+   "disambiguation": "2011 digital remaster",
+   "packaging-id": "ec27701a-4a22-37f4-bfac-6616e0f9750a",
+   "title": "Nevermind",
+   "quality": "normal",
+   "country": "XE",
+   "date": "2011-09-22",
+   "status": "Official",
+   "asin": "B0057GYO9K",
+   "id": "0c9e9d42-80c1-4d7b-bdb6-aeb70d3501c5",
+   "barcode": "602527779089",
+   "packaging": "Jewel Case",
+   "status-id": "4e304316-386d-3409-af2e-78857eec5cfe"
+  }
+ ],
+ "release-count": 6
+}

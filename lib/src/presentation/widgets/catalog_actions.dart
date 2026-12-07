@@ -97,14 +97,18 @@ class AddToLidarrButton extends ConsumerWidget {
       LidarrAlbumTarget(:final album) =>
         ref
             .watch(
-              lidarrAlbumStatusProvider((
-                upc: album.upc,
-                artistName: album.artistName,
-              )),
+              lidarrAlbumStatusProvider(lidarrAlbumKey(album)),
             )
             .valueOrNull,
       LidarrArtistTarget(:final artist) =>
-        ref.watch(lidarrArtistStatusProvider(artist.name)).valueOrNull,
+        ref
+            .watch(
+              lidarrArtistStatusProvider((
+                name: artist.name,
+                musicBrainzId: musicBrainzArtistOf(artist),
+              )),
+            )
+            .valueOrNull,
     };
     final (label, icon) = switch (status?.state) {
       null || LidarrEntityState.notAdded => (

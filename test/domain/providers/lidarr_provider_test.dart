@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
+import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_import_watcher.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
@@ -82,6 +83,42 @@ class _FakeLidarr extends LidarrClient {
     asked.add(id);
     return byId[id];
   }
+}
+
+/// Answers lookups by MusicBrainz id and records every request.
+class _LookupLidarr extends LidarrClient {
+  _LookupLidarr({this.library = const []})
+    : super(baseUrl: 'https://lidarr.example', apiKey: 'k');
+
+  final List<LidarrArtist> library;
+  final calls = <String>[];
+
+  @override
+  Future<LidarrAlbum?> lookupAlbum(String releaseGroupId) async {
+    calls.add('lookupAlbum $releaseGroupId');
+    return LidarrAlbum(foreignAlbumId: releaseGroupId, title: 'Nevermind');
+  }
+
+  @override
+  Future<LidarrArtist?> lookupArtist(String mbid) async {
+    calls.add('lookupArtist $mbid');
+    return LidarrArtist(foreignArtistId: mbid, name: 'Nirvana');
+  }
+
+  @override
+  Future<List<LidarrArtist>> searchArtists(String term) async {
+    calls.add('searchArtists $term');
+    return const [];
+  }
+
+  @override
+  Future<LidarrAlbum?> albumByReleaseGroup(String releaseGroupId) async {
+    calls.add('albumByReleaseGroup $releaseGroupId');
+    return null;
+  }
+
+  @override
+  Future<List<LidarrArtist>> artists() async => library;
 }
 
 class _FakeSignIn extends LidarrSignIn {
@@ -404,6 +441,96 @@ void main() {
 
       expect(watch.pending, isEmpty);
       expect(scans, 0);
+    });
+  });
+
+  group('MusicBrainz ids', () {
+    const usNirvana = '5b11f4ce-a62d-471e-81fc-a69a8278c7da';
+    const ukNirvana = '9282c8b4-ca0b-4c6b-b7e3-4f7762dfc4d6';
+    const nevermind = '1b022e01-4da6-387b-8658-8678046e4cef';
+
+    ProviderContainer withLidarr(_LookupLidarr lidarr) =>
+        createProviderContainer(
+          overrides: [lidarrClientProvider.overrideWithValue(lidarr)],
+        );
+
+    test('a MusicBrainz album is looked up by its release group', () async {
+      final lidarr = _LookupLidarr();
+      final plan = await withLidarr(lidarr)
+          .read(lidarrAdderProvider)
+          .plan(
+            const LidarrAlbumTarget(
+              CatalogAlbum(
+                source: 'musicbrainz',
+                id: nevermind,
+                title: 'Nevermind',
+                releaseType: CatalogReleaseType.album,
+                upc: '602527874609',
+              ),
+            ),
+          );
+
+      expect(plan.exact, isTrue);
+      expect(lidarr.calls, ['lookupAlbum $nevermind']);
+    });
+
+    test('a MusicBrainz artist is looked up by id, not by name', () async {
+      final lidarr = _LookupLidarr();
+      final plan = await withLidarr(lidarr)
+          .read(lidarrAdderProvider)
+          .plan(
+            const LidarrArtistTarget(
+              CatalogArtist(
+                source: 'musicbrainz',
+                id: ukNirvana,
+                name: 'Nirvana',
+              ),
+            ),
+          );
+
+      expect(plan.exact, isTrue);
+      expect(plan.artists.single.foreignArtistId, ukNirvana);
+      expect(lidarr.calls, ['lookupArtist $ukNirvana']);
+    });
+
+    test('one Nirvana in Lidarr does not mark the other as added', () async {
+      final container = withLidarr(
+        _LookupLidarr(
+          library: const [
+            LidarrArtist(foreignArtistId: usNirvana, name: 'Nirvana', id: 1),
+          ],
+        ),
+      );
+
+      final us = await container.read(
+        lidarrArtistStatusProvider((
+          name: 'Nirvana',
+          musicBrainzId: usNirvana,
+        )).future,
+      );
+      final uk = await container.read(
+        lidarrArtistStatusProvider((
+          name: 'Nirvana',
+          musicBrainzId: ukNirvana,
+        )).future,
+      );
+
+      expect(us?.state, LidarrEntityState.added);
+      expect(uk?.state, LidarrEntityState.notAdded);
+    });
+
+    test('album status asks Lidarr for the release group directly', () async {
+      final lidarr = _LookupLidarr();
+      final status = await withLidarr(lidarr).read(
+        lidarrAlbumStatusProvider((
+          releaseGroupId: nevermind,
+          upc: null,
+          artistName: 'Nirvana',
+        )).future,
+      );
+
+      expect(status?.state, LidarrEntityState.notAdded);
+      expect(lidarr.calls, ['albumByReleaseGroup $nevermind']);
     });
   });
 }

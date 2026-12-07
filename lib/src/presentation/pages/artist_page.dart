@@ -590,10 +590,7 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
     ];
   }
 
-  LibraryArtistKey get _catalogKey => (
-    artistId: widget.artist.id,
-    name: widget.artist.name,
-  );
+  LibraryArtistKey get _catalogKey => libraryArtistKey(widget.artist);
 
   bool get _discoveryEnabled => ref.watch(catalogSourcesProvider).isNotEmpty;
 

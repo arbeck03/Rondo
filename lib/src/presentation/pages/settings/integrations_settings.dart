@@ -44,9 +44,9 @@ class IntegrationsSettings extends ConsumerWidget {
             setting: AppSetting.catalogPreviews,
             label: 'Play 30-second previews',
           ),
-          SettingNote(
-            'Previews stream from ${catalog.brand.name}, which sees '
-            'which track you preview.',
+          const SettingNote(
+            'Previews stream from Deezer, which sees which track you '
+            'preview.',
           ),
         ],
       ],

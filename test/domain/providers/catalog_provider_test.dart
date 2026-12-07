@@ -62,13 +62,42 @@ void main() {
       expect(result.single.owned, isNull);
     });
 
-    test('keeps one namesake and skips unnamed hits', () {
+    test('keeps every namesake once and skips unnamed hits', () {
       final result = catalogArtistsOutsideLibrary(
-        [found('1', 'Nirvana'), found('2', 'NIRVANA'), found('3', '  ')],
+        [
+          found('1', 'Nirvana'),
+          found('2', 'NIRVANA'),
+          found('1', 'Nirvana'),
+          found('3', '  '),
+        ],
         const [],
       );
 
-      expect(result.map((entry) => entry.artist.id), ['1']);
+      expect(result.map((entry) => entry.artist.id), ['1', '2']);
+    });
+  });
+
+  group('libraryArtistKey', () {
+    test("carries the server's first MusicBrainz artist id", () {
+      final key = libraryArtistKey(
+        const LibraryItem(
+          id: 'a',
+          name: 'Nirvana',
+          kind: ItemKind.artist,
+          externalIds: {
+            ExternalIdProvider.musicBrainzArtist:
+                '5b11f4ce-a62d-471e-81fc-a69a8278c7da;'
+                '9282c8b4-ca0b-4c6b-b7e3-4f7762dfc4d6',
+          },
+        ),
+      );
+
+      expect(key.artistId, 'a');
+      expect(key.musicBrainzId, '5b11f4ce-a62d-471e-81fc-a69a8278c7da');
+    });
+
+    test('has no id when the server has none', () {
+      expect(libraryArtistKey(artist('a', 'Nirvana')).musicBrainzId, isNull);
     });
   });
 

@@ -7,10 +7,10 @@ import 'package:jplayer/src/core/http/user_agent.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/storages/keychain_access.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
+import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_import_watcher.dart';
 import 'package:jplayer/src/domain/providers/musicbrainz_provider.dart';
-import 'package:optional_features/catalog.dart';
 import 'package:optional_features/lidarr.dart';
 
 sealed class LidarrTarget {
@@ -402,22 +402,57 @@ class LidarrEntityStatus {
   final int? albumId;
 }
 
-typedef LidarrAlbumKey = ({String? upc, String? artistName});
+/// How to find a catalogue album in Lidarr: by its MusicBrainz release
+/// group when the catalogue is MusicBrainz, else by barcode.
+typedef LidarrAlbumKey = ({
+  String? releaseGroupId,
+  String? upc,
+  String? artistName,
+});
+
+LidarrAlbumKey lidarrAlbumKey(CatalogAlbum album) => (
+  releaseGroupId: musicBrainzReleaseGroupOf(album),
+  upc: album.upc,
+  artistName: album.artistName,
+);
+
+/// The MusicBrainz release group a catalogue album is, if it is one.
+String? musicBrainzReleaseGroupOf(CatalogAlbum album) =>
+    album.source == MusicBrainzCatalogSource.sourceId &&
+        MusicBrainzCatalogSource.isMusicBrainzId(album.id)
+    ? album.id
+    : null;
+
+/// The MusicBrainz artist a catalogue artist is, if it is one.
+String? musicBrainzArtistOf(CatalogArtist artist) =>
+    artist.source == MusicBrainzCatalogSource.sourceId &&
+        MusicBrainzCatalogSource.isMusicBrainzId(artist.id)
+    ? artist.id
+    : null;
+
+/// A library or catalogue artist as Lidarr knows it: by MusicBrainz id when
+/// there is one, else by name.
+typedef LidarrArtistKey = ({String name, String? musicBrainzId});
 
 final AutoDisposeFutureProviderFamily<LidarrEntityStatus?, LidarrAlbumKey>
 lidarrAlbumStatusProvider = FutureProvider.autoDispose
     .family<LidarrEntityStatus?, LidarrAlbumKey>((ref, key) async {
       final client = ref.watch(lidarrClientProvider);
+      if (client == null) return null;
+      var releaseGroupId = key.releaseGroupId;
       final upc = key.upc;
-      if (client == null || upc == null || upc.isEmpty) return null;
-      final match = await ref.watch(
-        musicBrainzBarcodeMatchProvider((
-          barcode: upc,
-          artistName: key.artistName,
-        )).future,
-      );
-      if (match == null) return null;
-      final album = await client.albumByReleaseGroup(match.releaseGroupId);
+      if (releaseGroupId == null) {
+        if (upc == null || upc.isEmpty) return null;
+        final match = await ref.watch(
+          musicBrainzBarcodeMatchProvider((
+            barcode: upc,
+            artistName: key.artistName,
+          )).future,
+        );
+        if (match == null) return null;
+        releaseGroupId = match.releaseGroupId;
+      }
+      final album = await client.albumByReleaseGroup(releaseGroupId);
       if (album == null) {
         return const LidarrEntityStatus(LidarrEntityState.notAdded);
       }
@@ -461,15 +496,20 @@ final AutoDisposeFutureProvider<List<LidarrArtist>> lidarrArtistsProvider =
       return client.artists();
     });
 
-final AutoDisposeFutureProviderFamily<LidarrEntityStatus?, String>
+final AutoDisposeFutureProviderFamily<LidarrEntityStatus?, LidarrArtistKey>
 lidarrArtistStatusProvider = FutureProvider.autoDispose
-    .family<LidarrEntityStatus?, String>((ref, name) async {
+    .family<LidarrEntityStatus?, LidarrArtistKey>((ref, key) async {
       if (ref.watch(lidarrClientProvider) == null) return null;
-      final wanted = normalizeCatalogName(name);
       final artists = await ref.watch(lidarrArtistsProvider.future);
-      final match = artists
-          .where((artist) => normalizeCatalogName(artist.name) == wanted)
-          .firstOrNull;
+      final mbid = key.musicBrainzId;
+      final wanted = normalizeCatalogName(key.name);
+      final match = mbid != null
+          ? artists
+                .where((artist) => artist.foreignArtistId == mbid)
+                .firstOrNull
+          : artists
+                .where((artist) => normalizeCatalogName(artist.name) == wanted)
+                .firstOrNull;
       if (match == null) {
         return const LidarrEntityStatus(LidarrEntityState.notAdded);
       }
@@ -514,6 +554,13 @@ class LidarrAdder {
     LidarrTarget target,
     CatalogAlbum album,
   ) async {
+    final releaseGroupId = musicBrainzReleaseGroupOf(album);
+    if (releaseGroupId != null) {
+      final found = await _client.lookupAlbum(releaseGroupId);
+      if (found != null && found.foreignAlbumId == releaseGroupId) {
+        return LidarrAddPlan(target: target, albums: [found], exact: true);
+      }
+    }
     final upc = album.upc;
     if (upc != null && upc.isNotEmpty) {
       final match = await _ref.read(
@@ -538,6 +585,13 @@ class LidarrAdder {
     LidarrTarget target,
     CatalogArtist artist,
   ) async {
+    final mbid = await _musicBrainzArtist(artist);
+    if (mbid != null) {
+      final found = await _client.lookupArtist(mbid);
+      if (found != null) {
+        return LidarrAddPlan(target: target, artists: [found], exact: true);
+      }
+    }
     final wanted = normalizeCatalogName(artist.name);
     final results = await _client.searchArtists(artist.name);
     final exact = [
@@ -553,6 +607,21 @@ class LidarrAdder {
       artists: [...exact, ...others].take(8).toList(),
       exact: exact.length == 1,
     );
+  }
+
+  /// The MusicBrainz id of [artist]; a related artist found on Deezer is
+  /// resolved through the catalogue first.
+  Future<String?> _musicBrainzArtist(CatalogArtist artist) async {
+    final known = musicBrainzArtistOf(artist);
+    if (known != null) return known;
+    if (artist.source != MusicBrainzCatalogSource.sourceId) return null;
+    try {
+      final source = _ref.read(catalogSourceProvider(artist.source));
+      final full = await source?.artist(artist.id);
+      return full == null ? null : musicBrainzArtistOf(full);
+    } on Object {
+      return null;
+    }
   }
 
   Future<LidarrAddOutcome> addAlbum(

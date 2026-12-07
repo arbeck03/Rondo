@@ -1,4 +1,4 @@
-enum CatalogReleaseType { album, ep, single, compilation }
+enum CatalogReleaseType { album, ep, single, compilation, live, other }
 
 typedef CatalogKey = ({String source, String id});
 

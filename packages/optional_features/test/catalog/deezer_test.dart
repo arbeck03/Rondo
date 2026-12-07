@@ -62,12 +62,6 @@ DeezerCatalogSource sourceWith(
 );
 
 void main() {
-  test('catalogSources installs Deezer', () {
-    final sources = catalogSources();
-    expect(sources.single.id, 'deezer');
-    expect(sources.single.brand.name, 'Deezer');
-  });
-
   group('mapping', () {
     test('artist search reads id, name, picture, fans and link', () async {
       final fake = FakeDeezer({'search/artist': 'search_artist'});

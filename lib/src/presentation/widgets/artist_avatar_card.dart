@@ -110,6 +110,8 @@ class ArtistAvatarCard extends StatelessWidget {
                 Text(
                   subtitle!,
                   maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: subtitleFontSize,
                     color: theme.colorScheme.onSurface.withValues(alpha: 0.6),

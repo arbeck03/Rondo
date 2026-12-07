@@ -26,6 +26,8 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
     CatalogReleaseType.ep: 'EPs',
     CatalogReleaseType.single: 'Singles',
     CatalogReleaseType.compilation: 'Compilations',
+    CatalogReleaseType.live: 'Live',
+    CatalogReleaseType.other: 'Other releases',
   };
 
   final _scrollController = ScrollController();
@@ -41,7 +43,11 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
   late ThemeData _theme;
   late DeviceType _device;
 
-  CatalogArtist get _artist => widget.artist;
+  /// The artist as opened, refreshed with the catalogue's full record once
+  /// it loads: search results may lack the photo and fan count.
+  CatalogArtist get _artist =>
+      ref.watch(catalogArtistProvider(widget.artist.key)).valueOrNull ??
+      widget.artist;
 
   ImageProvider get _picture => switch (_artist.pictureUrl) {
     final url? => CachedNetworkImageProvider(url),
@@ -72,7 +78,7 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
 
   @override
   Widget build(BuildContext context) {
-    final albums = ref.watch(catalogAlbumsProvider(_artist.key));
+    final albums = ref.watch(catalogAlbumsProvider(widget.artist.key));
     final header = artistHeaderBars(
       context,
       controller: _scrollController,
@@ -158,7 +164,9 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
         ),
         SliverToBoxAdapter(
           child: SimilarArtistsRow(
-            artists: ref.watch(catalogRelatedArtistsProvider(_artist.key)),
+            artists: ref.watch(
+              catalogRelatedArtistsProvider(widget.artist.key),
+            ),
             device: _device,
             horizontalPadding: _horizontalPadding,
             showPlaceholder: true,
@@ -267,6 +275,7 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
   );
 
   String get _subtitle => [
+    if (_artist.additionalData['disambiguation'] case final String about) about,
     if (_artist.fans > 0) '${_formatFans(_artist.fans)} fans',
     'Not in your library',
   ].join(' · ');

@@ -1,0 +1,1350 @@
+{
+ "release-group-count": 47,
+ "release-groups": [
+  {
+   "artist-credit": [
+    {
+     "name": "Nirvana",
+     "joinphrase": "",
+     "artist": {
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "type": "Group",
+      "name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "sort-name": "Nirvana"
+     }
+    }
+   ],
+   "id": "01cf1391-141b-3c87-8650-45ade6e59070",
+   "title": "Incesticide",
+   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+   "secondary-type-ids": [
+    "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1"
+   ],
+   "secondary-types": [
+    "Compilation"
+   ],
+   "disambiguation": "",
+   "first-release-date": "1992-12-14",
+   "primary-type": "Album"
+  },
+  {
+   "first-release-date": "1991-09-10",
+   "primary-type": "Single",
+   "secondary-types": [],
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "title": "Smells Like Teen Spirit",
+   "secondary-type-ids": [],
+   "disambiguation": "",
+   "id": "03345972-d2f8-36bb-b49a-03a9ceccb7a7",
+   "artist-credit": [
+    {
+     "artist": {
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "type": "Group",
+      "name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "sort-name": "Nirvana"
+     },
+     "joinphrase": "",
+     "name": "Nirvana"
+    }
+   ]
+  },
+  {
+   "primary-type": "Single",
+   "first-release-date": "1988-11",
+   "id": "04f53329-d0d0-3b0d-856a-1e2cbcde0e69",
+   "artist-credit": [
+    {
+     "joinphrase": "",
+     "name": "Nirvana",
+     "artist": {
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "type": "Group",
+      "name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "sort-name": "Nirvana"
+     }
+    }
+   ],
+   "disambiguation": "",
+   "secondary-types": [],
+   "secondary-type-ids": [],
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "title": "Love Buzz"
+  },
+  {
+   "artist-credit": [
+    {
+     "artist": {
+      "sort-name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "name": "Nirvana",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+     },
+     "joinphrase": "",
+     "name": "Nirvana"
+    }
+   ],
+   "id": "0a3620ec-c2e0-42b9-b935-65d0fdddc982",
+   "secondary-type-ids": [
+    "6fd474e2-6b58-3102-9d17-d6f7eb7da0a0"
+   ],
+   "title": "Lithium / Breed (live)",
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "secondary-types": [
+    "Live"
+   ],
+   "disambiguation": "",
+   "first-release-date": "2021-10-08",
+   "primary-type": "Single"
+  },
+  {
+   "primary-type": "Album",
+   "first-release-date": "1991-09-24",
+   "id": "1b022e01-4da6-387b-8658-8678046e4cef",
+   "artist-credit": [
+    {
+     "artist": {
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "sort-name": "Nirvana",
+      "type": "Group",
+      "name": "Nirvana"
+     },
+     "name": "Nirvana",
+     "joinphrase": ""
+    }
+   ],
+   "secondary-types": [],
+   "secondary-type-ids": [],
+   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+   "title": "Nevermind",
+   "disambiguation": ""
+  },
+  {
+   "first-release-date": "2021-11-05",
+   "primary-type": "Single",
+   "artist-credit": [
+    {
+     "joinphrase": "",
+     "name": "Nirvana",
+     "artist": {
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "type": "Group",
+      "name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "sort-name": "Nirvana"
+     }
+    }
+   ],
+   "id": "1faccd00-425b-4af5-a468-324601a31222",
+   "secondary-type-ids": [],
+   "title": "In Bloom / On A Plain / Lithium / Breed",
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "secondary-types": [],
+   "disambiguation": ""
+  },
+  {
+   "secondary-types": [
+    "Compilation",
+    "Live"
+   ],
+   "title": "From the Muddy Banks of the Wishkah",
+   "secondary-type-ids": [
+    "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1",
+    "6fd474e2-6b58-3102-9d17-d6f7eb7da0a0"
+   ],
+   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+   "disambiguation": "",
+   "id": "249e7835-5c39-3a10-b15b-e2d3470fb40c",
+   "artist-credit": [
+    {
+     "artist": {
+      "sort-name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "name": "Nirvana",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+     },
+     "joinphrase": "",
+     "name": "Nirvana"
+    }
+   ],
+   "primary-type": "Album",
+   "first-release-date": "1996-09-30"
+  },
+  {
+   "first-release-date": "1993-09-21",
+   "primary-type": "Album",
+   "disambiguation": "",
+   "secondary-types": [],
+   "secondary-type-ids": [],
+   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+   "title": "In Utero",
+   "id": "2a0981fb-9593-3019-864b-ce934d97a16e",
+   "artist-credit": [
+    {
+     "artist": {
+      "type": "Group",
+      "name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "sort-name": "Nirvana",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+     },
+     "joinphrase": "",
+     "name": "Nirvana"
+    }
+   ]
+  },
+  {
+   "artist-credit": [
+    {
+     "artist": {
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "sort-name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "name": "Nirvana",
+      "type": "Group"
+     },
+     "name": "Nirvana",
+     "joinphrase": ""
+    }
+   ],
+   "id": "3bdd2d4e-c7b8-4dbc-8e97-fb3060e0ff8c",
+   "disambiguation": "",
+   "title": "In Utero 30th Live",
+   "secondary-type-ids": [
+    "6fd474e2-6b58-3102-9d17-d6f7eb7da0a0"
+   ],
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "secondary-types": [
+    "Live"
+   ],
+   "primary-type": "Single",
+   "first-release-date": "2023-09-29"
+  },
+  {
+   "primary-type": "Single",
+   "first-release-date": "1991-06",
+   "disambiguation": "",
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "secondary-type-ids": [],
+   "title": "Here She Comes Now / Venus in Furs",
+   "secondary-types": [],
+   "artist-credit": [
+    {
+     "artist": {
+      "type": "Group",
+      "name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "sort-name": "Nirvana",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+     },
+     "joinphrase": " / ",
+     "name": "Nirvana"
+    },
+    {
+     "joinphrase": "",
+     "name": "Melvins",
+     "artist": {
+      "country": "US",
+      "disambiguation": "US band",
+      "sort-name": "Melvins",
+      "type": "Group",
+      "name": "Melvins",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "9ccfbc94-a4f4-42f7-b6f5-d903ab77cccb"
+     }
+    }
+   ],
+   "id": "40f18565-ab15-3a93-8a9a-4ed6be9a112e"
+  },
+  {
+   "artist-credit": [
+    {
+     "artist": {
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "name": "Nirvana",
+      "type": "Group",
+      "sort-name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US"
+     },
+     "name": "Nirvana",
+     "joinphrase": ""
+    }
+   ],
+   "id": "48f5d526-0fa6-4ca6-ac59-9b2cf9ef464f",
+   "disambiguation": "",
+   "title": "Live at Reading",
+   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+   "secondary-type-ids": [
+    "6fd474e2-6b58-3102-9d17-d6f7eb7da0a0"
+   ],
+   "secondary-types": [
+    "Live"
+   ],
+   "primary-type": "Album",
+   "first-release-date": "2009-10-30"
+  },
+  {
+   "first-release-date": "2021-10-22",
+   "primary-type": "Single",
+   "secondary-types": [
+    "Live"
+   ],
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "title": "On a Plain / Lithium / Breed (live)",
+   "secondary-type-ids": [
+    "6fd474e2-6b58-3102-9d17-d6f7eb7da0a0"
+   ],
+   "disambiguation": "",
+   "id": "4bf919cf-74dd-420d-be54-419ddb56bc43",
+   "artist-credit": [
+    {
+     "artist": {
+      "sort-name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "name": "Nirvana",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+     },
+     "joinphrase": "",
+     "name": "Nirvana"
+    }
+   ]
+  },
+  {
+   "first-release-date": "1992-01-27",
+   "primary-type": "EP",
+   "disambiguation": "",
+   "primary-type-id": "6d0c5bf6-7a33-3420-a519-44fc63eedebf",
+   "title": "Hormoaning: Exclusive Australian '92 Tour EP",
+   "secondary-type-ids": [],
+   "secondary-types": [],
+   "artist-credit": [
+    {
+     "artist": {
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "type": "Group",
+      "name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "sort-name": "Nirvana"
+     },
+     "joinphrase": "",
+     "name": "Nirvana"
+    }
+   ],
+   "id": "4fcc5ec2-d177-396b-b810-9439031b3c3a"
+  },
+  {
+   "first-release-date": "1994-11-15",
+   "primary-type": "Album",
+   "id": "55fca0ec-17ed-4860-b700-ef366574aa42",
+   "artist-credit": [
+    {
+     "name": "Nirvana",
+     "joinphrase": "",
+     "artist": {
+      "sort-name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "name": "Nirvana",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+     }
+    }
+   ],
+   "disambiguation": "",
+   "secondary-types": [
+    "Compilation",
+    "Live"
+   ],
+   "title": "Live! Tonight! Sold Out!!",
+   "secondary-type-ids": [
+    "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1",
+    "6fd474e2-6b58-3102-9d17-d6f7eb7da0a0"
+   ],
+   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc"
+  },
+  {
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "secondary-type-ids": [],
+   "title": "Heart\u2010Shaped Box",
+   "secondary-types": [],
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "artist": {
+      "name": "Nirvana",
+      "type": "Group",
+      "sort-name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+     },
+     "joinphrase": "",
+     "name": "Nirvana"
+    }
+   ],
+   "id": "57447544-1ec9-3af5-83fe-f90a6902e078",
+   "primary-type": "Single",
+   "first-release-date": "1993-08-23"
+  },
+  {
+   "secondary-types": [
+    "Compilation"
+   ],
+   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+   "title": "Nirvana",
+   "secondary-type-ids": [
+    "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1"
+   ],
+   "disambiguation": "",
+   "id": "5ab32af4-c62e-3cbf-aa8c-c761581d3b94",
+   "artist-credit": [
+    {
+     "artist": {
+      "sort-name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "name": "Nirvana",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+     },
+     "name": "Nirvana",
+     "joinphrase": ""
+    }
+   ],
+   "first-release-date": "2002-10-18",
+   "primary-type": "Album"
+  },
+  {
+   "first-release-date": "2010-08-31",
+   "primary-type": "Album",
+   "id": "5cc5dc44-8860-462e-8aa5-2cf9b71af237",
+   "artist-credit": [
+    {
+     "name": "Nirvana",
+     "joinphrase": "",
+     "artist": {
+      "name": "Nirvana",
+      "type": "Group",
+      "sort-name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+     }
+    }
+   ],
+   "secondary-types": [
+    "Compilation"
+   ],
+   "secondary-type-ids": [
+    "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1"
+   ],
+   "title": "Icon",
+   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+   "disambiguation": ""
+  },
+  {
+   "first-release-date": "1992-11-30",
+   "primary-type": "Single",
+   "disambiguation": "",
+   "secondary-types": [],
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "title": "In Bloom",
+   "secondary-type-ids": [],
+   "id": "5d8050da-e5c9-3a1b-9e39-0a73620218c0",
+   "artist-credit": [
+    {
+     "artist": {
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "sort-name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "name": "Nirvana",
+      "type": "Group"
+     },
+     "joinphrase": "",
+     "name": "Nirvana"
+    }
+   ]
+  },
+  {
+   "first-release-date": "1994",
+   "primary-type": "Single",
+   "artist-credit": [
+    {
+     "artist": {
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "type": "Group",
+      "name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "sort-name": "Nirvana"
+     },
+     "name": "Nirvana",
+     "joinphrase": ""
+    }
+   ],
+   "id": "625fae47-5587-3fda-bbb2-88c5f7a1f8a0",
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "title": "Pennyroyal Tea",
+   "secondary-type-ids": [],
+   "secondary-types": [],
+   "disambiguation": ""
+  },
+  {
+   "primary-type": "Single",
+   "first-release-date": "2002-10-08",
+   "id": "662a72ec-ac43-4bf5-8797-8c60b1275988",
+   "artist-credit": [
+    {
+     "artist": {
+      "type": "Group",
+      "name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "sort-name": "Nirvana",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+     },
+     "joinphrase": "",
+     "name": "Nirvana"
+    }
+   ],
+   "secondary-types": [],
+   "title": "You Know You\u2019re Right",
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "secondary-type-ids": [],
+   "disambiguation": ""
+  },
+  {
+   "first-release-date": "1992-01",
+   "primary-type": "Single",
+   "disambiguation": "",
+   "secondary-types": [],
+   "title": "Come as You Are",
+   "secondary-type-ids": [],
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "id": "6970c348-86ce-3902-bee3-d2ebabc2643d",
+   "artist-credit": [
+    {
+     "name": "Nirvana",
+     "joinphrase": "",
+     "artist": {
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "type": "Group",
+      "name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "sort-name": "Nirvana"
+     }
+    }
+   ]
+  },
+  {
+   "first-release-date": "1993-01-23",
+   "primary-type": "Album",
+   "id": "74db48aa-2383-399a-a272-eccf73d7e23c",
+   "artist-credit": [
+    {
+     "name": "Nirvana",
+     "joinphrase": "",
+     "artist": {
+      "sort-name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "name": "Nirvana",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+     }
+    }
+   ],
+   "secondary-types": [
+    "Live"
+   ],
+   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+   "secondary-type-ids": [
+    "6fd474e2-6b58-3102-9d17-d6f7eb7da0a0"
+   ],
+   "title": "1993-01-23: Hollywood Rock Festival, Pra\u00e7a da Apoteose, Rio de Janeiro, Brazil",
+   "disambiguation": ""
+  },
+  {
+   "first-release-date": "2009",
+   "primary-type": "Album",
+   "secondary-type-ids": [
+    "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1"
+   ],
+   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+   "title": "In Bloom Collection",
+   "secondary-types": [
+    "Compilation"
+   ],
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "artist": {
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "sort-name": "Nirvana",
+      "type": "Group",
+      "name": "Nirvana",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+     },
+     "joinphrase": "",
+     "name": "Nirvana"
+    }
+   ],
+   "id": "7a554237-a719-49a0-a755-7021cebf6875"
+  },
+  {
+   "primary-type": "Single",
+   "first-release-date": "2022-04-20",
+   "id": "827ea695-f22c-48d1-b9b0-9f6a0e67e637",
+   "artist-credit": [
+    {
+     "artist": {
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "name": "Nirvana",
+      "type": "Group",
+      "sort-name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US"
+     },
+     "name": "Nirvana",
+     "joinphrase": ""
+    }
+   ],
+   "disambiguation": "",
+   "secondary-types": [
+    "Remix"
+   ],
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "title": "Something in the Way (ILLENIUM remix)",
+   "secondary-type-ids": [
+    "0c60f497-ff81-3818-befd-abfc84a4858b"
+   ]
+  },
+  {
+   "primary-type": "Other",
+   "first-release-date": "1992",
+   "primary-type-id": "4fc3be2b-de1e-396b-a933-beb8f1607a22",
+   "secondary-type-ids": [
+    "12af3f5e-ce2a-3941-8b93-d482884031e5"
+   ],
+   "title": "Nevermind, It\u2019s an Interview",
+   "secondary-types": [
+    "Interview"
+   ],
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "joinphrase": "",
+     "name": "Nirvana",
+     "artist": {
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "name": "Nirvana",
+      "type": "Group",
+      "sort-name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band"
+     }
+    }
+   ],
+   "id": "83d6f693-9545-377d-ab94-f5de03823eed"
+  },
+  {
+   "secondary-types": [],
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "title": "Lake of Fire Flip",
+   "secondary-type-ids": [],
+   "disambiguation": "",
+   "id": "84e3f08b-9d53-4c18-8d45-5b1ce05efa80",
+   "artist-credit": [
+    {
+     "name": "Gramatik",
+     "joinphrase": " vs. ",
+     "artist": {
+      "sort-name": "Gramatik",
+      "country": "US",
+      "disambiguation": "Slovenian electronic/electro hip\u2010hop artist",
+      "name": "Gramatik",
+      "type": "Person",
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df",
+      "id": "9b62a8a3-fcd5-4b51-a970-0f08a440ed6d"
+     }
+    },
+    {
+     "artist": {
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "type": "Group",
+      "name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "sort-name": "Nirvana"
+     },
+     "joinphrase": " vs. ",
+     "name": "Nirvana"
+    },
+    {
+     "artist": {
+      "type-id": "b6e035f4-3ce9-331c-97df-83397230b0df",
+      "id": "ffaa26b0-d8cb-4a31-8d5a-934e49d2240c",
+      "country": "US",
+      "disambiguation": "",
+      "sort-name": "Burr, Bill",
+      "type": "Person",
+      "name": "Bill Burr"
+     },
+     "joinphrase": "",
+     "name": "Bill Burr"
+    }
+   ],
+   "primary-type": "Single",
+   "first-release-date": "2020-04-17"
+  },
+  {
+   "artist-credit": [
+    {
+     "joinphrase": " / ",
+     "name": "The Fluid",
+     "artist": {
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5e99632e-7395-429d-9f95-e9c47325b8f0",
+      "sort-name": "Fluid, The",
+      "disambiguation": "alt rock/grunge",
+      "country": "US",
+      "name": "The Fluid",
+      "type": "Group"
+     }
+    },
+    {
+     "artist": {
+      "sort-name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "name": "Nirvana",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+     },
+     "name": "Nirvana",
+     "joinphrase": ""
+    }
+   ],
+   "id": "8c22577f-aaea-3973-9d27-20731751e088",
+   "secondary-type-ids": [],
+   "title": "Candy / Molly\u2019s Lips",
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "secondary-types": [],
+   "disambiguation": "",
+   "first-release-date": "1991-01",
+   "primary-type": "Single"
+  },
+  {
+   "id": "8cf53089-743c-3c3f-9a80-5cd5f396dfeb",
+   "artist-credit": [
+    {
+     "joinphrase": " / ",
+     "name": "The Jesus Lizard",
+     "artist": {
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "dfebd6c0-dae7-4cc8-a8e9-0dbaa382209f",
+      "sort-name": "Jesus Lizard, The",
+      "country": "US",
+      "disambiguation": "",
+      "name": "The Jesus Lizard",
+      "type": "Group"
+     }
+    },
+    {
+     "name": "Nirvana",
+     "joinphrase": "",
+     "artist": {
+      "sort-name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "name": "Nirvana",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+     }
+    }
+   ],
+   "disambiguation": "",
+   "secondary-types": [],
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "title": "Puss / Oh, the Guilt",
+   "secondary-type-ids": [],
+   "primary-type": "Single",
+   "first-release-date": "1993-02-22"
+  },
+  {
+   "primary-type": "EP",
+   "first-release-date": "",
+   "secondary-types": [],
+   "title": "Hormoaning: Exclusive Australian '92 Tour EP",
+   "primary-type-id": "6d0c5bf6-7a33-3420-a519-44fc63eedebf",
+   "secondary-type-ids": [],
+   "disambiguation": "",
+   "id": "93c78c35-9896-44ba-b425-ab3dda108c0b",
+   "artist-credit": [
+    {
+     "artist": {
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "sort-name": "Nirvana",
+      "type": "Group",
+      "name": "Nirvana"
+     },
+     "joinphrase": "",
+     "name": "Nirvana"
+    }
+   ]
+  },
+  {
+   "first-release-date": "2009",
+   "primary-type": "Album",
+   "id": "95563c6a-92e5-456c-9f86-6fe2ff1d148e",
+   "artist-credit": [
+    {
+     "artist": {
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "sort-name": "Nirvana",
+      "type": "Group",
+      "name": "Nirvana",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+     },
+     "name": "Nirvana",
+     "joinphrase": ""
+    }
+   ],
+   "secondary-types": [
+    "Compilation"
+   ],
+   "title": "Incesticide / In Utero",
+   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+   "secondary-type-ids": [
+    "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1"
+   ],
+   "disambiguation": ""
+  },
+  {
+   "primary-type": "Single",
+   "first-release-date": "2021-11-10",
+   "id": "96767f75-f68a-4300-9aec-539b89e8dd3b",
+   "artist-credit": [
+    {
+     "joinphrase": "",
+     "name": "Nirvana",
+     "artist": {
+      "name": "Nirvana",
+      "type": "Group",
+      "sort-name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b"
+     }
+    }
+   ],
+   "disambiguation": "",
+   "secondary-types": [],
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "title": "Smells Like Teen Spirit / In Bloom / On a Plain / Lithium / Breed",
+   "secondary-type-ids": []
+  },
+  {
+   "id": "9a8abacc-c152-3280-bb0b-3536d64a922d",
+   "artist-credit": [
+    {
+     "artist": {
+      "sort-name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "name": "Nirvana",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+     },
+     "joinphrase": "",
+     "name": "Nirvana"
+    }
+   ],
+   "secondary-types": [
+    "Compilation"
+   ],
+   "title": "Singles",
+   "primary-type-id": "4fc3be2b-de1e-396b-a933-beb8f1607a22",
+   "secondary-type-ids": [
+    "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1"
+   ],
+   "disambiguation": "",
+   "primary-type": "Other",
+   "first-release-date": "1995-12"
+  },
+  {
+   "primary-type": "Single",
+   "first-release-date": "1994-10-24",
+   "disambiguation": "",
+   "secondary-types": [
+    "Live"
+   ],
+   "title": "About a Girl",
+   "secondary-type-ids": [
+    "6fd474e2-6b58-3102-9d17-d6f7eb7da0a0"
+   ],
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "id": "9d9c2e25-b206-39b6-b830-e78bdaddafa0",
+   "artist-credit": [
+    {
+     "artist": {
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "sort-name": "Nirvana",
+      "type": "Group",
+      "name": "Nirvana",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+     },
+     "joinphrase": "",
+     "name": "Nirvana"
+    }
+   ]
+  },
+  {
+   "first-release-date": "1992-07-20",
+   "primary-type": "Single",
+   "artist-credit": [
+    {
+     "joinphrase": "",
+     "name": "Nirvana",
+     "artist": {
+      "sort-name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "name": "Nirvana",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+     }
+    }
+   ],
+   "id": "be95ba52-8a66-3769-82ad-b5024e993ad7",
+   "secondary-type-ids": [],
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "title": "Lithium",
+   "secondary-types": [],
+   "disambiguation": ""
+  },
+  {
+   "artist-credit": [
+    {
+     "joinphrase": "",
+     "name": "Nirvana",
+     "artist": {
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "sort-name": "Nirvana",
+      "type": "Group",
+      "name": "Nirvana"
+     }
+    }
+   ],
+   "id": "c01d417b-0e34-3723-9ebe-87de4620080c",
+   "disambiguation": "",
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "title": "Sliver",
+   "secondary-type-ids": [],
+   "secondary-types": [],
+   "first-release-date": "1990-09",
+   "primary-type": "Single"
+  },
+  {
+   "primary-type": "Album",
+   "first-release-date": "2013-09-23",
+   "disambiguation": "",
+   "secondary-types": [
+    "Live"
+   ],
+   "title": "Live and Loud",
+   "secondary-type-ids": [
+    "6fd474e2-6b58-3102-9d17-d6f7eb7da0a0"
+   ],
+   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+   "id": "c171986d-83d9-4659-9644-ce9dc2b30836",
+   "artist-credit": [
+    {
+     "artist": {
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "name": "Nirvana",
+      "type": "Group",
+      "sort-name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band"
+     },
+     "joinphrase": "",
+     "name": "Nirvana"
+    }
+   ]
+  },
+  {
+   "secondary-types": [
+    "Live"
+   ],
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "title": "Polly / The Man Who Sold the World (live)",
+   "secondary-type-ids": [
+    "6fd474e2-6b58-3102-9d17-d6f7eb7da0a0"
+   ],
+   "disambiguation": "",
+   "id": "cca2e914-d5ca-4fea-8ccd-a88a4ebf7e9e",
+   "artist-credit": [
+    {
+     "name": "Nirvana",
+     "joinphrase": "",
+     "artist": {
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "name": "Nirvana",
+      "type": "Group",
+      "sort-name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band"
+     }
+    }
+   ],
+   "first-release-date": "2019-10-18",
+   "primary-type": "Single"
+  },
+  {
+   "primary-type": "Album",
+   "first-release-date": "2004-11-23",
+   "artist-credit": [
+    {
+     "artist": {
+      "sort-name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "name": "Nirvana",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+     },
+     "name": "Nirvana",
+     "joinphrase": ""
+    }
+   ],
+   "id": "d4d28ec1-220a-327c-93c5-ae006be43598",
+   "disambiguation": "",
+   "title": "With the Lights Out",
+   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+   "secondary-type-ids": [
+    "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1"
+   ],
+   "secondary-types": [
+    "Compilation"
+   ]
+  },
+  {
+   "id": "e0372c5a-1750-46ec-8f1b-4b76df1fe8e7",
+   "artist-credit": [
+    {
+     "artist": {
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "sort-name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "name": "Nirvana",
+      "type": "Group"
+     },
+     "joinphrase": "",
+     "name": "Nirvana"
+    }
+   ],
+   "secondary-types": [
+    "Live"
+   ],
+   "title": "Live at the Paramount",
+   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+   "secondary-type-ids": [
+    "6fd474e2-6b58-3102-9d17-d6f7eb7da0a0"
+   ],
+   "disambiguation": "",
+   "first-release-date": "2011-09-26",
+   "primary-type": "Album"
+  },
+  {
+   "title": "Sliver: The Best of the Box",
+   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+   "secondary-type-ids": [
+    "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1"
+   ],
+   "secondary-types": [
+    "Compilation"
+   ],
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "artist": {
+      "sort-name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "name": "Nirvana",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+     },
+     "joinphrase": "",
+     "name": "Nirvana"
+    }
+   ],
+   "id": "e9674d41-d94b-344a-89f5-734736853d5f",
+   "primary-type": "Album",
+   "first-release-date": "2005-10-31"
+  },
+  {
+   "id": "eb3ffc95-ea38-4dcc-8dd9-c06ce5763232",
+   "artist-credit": [
+    {
+     "name": "Nirvana",
+     "joinphrase": "",
+     "artist": {
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "sort-name": "Nirvana",
+      "type": "Group",
+      "name": "Nirvana",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+     }
+    }
+   ],
+   "secondary-types": [
+    "Live"
+   ],
+   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+   "title": "No Recess",
+   "secondary-type-ids": [
+    "6fd474e2-6b58-3102-9d17-d6f7eb7da0a0"
+   ],
+   "disambiguation": "",
+   "primary-type": "Album",
+   "first-release-date": "2024-10-11"
+  },
+  {
+   "first-release-date": "2011-11-25",
+   "primary-type": "Single",
+   "disambiguation": "",
+   "title": "Nevermind: The Singles",
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "secondary-type-ids": [
+    "dd2a21e1-0c00-3729-a7a0-de60b84eb5d1"
+   ],
+   "secondary-types": [
+    "Compilation"
+   ],
+   "artist-credit": [
+    {
+     "name": "Nirvana",
+     "joinphrase": "",
+     "artist": {
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "name": "Nirvana",
+      "type": "Group",
+      "sort-name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band"
+     }
+    }
+   ],
+   "id": "f12e9382-7d56-4a07-8893-b0a44b288312"
+  },
+  {
+   "artist-credit": [
+    {
+     "artist": {
+      "sort-name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "name": "Nirvana",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+     },
+     "name": "Nirvana",
+     "joinphrase": ""
+    }
+   ],
+   "id": "f1afec0b-26dd-3db5-9aa1-c91229a74a24",
+   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+   "secondary-type-ids": [],
+   "title": "Bleach",
+   "secondary-types": [],
+   "disambiguation": "",
+   "first-release-date": "1989-06-15",
+   "primary-type": "Album"
+  },
+  {
+   "first-release-date": "1989-12",
+   "primary-type": "EP",
+   "id": "f4704ade-d0d8-3015-a9f9-a4972df288fc",
+   "artist-credit": [
+    {
+     "name": "Nirvana",
+     "joinphrase": "",
+     "artist": {
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "sort-name": "Nirvana",
+      "type": "Group",
+      "name": "Nirvana"
+     }
+    }
+   ],
+   "disambiguation": "",
+   "secondary-types": [],
+   "primary-type-id": "6d0c5bf6-7a33-3420-a519-44fc63eedebf",
+   "secondary-type-ids": [],
+   "title": "Blew"
+  },
+  {
+   "primary-type": "Single",
+   "first-release-date": "2021-09-23",
+   "id": "f51400cc-90db-4a30-b022-939013d0dea2",
+   "artist-credit": [
+    {
+     "artist": {
+      "sort-name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "name": "Nirvana",
+      "type": "Group",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+     },
+     "name": "Nirvana",
+     "joinphrase": ""
+    }
+   ],
+   "secondary-types": [
+    "Live"
+   ],
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "secondary-type-ids": [
+    "6fd474e2-6b58-3102-9d17-d6f7eb7da0a0"
+   ],
+   "title": "Breed (Live In Amsterdam, Netherlands/1991)",
+   "disambiguation": ""
+  },
+  {
+   "first-release-date": "1993-12",
+   "primary-type": "Single",
+   "artist-credit": [
+    {
+     "artist": {
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "name": "Nirvana",
+      "type": "Group",
+      "sort-name": "Nirvana",
+      "country": "US",
+      "disambiguation": "1980s\u20131990s US grunge band"
+     },
+     "joinphrase": "",
+     "name": "Nirvana"
+    }
+   ],
+   "id": "fa084605-3ba8-3409-adea-5b5a766382e9",
+   "title": "All Apologies / Rape Me / MV",
+   "primary-type-id": "d6038452-8ee0-3f68-affc-2de9a1ede0b9",
+   "secondary-type-ids": [],
+   "secondary-types": [],
+   "disambiguation": ""
+  },
+  {
+   "disambiguation": "",
+   "secondary-types": [
+    "Live"
+   ],
+   "title": "MTV Unplugged in New York",
+   "secondary-type-ids": [
+    "6fd474e2-6b58-3102-9d17-d6f7eb7da0a0"
+   ],
+   "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+   "id": "fb3770f6-83fb-32b7-85c4-1f522a92287e",
+   "artist-credit": [
+    {
+     "artist": {
+      "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
+      "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+      "type": "Group",
+      "name": "Nirvana",
+      "disambiguation": "1980s\u20131990s US grunge band",
+      "country": "US",
+      "sort-name": "Nirvana"
+     },
+     "joinphrase": "",
+     "name": "Nirvana"
+    }
+   ],
+   "first-release-date": "1994-10-31",
+   "primary-type": "Album"
+  }
+ ],
+ "release-group-offset": 0
+}

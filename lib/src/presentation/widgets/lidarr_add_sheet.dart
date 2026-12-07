@@ -161,10 +161,7 @@ class _LidarrAddSheetState extends ConsumerState<LidarrAddSheet> {
       LidarrAlbumTarget(:final album) =>
         ref
             .watch(
-              lidarrAlbumStatusProvider((
-                upc: album.upc,
-                artistName: album.artistName,
-              )),
+              lidarrAlbumStatusProvider(lidarrAlbumKey(album)),
             )
             .valueOrNull,
       LidarrArtistTarget() => null,

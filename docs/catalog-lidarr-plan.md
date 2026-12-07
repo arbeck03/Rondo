@@ -228,3 +228,27 @@ queue and per-user limits. Draft design kept in git history (`42a9796`).
 - Whether Navidrome scans the folder Lidarr writes to (§8 Q2).
 - Imports are followed only while the app runs; a restart forgets pending albums (the library still updates on the server's own scan).
 
+
+## 2026-12-07: MusicBrainz as the catalogue
+
+Deezer merges different artists who share a name into one profile, so their
+albums mixed on catalogue artist pages. The catalogue is now
+`MusicBrainzCatalogSource` (`packages/optional_features/lib/src/catalog/musicbrainz/`),
+with Deezer kept only for what MusicBrainz lacks (decided with the user):
+
+- **MusicBrainz:** artist search (with the disambiguation shown, e.g.
+  "1980s–1990s US grunge band"), matching library artists (by the server's
+  MusicBrainz artist id when it has one, else by name + album overlap),
+  discographies (`release-group-status=website-default`, so no bootlegs),
+  track lists of the most typical release, covers from the Cover Art Archive.
+- **Deezer:** album search (MusicBrainz ranks tributes above the real album),
+  artist photos and fans (through the Deezer link on the MusicBrainz artist),
+  related artists (ids `deezer:<id>`, resolved to MusicBrainz when opened),
+  previews (through the release's barcode, then other barcodes, then search).
+- **Lidarr:** MusicBrainz albums and artists are looked up by id
+  (`lidarr:<mbid>`), and "already in Lidarr" compares artist ids, so a
+  namesake is never shown as added. Deezer albums still go through the barcode.
+- New release types `live` and `other`, so live albums and remixes aren't
+  listed as missing albums.
+- MusicBrainz allows 1 request/s; the client spaces requests 1.1 s apart and
+  retries 503s. Everything is cached (1 day for searches, 7 for details).

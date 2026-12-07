@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/http/user_agent.dart';
+import 'package:jplayer/src/core/listenbrainz/listenbrainz_payload.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
@@ -15,9 +16,23 @@ import 'package:optional_features/catalog.dart';
 
 export 'package:optional_features/catalog.dart';
 
-typedef LibraryArtistKey = ({String artistId, String name});
+/// A library artist; `musicBrainzId` is the server's, when it has one, and
+/// lets the catalogue find the artist without guessing from the name.
+typedef LibraryArtistKey = ({
+  String artistId,
+  String name,
+  String? musicBrainzId,
+});
 
 typedef SimilarArtist = ({CatalogArtist artist, LibraryItem? owned});
+
+LibraryArtistKey libraryArtistKey(LibraryItem artist) => (
+  artistId: artist.id,
+  name: artist.name,
+  musicBrainzId: musicBrainzIds(
+    artist.externalIds[ExternalIdProvider.musicBrainzArtist],
+  ).firstOrNull,
+);
 
 const similarArtistsLimit = 20;
 const noMatchRetryAfter = Duration(days: 7);
@@ -87,9 +102,22 @@ catalogMatchProvider = FutureProvider.autoDispose
       final titles = await ref.watch(
         libraryAlbumTitlesProvider(key.artistId).future,
       );
-      final match = await source.findArtist(key.name, albumTitles: titles);
+      final match = await source.findArtist(
+        key.name,
+        albumTitles: titles,
+        musicBrainzId: key.musicBrainzId,
+      );
       await _saveLink(links, key.artistId, source.id, match?.id);
       return match?.key;
+    });
+
+/// The catalogue's full record of an artist, with the photo and fans that
+/// search results may lack.
+final AutoDisposeFutureProviderFamily<CatalogArtist?, CatalogKey>
+catalogArtistProvider = FutureProvider.autoDispose
+    .family<CatalogArtist?, CatalogKey>((ref, key) async {
+      final source = ref.watch(catalogSourceProvider(key.source));
+      return source?.artist(key.id);
     });
 
 final AutoDisposeFutureProviderFamily<List<SimilarArtist>, LibraryArtistKey>
@@ -140,11 +168,12 @@ List<SimilarArtist> catalogArtistsOutsideLibrary(
   Iterable<LibraryItem> library,
 ) {
   final owned = {for (final item in library) normalizeCatalogName(item.name)};
-  final seen = <String>{};
+  final seen = <CatalogKey>{};
+  // Artists who share a name are different artists, so each is kept.
   return [
     for (final artist in found)
       if (normalizeCatalogName(artist.name) case final name
-          when name.isNotEmpty && !owned.contains(name) && seen.add(name))
+          when name.isNotEmpty && !owned.contains(name) && seen.add(artist.key))
         (artist: artist, owned: null),
   ];
 }

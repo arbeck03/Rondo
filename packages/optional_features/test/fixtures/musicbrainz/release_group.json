@@ -1,0 +1,25 @@
+{
+ "disambiguation": "",
+ "primary-type-id": "f529b476-6e62-324f-b0aa-1f3e33d313fc",
+ "title": "Nevermind",
+ "secondary-type-ids": [],
+ "secondary-types": [],
+ "artist-credit": [
+  {
+   "name": "Nirvana",
+   "joinphrase": "",
+   "artist": {
+    "sort-name": "Nirvana",
+    "country": "US",
+    "disambiguation": "1980s\u20131990s US grunge band",
+    "name": "Nirvana",
+    "type": "Group",
+    "type-id": "e431f5f6-b5d2-343d-8b36-72607fffb74b",
+    "id": "5b11f4ce-a62d-471e-81fc-a69a8278c7da"
+   }
+  }
+ ],
+ "id": "1b022e01-4da6-387b-8658-8678046e4cef",
+ "first-release-date": "1991-09-24",
+ "primary-type": "Album"
+}
