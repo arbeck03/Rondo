@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -32,6 +33,10 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
   static const _iconRowHeight = 48.0;
   static const _chipsRowHeight = 52.0;
   static const _sortRowHeight = 44.0;
+
+  /// While searching, the bar holds only the field with 8 px above and
+  /// below it, so the results start right under the field.
+  static const _searchBarPadding = 8.0;
   late final ValueNotifier<ItemList> _currentView;
   late final Map<EntityFilter, bool> _availableFilters;
   late final ValueNotifier<Filter> _appliedFilter;
@@ -203,6 +208,14 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       ? _iconRowHeight + _chipsRowHeight + _sortRowHeight
       : 100;
 
+  /// The bar's height right now: the full rows, shrinking to the search
+  /// field as search opens.
+  double get _barHeight => lerpDouble(
+    _navigationBarHeight,
+    _searchFieldHeight + 2 * _searchBarPadding,
+    _searchExpansion.value.clamp(0.0, 1.0),
+  )!;
+
   double get _rowExtent => (_device.isMobile ? 46.0 : 56.0) + 16;
 
   void _onLetterSelected(String letter) {
@@ -247,8 +260,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     } else {
       return;
     }
-    final target =
-        constraints.precedingScrollExtent + offset - _navigationBarHeight;
+    final target = constraints.precedingScrollExtent + offset - _barHeight;
     _scrollController.jumpTo(
       target.clamp(0.0, _scrollController.position.maxScrollExtent),
     );
@@ -367,7 +379,11 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       body: ValueListenableBuilder(
         valueListenable: _currentView,
         builder: (context, view, child) => ListenableBuilder(
-          listenable: Listenable.merge([_searchQuery, _searchOpened]),
+          listenable: Listenable.merge([
+            _searchQuery,
+            _searchOpened,
+            _searchExpansion,
+          ]),
           builder: (context, child) => Consumer(
             builder: (context, ref, child) {
               final query = _searchQuery.value;
@@ -387,10 +403,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
                   if (rulerVisible)
                     Positioned(
                       right: _device.isMobile ? 0 : 4,
-                      top:
-                          MediaQuery.paddingOf(context).top +
-                          _navigationBarHeight +
-                          8,
+                      top: MediaQuery.paddingOf(context).top + _barHeight + 8,
                       bottom: 8,
                       child: LetterRuler(
                         reversed: reversed,
@@ -416,7 +429,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       useGradientBackground: true,
       showScrollbar: !rulerVisible,
       navigationBar: PageNavigationBar(
-        height: _navigationBarHeight,
+        height: _barHeight,
         horizontalPadding: _device.isMobile ? 16 : 30,
         child: _navigationBarContent(),
       ),
@@ -854,8 +867,6 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
 
   Widget _navigationBarContent() => LayoutBuilder(
     builder: (context, constraints) {
-      final expandedTop = (_navigationBarHeight - _searchFieldHeight) / 2;
-
       return AnimatedBuilder(
         animation: _searchExpansion,
         builder: (context, child) {
@@ -863,14 +874,23 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
           return Stack(
             children: [
               if (progress < 1)
+                // The rows keep their full height and are clipped while
+                // the bar shrinks around them.
                 Positioned.fill(
-                  child: IgnorePointer(
-                    ignoring: progress > 0,
-                    child: Opacity(
-                      opacity: 1 - progress,
-                      child: _device.isMobile
-                          ? _mobileBarRows()
-                          : _desktopBarRow(),
+                  child: ClipRect(
+                    child: OverflowBox(
+                      alignment: Alignment.topCenter,
+                      minHeight: _navigationBarHeight,
+                      maxHeight: _navigationBarHeight,
+                      child: IgnorePointer(
+                        ignoring: progress > 0,
+                        child: Opacity(
+                          opacity: 1 - progress,
+                          child: _device.isMobile
+                              ? _mobileBarRows()
+                              : _desktopBarRow(),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -878,7 +898,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
                 Positioned(
                   left: 0,
                   right: 0,
-                  top: expandedTop,
+                  top: _searchBarPadding,
                   height: _searchFieldHeight,
                   child: Opacity(opacity: progress, child: _searchBar()),
                 ),

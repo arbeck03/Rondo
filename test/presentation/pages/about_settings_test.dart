@@ -34,7 +34,7 @@ void main() {
     expect(find.text('Rondo'), findsOneWidget);
     expect(find.text('Version 1.0.0 (1)'), findsOneWidget);
     expect(find.text('Changelog'), findsOneWidget);
-    expect(find.text('Palette settings'), findsOneWidget);
+    expect(find.text('Palette settings'), findsNothing);
     expect(find.text('Queue cache'), findsOneWidget);
     expect(find.text('Send the app log'), findsNothing);
     expect(find.textContaining('analytics'), findsNothing);

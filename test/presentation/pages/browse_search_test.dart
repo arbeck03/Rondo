@@ -162,6 +162,9 @@ void main() {
     final field = find.byType(TextField);
     expect(field, findsOneWidget);
     expect(tester.getSize(field).height, 44);
+    // The bar shrinks to the field: 8 px under the status bar, not centred
+    // in the full three-row bar with a tall black band above it.
+    expect(tester.getTopLeft(field).dy, 30 + 8);
     // A clip around the field cut the focus border at its corners.
     expect(
       find.ancestor(of: field, matching: find.byType(ClipRRect)),

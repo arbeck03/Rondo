@@ -13,11 +13,19 @@ class ChangelogRelease {
 
 /// The release notes bundled with the app.
 const changelog = [
-  ChangelogRelease('2.13.3', [
-    'Meet Rondo, with a new mobile design',
-    'Nine colour schemes and a choice of three fonts',
-    'Search also shows albums from the Deezer catalogue',
+  ChangelogRelease('1.0.1', [
+    'Listening stats from ListenBrainz: top artists, albums and songs, and when you listen',
+    'Genre covers drawn to match the genre, and a new Liked songs cover',
+    'More options in Home and Interface settings, and a changelog in About',
+    'Smaller search bar in Browse: results start right under the field',
+    'Fixes for scrobbling and downloads',
+  ]),
+  ChangelogRelease('1.0.0', [
+    'Meet Rondo: a Navidrome and Subsonic player for Android phones',
+    'New Black & Ice design, nine colour schemes and three fonts',
+    'Search also finds artists and albums from the MusicBrainz catalogue',
     'Request missing albums through your own Lidarr',
+    'Synced lyrics, sleep timer, downloads and playback on DLNA speakers',
   ]),
 ];
 

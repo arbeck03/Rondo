@@ -12,7 +12,7 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// The About page (`ice-T-About`): logo, name and version, the app
-/// actions (changelog, palette, queue cache), then the licence line and a
+/// actions (changelog, queue cache), then the licence line and a
 /// link to the source code. The design's Privacy group is left out: Rondo
 /// collects no analytics or crash reports.
 class AboutSettings extends StatelessWidget {
@@ -30,11 +30,6 @@ class AboutSettings extends StatelessWidget {
           icon: RondoIcons.bell,
           label: 'Changelog',
           onPressed: () => unawaited(showChangelogSheet(context)),
-        ),
-        AboutActionButton(
-          icon: RondoIcons.disc,
-          label: 'Palette settings',
-          onPressed: () => context.pushNamed(Routes.palette.name),
         ),
         AboutActionButton(
           icon: RondoIcons.server,
