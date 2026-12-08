@@ -56,7 +56,7 @@ class LastFmScrobbler implements Scrobbler {
   }
 
   @override
-  void onUnauthorized() =>
+  void onUnauthorized([String? reason]) =>
       _container.read(lastFmAccountProvider.notifier).markSessionRejected();
 
   (LastFmCredentials, String) _session() {

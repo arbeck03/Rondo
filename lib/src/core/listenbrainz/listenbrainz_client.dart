@@ -115,6 +115,34 @@ class ListenBrainzClient {
     ];
   }
 
+  /// One of a user's statistics (`artists`, `release-groups`, `recordings`,
+  /// `listening-activity`, `daily-activity`, `artist-map`) for [range].
+  /// Returns its `payload`, or null while ListenBrainz has not calculated
+  /// it yet (HTTP 204). Stats are public; the token only raises rate limits.
+  Future<Map<String, Object?>?> userStats(
+    String userName,
+    String stat, {
+    required String range,
+    int? count,
+    String? token,
+    String apiUrl = defaultApiUrl,
+  }) async {
+    final response = await _request(
+      () => _dio.get<Object?>(
+        '$apiUrl/1/stats/user/${Uri.encodeComponent(userName)}/$stat',
+        queryParameters: {'range': range, 'count': ?count},
+        options: token == null
+            ? Options(responseType: ResponseType.json)
+            : _options(token),
+      ),
+    );
+    if (response.statusCode == 204) return null;
+    final data = response.data;
+    if (data is! Map) return null;
+    final payload = data['payload'];
+    return payload is Map ? payload.cast<String, Object?>() : null;
+  }
+
   Options _options(String token) => Options(
     headers: {
       'Authorization': 'Token $token',

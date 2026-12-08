@@ -40,7 +40,7 @@ abstract class Themes {
 
   static final Map<(ColorTheme, AppFont), ThemeData> _cache = {};
 
-  static ThemeData of(ColorTheme theme, {AppFont font = AppFont.manrope}) =>
+  static ThemeData of(ColorTheme theme, {AppFont font = AppFont.onest}) =>
       _cache.putIfAbsent(
         (theme, font),
         () => build(AppPalette.of(theme), fontFamily(font)),

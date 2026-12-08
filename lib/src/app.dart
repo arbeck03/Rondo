@@ -16,6 +16,7 @@ import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/current_day_provider.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
+import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
 import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
 import 'package:jplayer/src/domain/providers/forward_cache_provider.dart';
 import 'package:jplayer/src/domain/providers/infinite_play_provider.dart';
@@ -188,6 +189,11 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
                       pageBuilder: widget.screenFactory.onRepeatPage,
                     ),
                     GoRoute(
+                      path: Routes.homeStats.path,
+                      name: Routes.homeStats.name,
+                      pageBuilder: widget.screenFactory.statsPage,
+                    ),
+                    GoRoute(
                       path: Routes.homeFavourites.path,
                       name: Routes.homeFavourites.name,
                       pageBuilder: widget.screenFactory.favouritesPage,
@@ -343,6 +349,13 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       ..listen(infinitePlayProvider, (_, _) {})
       ..listen(downloadSyncProvider, (_, _) {})
       ..listen(smartPlaylistPrefetchProvider, (_, _) {})
+      ..listen(downloadProblemProvider, (previous, next) {
+        if (next == null) return;
+        _scaffoldMessengerKey.currentState?.showSnackBar(
+          SnackBar(content: Text(next), duration: const Duration(seconds: 10)),
+        );
+        ref.read(downloadProblemProvider.notifier).state = null;
+      })
       ..listen(castFailureProvider, (previous, next) {
         if (next == null) return;
         _scaffoldMessengerKey.currentState?.showSnackBar(

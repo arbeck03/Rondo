@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 
@@ -14,6 +17,12 @@ class IntegrationsSettings extends ConsumerWidget {
     children: [
       const SettingsGroupHeader('ListenBrainz'),
       const ListenBrainzSettings(),
+      if (ref.watch(listenBrainzAccountProvider).isConnected)
+        SettingsTile(
+          title: 'Listening stats',
+          subtitle: 'Top artists, albums and songs from ListenBrainz',
+          onTap: () => context.goNamed(Routes.homeStats.name),
+        ),
       const SettingsGroupHeader('Last.fm'),
       const LastFmSettings(),
       const SettingsGroupHeader('fanart.tv'),

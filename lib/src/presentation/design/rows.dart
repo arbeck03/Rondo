@@ -248,7 +248,7 @@ class SettingsSwitch extends StatelessWidget {
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: icon == null ? 56 : 68),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 6, 16, 6),
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
             child: Row(
               children: [
                 if (icon != null) ...[
@@ -259,11 +259,11 @@ class SettingsSwitch extends StatelessWidget {
                   child: TitleLines(
                     title: title,
                     subtitle: subtitle,
-                    titleStyle: RondoText.rowTitleStrong,
+                    titleStyle: RondoText.rowTitle,
                     titleLines: 2,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 RondoSwitch(value: value, onChanged: onChanged),
               ],
             ),

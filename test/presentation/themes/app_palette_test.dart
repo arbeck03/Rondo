@@ -32,8 +32,9 @@ void main() {
     expect(ColorTheme.byName('paperCobalt'), ColorTheme.paperCobalt);
   });
 
-  test('unknown or removed fonts fall back to Manrope', () {
-    expect(AppFont.byName('gilroy'), AppFont.manrope);
+  test('unknown or removed fonts fall back to Onest', () {
+    expect(AppFont.byName('gilroy'), AppFont.onest);
+    expect(AppFont.byName('manrope'), AppFont.manrope);
     expect(AppFont.byName('onest'), AppFont.onest);
   });
 
@@ -127,7 +128,7 @@ void main() {
         expect(data.colorScheme.surface, p.background);
         expect(data.colorScheme.error, p.error);
         expect(data.brightness, p.brightness);
-        expect(data.textTheme.bodyMedium?.fontFamily, 'Manrope');
+        expect(data.textTheme.bodyMedium?.fontFamily, 'Onest');
         expect(data.dividerTheme.color, p.divider);
       });
 

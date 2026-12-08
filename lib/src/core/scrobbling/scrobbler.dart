@@ -57,5 +57,8 @@ abstract class Scrobbler {
 
   Future<void> scrobble(List<Listen> listens);
 
-  void onUnauthorized();
+  /// The service answered 401. [reason] is its own message, when it sent
+  /// one: ListenBrainz also answers 401 for a valid token whose account
+  /// cannot take listens (no verified email, paused).
+  void onUnauthorized([String? reason]);
 }

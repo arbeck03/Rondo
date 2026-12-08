@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/presentation/design/genre_art.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/circle_play_button.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
@@ -116,12 +117,17 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
                         widget.coverOverride ??
                         ClipRRect(
                           borderRadius: BorderRadius.circular(10),
-                          child: Image(
-                            image: _libraryImage,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                                Image.asset(Images.album, fit: BoxFit.cover),
-                          ),
+                          child: widget.album.kind == ItemKind.genre
+                              ? GenreArt(name: widget.album.name)
+                              : Image(
+                                  image: _libraryImage,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      Image.asset(
+                                        Images.album,
+                                        fit: BoxFit.cover,
+                                      ),
+                                ),
                         ),
                   ),
                   if (widget.showDownloadBadge)

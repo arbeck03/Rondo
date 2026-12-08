@@ -1,0 +1,132 @@
+import 'package:flutter/material.dart';
+import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
+
+/// One release in the changelog, newest first in [changelog].
+class ChangelogRelease {
+  const ChangelogRelease(this.version, this.notes);
+
+  final String version;
+  final List<String> notes;
+}
+
+/// The release notes bundled with the app.
+const changelog = [
+  ChangelogRelease('2.13.3', [
+    'Meet Rondo, with a new mobile design',
+    'Nine colour schemes and a choice of three fonts',
+    'Search also shows albums from the Deezer catalogue',
+    'Request missing albums through your own Lidarr',
+  ]),
+];
+
+/// Opens the changelog sheet (`ice-H-Changelog`).
+Future<void> showChangelogSheet(BuildContext context) => showRondoSheet<void>(
+  context,
+  builder: (_) => const ChangelogSheet(),
+);
+
+/// Each release as an accent label over its notes, then "Got it". The
+/// newest release is "Rondo x.y.z", older ones "Version x.y.z".
+class ChangelogSheet extends StatelessWidget {
+  const ChangelogSheet({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.from(context);
+    final close = S.of(context).close;
+    return SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 24 px handle row.
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 12),
+            child: Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: p.muted,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            height: 52,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        'Changelog',
+                        style: RondoText.sectionTitle.copyWith(color: p.text),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: close,
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 44,
+                      height: 44,
+                    ),
+                    icon: RondoIcon(RondoIcons.close, size: 20, color: p.muted),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, release) in changelog.indexed) ...[
+                    GroupLabel(
+                      i == 0
+                          ? 'Rondo ${release.version}'
+                          : 'Version ${release.version}',
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        release.notes.map((n) => '• $n').join('\n'),
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          height: 1.5,
+                          color: p.text,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+            child: PrimaryButton(
+              label: 'Got it',
+              onPressed: () => Navigator.of(context).maybePop(),
+            ),
+          ),
+          const SizedBox(height: 28),
+        ],
+      ),
+    );
+  }
+}

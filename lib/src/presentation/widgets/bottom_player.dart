@@ -505,8 +505,8 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                       : progress.position.inMilliseconds / total,
                   playing: isPlaying,
                   cover: image,
-                  deviceButton: _miniDeviceButton(casting: device != null),
                   onOpen: _onExpand,
+                  onPrevious: ref.read(barControlsProvider).previous,
                   onPlayPause: ref.read(barControlsProvider).togglePlay,
                   onNext: ref.read(barControlsProvider).next,
                 ),
@@ -634,28 +634,6 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
       ),
     );
   }
-
-  Widget _miniDeviceButton({required bool casting}) {
-    final palette = AppPalette.from(context);
-    return PlaybackTargetMenuAnchor(
-      builder: (open) => IconButton(
-        onPressed: open,
-        tooltip: S.of(context).playOnDevice,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-        icon: RondoIcon(
-          RondoIcons.device,
-          size: 20,
-          color: casting ? palette.accent : palette.muted,
-        ),
-      ),
-    );
-  }
-
-
-
-
-
 
   Widget _lyricsButton() => Consumer(
     builder: (context, ref, _) {

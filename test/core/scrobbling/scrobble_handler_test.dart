@@ -72,7 +72,7 @@ class _FakeScrobbler implements Scrobbler {
   }
 
   @override
-  void onUnauthorized() {
+  void onUnauthorized([String? reason]) {
     unauthorized++;
     current = ScrobblerAvailability.suspended;
   }

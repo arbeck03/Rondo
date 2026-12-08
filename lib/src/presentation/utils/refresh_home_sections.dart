@@ -3,9 +3,13 @@ import 'package:jplayer/src/domain/providers/providers.dart';
 
 extension RefreshHomeSections on WidgetRef {
   void refreshHomeSections() {
-    invalidate(recentlyAddedAlbumsProvider);
+    if (!read(settingProvider(AppSetting.recentlyAddedHidden))) {
+      invalidate(recentlyAddedAlbumsProvider);
+    }
     invalidate(homePlaylistsProvider);
-    invalidate(frequentlyPlayedAlbumsProvider);
+    if (!read(settingProvider(AppSetting.frequentlyPlayedHidden))) {
+      invalidate(frequentlyPlayedAlbumsProvider);
+    }
     if (!read(settingProvider(AppSetting.recentReleasesHidden))) {
       invalidate(recentReleasesProvider);
     }

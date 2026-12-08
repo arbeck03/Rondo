@@ -211,7 +211,6 @@ class CloudNotifier extends StateNotifier<CloudState> {
   }
 
   Future<void> _refresh() => _cloud.refresh(benchUrl: null);
-
 }
 
 class _RemotePlayback implements RemotePlayback {

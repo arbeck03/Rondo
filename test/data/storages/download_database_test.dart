@@ -522,7 +522,7 @@ void main() {
   });
 
   group('DownloadDatabase (abandoned songs)', () {
-    test('- prunes pending songs no collection ever saved', () async {
+    test('- prunes pending songs whose file is gone', () async {
       final db = DownloadDatabase();
       final abandoned = buildSong();
       final standalone = buildSong();
@@ -533,12 +533,26 @@ void main() {
         pending: true,
       );
       await db.insertDownloadedSong(standalone, file: newSongFile());
+      abandonedFile.deleteSync();
 
       expect(await db.pruneAbandonedSongs(), 1);
 
       expect(await db.isSongDownloaded(abandoned.id), isFalse);
-      expect(abandonedFile.existsSync(), isFalse);
       expect(await db.isSongDownloaded(standalone.id), isTrue);
+    });
+
+    test('- keeps songs an interrupted download finished', () async {
+      final db = DownloadDatabase();
+      final song = buildSong();
+      final file = newSongFile();
+      await db.insertDownloadedSong(song, file: file, pending: true);
+
+      expect(await db.pruneAbandonedSongs(), 0);
+
+      expect(await db.pendingSongIds(), isEmpty);
+      expect(await db.isSongDownloaded(song.id), isTrue);
+      expect(file.existsSync(), isTrue);
+      expect(await db.getStandaloneSongs(), hasLength(1));
     });
 
     test('- saving an album settles its pending songs', () async {
@@ -636,6 +650,69 @@ void main() {
       await db.insertDownloadedPlaylist(playlist, songs: [song], files: [file]);
 
       expect(await db.getStandaloneSongs(), isEmpty);
+    });
+
+    test('- lists every song on the phone, whatever holds it', () async {
+      final db = DownloadDatabase();
+      final album = buildAlbum();
+      final playlist = buildPlaylist();
+      final albumSong = buildSong(albumId: album.id);
+      final playlistSong = buildSong();
+      final loose = buildSong();
+      final albumFile = newSongFile();
+      final playlistFile = newSongFile();
+
+      await db.insertDownloadedSong(albumSong, file: albumFile);
+      await db.insertDownloadedAlbum(album, files: [albumFile]);
+      await db.insertDownloadedSong(playlistSong, file: playlistFile);
+      await db.insertDownloadedPlaylist(
+        playlist,
+        songs: [playlistSong],
+        files: [playlistFile],
+      );
+      await db.insertDownloadedSong(loose, file: newSongFile());
+      final stillDownloading = buildSong();
+      await db.insertDownloadedSong(
+        stillDownloading,
+        file: newSongFile(),
+        pending: true,
+      );
+
+      final all = await db.getCompletedSongs();
+      expect(
+        all.map((s) => s.item.id),
+        unorderedEquals([
+          albumSong.id,
+          playlistSong.id,
+          loose.id,
+          stillDownloading.id,
+        ]),
+      );
+    });
+
+    test('- deleting an album keeps the songs a playlist holds', () async {
+      final db = DownloadDatabase();
+      final album = buildAlbum();
+      final inPlaylist = buildSong(albumId: album.id);
+      final loose = buildSong(albumId: album.id);
+      final playlist = buildPlaylist();
+      final playlistFile = newSongFile();
+      final looseFile = newSongFile();
+
+      await db.insertDownloadedSong(inPlaylist, file: playlistFile);
+      await db.insertDownloadedPlaylist(
+        playlist,
+        songs: [inPlaylist],
+        files: [playlistFile],
+      );
+      await db.insertDownloadedSong(loose, file: looseFile);
+
+      await db.deleteDownloadedAlbum(album.id);
+
+      expect(await db.isSongDownloaded(inPlaylist.id), isTrue);
+      expect(playlistFile.existsSync(), isTrue);
+      expect(await db.isSongDownloaded(loose.id), isFalse);
+      expect(looseFile.existsSync(), isFalse);
     });
   });
 

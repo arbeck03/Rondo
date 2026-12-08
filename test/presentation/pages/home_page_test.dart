@@ -126,6 +126,7 @@ void main() {
     bool devTools = false,
     bool generatedDisabled = false,
     bool recentReleasesHidden = false,
+    Set<AppSetting> hidden = const {},
     ContentUpdateInterval? updateInterval,
     VoidCallback? onRecentlyAddedFetch,
     bool playlistsFromServer = false,
@@ -148,6 +149,8 @@ void main() {
             settingProvider(
               AppSetting.recentReleasesHidden,
             ).overrideWithValue(true),
+          for (final setting in hidden)
+            settingProvider(setting).overrideWithValue(true),
           recentReleasesProvider.overrideWith(
             (_) async =>
                 recentReleases ??
@@ -215,6 +218,7 @@ void main() {
     bool devTools = false,
     bool generatedDisabled = false,
     bool recentReleasesHidden = false,
+    Set<AppSetting> hidden = const {},
     ContentUpdateInterval? updateInterval,
     VoidCallback? onRecentlyAddedFetch,
     bool playlistsFromServer = false,
@@ -237,6 +241,7 @@ void main() {
         devTools: devTools,
         generatedDisabled: generatedDisabled,
         recentReleasesHidden: recentReleasesHidden,
+        hidden: hidden,
         updateInterval: updateInterval,
         onRecentlyAddedFetch: onRecentlyAddedFetch,
         playlistsFromServer: playlistsFromServer,
@@ -372,6 +377,24 @@ void main() {
 
       expect(find.text('Recent releases'), findsNothing);
       expect(find.byType(ReleaseCard), findsNothing);
+    });
+
+    testWidgets('- hides recently added, playlists and frequently played', (
+      widgetTester,
+    ) async {
+      await pumpHome(
+        widgetTester,
+        hidden: const {
+          AppSetting.recentlyAddedHidden,
+          AppSetting.homePlaylistsHidden,
+          AppSetting.frequentlyPlayedHidden,
+        },
+      );
+
+      expect(find.text('Recently added'), findsNothing);
+      expect(find.text('Playlists'), findsNothing);
+      expect(find.text('Frequently played'), findsNothing);
+      expect(find.text('Recent releases'), findsOneWidget);
     });
 
     testWidgets('- scrolls two rows of release cards sideways when wide', (

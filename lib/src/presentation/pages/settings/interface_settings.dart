@@ -39,8 +39,7 @@ class InterfaceSettings extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 4,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SettingsGroupHeader('Navigation'),
         SettingsEnumDropdown<StartPage>(
@@ -62,7 +61,7 @@ class InterfaceSettings extends ConsumerWidget {
           label: 'Show A–Z index on browse lists sorted by name',
         ),
         const SettingsGroupHeader('Look'),
-        const ColorThemePicker(),
+        const ColorSchemeGrid(),
         SettingsEnumDropdown<AppFont>(
           width: _dropdownWidth,
           label: 'App font',
@@ -94,6 +93,7 @@ class InterfaceSettings extends ConsumerWidget {
             value: animatedCoversProvider,
             options: _animatedCoversLabels,
           ),
+          const SizedBox(height: 16),
         ] else
           const SettingCheckbox(
             setting: AppSetting.desktopAnimatedCovers,

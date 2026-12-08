@@ -150,16 +150,35 @@ class ListenBrainzAccountNotifier extends StateNotifier<ListenBrainzAccount> {
     }
   }
 
-  void markTokenRejected() {
+  /// ListenBrainz answered 401 to a listen. [reason] is its message: for a
+  /// bad token it is "Invalid authorization token."; for an account that
+  /// cannot take listens (no verified email, paused) it explains why, and a
+  /// new token will not help, so that message is shown as it is.
+  void markTokenRejected([String? reason]) {
     if (!state.isConnected) return;
     state = ListenBrainzAccount(
       status: ListenBrainzStatus.tokenRejected,
       userName: state.userName,
       token: state.token,
       apiUrl: state.apiUrl,
-      error:
-          'ListenBrainz rejected the saved token. Connect again with a new one.',
+      error: rejectionMessage(reason),
     );
+  }
+
+  @visibleForTesting
+  static String rejectionMessage(String? reason) {
+    final text = reason?.trim() ?? '';
+    final aboutToken =
+        text.isEmpty ||
+        RegExp(
+          'invalid (authorization|access) token|authorization header',
+          caseSensitive: false,
+        ).hasMatch(text);
+    if (aboutToken) {
+      return 'ListenBrainz rejected the saved token. '
+          'Connect again with a new one.';
+    }
+    return 'ListenBrainz refused the listens: $text';
   }
 
   void _fail(String message) {

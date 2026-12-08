@@ -178,6 +178,15 @@ class ScreenFactory {
     );
   }
 
+  Page<void> statsPage(
+    BuildContext context,
+    GoRouterState router,
+  ) {
+    return const CupertinoPage(
+      child: StatsPage(),
+    );
+  }
+
   Page<void> homePage(
     BuildContext context,
     GoRouterState router,

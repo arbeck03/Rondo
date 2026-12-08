@@ -10,7 +10,7 @@ import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Loads Manrope and the Material icon font so goldens show real glyphs
+/// Loads Manrope, Onest and the Material icon font so goldens show real glyphs
 /// instead of the test font's boxes.
 Future<void> loadDesignFonts() async {
   final manrope = FontLoader('Manrope');
@@ -20,6 +20,11 @@ Future<void> loadDesignFonts() async {
     );
   }
   await manrope.load();
+  final onest = FontLoader('Onest');
+  for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+    onest.addFont(rootBundle.load('assets/fonts/Onest/Onest-$weight.ttf'));
+  }
+  await onest.load();
   final icons = FontLoader('MaterialIcons')
     ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
   await icons.load();

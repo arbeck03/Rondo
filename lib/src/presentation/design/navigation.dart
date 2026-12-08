@@ -118,7 +118,7 @@ class _TabButton extends StatelessWidget {
 }
 
 /// The mini player above the tab bar (`ice-H-Full`): a 2 px progress line,
-/// 44 px cover, title and artist, then Play on, play/pause and next.
+/// 44 px cover, title and artist, then previous, play/pause and next.
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({
     required this.title,
@@ -126,10 +126,10 @@ class MiniPlayer extends StatelessWidget {
     required this.progress,
     required this.playing,
     required this.onOpen,
+    required this.onPrevious,
     required this.onPlayPause,
     required this.onNext,
     this.cover,
-    this.deviceButton,
     this.subtitleColor,
     super.key,
   });
@@ -145,9 +145,8 @@ class MiniPlayer extends StatelessWidget {
   final bool playing;
   final ImageProvider? cover;
 
-  /// The Play on button; defaults to a plain device icon without action.
-  final Widget? deviceButton;
   final VoidCallback onOpen;
+  final VoidCallback? onPrevious;
   final VoidCallback onPlayPause;
   final VoidCallback? onNext;
 
@@ -203,13 +202,13 @@ class MiniPlayer extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    deviceButton ??
-                        _Square(
-                          tooltip: s.playOnDevice,
-                          icon: RondoIcons.device,
-                          size: 20,
-                          color: p.muted,
-                        ),
+                    _Square(
+                      tooltip: s.previousTrack,
+                      icon: RondoIcons.previous,
+                      size: 22,
+                      color: p.text,
+                      onTap: onPrevious,
+                    ),
                     _Square(
                       tooltip: playing ? s.pause : s.play,
                       icon: playing ? RondoIcons.pause : RondoIcons.play,

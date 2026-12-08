@@ -222,4 +222,60 @@ void main() {
       ScrobbleFailure.unavailable,
     );
   });
+
+  group('userStats', () {
+    test('returns the payload and sends range and count', () async {
+      respond(200, {
+        'payload': {
+          'artists': [
+            {'artist_name': 'Morphine', 'listen_count': 19},
+          ],
+          'total_artist_count': 71,
+        },
+      });
+
+      final payload = await client.userStats(
+        'a user',
+        'artists',
+        range: 'this_month',
+        count: 25,
+      );
+
+      expect(payload?['total_artist_count'], 71);
+      final request = sentRequest();
+      expect(
+        request.uri.toString(),
+        'https://api.listenbrainz.org/1/stats/user/a%20user/artists'
+        '?range=this_month&count=25',
+      );
+      expect(request.headers['Authorization'], isNull);
+    });
+
+    test('returns null while stats are not calculated (204)', () async {
+      when(() => adapter.fetch(any(), any(), any())).thenAnswer(
+        (_) async => ResponseBody.fromString('', 204),
+      );
+
+      final payload = await client.userStats(
+        'alex',
+        'listening-activity',
+        range: 'this_week',
+        token: 'secret',
+      );
+
+      expect(payload, isNull);
+      final request = sentRequest();
+      expect(request.uri.queryParameters, {'range': 'this_week'});
+      expect(request.headers['Authorization'], 'Token secret');
+    });
+
+    test('throws on a server error', () async {
+      respond(500, {'error': 'boom'});
+
+      await expectLater(
+        client.userStats('alex', 'artists', range: 'all_time'),
+        throwsA(isA<ScrobbleException>()),
+      );
+    });
+  });
 }

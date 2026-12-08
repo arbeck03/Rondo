@@ -1,9 +1,10 @@
-/// The app font. Manrope is the design's font; Inter and Onest are offered
-/// as alternatives. Stored values from older builds fall back to [manrope].
+/// The app font. Onest is the default; Manrope (the design's font) and
+/// Inter are offered as alternatives. Unknown stored values fall back to
+/// [onest].
 enum AppFont {
   manrope,
   inter,
   onest;
 
-  static AppFont byName(String? name) => values.asNameMap()[name] ?? manrope;
+  static AppFont byName(String? name) => values.asNameMap()[name] ?? onest;
 }

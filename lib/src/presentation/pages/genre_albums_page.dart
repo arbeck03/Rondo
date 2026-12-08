@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/design/genre_art.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -111,6 +112,7 @@ class _GenreAlbumsPageState extends ConsumerState<GenreAlbumsPage> {
           bottom: 30,
         ),
         slivers: [
+          SliverToBoxAdapter(child: _GenreBanner(name: widget.genre.name)),
           Consumer(
             builder: (context, ref, child) {
               final provider = ref.watch(genreAlbumsProvider(widget.genre.id));
@@ -153,4 +155,53 @@ class _GenreAlbumsPageState extends ConsumerState<GenreAlbumsPage> {
       ),
     );
   }
+}
+
+/// The genre's drawn cover across the top of its page, with its name.
+class _GenreBanner extends StatelessWidget {
+  const _GenreBanner({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 4, bottom: 20),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        height: 140,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ExcludeSemantics(child: GenreArt(name: name)),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x00000000), Color(0x8C000000)],
+                ),
+              ),
+            ),
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 14,
+              child: Text(
+                name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  height: 1.2,
+                  color: Color(0xFFF3F6F8),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }

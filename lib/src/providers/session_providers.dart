@@ -15,6 +15,7 @@ final sessionScopedProviders = <ProviderOrFamily>[
   downloadedAlbumsProvider,
   downloadedPlaylistsProvider,
   standaloneDownloadedSongsProvider,
+  downloadedSongsProvider,
   currentDayProvider,
   filterProvider,
   carFilterProvider,

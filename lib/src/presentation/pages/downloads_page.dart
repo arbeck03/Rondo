@@ -143,11 +143,7 @@ class DownloadsPage extends StatelessWidget {
                         ?.length ??
                     0;
                 final songCount =
-                    ref
-                        .watch(standaloneDownloadedSongsProvider)
-                        .valueOrNull
-                        ?.length ??
-                    0;
+                    ref.watch(downloadedSongsProvider).valueOrNull?.length ?? 0;
                 return Text(
                   _counterLabel(albumCount, playlistCount, songCount),
                   key: testKeys?.counterText,
@@ -168,7 +164,7 @@ class DownloadsPage extends StatelessWidget {
           builder: (context, ref, child) {
             final albums = ref.watch(downloadedAlbumsProvider);
             final playlists = ref.watch(downloadedPlaylistsProvider);
-            final songs = ref.watch(standaloneDownloadedSongsProvider);
+            final songs = ref.watch(downloadedSongsProvider);
 
             if (!albums.hasValue || !playlists.hasValue || !songs.hasValue) {
               final error = albums.error ?? playlists.error ?? songs.error;
@@ -210,7 +206,8 @@ class DownloadsPage extends StatelessWidget {
                   child: StateMessage(
                     icon: Icons.download_outlined,
                     title: 'No downloads yet',
-                    message: 'Albums and playlists you download show up here.',
+                    message:
+                        'Songs, albums and playlists you download show up here.',
                   ),
                 ),
               );

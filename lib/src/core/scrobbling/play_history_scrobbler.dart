@@ -39,5 +39,5 @@ class PlayHistoryScrobbler implements Scrobbler {
   }
 
   @override
-  void onUnauthorized() {}
+  void onUnauthorized([String? reason]) {}
 }

@@ -34,7 +34,8 @@ enum Routes {
   homePlaylist('playlist'),
   homeFavourites('favourites'),
   homeFavouriteSongs('favourite-songs'),
-  homeOnRepeat('on-repeat');
+  homeOnRepeat('on-repeat'),
+  homeStats('stats');
 
   const Routes(this.path);
 

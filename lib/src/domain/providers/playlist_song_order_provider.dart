@@ -41,8 +41,9 @@ class PlaylistSongOrder {
       final byAlbum = _compareText(a.albumName ?? '', b.albumName ?? '');
       return byAlbum != 0 ? byAlbum : LibraryItem.compareAlbumOrder(a, b);
     },
-    PlaylistSongSort.rating => (a, b) =>
-        a.userData.rating.compareTo(b.userData.rating),
+    PlaylistSongSort.rating => (a, b) => a.userData.rating.compareTo(
+      b.userData.rating,
+    ),
   };
 
   static int _compareText(String a, String b) =>

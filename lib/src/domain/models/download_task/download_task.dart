@@ -23,6 +23,9 @@ class DownloadTask {
 
   AudioSourceInfo? delivered;
 
+  /// Why the download failed, in words a person can pass on.
+  String? failure;
+
   bool get isDownloadingNow => const {
     DownloadStatus.downloading,
     DownloadStatus.paused,

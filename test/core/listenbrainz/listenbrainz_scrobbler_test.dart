@@ -155,4 +155,27 @@ void main() {
       ListenBrainzStatus.tokenRejected,
     );
   });
+
+  test("a 401 about the account shows ListenBrainz's reason", () {
+    build(connected);
+    scrobbler.onUnauthorized(
+      'The listens were rejected because your MetaBrainz account does not '
+      'have a verified email address.',
+    );
+    final account = container.read(listenBrainzAccountProvider);
+    expect(account.status, ListenBrainzStatus.tokenRejected);
+    expect(
+      account.error,
+      startsWith('ListenBrainz refused the listens: The listens were rejected'),
+    );
+  });
+
+  test('a 401 about the token still asks for a new token', () {
+    build(connected);
+    scrobbler.onUnauthorized('Invalid authorization token.');
+    expect(
+      container.read(listenBrainzAccountProvider).error,
+      contains('Connect again with a new one'),
+    );
+  });
 }

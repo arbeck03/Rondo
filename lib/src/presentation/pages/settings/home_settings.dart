@@ -14,29 +14,27 @@ class HomeSettings extends ConsumerWidget {
     PinLongevity.infinite: 'Infinite',
   };
 
+  /// The rows of the Home page, in their order there; each switch shows
+  /// the row when on.
+  static const _rows = [
+    (AppSetting.recentlyAddedHidden, 'Recently added'),
+    (AppSetting.recentReleasesHidden, 'Recent releases'),
+    (AppSetting.generatedPlaylistsDisabled, 'Made for you'),
+    (AppSetting.recentlyPlayedHidden, 'Recently played'),
+    (AppSetting.favouritesHidden, 'Favourites'),
+    (AppSetting.homePlaylistsHidden, 'Playlists'),
+    (AppSetting.frequentlyPlayedHidden, 'Frequently played'),
+  ];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: 4,
     children: [
-      const SettingsGroupHeader('Rows'),
-      const SettingCheckbox(
-        setting: AppSetting.generatedPlaylistsDisabled,
-        label: 'Disable auto-generated playlists',
-      ),
-      const SettingCheckbox(
-        setting: AppSetting.favouritesHidden,
-        label: 'Hide favourites',
-      ),
-      const SettingCheckbox(
-        setting: AppSetting.recentlyPlayedHidden,
-        label: 'Hide recently played',
-      ),
+      const SettingsGroupHeader('Show on Home'),
+      for (final (setting, label) in _rows)
+        SettingCheckbox(setting: setting, label: label, inverted: true),
       const SettingsGroupHeader('Recent releases'),
-      const SettingCheckbox(
-        setting: AppSetting.recentReleasesHidden,
-        label: 'Hide recent releases',
-      ),
       const SettingNote(
         'Albums ordered by release year, so new music stays visible '
         'when older albums are added to the library.',

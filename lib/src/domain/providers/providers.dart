@@ -32,6 +32,7 @@ export 'fanart_provider.dart';
 export 'lidarr_import_watcher.dart';
 export 'lidarr_provider.dart';
 export 'listenbrainz_account_provider.dart';
+export 'listenbrainz_stats_provider.dart';
 export 'lyrics_provider.dart';
 export 'more_from_artist_provider.dart';
 export 'now_playing_provider.dart';

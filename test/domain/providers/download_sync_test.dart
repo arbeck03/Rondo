@@ -210,10 +210,14 @@ void main() {
 
       await manager.downloadPlaylist(
         playlist,
-        ['a', 'b', 'c'].map(_song).toList(),
+        ['a', 'b', 'c', 'd', 'e'].map(_song).toList(),
       );
 
-      expect(fetched, ['a', 'b']);
+      // Three songs fetch side by side, so "c" was already under way; nothing
+      // new starts once the playlist is removed.
+      expect(fetched, containsAll(['a', 'b']));
+      expect(fetched, isNot(contains('d')));
+      expect(fetched, isNot(contains('e')));
       expect(await database.isPlaylistDownloaded(playlist.id), isFalse);
       expect(await database.getDownloadedSongs(), isEmpty);
       expect(
@@ -237,10 +241,14 @@ void main() {
 
       await manager.downloadPlaylist(
         playlist,
-        ['a', 'b', 'c'].map(_song).toList(),
+        ['a', 'b', 'c', 'd', 'e'].map(_song).toList(),
       );
 
-      expect(fetched, ['a', 'b']);
+      // Three songs fetch side by side, so "c" was already under way; nothing
+      // new starts once offline mode is on.
+      expect(fetched, containsAll(['a', 'b']));
+      expect(fetched, isNot(contains('d')));
+      expect(fetched, isNot(contains('e')));
       expect(await database.isPlaylistDownloaded(playlist.id), isFalse);
       expect(await database.getDownloadedSongs(), isEmpty);
     });

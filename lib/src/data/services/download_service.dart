@@ -97,12 +97,29 @@ class DownloadService {
     return task;
   }
 
+  /// Set once the system downloader failed where the app's own download
+  /// worked: for the rest of the session songs skip straight to the latter.
+  static var _systemDownloaderBroken = false;
+
   Future<void> _startDownload(
     DownloadTask task,
     String albumSubdir,
     String fileName,
   ) async {
     task.status.value = DownloadStatus.downloading;
+
+    if (_systemDownloaderBroken) {
+      final direct = await fetchDirect(task);
+      if (task.status.value == DownloadStatus.canceled) return;
+      if (direct == null) {
+        task.progress.value = 1;
+        task.status.value = DownloadStatus.completed;
+      } else {
+        task.failure = 'app download: $direct';
+        task.status.value = DownloadStatus.failed;
+      }
+      return;
+    }
 
     final bdTask = bd.DownloadTask(
       taskId: task.id,
@@ -137,7 +154,8 @@ class DownloadService {
             task.status.value = DownloadStatus.paused;
           case bd.TaskStatus.failed:
           case bd.TaskStatus.notFound:
-            task.status.value = DownloadStatus.failed;
+            // Settled below, once the result carries the reason.
+            break;
           case bd.TaskStatus.canceled:
             task.status.value = DownloadStatus.canceled;
           case bd.TaskStatus.complete:
@@ -159,8 +177,85 @@ class DownloadService {
       task.status.value = DownloadStatus.completed;
     } else if (result.status == bd.TaskStatus.failed ||
         result.status == bd.TaskStatus.notFound) {
-      task.status.value = DownloadStatus.failed;
+      final reason = _describe(result);
+      debugPrint('[Download] "${task.name}" system downloader: $reason');
+      // The app's own HTTP stack is what streaming uses; when the system
+      // downloader gives up, fetch the file through it instead.
+      final direct = await fetchDirect(task);
+      if (direct == null) {
+        _systemDownloaderBroken = true;
+        task.progress.value = 1;
+        task.status.value = DownloadStatus.completed;
+      } else if (task.status.value != DownloadStatus.canceled) {
+        task.failure = 'system downloader: $reason; app download: $direct';
+        task.status.value = DownloadStatus.failed;
+      }
     }
+  }
+
+  final _directCancelled = <String>{};
+
+  /// Downloads [task] with dart:io into its destination. Returns null on
+  /// success, otherwise why it failed.
+  @visibleForTesting
+  Future<String?> fetchDirect(DownloadTask task) async {
+    _directCancelled.remove(task.id);
+    final target = File(task.destination);
+    final partial = File('${task.destination}.part');
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 20);
+    try {
+      final request = await client.getUrl(Uri.parse(task.url));
+      final response = await request.close();
+      if (response.statusCode != HttpStatus.ok) {
+        await response.drain<void>();
+        return 'HTTP ${response.statusCode}';
+      }
+      final total = response.contentLength;
+      var received = 0;
+      await partial.parent.create(recursive: true);
+      final sink = partial.openWrite();
+      try {
+        await for (final chunk in response) {
+          if (_directCancelled.contains(task.id)) {
+            await sink.close();
+            if (partial.existsSync()) await partial.delete();
+            return 'cancelled';
+          }
+          sink.add(chunk);
+          received += chunk.length;
+          if (total > 0) task.progress.value = (received / total).clamp(0, 1);
+        }
+      } finally {
+        await sink.close();
+      }
+      if (received == 0) return 'empty response';
+      await partial.rename(target.path);
+      return null;
+    } on Object catch (error) {
+      if (partial.existsSync()) await partial.delete();
+      return '$error';
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  static String _describe(bd.TaskStatusUpdate result) {
+    final exception = result.exception;
+    final code = result.responseStatusCode;
+    final body = result.responseBody?.trim();
+    return [
+      if (result.status == bd.TaskStatus.notFound) 'server said not found',
+      if (exception is bd.TaskHttpException)
+        'server answered HTTP ${exception.httpResponseCode}'
+      else if (exception != null)
+        '${exception.exceptionType}: ${exception.description}',
+      if (code != null && exception is! bd.TaskHttpException) 'HTTP $code',
+      if (body != null && body.isNotEmpty)
+        body.length > 120 ? '${body.substring(0, 120)}…' : body,
+      if (exception == null && code == null)
+        'no reason given (${result.status.name})',
+    ].join(' · ');
   }
 
   Future<File?> downloadAlbumCover(String albumId, Uri? uri) =>
@@ -189,6 +284,7 @@ class DownloadService {
   Future<void> cancelDownload(String id) async {
     final task = _tasks[id];
     if (task != null) {
+      _directCancelled.add(id);
       final bdTask = _bdTasks.remove(id);
       if (bdTask != null) {
         await bd.FileDownloader().cancelTasksWithIds([id]);

@@ -129,7 +129,7 @@ class SettingsSectionPage extends StatelessWidget {
       useGradientBackground: false,
       backgroundColor: p.background,
       navigationBar: PreferredSize(
-        preferredSize: const Size.fromHeight(56),
+        preferredSize: const Size.fromHeight(52),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Row(
@@ -144,14 +144,24 @@ class SettingsSectionPage extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 icon: RondoIcon(RondoIcons.back, size: 22, color: p.text),
               ),
-              const SizedBox(width: 4),
-              Text(
-                section.title,
-                style: RondoText.sectionTitle.copyWith(
-                  fontSize: 20,
-                  color: p.text,
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    section.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      height: 1.35,
+                      color: p.text,
+                    ),
+                  ),
                 ),
               ),
+              const SizedBox(width: 44),
             ],
           ),
         ),

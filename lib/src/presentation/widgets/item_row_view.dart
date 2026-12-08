@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/presentation/design/genre_art.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:responsive_builder/responsive_builder.dart';
@@ -45,6 +46,10 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
     }
   }
 
+  /// Genres have no server image; their menu shows the drawn cover.
+  Widget? get _genreArtwork =>
+      item.kind == ItemKind.genre ? GenreArt(name: item.name) : null;
+
   String? get _subtitle =>
       item.kind == ItemKind.album ? item.albumArtist : null;
 
@@ -68,6 +73,7 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
                 title: item.name,
                 subtitle: _subtitle,
                 image: ref.read(imageServiceProvider).itemImage(item),
+                artwork: _genreArtwork,
               ),
             )
           : null,
@@ -97,18 +103,24 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
                 borderRadius: BorderRadius.circular(
                   isRound ? imageSize / 2 : 6,
                 ),
-                child: Image(
-                  image: ref.watch(imageServiceProvider).itemImage(item),
-                  width: imageSize,
-                  height: imageSize,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Image.asset(
-                    Images.album,
-                    width: imageSize,
-                    height: imageSize,
-                    fit: BoxFit.cover,
-                  ),
-                ),
+                child: item.kind == ItemKind.genre
+                    ? SizedBox.square(
+                        dimension: imageSize,
+                        child: GenreArt(name: item.name),
+                      )
+                    : Image(
+                        image: ref.watch(imageServiceProvider).itemImage(item),
+                        width: imageSize,
+                        height: imageSize,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            Image.asset(
+                              Images.album,
+                              width: imageSize,
+                              height: imageSize,
+                              fit: BoxFit.cover,
+                            ),
+                      ),
               ),
             ),
             Positioned(
@@ -163,6 +175,7 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
                   title: item.name,
                   subtitle: _subtitle,
                   image: ref.watch(imageServiceProvider).itemImage(item),
+                  artwork: _genreArtwork,
                 ),
               ),
           ],

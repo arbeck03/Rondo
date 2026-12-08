@@ -146,7 +146,7 @@ class ScrobbleHandler {
       await slot.scrobbler.updateNowPlaying(listen).timeout(_callTimeout);
     } on ScrobbleException catch (error) {
       if (error.isUnauthorized) {
-        slot.scrobbler.onUnauthorized();
+        slot.scrobbler.onUnauthorized(error.message);
       } else {
         debugPrint(
           '[Scrobble] ${slot.scrobbler.id} now playing failed: $error',
@@ -196,7 +196,7 @@ class ScrobbleHandler {
         slot.retryDelay = _minRetry;
       } on ScrobbleException catch (error) {
         if (error.isUnauthorized) {
-          scrobbler.onUnauthorized();
+          scrobbler.onUnauthorized(error.message);
           return;
         }
         if (error.isRejected) {

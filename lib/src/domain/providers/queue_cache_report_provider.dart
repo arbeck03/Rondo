@@ -5,6 +5,6 @@ import 'package:jplayer/src/domain/providers/forward_cache_provider.dart';
 
 final AutoDisposeFutureProvider<List<CacheDetail>> queueCacheReportProvider =
     FutureProvider.autoDispose<List<CacheDetail>>((ref) {
-  ref.watch(forwardCacheProvider);
-  return ref.watch(queueCacheDatabaseProvider).detailedEntries();
-});
+      ref.watch(forwardCacheProvider);
+      return ref.watch(queueCacheDatabaseProvider).detailedEntries();
+    });

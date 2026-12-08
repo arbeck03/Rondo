@@ -689,11 +689,19 @@ Future<void> showLongPressContextMenuSheet(
 
 /// The item an action sheet is about, shown above its actions.
 class ContextMenuHeader {
-  const ContextMenuHeader({required this.title, this.subtitle, this.image});
+  const ContextMenuHeader({
+    required this.title,
+    this.subtitle,
+    this.image,
+    this.artwork,
+  });
 
   final String title;
   final String? subtitle;
   final ImageProvider? image;
+
+  /// Drawn artwork in place of [image], such as a genre's [GenreArt].
+  final Widget? artwork;
 }
 
 Future<void> showContextMenuSheet(
@@ -724,7 +732,13 @@ Future<void> showContextMenuSheet(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
                 child: Row(
                   children: [
-                    CoverArt(size: 52, image: header.image, radius: 6),
+                    if (header.artwork case final artwork?)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: SizedBox.square(dimension: 52, child: artwork),
+                      )
+                    else
+                      CoverArt(size: 52, image: header.image, radius: 6),
                     const SizedBox(width: 14),
                     Expanded(
                       child: TitleLines(

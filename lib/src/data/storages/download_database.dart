@@ -389,9 +389,19 @@ class DownloadDatabase {
     return [for (final row in rows) row['Id']! as String];
   }
 
+  /// Settles songs an interrupted album or playlist download left behind.
+  ///
+  /// A pending row is only written once its file finished downloading, so a
+  /// song whose file is still on disk is kept as a song of its own (and the
+  /// next sync of its playlist reuses it); only rows that lost their file go.
   Future<int> pruneAbandonedSongs() async {
-    final abandoned = await pendingSongIds();
-    if (abandoned.isEmpty) return 0;
+    final pending = await pendingSongIds();
+    if (pending.isEmpty) return 0;
+    final paths = await downloadedPathsFor(pending);
+    final abandoned = [
+      for (final id in pending)
+        if (paths[id] == null || !File(paths[id]!).existsSync()) id,
+    ];
     await pruneSongs(abandoned);
     final kept = await pendingSongIds();
     final db = await database;
@@ -401,7 +411,21 @@ class DownloadDatabase {
       where: 'Pending = 1 AND ServerId = ?',
       whereArgs: [serverId],
     );
-    return abandoned.length - kept.length;
+    return pending.length - kept.length;
+  }
+
+  /// Keeps [songIds] as songs of their own (no longer pending).
+  Future<void> settleSongs(Iterable<String> songIds) async {
+    final ids = songIds.toSet().toList();
+    if (ids.isEmpty) return;
+    final db = await database;
+    await db.update(
+      'Downloads',
+      {'Pending': 0},
+      where:
+          'ServerId = ? AND Id IN (${List.filled(ids.length, '?').join(', ')})',
+      whereArgs: [serverId, ...ids],
+    );
   }
 
   Future<int> insertDownloadedAlbum(
@@ -582,6 +606,20 @@ class DownloadDatabase {
     return _songsFromRows(results);
   }
 
+  /// Every song on the phone, newest first, whatever collection holds it,
+  /// including songs of an album or playlist still downloading (a row is
+  /// written only once its file is complete).
+  Future<List<DownloadedSong>> getCompletedSongs() async {
+    final db = await database;
+    final results = await db.query(
+      'Downloads',
+      where: 'ServerId = ?',
+      whereArgs: [serverId],
+      orderBy: 'DownloadDate DESC',
+    );
+    return _songsFromRows(results);
+  }
+
   Future<List<DownloadedSong>> getStandaloneSongs() async {
     final db = await database;
     final results = await db.rawQuery(
@@ -643,7 +681,21 @@ class DownloadDatabase {
 
   Future<void> deleteDownloadedAlbum(String albumId) async {
     final db = await database;
-    final songs = await getDownloadedSongs(albumId);
+    // Songs a downloaded playlist still lists stay: deleting an album must
+    // not punch holes in a playlist kept for offline use.
+    final kept = {
+      for (final row in await db.query(
+        'PlaylistSongs',
+        columns: ['SongId'],
+        where: 'ServerId = ?',
+        whereArgs: [serverId],
+      ))
+        row['SongId']! as String,
+    };
+    final songs = [
+      for (final song in await getDownloadedSongs(albumId))
+        if (!kept.contains(song.item.id)) song,
+    ];
     final files = songs.map((song) => File(song.filePath));
 
     await Future.wait([
@@ -659,10 +711,13 @@ class DownloadDatabase {
         where: 'Id = ? AND ServerId = ?',
         whereArgs: [albumId, serverId],
       )
-      // Delete all songs from this album
+      // Delete this album's songs no playlist holds
       ..delete(
         'Downloads',
-        where: 'AlbumId = ? AND ServerId = ?',
+        where:
+            'AlbumId = ? AND ServerId = ? AND NOT EXISTS ('
+            'SELECT 1 FROM PlaylistSongs ps '
+            'WHERE ps.SongId = Downloads.Id AND ps.ServerId = Downloads.ServerId)',
         whereArgs: [albumId, serverId],
       );
 

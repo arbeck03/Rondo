@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
@@ -44,6 +46,7 @@ class SettingCheckbox extends ConsumerWidget {
     required this.setting,
     required this.label,
     this.onEnabled,
+    this.inverted = false,
     super.key,
   });
 
@@ -51,17 +54,21 @@ class SettingCheckbox extends ConsumerWidget {
   final String label;
   final VoidCallback? onEnabled;
 
+  /// The switch shows the opposite of the stored flag: "Show X" over a
+  /// stored "hide X".
+  final bool inverted;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final enabled = ref.watch(settingProvider(setting));
+    final stored = ref.watch(settingProvider(setting));
     return SettingsSwitch(
       title: label,
-      value: enabled,
-      onChanged: (enabled) {
+      value: stored != inverted,
+      onChanged: (on) {
         ref
             .read(appSettingsProvider.notifier)
-            .setEnabled(setting, value: enabled);
-        if (enabled) onEnabled?.call();
+            .setEnabled(setting, value: on != inverted);
+        if (on) onEnabled?.call();
       },
     );
   }
@@ -87,29 +94,65 @@ class SettingDropdown<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.from(context);
     final extra = trailing;
-    final tile = SettingsTile(
-      title: label,
-      value: options[value],
-      onTap: () async {
-        final picked = await showPickerSheet<T>(
-          context,
-          title: label,
-          options: [
-            for (final entry in options.entries)
-              PickerOption(entry.key, entry.value),
-          ],
-          selected: value,
-        );
-        if (picked != null) onChanged(picked);
-      },
-    );
-    if (extra == null) return tile;
-    return Row(
-      children: [
-        Expanded(child: tile),
-        Padding(padding: const EdgeInsets.only(right: 12), child: extra),
-      ],
+    Future<void> pick() async {
+      final picked = await showPickerSheet<T>(
+        context,
+        title: label,
+        options: [
+          for (final entry in options.entries)
+            PickerOption(entry.key, entry.value),
+        ],
+        selected: value,
+      );
+      if (picked != null) onChanged(picked);
+    }
+
+    // `ice-T-*` dropdown row: 54 px, 15/600 label, the choice in accent
+    // 13/700 with a chevron. The whole row opens the picker.
+    return MergeSemantics(
+      child: InkWell(
+        onTap: () => unawaited(pick()),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 54),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              spacing: 10,
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: RondoText.rowTitle.copyWith(color: p.text),
+                  ),
+                ),
+                SizedBox(
+                  height: 44,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 4,
+                    children: [
+                      Text(
+                        options[value] ?? '',
+                        style: RondoText.chip.copyWith(color: p.accent),
+                      ),
+                      RondoIcon(
+                        RondoIcons.chevronDown,
+                        size: 16,
+                        color: p.accent,
+                      ),
+                    ],
+                  ),
+                ),
+                ?extra,
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -203,6 +246,146 @@ class ColorThemePicker extends ConsumerWidget {
               children: swatches,
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// The colour scheme grid of `ice-T-Interface`: three columns of 78 px
+/// tiles, each in its own scheme's background, accent dot and text colour;
+/// the chosen one has a 2 px accent border.
+class ColorSchemeGrid extends ConsumerWidget {
+  const ColorSchemeGrid({this.label = 'Color scheme', super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = AppPalette.from(context);
+    final selected = ref.watch(colorThemeProvider);
+    // The design's order: the default scheme first, then the rest.
+    final options = [
+      ColorTheme.blackIce,
+      for (final option in ColorTheme.values)
+        if (option != ColorTheme.blackIce) option,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              height: 20 / 13,
+              color: p.text,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+          child: Column(
+            spacing: 8,
+            children: [
+              for (var row = 0; row < options.length; row += 3)
+                Row(
+                  spacing: 8,
+                  children: [
+                    for (var i = row; i < row + 3; i++)
+                      Expanded(
+                        child: i < options.length
+                            ? _ColorSchemeTile(
+                                scheme: AppPalette.of(options[i]),
+                                selected: options[i] == selected,
+                                onTap: () => ref
+                                    .read(appSettingsProvider.notifier)
+                                    .setValue(
+                                      AppSetting.colorTheme,
+                                      options[i].name,
+                                    ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ColorSchemeTile extends StatelessWidget {
+  const _ColorSchemeTile({
+    required this.scheme,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final AppPalette scheme;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.from(context);
+    final radius = BorderRadius.circular(12);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: scheme.name,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
+        color: scheme.background,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: selected ? p.accent : p.divider,
+            width: 2,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 78,
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: scheme.accent,
+                    ),
+                  ),
+                  Text(
+                    scheme.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textScaler: MediaQuery.textScalerOf(
+                      context,
+                    ).clamp(maxScaleFactor: 1.2),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      height: 1.2,
+                      color: scheme.text,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

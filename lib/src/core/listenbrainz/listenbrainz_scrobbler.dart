@@ -56,8 +56,9 @@ class ListenBrainzScrobbler implements Scrobbler {
   );
 
   @override
-  void onUnauthorized() =>
-      _container.read(listenBrainzAccountProvider.notifier).markTokenRejected();
+  void onUnauthorized([String? reason]) => _container
+      .read(listenBrainzAccountProvider.notifier)
+      .markTokenRejected(reason);
 
   Future<void> _submit(
     String listenType,

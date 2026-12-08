@@ -14,6 +14,7 @@ const _tabs = [
 Widget _shell({
   ValueChanged<int>? onTab,
   VoidCallback? onOpen,
+  VoidCallback? onPrevious,
   VoidCallback? onPlayPause,
   VoidCallback? onNext,
 }) => Column(
@@ -25,6 +26,7 @@ Widget _shell({
       progress: 0.38,
       playing: true,
       onOpen: onOpen ?? () {},
+      onPrevious: onPrevious ?? () {},
       onPlayPause: onPlayPause ?? () {},
       onNext: onNext ?? () {},
     ),
@@ -57,19 +59,22 @@ void main() {
     var opened = 0;
     var toggled = 0;
     var skipped = 0;
+    var back = 0;
     await tester.pumpWidget(
       designApp(
         _shell(
           onOpen: () => opened++,
           onPlayPause: () => toggled++,
           onNext: () => skipped++,
+          onPrevious: () => back++,
         ),
       ),
     );
     await tester.tap(find.byTooltip('Pause'));
     await tester.tap(find.byTooltip('Next track'));
+    await tester.tap(find.byTooltip('Previous track'));
     await tester.tap(find.text('Song title'));
-    expect((opened, toggled, skipped), (1, 1, 1));
+    expect((opened, toggled, skipped, back), (1, 1, 1, 1));
     expect(tester.getSize(find.byTooltip('Pause')), const Size(44, 44));
   });
 

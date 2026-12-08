@@ -77,7 +77,9 @@ void main() {
       id: id ?? mockSong.id,
       name: faker.lorem.sentence(),
       url: faker.internet.url(),
-      destination: '/downloads/${faker.lorem.word()}.mp3',
+      destination: (File(
+        '${Directory.systemTemp.createTempSync('dm').path}/song.mp3',
+      )..writeAsBytesSync([1])).path,
     )..status.value = status;
   }
 
@@ -299,6 +301,74 @@ void main() {
       expect(revision(), 0);
     });
 
+    test(
+      '- fetches three songs at once and keeps the playlist order',
+      () async {
+        final songs = [song('a'), song('b'), song('c'), song('d')];
+        final tasks = {
+          for (final item in songs)
+            item.id: createDownloadTask(
+              id: item.id,
+              status: DownloadStatus.downloading,
+            ),
+        };
+        when(
+          () => service.downloadSong(
+            any(),
+            any(),
+            deviceId: any(named: 'deviceId'),
+            preference: any(named: 'preference'),
+          ),
+        ).thenAnswer(
+          (call) async =>
+              tasks[(call.positionalArguments.first as LibraryItem).id]!,
+        );
+
+        final download = manager().downloadPlaylist(playlist, songs);
+        for (final _ in Iterable<void>.generate(20)) {
+          await Future<void>.delayed(Duration.zero);
+        }
+
+        final started = verify(
+          () => service.downloadSong(
+            captureAny(),
+            any(),
+            deviceId: any(named: 'deviceId'),
+            preference: any(named: 'preference'),
+          ),
+        ).captured;
+        expect(
+          [for (final item in started) (item as LibraryItem).id],
+          [
+            'a',
+            'b',
+            'c',
+          ],
+        );
+
+        // Finishing out of order must not reorder the playlist.
+        for (final id in ['c', 'a', 'b', 'd']) {
+          tasks[id]!.status.value = DownloadStatus.completed;
+          for (final _ in Iterable<void>.generate(20)) {
+            await Future<void>.delayed(Duration.zero);
+          }
+        }
+        await download;
+
+        final stored = verify(
+          () => database.insertDownloadedPlaylist(
+            playlist,
+            songs: captureAny(named: 'songs'),
+            files: any(named: 'files'),
+          ),
+        ).captured;
+        expect(
+          [for (final item in stored.single as List<LibraryItem>) item.id],
+          ['a', 'b', 'c', 'd'],
+        );
+      },
+    );
+
     test('- skips radio stations when downloading a playlist', () async {
       const radio = LibraryItem(
         id: 'radio',
@@ -362,7 +432,7 @@ void main() {
           files: any(named: 'files'),
         ),
       ).called(1);
-      expect(revision(), 1);
+      expect(revision(), 4); // once per song as it lands, once at the end
     });
 
     test('- skips songs that are already on disk', () async {
@@ -549,7 +619,7 @@ void main() {
       expect(trackedSongs(), isEmpty);
     });
 
-    test('- prunes what it fetched when a song download throws', () async {
+    test('- keeps what it fetched when one song download throws', () async {
       final first = song('song-a');
       final second = song('song-b');
       when(
@@ -574,19 +644,19 @@ void main() {
 
       await manager().downloadPlaylist(playlist, [first, second]);
 
-      final pruned =
-          verify(() => database.pruneSongs(captureAny())).captured.single
-              as Iterable<String>;
-      expect(pruned, [first.id]);
-      verifyNever(
-        () => database.insertDownloadedPlaylist(
-          any(),
-          songs: any(named: 'songs'),
-          files: any(named: 'files'),
-        ),
-      );
+      verifyNever(() => database.pruneSongs(any()));
+      final saved =
+          verify(
+                () => database.insertDownloadedPlaylist(
+                  playlist,
+                  songs: captureAny(named: 'songs'),
+                  files: any(named: 'files'),
+                ),
+              ).captured.single
+              as List<LibraryItem>;
+      expect([for (final song in saved) song.id], [first.id]);
       expect(container.read(downloadActivityProvider).collections, isEmpty);
-      expect(revision(), 1);
+      expect(revision(), 2);
     });
 
     test('- a stop during song preparation still cancels that song', () async {
@@ -628,10 +698,19 @@ void main() {
       await manager().downloadPlaylist(playlist, [first, second]);
 
       verify(() => service.cancelDownload(second.id)).called(1);
+      // Songs download side by side, so the stop may land before the first
+      // one is stored; whatever was stored is pruned.
       final pruned =
           verify(() => database.pruneSongs(captureAny())).captured.single
               as Iterable<String>;
-      expect(pruned, [first.id]);
+      expect(pruned.toSet().difference({first.id}), isEmpty);
+      verifyNever(
+        () => database.insertDownloadedPlaylist(
+          any(),
+          songs: any(named: 'songs'),
+          files: any(named: 'files'),
+        ),
+      );
       verifyNever(
         () => database.insertDownloadedSong(
           second,

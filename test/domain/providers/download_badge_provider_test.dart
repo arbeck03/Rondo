@@ -156,18 +156,19 @@ void main() {
       }
     }
 
+    // Both songs fetch side by side; the album shows their combined share.
     final download = manager().downloadAlbum(album, [_song('a'), _song('b')]);
-    await until(() => tasks.containsKey('a'));
+    await until(() => tasks.containsKey('a') && tasks.containsKey('b'));
     expect(progress(), 0);
 
     tasks['a']!.progress.value = 0.5;
     expect(progress(), 0.25);
 
-    tasks['a']!.status.value = DownloadStatus.completed;
-    await until(() => tasks.containsKey('b'));
+    tasks['b']!.progress.value = 0.5;
     expect(progress(), 0.5);
 
-    tasks['b']!.progress.value = 0.5;
+    tasks['a']!.status.value = DownloadStatus.completed;
+    await until(() => progress() == 0.75);
     expect(progress(), 0.75);
 
     tasks['b']!.status.value = DownloadStatus.completed;

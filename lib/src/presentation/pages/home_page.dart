@@ -319,6 +319,22 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
               ),
             ),
+            if (ref.watch(listenBrainzAccountProvider).isConnected)
+              IconButton(
+                tooltip: 'Listening stats',
+                onPressed: () =>
+                    unawaited(context.pushNamed(Routes.homeStats.name)),
+                constraints: const BoxConstraints.tightFor(
+                  width: 44,
+                  height: 44,
+                ),
+                padding: EdgeInsets.zero,
+                icon: RondoIcon(
+                  RondoIcons.bars,
+                  size: 22,
+                  color: AppPalette.from(context).text,
+                ),
+              ),
             if (ref.watch(settingProvider(AppSetting.pinsEnabled)))
               const PinnedItemsButton(iconSize: 22, tapSize: 44),
             if (ref.watch(settingProvider(AppSetting.offlineModeToggle)))
@@ -341,20 +357,22 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           )
         else ...[
-          SliverToBoxAdapter(
-            child: ItemCarousel(
-              title: 'Recently added',
-              items: ref.watch(recentlyAddedAlbumsProvider),
-              device: _device,
-              horizontalPadding: _horizontalPadding,
-              onItemTap: _onAlbumTap,
-              onPlayPressed: _onPlayAlbum,
-              onTitleTap: _onRecentlyAddedTap,
-              optionsBuilder: _cardOptions(recentlyAddedAlbumsProvider),
-              onRetry: () => ref.invalidate(recentlyAddedAlbumsProvider),
-              onRefresh: () => ref.refresh(recentlyAddedAlbumsProvider.future),
+          if (!ref.watch(settingProvider(AppSetting.recentlyAddedHidden)))
+            SliverToBoxAdapter(
+              child: ItemCarousel(
+                title: 'Recently added',
+                items: ref.watch(recentlyAddedAlbumsProvider),
+                device: _device,
+                horizontalPadding: _horizontalPadding,
+                onItemTap: _onAlbumTap,
+                onPlayPressed: _onPlayAlbum,
+                onTitleTap: _onRecentlyAddedTap,
+                optionsBuilder: _cardOptions(recentlyAddedAlbumsProvider),
+                onRetry: () => ref.invalidate(recentlyAddedAlbumsProvider),
+                onRefresh: () =>
+                    ref.refresh(recentlyAddedAlbumsProvider.future),
+              ),
             ),
-          ),
           if (!ref.watch(settingProvider(AppSetting.recentReleasesHidden)))
             SliverToBoxAdapter(
               child: ReleaseCardStrip(
@@ -418,37 +436,39 @@ class _HomePageState extends ConsumerState<HomePage> {
                 onRefresh: _reloadFavourites,
               ),
             ),
-          SliverToBoxAdapter(
-            child: ItemCarousel(
-              title: 'Playlists',
-              items: playlists,
-              onTitleTap: _onPlaylistsTap,
-              device: _device,
-              horizontalPadding: _horizontalPadding,
-              onItemTap: _onPlaylistTap,
-              onPlayPressed: _onPlayPlaylist,
-              optionsBuilder: _cardOptions(homePlaylistsProvider),
-              onRetry: () => ref.invalidate(homePlaylistsProvider),
-              onRefresh: () => ref.refresh(homePlaylistsProvider.future),
-              trailing: (playlists.valueOrNull?.isNotEmpty ?? false)
-                  ? _playlistSortButton()
-                  : null,
+          if (!ref.watch(settingProvider(AppSetting.homePlaylistsHidden)))
+            SliverToBoxAdapter(
+              child: ItemCarousel(
+                title: 'Playlists',
+                items: playlists,
+                onTitleTap: _onPlaylistsTap,
+                device: _device,
+                horizontalPadding: _horizontalPadding,
+                onItemTap: _onPlaylistTap,
+                onPlayPressed: _onPlayPlaylist,
+                optionsBuilder: _cardOptions(homePlaylistsProvider),
+                onRetry: () => ref.invalidate(homePlaylistsProvider),
+                onRefresh: () => ref.refresh(homePlaylistsProvider.future),
+                trailing: (playlists.valueOrNull?.isNotEmpty ?? false)
+                    ? _playlistSortButton()
+                    : null,
+              ),
             ),
-          ),
-          SliverToBoxAdapter(
-            child: ItemCarousel(
-              title: 'Frequently played',
-              items: ref.watch(frequentlyPlayedAlbumsProvider),
-              device: _device,
-              horizontalPadding: _horizontalPadding,
-              onItemTap: _onAlbumTap,
-              onPlayPressed: _onPlayAlbum,
-              optionsBuilder: _cardOptions(frequentlyPlayedAlbumsProvider),
-              onRetry: () => ref.invalidate(frequentlyPlayedAlbumsProvider),
-              onRefresh: () =>
-                  ref.refresh(frequentlyPlayedAlbumsProvider.future),
+          if (!ref.watch(settingProvider(AppSetting.frequentlyPlayedHidden)))
+            SliverToBoxAdapter(
+              child: ItemCarousel(
+                title: 'Frequently played',
+                items: ref.watch(frequentlyPlayedAlbumsProvider),
+                device: _device,
+                horizontalPadding: _horizontalPadding,
+                onItemTap: _onAlbumTap,
+                onPlayPressed: _onPlayAlbum,
+                optionsBuilder: _cardOptions(frequentlyPlayedAlbumsProvider),
+                onRetry: () => ref.invalidate(frequentlyPlayedAlbumsProvider),
+                onRefresh: () =>
+                    ref.refresh(frequentlyPlayedAlbumsProvider.future),
+              ),
             ),
-          ),
         ],
       ],
     );

@@ -71,7 +71,7 @@ void main() {
       overrides: [
         downloadedAlbumsProvider.overrideWith((_) async => albums),
         downloadedPlaylistsProvider.overrideWith((_) async => playlists),
-        standaloneDownloadedSongsProvider.overrideWith((_) async => songs),
+        downloadedSongsProvider.overrideWith((_) async => songs),
         isSongDownloadedProvider.overrideWith((_, _) async => true),
         serverCapabilitiesProvider.overrideWithValue(
           const MediaServerCapabilities(),
@@ -197,7 +197,7 @@ void main() {
           overrides: [
             downloadedAlbumsProvider.overrideWith((_) async => [mockAlbum]),
             downloadedPlaylistsProvider.overrideWith((_) async => const []),
-            standaloneDownloadedSongsProvider.overrideWith((ref) {
+            downloadedSongsProvider.overrideWith((ref) {
               final revision = ref.watch(downloadsRevisionProvider);
               return revision == 0 ? Future.value(before) : refetch.future;
             }),
@@ -248,7 +248,7 @@ void main() {
           overrides: [
             downloadedAlbumsProvider.overrideWith((_) async => [mockAlbum]),
             downloadedPlaylistsProvider.overrideWith((_) async => const []),
-            standaloneDownloadedSongsProvider.overrideWith(
+            downloadedSongsProvider.overrideWith(
               (ref) async =>
                   ref.watch(downloadsRevisionProvider) == 0 ? [song] : [],
             ),

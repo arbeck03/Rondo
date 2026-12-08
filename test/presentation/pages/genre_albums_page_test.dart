@@ -2,6 +2,7 @@ import 'package:faker_dart/faker_dart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/src/presentation/design/genre_art.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/genre_albums_provider.dart';
@@ -70,7 +71,8 @@ void main() {
       (widgetTester) async {
         await widgetTester.pumpWidget(getWidgetUT(genre: mockGenre));
         await widgetTester.pump(Duration.zero);
-        expect(find.text(mockGenre.name), findsOneWidget);
+        expect(find.text(mockGenre.name), findsNWidgets(2));
+        expect(find.byType(GenreArt), findsOneWidget);
       },
     );
 

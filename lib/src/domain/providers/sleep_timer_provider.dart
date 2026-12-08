@@ -49,15 +49,19 @@ class SleepTimerSelection {
 }
 
 class SleepTimerState {
-  const SleepTimerState.tracks({required int this.tracks, required this.tracksLeft})
-    : mode = SleepTimerMode.tracks,
-      minutes = null,
-      endsAt = null;
+  const SleepTimerState.tracks({
+    required int this.tracks,
+    required this.tracksLeft,
+  }) : mode = SleepTimerMode.tracks,
+       minutes = null,
+       endsAt = null;
 
-  const SleepTimerState.minutes({required int this.minutes, required this.endsAt})
-    : mode = SleepTimerMode.minutes,
-      tracks = null,
-      tracksLeft = null;
+  const SleepTimerState.minutes({
+    required int this.minutes,
+    required this.endsAt,
+  }) : mode = SleepTimerMode.minutes,
+       tracks = null,
+       tracksLeft = null;
 
   const SleepTimerState.time({required DateTime this.endsAt})
     : mode = SleepTimerMode.time,
@@ -131,7 +135,10 @@ class SleepTimerNotifier extends StateNotifier<SleepTimerState?> {
     if (left <= 0) {
       _fire();
     } else {
-      state = SleepTimerState.tracks(tracks: timer.tracks ?? left, tracksLeft: left);
+      state = SleepTimerState.tracks(
+        tracks: timer.tracks ?? left,
+        tracksLeft: left,
+      );
     }
   }
 

@@ -80,19 +80,21 @@ void main() {
 
   Future<void> settle() => Future<void>.delayed(Duration.zero);
 
-  test('captures the buttons while a speaker plays, frees them for the phone',
-      () async {
-    container.read(volumeKeysProvider);
-    expect(keys.captured, isEmpty);
+  test(
+    'captures the buttons while a speaker plays, frees them for the phone',
+    () async {
+      container.read(volumeKeysProvider);
+      expect(keys.captured, isEmpty);
 
-    container.read(playbackTargetProvider.notifier).select(speaker);
-    await settle();
-    expect(keys.captured, [true]);
+      container.read(playbackTargetProvider.notifier).select(speaker);
+      await settle();
+      expect(keys.captured, [true]);
 
-    container.read(playbackTargetProvider.notifier).useLocal();
-    await settle();
-    expect(keys.captured, [true, false]);
-  });
+      container.read(playbackTargetProvider.notifier).useLocal();
+      await settle();
+      expect(keys.captured, [true, false]);
+    },
+  );
 
   test('ignores presses while the phone plays locally', () async {
     container.read(volumeKeysProvider);

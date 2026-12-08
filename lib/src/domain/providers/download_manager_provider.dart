@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 
+import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/main.dart';
@@ -32,7 +34,9 @@ class DownloadManager {
     bool Function()? blocked,
     StreamPreference Function()? preference,
     List<LyricsSource> Function()? lyricsSources,
-  }) : _service = service,
+    void Function(String message)? onProblem,
+  }) : _onProblem = onProblem ?? _ignore,
+       _service = service,
        _database = database,
        _activity = activity,
        _revision = revision,
@@ -42,6 +46,8 @@ class DownloadManager {
        _lyricsSources = lyricsSources ?? _noLyrics;
 
   static bool _never() => false;
+
+  static void _ignore(String _) {}
 
   static StreamPreference _original() => StreamPreference.original;
 
@@ -55,9 +61,14 @@ class DownloadManager {
   final bool Function() _blocked;
   final StreamPreference Function() _preference;
   final List<LyricsSource> Function() _lyricsSources;
+  final void Function(String message) _onProblem;
   final _active = <String>{};
   final _cancelled = <String>{};
-  final _currentSong = <String, String>{};
+  final _currentSongs = <String, Set<String>>{};
+  final _failures = <String, String>{};
+
+  /// How many songs of an album or playlist download at once.
+  static const parallelDownloads = 3;
   final _fetching = <String>{};
 
   Future<void> cancelAll() async {
@@ -72,7 +83,12 @@ class DownloadManager {
         if (song.isRadioStream || _blocked()) return;
         final client = _client();
         final fetched = await _downloadSongFile(song, client);
-        if (fetched == null) return;
+        if (fetched == null) {
+          if (_failures.remove(song.id) case final reason?) {
+            _onProblem('Could not download "${song.name}": $reason');
+          }
+          return;
+        }
         await _database.insertDownloadedSong(
           fetched.song,
           file: fetched.file,
@@ -162,6 +178,7 @@ class DownloadManager {
       await body();
     } on Object catch (error, stackTrace) {
       debugPrint('[Downloads] $operation failed: $error\n$stackTrace');
+      _onProblem('Download problem ($operation): $error');
     }
   }
 
@@ -198,19 +215,28 @@ class DownloadManager {
     Future<void> Function(List<(LibraryItem, File)> stored) save,
   ) async {
     final client = _client();
-    final stored = <(LibraryItem, File)>[];
+    final results = List<(LibraryItem, File)?>.filled(songs.length, null);
     final inserted = <String>[];
+    final progress = List<double>.filled(songs.length, 0);
     var saved = false;
+    var failed = 0;
+    String? firstFailure;
+    var next = 0;
     _active.add(id);
+    _currentSongs[id] = <String>{};
     _activity.setCollectionProgress(id, 0);
 
-    try {
-      for (final (index, song) in songs.indexed) {
-        if (_blocked()) _cancelled.add(id);
-        if (_cancelled.contains(id)) break;
-        _currentSong[id] = song.id;
+    void report(int index, double value) {
+      progress[index] = value;
+      _activity.setCollectionProgress(id, progress.sum / songs.length);
+    }
+
+    Future<void> fetchOne(int index) async {
+      final song = songs[index];
+      _currentSongs[id]?.add(song.id);
+      try {
         final existing = await _existingDownload(song);
-        if (existing == null && _cancelled.contains(id)) break;
+        if (existing == null && _cancelled.contains(id)) return;
         var entry = song;
         var file = existing;
         Lyrics? lyrics;
@@ -218,10 +244,7 @@ class DownloadManager {
           final fetched = await _downloadSongFile(
             song,
             client,
-            onProgress: (value) => _activity.setCollectionProgress(
-              id,
-              (index + value) / songs.length,
-            ),
+            onProgress: (value) => report(index, value),
             isCancelled: () => _cancelled.contains(id),
           );
           if (fetched != null) {
@@ -230,10 +253,17 @@ class DownloadManager {
             lyrics = fetched.lyrics;
           }
         }
-        _activity.setCollectionProgress(id, (index + 1) / songs.length);
-        if (file == null) continue;
+        report(index, 1);
+        if (file == null) {
+          final reason = _failures.remove(song.id);
+          if (!_cancelled.contains(id)) {
+            failed++;
+            firstFailure ??= reason;
+          }
+          return;
+        }
 
-        stored.add((entry, file));
+        results[index] = (entry, file);
         if (existing == null) {
           await _database.insertDownloadedSong(
             entry,
@@ -242,19 +272,58 @@ class DownloadManager {
             lyrics: lyrics,
           );
           inserted.add(song.id);
+          _revision.bump();
         }
+      } on Object catch (error) {
+        debugPrint('[Downloads] "${song.name}" failed: $error');
+        failed++;
+        firstFailure ??= '$error';
+      } finally {
+        _currentSongs[id]?.remove(song.id);
       }
+    }
+
+    Future<void> worker() async {
+      while (true) {
+        if (_blocked()) _cancelled.add(id);
+        if (_cancelled.contains(id) || next >= songs.length) return;
+        await fetchOne(next++);
+      }
+    }
+
+    try {
+      await Future.wait([
+        for (var i = 0; i < min(parallelDownloads, songs.length); i++) worker(),
+      ]);
+      final stored = results.nonNulls.toList();
 
       if (!_cancelled.contains(id)) {
-        await save(stored);
-        saved = true;
+        try {
+          await save(stored);
+          saved = true;
+        } on Object catch (error) {
+          // The songs are on the phone: keep them as songs of their own
+          // rather than throwing away a whole download over the last step.
+          debugPrint('[Downloads] saving collection $id failed: $error');
+          await _database.settleSongs(inserted);
+          saved = true;
+          _onProblem(
+            'Downloaded songs kept, but saving the list failed: $error',
+          );
+        }
+        if (failed > 0) {
+          _onProblem(
+            '$failed of ${songs.length} songs could not be downloaded'
+            '${firstFailure == null ? '' : ': $firstFailure'}',
+          );
+        }
       }
     } finally {
       if (!saved) await _database.pruneSongs(inserted);
       _revision.bump();
       _active.remove(id);
       _cancelled.remove(id);
-      _currentSong.remove(id);
+      _currentSongs.remove(id);
       _activity.setCollectionProgress(id, null);
     }
   }
@@ -262,8 +331,13 @@ class DownloadManager {
   Future<void> _cancelCollection(String id) async {
     if (!_active.contains(id)) return;
     _cancelled.add(id);
-    final songId = _currentSong[id];
-    if (songId != null) await _service.cancelDownload(songId);
+    for (final songId in [...?_currentSongs[id]]) {
+      try {
+        await _service.cancelDownload(songId);
+      } on Object catch (error) {
+        debugPrint('[Downloads] cancelling $songId failed: $error');
+      }
+    }
   }
 
   Future<File?> _existingDownload(LibraryItem song) async {
@@ -303,12 +377,22 @@ class DownloadManager {
       task.progress.removeListener(report);
     }
     if (task.status.value != DownloadStatus.completed) {
+      if (task.status.value != DownloadStatus.canceled) {
+        _failures[song.id] = task.failure ?? 'download failed';
+      }
+      _activity.untrackSong(task.id);
+      return null;
+    }
+    final file = File(task.destination);
+    if (!file.existsSync()) {
+      _failures[song.id] =
+          'finished, but the file is missing at ${task.destination}';
       _activity.untrackSong(task.id);
       return null;
     }
     final delivered = task.delivered;
     return (
-      file: File(task.destination),
+      file: file,
       song: delivered == null ? song : song.copyWith(audioSources: [delivered]),
       lyrics: await _lookupLyrics(song),
     );
@@ -347,6 +431,9 @@ class DownloadManager {
   }
 }
 
+/// The latest download failure, for the app to show; cleared once shown.
+final downloadProblemProvider = StateProvider<String?>((ref) => null);
+
 final downloadManagerProvider = Provider<DownloadManager>((ref) {
   final manager = DownloadManager(
     service: ref.watch(downloadServiceProvider),
@@ -359,6 +446,8 @@ final downloadManagerProvider = Provider<DownloadManager>((ref) {
       maxBitRate: ref.read(downloadQualityProvider).maxBitRate,
     ),
     lyricsSources: () => ref.read(lyricsSourcesProvider),
+    onProblem: (message) =>
+        ref.read(downloadProblemProvider.notifier).state = message,
   );
   ref.listen<bool>(manualOfflineProvider, (previous, next) {
     if (next && previous != next) unawaited(manager.cancelAll());
