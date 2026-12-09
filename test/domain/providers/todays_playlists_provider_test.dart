@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/src/core/recommendations/library_index.dart';
+import 'package:jplayer/src/core/recommendations/recommender.dart';
+import 'package:jplayer/src/core/recommendations/taste_profile.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
@@ -81,6 +84,7 @@ void main() {
     String? libraryId,
     bool disabled = false,
     Future<void> Function(Map<String, Object?> event)? cloud,
+    Recommender? recommender,
   }) {
     final CurrentLibraryNotifier libraryNotifier = MockCurrentLibraryNotifier();
     when(libraryNotifier.build).thenAnswer(
@@ -97,7 +101,9 @@ void main() {
       overrides: [
         // These tests cover the genre mixes; taste-based playlists have
         // their own tests.
-        recommendationsEnabledProvider.overrideWithValue(false),
+        recommendationsEnabledProvider.overrideWithValue(recommender != null),
+        if (recommender != null)
+          recommenderProvider.overrideWith((ref) async => recommender),
         mediaServerClientProvider.overrideWithValue(client),
         generatedPlaylistDatabaseProvider.overrideWithValue(database),
         currentDayProvider.overrideWith(() => FixedDayNotifier(day)),
@@ -132,6 +138,85 @@ void main() {
           invocation.namedArguments[const Symbol('libraryId')] as String?;
       return generatedFor('${library ?? 'all'}-$generationCount');
     });
+  });
+
+  Recommender tasteFor({required int plays}) {
+    final songs = [
+      for (final (artist, genre) in [
+        ('Rammstein', 'Metal'),
+        ('Slipknot', 'Metal'),
+        ('Eminem', 'Hip Hop'),
+        ('Noize MC', 'Rap'),
+        ('Air', 'Electronic'),
+        ('Daft Punk', 'House'),
+      ])
+        for (var i = 0; i < 10; i++)
+          LibraryItem(
+            id: '$artist-$i',
+            name: 'Song $i',
+            kind: ItemKind.song,
+            albumId: '$artist-album',
+            artists: [ArtistRef(id: artist, name: artist)],
+            genres: [genre],
+            images: const ImageRefs(primary: 'cover'),
+          ),
+    ];
+    final library = LibraryIndex(songs);
+    final now = DateTime.now().toUtc();
+    final history = [
+      for (var i = 0; i < plays; i++)
+        (
+          songId: songs[(i * 7) % songs.length].id,
+          at: now.subtract(Duration(days: 1, hours: i)),
+        ),
+    ];
+    return Recommender(
+      library: library,
+      profile: TasteProfile.build(library: library, plays: history),
+    );
+  }
+
+  test('with enough history the day gets taste-based playlists', () async {
+    final container = makeContainer(
+      day: '2026-08-20',
+      libraryId: 'lib-a',
+      recommender: tasteFor(plays: 120),
+    );
+    final playlists = await readPlaylists(container);
+
+    expect(generationCount, 0);
+    expect(
+      playlists.map((p) => p.item.name),
+      containsAllInOrder(['Daily Mix 1', 'Daily Mix 2', 'Daily Mix 3']),
+    );
+    final first = playlists.first;
+    expect(
+      EphemeralPlaylistId.parse(first.item.id)?.kind,
+      EphemeralPlaylistKind.dailyMix,
+    );
+    expect(first.item.overview, isNotEmpty);
+    expect(first.coverSongs, isNotEmpty);
+    final songs = await database.getSongs(
+      playlistId: first.item.id,
+      userId: userId,
+      libraryId: 'lib-a',
+      dayKey: '2026-08-20',
+    );
+    expect(songs, isNotEmpty);
+    container.dispose();
+  });
+
+  test('with a short history the day keeps the genre mixes', () async {
+    final container = makeContainer(
+      day: '2026-08-20',
+      libraryId: 'lib-a',
+      recommender: tasteFor(plays: 10),
+    );
+    final playlists = await readPlaylists(container);
+    container.dispose();
+
+    expect(generationCount, 1);
+    expect(playlists.single.item.id, 'jellybox:genre-mix:lib-a-1');
   });
 
   test('generates once for a day, then serves the stored set', () async {
