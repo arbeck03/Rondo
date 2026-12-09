@@ -13,6 +13,13 @@ class ChangelogRelease {
 
 /// The release notes bundled with the app.
 const changelog = [
+  ChangelogRelease('1.1.0', [
+    'Infinite playback learns what you like: it follows the songs you just played and mixes in about a third you have not heard',
+    'New daily playlists: Daily Mix 1–3 by the styles you play most, Discover, Rediscover and ListenBrainz picks',
+    'Skipped songs come up less often for a while, without counting against the artist',
+    'Settings › Player › Your taste shows what Rondo has learned; a switch turns it off',
+    'Stats rank your top artists by time listened instead of play count',
+  ]),
   ChangelogRelease('1.0.1', [
     'Listening stats from ListenBrainz: top artists, albums and songs, and when you listen',
     'Genre covers drawn to match the genre, and a new Liked songs cover',

@@ -179,3 +179,27 @@ Each phase: tests (scoring is pure Dart and easy to unit-test with invented hist
 | Q7 | Names: "Daily Mix 1–3", "Discover", "Rediscover", or your own? | as listed |
 | Q8 | Rondo has other Navidrome users. Should each user get their **own** profile? | **Yes** (profile keyed by server + user, like play history) |
 | Q9 | Review stop after each phase, or run phases back to back like the catalogue plan? | **Stop after phases 2 and 3**, then run 4–5 straight |
+
+## 10. Done (2026-12-09)
+
+All phases implemented in one go (commits 9f011dd, 4e258eb and the 1.1.0 release commit).
+
+| Piece | Where |
+|---|---|
+| Skip detection (left before it counted as a listen, same queue, not near the end) | `core/recommendations/skip_detector.dart`, `SongSkips` table created on first use (`data/storages/song_skips_database.dart`), recorded by `skip_recorder_provider.dart` |
+| Library index: split "A, B" credits when A exists alone, fold Latin look-alikes in Cyrillic names, match ListenBrainz listens by recording MBID or artist + title | `core/recommendations/library_index.dart`, `song_traits.dart` |
+| Taste profile (60-day half-life, likes +2, skips only as a per-song frequency penalty with a 30-day half-life) | `taste_profile.dart` |
+| Co-listening graph, ListenBrainz similar artists (labs API, cached 30 days) | `listening_graph.dart`, `recommendations_provider.dart` |
+| Scoring, Infinite Play, daily mixes, diversity picker | `recommender.dart` |
+| Library song list cached in a file per server + library, refreshed daily (works offline) | `librarySongsProvider` |
+| Infinite Play v2 with offline support and fallback to server mixes | `infinite_play_provider.dart` |
+| Daily playlists (`rondo:daily:<slug>:<ms>` ids, songs stored with the playlist) and ListenBrainz picks | `todays_playlists_provider.dart`, `listenbrainz_picks.dart` |
+| Setting "Learn from my listening" + Your taste page | Settings › Player |
+
+Checked on the owner's library (5,701 songs; 141 artists after splitting credits) with invented
+plays, because the owner's ListenBrainz history is only on the phone: Infinite Play stays in the
+seed's style, caps hold, one top-up takes ~60 ms and all daily mixes ~40 ms on the VM.
+`RONDO_SMOKE=1 RONDO_TEST_SERVER_ENV=… flutter test test/smoke/recommendations_smoke_test.dart`
+repeats the check.
+
+Not done / later: thumbs up/down, time of day, suggestions outside the library.
