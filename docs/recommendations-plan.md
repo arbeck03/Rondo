@@ -1,6 +1,15 @@
 # Rondo: recommendations for Infinite Play and daily playlists: plan of work
 
-Status: **draft for review (2026-12-09).** No code until the user answers §9.
+Status: **approved, in progress (2026-12-09).** User: "implement everything", working alone ~5 h,
+so all phases run back to back without review stops.
+
+## 0. Decisions (2026-12-09)
+
+| Q | Decision |
+|---|---|
+| Q4 skips | **Not a dislike.** A skipped song must simply **come up less often** (a frequency penalty on that song that fades with time). Skips never lower artist or genre taste, and do not steer the session. |
+| Q1–Q3, Q5–Q8 | Suggested defaults: 3 Daily Mixes + Discover + Rediscover, replace genre mixes, 30 % new, ListenBrainz picks yes, no time of day, names as listed, one profile per server + user. |
+| Q9 | No stops; implement all phases, then build an APK. |
 
 ## 1. Goal
 

@@ -12,6 +12,7 @@ import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
+import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/domain/providers/todays_playlists_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:mocktail/mocktail.dart';
@@ -94,6 +95,9 @@ void main() {
 
     return ProviderContainer(
       overrides: [
+        // These tests cover the genre mixes; taste-based playlists have
+        // their own tests.
+        recommendationsEnabledProvider.overrideWithValue(false),
         mediaServerClientProvider.overrideWithValue(client),
         generatedPlaylistDatabaseProvider.overrideWithValue(database),
         currentDayProvider.overrideWith(() => FixedDayNotifier(day)),

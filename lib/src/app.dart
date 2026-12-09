@@ -20,6 +20,8 @@ import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
 import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
 import 'package:jplayer/src/domain/providers/forward_cache_provider.dart';
 import 'package:jplayer/src/domain/providers/infinite_play_provider.dart';
+import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
+import 'package:jplayer/src/domain/providers/skip_recorder_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/system_volume_provider.dart';
@@ -347,6 +349,8 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       })
       ..listen(forwardCacheProvider, (_, _) {})
       ..listen(infinitePlayProvider, (_, _) {})
+      ..listen(skipRecorderProvider, (_, _) {})
+      ..listen(recommenderProvider, (_, _) {})
       ..listen(downloadSyncProvider, (_, _) {})
       ..listen(smartPlaylistPrefetchProvider, (_, _) {})
       ..listen(downloadProblemProvider, (previous, next) {

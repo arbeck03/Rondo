@@ -55,6 +55,7 @@ enum AppSetting {
   playerVolume('player_volume', defaultValue: 1.0),
   repeatMode('repeat_mode', defaultValue: 'off'),
   infinitePlayback('infinite_playback', defaultValue: true),
+  smartRecommendations('smart_recommendations', defaultValue: true),
   volumeNormalization('volume_normalization', defaultValue: 'off'),
   playerTimeDisplay('player_time_display', defaultValue: 'remaining'),
   sleepTimerLast('sleep_timer_last', defaultValue: '', syncs: true),

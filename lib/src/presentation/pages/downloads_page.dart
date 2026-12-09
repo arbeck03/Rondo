@@ -55,6 +55,7 @@ class DownloadsPage extends StatelessWidget {
         context.pushNamed(Routes.homeInstantMix.name, extra: {'mix': item});
       case EphemeralPlaylistKind.genreMix:
       case EphemeralPlaylistKind.genreDiscovery:
+      case EphemeralPlaylistKind.dailyMix:
         context.pushNamed(
           Routes.homeGeneratedPlaylist.name,
           extra: {'playlist': item},

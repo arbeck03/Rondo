@@ -10,6 +10,9 @@ class HistoryListen {
     required this.listenedAt,
     required this.artists,
     this.duration,
+    this.trackName,
+    this.recordingMbid,
+    this.artistCredit,
   });
 
   /// Seconds since the epoch, as ListenBrainz stores it.
@@ -18,6 +21,14 @@ class HistoryListen {
   /// The track's length, if the client that sent the listen said.
   final Duration? duration;
   final List<CreditedArtist> artists;
+  final String? trackName;
+
+  /// The credit as sent, such as "A feat. B".
+  final String? artistCredit;
+
+  /// MusicBrainz's match when ListenBrainz mapped the listen, else the
+  /// id the client sent.
+  final String? recordingMbid;
 
   /// Null for an entry without a timestamp or any artist.
   static HistoryListen? fromJson(Map<String, Object?> json) {
@@ -27,10 +38,16 @@ class HistoryListen {
     final info = metadata['additional_info'];
     final artists = _artists(metadata, info is Map ? info : const {});
     if (artists.isEmpty) return null;
+    final mapping = metadata['mbid_mapping'];
     return HistoryListen(
       listenedAt: listenedAt.toInt(),
       duration: _duration(info is Map ? info : const {}),
       artists: artists,
+      trackName: _string(metadata['track_name']),
+      artistCredit: _string(metadata['artist_name']),
+      recordingMbid:
+          (mapping is Map ? _string(mapping['recording_mbid']) : null) ??
+          (info is Map ? _string(info['recording_mbid']) : null),
     );
   }
 

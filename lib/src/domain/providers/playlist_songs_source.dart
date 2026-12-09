@@ -37,6 +37,7 @@ class PlaylistSongsSource {
         return refreshed(mix?.songs ?? await downloadedSnapshot(playlistId));
       case EphemeralPlaylistKind.genreMix:
       case EphemeralPlaylistKind.genreDiscovery:
+      case EphemeralPlaylistKind.dailyMix:
         return refreshed(await _generatedSnapshot(playlistId));
       case EphemeralPlaylistKind.smart:
         final snapshot = await _ref

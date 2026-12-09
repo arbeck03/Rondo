@@ -8,6 +8,10 @@ enum EphemeralPlaylistKind {
   genreInstantMix,
   genreMix,
   genreDiscovery,
+
+  /// Daily Mix, Discover, Rediscover, ListenBrainz picks: made on the
+  /// phone from the taste profile.
+  dailyMix,
   smart,
 }
 
@@ -21,6 +25,7 @@ class EphemeralPlaylistId {
   static const likedSongsPrefix = 'jellybox:liked-songs:';
   static const onRepeatPrefix = 'jellybox:on-repeat:';
   static const smartPrefix = 'jellybox:smart:';
+  static const dailyMixPrefix = 'rondo:daily:';
   static const instantMixPrefix = 'instant-mix:';
   static const soundSeedPrefix = 'sound:';
   static const genreRadioSeedPrefix = 'radio:';
@@ -33,6 +38,11 @@ class EphemeralPlaylistId {
   static String onRepeat(String userId) => '$onRepeatPrefix$userId';
 
   static String smart(String key) => '$smartPrefix$key';
+
+  /// A daily playlist; [slug] names it within the day (`daily-1`,
+  /// `discover`…), [at] makes each day's id different.
+  static String dailyMix(String slug, DateTime at) =>
+      '$dailyMixPrefix$slug:${at.millisecondsSinceEpoch}';
 
   static String instantMix(String seedId, DateTime at) =>
       '$instantMixPrefix$seedId:${at.millisecondsSinceEpoch}';
@@ -69,6 +79,11 @@ class EphemeralPlaylistId {
       final key = id.substring(smartPrefix.length);
       if (key.isEmpty) return null;
       return EphemeralPlaylistId._(EphemeralPlaylistKind.smart, key, null);
+    }
+    if (id.startsWith(dailyMixPrefix)) {
+      final (slug, at) = _split(id.substring(dailyMixPrefix.length));
+      if (slug.isEmpty) return null;
+      return EphemeralPlaylistId._(EphemeralPlaylistKind.dailyMix, slug, at);
     }
     if (id.startsWith(instantMixPrefix)) {
       final (body, at) = _split(id.substring(instantMixPrefix.length));
@@ -134,7 +149,8 @@ class EphemeralPlaylistId {
 
   static bool isGenerated(String id) => switch (parse(id)?.kind) {
     EphemeralPlaylistKind.genreMix ||
-    EphemeralPlaylistKind.genreDiscovery => true,
+    EphemeralPlaylistKind.genreDiscovery ||
+    EphemeralPlaylistKind.dailyMix => true,
     _ => false,
   };
 }

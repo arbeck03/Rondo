@@ -139,6 +139,32 @@ class PlayHistoryDatabase {
     };
   }
 
+  /// Every play since [since], oldest first.
+  Future<List<({String songId, DateTime playedAt})>> playsSince(
+    DateTime since,
+  ) async {
+    final userId = this.userId;
+    if (userId == null) return const [];
+    final db = await _database;
+    final rows = await db.query(
+      _plays,
+      columns: ['SongId', 'PlayedAt'],
+      where: 'ServerId = ? AND UserId = ? AND PlayedAt >= ?',
+      whereArgs: [_serverId, userId, since.toUtc().millisecondsSinceEpoch],
+      orderBy: 'PlayedAt ASC',
+    );
+    return [
+      for (final row in rows)
+        (
+          songId: row['SongId']! as String,
+          playedAt: DateTime.fromMillisecondsSinceEpoch(
+            row['PlayedAt']! as int,
+            isUtc: true,
+          ),
+        ),
+    ];
+  }
+
   Future<Map<String, DateTime>> lastPlays() async {
     final userId = this.userId;
     if (userId == null) return const {};

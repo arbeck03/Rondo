@@ -3,12 +3,14 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/core/recommendations/recommender.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 const infinitePlayLookahead = 2;
@@ -64,9 +66,8 @@ class InfinitePlayNotifier extends StateNotifier<Set<String>> {
   Future<void> _extend(PlaybackState playback) async {
     if (_extending || _exhaustedAt == playback.songs.length) return;
     if (!_ref.read(settingProvider(AppSetting.infinitePlayback))) return;
-    if (_ref.read(isOfflineProvider) || _ref.read(manualOfflineProvider)) {
-      return;
-    }
+    final offline =
+        _ref.read(isOfflineProvider) || _ref.read(manualOfflineProvider);
     if (_ref.read(playingElsewhereProvider)) return;
     final notifier = _ref.read(playbackProvider.notifier);
     final repeat = _ref
@@ -78,47 +79,110 @@ class InfinitePlayNotifier extends StateNotifier<Set<String>> {
     );
     if (current == null || current.isRadioStream) return;
 
-    final seeds = pickInfinitePlaySeeds(
-      playback.songs,
-      set: playback.album,
-      random: _random,
-    );
-    if (seeds.isEmpty) return;
-
     _extending = true;
     final anchor = playback.songs.last.id;
     final length = playback.songs.length;
     try {
-      final client = _ref.read(mediaServerClientProvider);
-      final mixes = await Future.wait([
-        for (final seed in seeds) _mixFor(client, seed),
-      ]);
-      if (!mounted) return;
+      var fresh = await _recommended(playback, offline: offline);
+      var source = 'your taste';
+      if (fresh == null || fresh.isEmpty) {
+        if (offline) {
+          _exhaustedAt = length;
+          return;
+        }
+        source = 'server mixes';
+        fresh = await _serverMixes(playback);
+      }
+      if (fresh == null || !mounted) return;
       final now = _ref.read(playbackProvider);
       if (now.songs.isEmpty || now.songs.last.id != anchor) return;
-      final fresh = mergeInfinitePlayMixes(
-        [
-          for (final mix in mixes) [...mix]..shuffle(_random),
-        ],
-        exclude: {for (final song in now.songs) song.id, ...state},
-        limit: infinitePlayTopUp,
-      );
+      final queued = {for (final song in now.songs) song.id};
+      fresh = [
+        for (final song in fresh)
+          if (!queued.contains(song.id)) song,
+      ];
       if (fresh.isEmpty) {
         _exhaustedAt = length;
-        debugPrint(
-          '[InfinitePlay] nothing new to add for ${seeds.length} seeds',
-        );
+        debugPrint('[InfinitePlay] nothing new to add');
         return;
       }
       state = {...state, for (final song in fresh) song.id};
       debugPrint(
-        '[InfinitePlay] adding ${fresh.length} songs seeded by '
-        '${[for (final seed in seeds) seed.name].join(', ')}',
+        '[InfinitePlay] adding ${fresh.length} songs from $source',
       );
       await notifier.addAllToQueue(fresh);
     } finally {
       _extending = false;
     }
+  }
+
+  /// Songs chosen by the taste profile to follow the queue's last songs;
+  /// null when recommendations are off or not ready. Offline, only
+  /// downloaded songs are candidates.
+  Future<List<LibraryItem>?> _recommended(
+    PlaybackState playback, {
+    required bool offline,
+  }) async {
+    if (!_ref.read(recommendationsEnabledProvider)) return null;
+    final Recommender? recommender;
+    try {
+      recommender = await _ref
+          .read(recommenderProvider.future)
+          .timeout(const Duration(seconds: 45));
+    } on Object catch (error) {
+      debugPrint('[InfinitePlay] recommender unavailable: $error');
+      return null;
+    }
+    if (recommender == null || !mounted) return null;
+    final seeds = [
+      for (final song in playback.songs.reversed)
+        if (song.kind == ItemKind.song && !song.isRadioStream) song,
+    ].take(5).toList();
+    if (seeds.isEmpty) return null;
+
+    var pool = recommender.library.songs.toList();
+    var serverSimilar = const <String>{};
+    if (offline) {
+      final downloaded = await _ref
+          .read(downloadDatabaseProvider)
+          .getCompletedSongs();
+      pool = [for (final song in downloaded) song.item];
+    } else {
+      final similar = await _mixFor(
+        _ref.read(mediaServerClientProvider),
+        seeds.first,
+      );
+      serverSimilar = {for (final song in similar) song.id};
+    }
+    return recommender.continueFrom(
+      seeds: seeds,
+      pool: pool,
+      exclude: {for (final song in playback.songs) song.id, ...state},
+      serverSimilar: serverSimilar,
+    );
+  }
+
+  /// The previous behaviour: the server's similar songs for a few seeds.
+  Future<List<LibraryItem>?> _serverMixes(PlaybackState playback) async {
+    final seeds = pickInfinitePlaySeeds(
+      playback.songs,
+      set: playback.album,
+      random: _random,
+    );
+    if (seeds.isEmpty) return null;
+    final client = _ref.read(mediaServerClientProvider);
+    final mixes = await Future.wait([
+      for (final seed in seeds) _mixFor(client, seed),
+    ]);
+    if (!mounted) return null;
+    final now = _ref.read(playbackProvider);
+    return mergeInfinitePlayMixes(
+      [
+        for (final mix in mixes) [...mix]..shuffle(_random),
+      ],
+      exclude: {for (final song in now.songs) song.id, ...state},
+      limit: infinitePlayTopUp,
+    );
   }
 
   Future<List<LibraryItem>> _mixFor(

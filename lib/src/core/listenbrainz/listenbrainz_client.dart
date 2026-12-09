@@ -171,6 +171,118 @@ class ListenBrainzClient {
     ];
   }
 
+  static const labsUrl = 'https://labs.api.listenbrainz.org';
+  static const similarArtistsAlgorithm =
+      'session_based_days_7500_session_300_contribution_5_threshold_10_'
+      'limit_100_filter_True_skip_30';
+
+  /// Artists ListenBrainz listeners play together with [artistMbid]:
+  /// name, MBID and a raw score (higher is closer), best first.
+  Future<List<({String name, String mbid, double score})>> similarArtists(
+    String artistMbid,
+  ) async {
+    final response = await _request(
+      () => _dio.get<Object?>(
+        '$labsUrl/similar-artists/json',
+        queryParameters: {
+          'artist_mbids': artistMbid,
+          'algorithm': similarArtistsAlgorithm,
+        },
+        options: Options(responseType: ResponseType.json),
+      ),
+    );
+    final data = response.data;
+    return [
+      if (data is List)
+        for (final entry in data)
+          if (entry is Map &&
+              entry['name'] is String &&
+              entry['artist_mbid'] is String &&
+              entry['score'] is num)
+            (
+              name: entry['name'] as String,
+              mbid: entry['artist_mbid'] as String,
+              score: (entry['score'] as num).toDouble(),
+            ),
+    ];
+  }
+
+  /// The playlists ListenBrainz made for [userName] (Daily Jams, Weekly
+  /// Exploration…), newest first: title and playlist MBID.
+  Future<List<({String title, String mbid})>> playlistsCreatedFor(
+    String userName, {
+    String? token,
+    String apiUrl = defaultApiUrl,
+  }) async {
+    final response = await _request(
+      () => _dio.get<Object?>(
+        '$apiUrl/1/user/${Uri.encodeComponent(userName)}/playlists/createdfor',
+        queryParameters: {'count': 25},
+        options: token == null
+            ? Options(responseType: ResponseType.json)
+            : _options(token),
+      ),
+    );
+    final data = response.data;
+    final playlists = data is Map ? data['playlists'] : null;
+    return [
+      if (playlists is List)
+        for (final entry in playlists)
+          if (entry is Map && entry['playlist'] is Map)
+            if (_playlistRef(entry['playlist'] as Map) case final ref?) ref,
+    ];
+  }
+
+  /// A playlist's tracks: artist credit, title and recording MBID.
+  Future<List<({String artist, String title, String? recordingMbid})>>
+  playlistTracks(
+    String playlistMbid, {
+    String? token,
+    String apiUrl = defaultApiUrl,
+  }) async {
+    final response = await _request(
+      () => _dio.get<Object?>(
+        '$apiUrl/1/playlist/$playlistMbid',
+        options: token == null
+            ? Options(responseType: ResponseType.json)
+            : _options(token),
+      ),
+    );
+    final data = response.data;
+    final playlist = data is Map ? data['playlist'] : null;
+    final tracks = playlist is Map ? playlist['track'] : null;
+    return [
+      if (tracks is List)
+        for (final track in tracks)
+          if (track is Map &&
+              track['creator'] is String &&
+              track['title'] is String)
+            (
+              artist: track['creator'] as String,
+              title: track['title'] as String,
+              recordingMbid: _recordingMbid(track['identifier']),
+            ),
+    ];
+  }
+
+  static ({String title, String mbid})? _playlistRef(Map<Object?, Object?> p) {
+    final title = p['title'];
+    final identifier = p['identifier'];
+    if (title is! String || identifier is! String) return null;
+    final mbid = identifier.split('/').where((s) => s.isNotEmpty).lastOrNull;
+    return mbid == null ? null : (title: title, mbid: mbid);
+  }
+
+  static String? _recordingMbid(Object? identifier) {
+    final values = identifier is List ? identifier : [identifier];
+    for (final value in values) {
+      if (value is String && value.contains('/recording/')) {
+        return value.split('/').where((s) => s.isNotEmpty).last;
+      }
+    }
+    return null;
+  }
+
   Options _options(String token) => Options(
     headers: {
       'Authorization': 'Token $token',

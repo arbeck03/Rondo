@@ -223,6 +223,60 @@ void main() {
     );
   });
 
+  group('recommendation sources', () {
+    test('similarArtists reads names, ids and scores', () async {
+      respond(200, [
+        {'name': 'Air', 'artist_mbid': 'air-id', 'score': 4772},
+        {'name': 'broken'},
+      ]);
+      final similar = await client.similarArtists('royksopp-id');
+      expect(similar.single.name, 'Air');
+      expect(similar.single.mbid, 'air-id');
+      expect(similar.single.score, 4772);
+      expect(
+        sentRequest().uri.toString(),
+        startsWith(
+          'https://labs.api.listenbrainz.org/similar-artists/json'
+          '?artist_mbids=royksopp-id&algorithm=',
+        ),
+      );
+    });
+
+    test('playlistsCreatedFor reads titles and playlist ids', () async {
+      respond(200, {
+        'playlists': [
+          {
+            'playlist': {
+              'title': 'Daily Jams for alex, 2026-12-08 Tue',
+              'identifier': 'https://listenbrainz.org/playlist/p-1',
+            },
+          },
+        ],
+      });
+      final playlists = await client.playlistsCreatedFor('alex');
+      expect(playlists.single.title, startsWith('Daily Jams'));
+      expect(playlists.single.mbid, 'p-1');
+    });
+
+    test('playlistTracks reads artist, title and recording id', () async {
+      respond(200, {
+        'playlist': {
+          'track': [
+            {
+              'creator': 'Apparat',
+              'title': 'DAWAN',
+              'identifier': ['https://musicbrainz.org/recording/rec-1'],
+            },
+          ],
+        },
+      });
+      final tracks = await client.playlistTracks('p-1');
+      expect(tracks.single.artist, 'Apparat');
+      expect(tracks.single.title, 'DAWAN');
+      expect(tracks.single.recordingMbid, 'rec-1');
+    });
+  });
+
   group('userListens', () {
     test('pages with max_ts and returns the listens', () async {
       respond(200, {

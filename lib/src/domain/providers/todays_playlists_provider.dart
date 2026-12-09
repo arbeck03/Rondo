@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/exceptions/exceptions.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
@@ -9,10 +10,24 @@ import 'package:jplayer/src/domain/providers/current_day_provider.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
+import 'package:jplayer/src/domain/providers/listenbrainz_picks.dart';
+import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/domain/providers/sync_hydrator_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 final generatedPlaylistsChangedProvider = StateProvider<int>((ref) => 0);
+
+/// A day's playlist, with its songs when they were chosen up front.
+typedef _Made = ({GeneratedPlaylist playlist, List<LibraryItem>? songs});
+
+/// Up to four songs from different albums for a playlist's cover mosaic.
+List<LibraryItem> coverSongsOf(List<LibraryItem> songs) {
+  final albums = <String>{};
+  return [
+    for (final song in songs)
+      if (song.images.hasCover && albums.add(song.albumId ?? song.id)) song,
+  ].take(4).toList();
+}
 
 Future<List<LibraryItem>> loadGeneratedPlaylistSongs(
   Ref ref, {
@@ -39,6 +54,11 @@ Future<List<LibraryItem>> loadGeneratedPlaylistSongs(
     }
     await ref.read(syncHydratorProvider).hydrateGeneratedPlaylists();
     return read();
+  }
+  if (EphemeralPlaylistId.parse(playlistId)?.kind ==
+      EphemeralPlaylistKind.dailyMix) {
+    // Made on the phone with its songs; nothing to ask the server for.
+    return const [];
   }
   if (isOffline) throw const OfflineException();
 
@@ -154,13 +174,55 @@ class TodaysPlaylistsNotifier
     );
   }
 
-  Future<List<GeneratedPlaylist>> _fetch({required String? libraryId}) => ref
-      .read(mediaServerClientProvider)
-      .generateTodaysPlaylists(libraryId: libraryId, includeDiscovery: true);
+  /// The day's playlists with their songs when made on the phone from the
+  /// taste profile, else the server-side genre mixes (songs fetched when
+  /// opened).
+  Future<List<_Made>> _fetch({required String? libraryId}) async {
+    if (ref.read(recommendationsEnabledProvider)) {
+      final made = await _fromTaste();
+      if (made != null && made.isNotEmpty) return made;
+    }
+    final genre = await ref
+        .read(mediaServerClientProvider)
+        .generateTodaysPlaylists(libraryId: libraryId, includeDiscovery: true);
+    return [for (final playlist in genre) (playlist: playlist, songs: null)];
+  }
+
+  Future<List<_Made>?> _fromTaste() async {
+    try {
+      final recommender = await ref
+          .read(recommenderProvider.future)
+          .timeout(const Duration(minutes: 3));
+      if (recommender == null || !recommender.hasEnoughHistory) return null;
+      final plans = [
+        ...recommender.dailyMixes(),
+        ?await listenBrainzPicks(ref, recommender),
+      ];
+      final at = DateTime.now();
+      return [
+        for (final plan in plans)
+          (
+            playlist: GeneratedPlaylist(
+              item: LibraryItem(
+                id: EphemeralPlaylistId.dailyMix(plan.slug, at),
+                name: plan.name,
+                kind: ItemKind.playlist,
+                overview: plan.description,
+              ),
+              coverSongs: coverSongsOf(plan.songs),
+            ),
+            songs: plan.songs,
+          ),
+      ];
+    } on Object catch (error) {
+      debugPrint('[Recommendations] daily playlists failed: $error');
+      return null;
+    }
+  }
 
   Future<
     ({
-      List<GeneratedPlaylist>? playlists,
+      List<_Made>? playlists,
       Object? error,
       StackTrace? stackTrace,
     })
@@ -178,18 +240,28 @@ class TodaysPlaylistsNotifier
   }
 
   Future<List<GeneratedPlaylist>> _store(
-    List<GeneratedPlaylist> playlists, {
+    List<_Made> made, {
     required String userId,
     required String? libraryId,
     required String dayKey,
   }) async {
     final database = ref.read(generatedPlaylistDatabaseProvider);
     await database.savePlaylists(
-      playlists,
+      [for (final entry in made) entry.playlist],
       userId: userId,
       libraryId: libraryId,
       dayKey: dayKey,
     );
+    for (final (:playlist, :songs) in made) {
+      if (songs == null) continue;
+      await database.saveSongs(
+        songs,
+        playlistId: playlist.item.id,
+        userId: userId,
+        libraryId: libraryId,
+        dayKey: dayKey,
+      );
+    }
     ref.read(generatedPlaylistsChangedProvider.notifier).state++;
 
     return database.getPlaylists(
