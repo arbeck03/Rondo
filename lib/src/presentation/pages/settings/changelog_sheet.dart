@@ -19,6 +19,7 @@ const changelog = [
     'Skipped songs come up less often for a while, without counting against the artist',
     'Settings › Player › Your taste shows what Rondo has learned; a switch turns it off',
     'Stats rank your top artists by time listened instead of play count',
+    'With a dark theme the app icon takes the theme colours; it changes after you leave the app',
   ]),
   ChangelogRelease('1.0.1', [
     'Listening stats from ListenBrainz: top artists, albums and songs, and when you listen',

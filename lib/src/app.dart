@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/core/platform/app_icon.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/cast_failure_provider.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
@@ -67,6 +68,11 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
     initRoutes();
     WidgetsBinding.instance.addObserver(this);
     _watchDayRollover();
+    ref.listenManual(
+      colorThemeProvider,
+      (_, theme) => unawaited(AppIcon.follow(theme)),
+      fireImmediately: true,
+    );
   }
 
   void _checkDayRollover() {

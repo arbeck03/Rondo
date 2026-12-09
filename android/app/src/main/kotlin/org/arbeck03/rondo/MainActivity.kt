@@ -9,6 +9,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : AudioServiceActivity() {
     companion object {
         private const val VOLUME_KEYS_CHANNEL = "org.arbeck03.rondo/volume_keys"
+        private const val APP_ICON_CHANNEL = "org.arbeck03.rondo/app_icon"
     }
 
     private var volumeKeysChannel: MethodChannel? = null
@@ -33,6 +34,21 @@ class MainActivity : AudioServiceActivity() {
                     }
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, APP_ICON_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == "setTheme") {
+                    ThemedAppIcon.request(applicationContext, call.arguments as? String)
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        runCatching { ThemedAppIcon.apply(applicationContext) }
+            .onFailure { android.util.Log.w("Rondo", "app icon switch failed", it) }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {

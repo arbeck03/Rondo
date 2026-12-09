@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon backgrounds of the dark themes; see ThemedAppIcon.kt -->
+<resources>
+    <color name="ic_launcher_bg_graphite_amber">#121214</color>
+    <color name="ic_launcher_bg_deep_sea_coral">#0C1719</color>
+    <color name="ic_launcher_bg_ink_lilac">#100F18</color>
+    <color name="ic_launcher_bg_black_ice">#000000</color>
+    <color name="ic_launcher_bg_olive_chartreuse">#14150F</color>
+    <color name="ic_launcher_bg_ink_volt">#03080A</color>
+</resources>

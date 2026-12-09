@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Before Android 8: a square of the theme background under the logo. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/ic_launcher_bg_olive_chartreuse" />
+    <item android:drawable="@drawable/ic_launcher_foreground_olive_chartreuse" />
+</layer-list>
