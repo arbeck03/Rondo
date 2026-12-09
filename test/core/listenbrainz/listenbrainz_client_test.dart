@@ -223,6 +223,31 @@ void main() {
     );
   });
 
+  group('userListens', () {
+    test('pages with max_ts and returns the listens', () async {
+      respond(200, {
+        'payload': {
+          'count': 1,
+          'listens': [
+            {
+              'listened_at': 1700000000,
+              'track_metadata': {'artist_name': 'Morphine'},
+            },
+          ],
+        },
+      });
+
+      final listens = await client.userListens('a user', maxTs: 1700000100);
+
+      expect(listens.single['listened_at'], 1700000000);
+      expect(
+        sentRequest().uri.toString(),
+        'https://api.listenbrainz.org/1/user/a%20user/listens'
+        '?count=1000&max_ts=1700000100',
+      );
+    });
+  });
+
   group('userStats', () {
     test('returns the payload and sends range and count', () async {
       respond(200, {

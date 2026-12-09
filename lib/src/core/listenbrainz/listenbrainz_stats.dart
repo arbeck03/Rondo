@@ -321,7 +321,7 @@ class ActivityChart {
   }
 }
 
-DateTime _periodStart(StatsRange range, DateTime t) => switch (range) {
+DateTime statsPeriodStart(StatsRange range, DateTime t) => switch (range) {
   StatsRange.thisWeek => DateTime.utc(t.year, t.month, t.day - (t.weekday - 1)),
   StatsRange.thisMonth => DateTime.utc(t.year, t.month),
   StatsRange.thisYear => DateTime.utc(t.year),
@@ -356,7 +356,7 @@ ActivityChart activityChart(StatsRange range, List<ActivitySlot> slots) {
     );
   }
 
-  final start = _periodStart(range, slots.last.start);
+  final start = statsPeriodStart(range, slots.last.start);
   final current = [
     for (final s in slots)
       if (!s.start.isBefore(start)) s,

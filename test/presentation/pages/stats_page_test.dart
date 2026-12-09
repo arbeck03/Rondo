@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_stats.dart';
+import 'package:jplayer/src/core/listenbrainz/listening_time.dart';
 import 'package:jplayer/src/domain/providers/listenbrainz_account_provider.dart';
 import 'package:jplayer/src/domain/providers/listenbrainz_stats_provider.dart';
+import 'package:jplayer/src/domain/providers/listening_time_provider.dart';
 import 'package:jplayer/src/presentation/pages/stats_page.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
@@ -85,10 +87,35 @@ ListenBrainzStats _sample() {
   );
 }
 
+ListeningTime _time() {
+  final artists = [
+    for (final (name, minutes, n) in [
+      ('The Fern Line', 612, 118),
+      ('Marlow Vance', 497, 142),
+      ('Ada Kessel', 355, 96),
+      ('Northern Brick', 254, 71),
+      ('Slow Orbit', 48, 54),
+      ('Harbour Mouth', 39, 40),
+    ])
+      ArtistTime(
+        name: name,
+        time: Duration(minutes: minutes),
+        listens: n,
+      ),
+  ];
+  return ListeningTime(
+    artists: artists,
+    total: artists.fold(Duration.zero, (sum, a) => sum + a.time),
+    listens: 521,
+    estimatedListens: 12,
+  );
+}
+
 Future<void> _pump(
   WidgetTester tester, {
   required ListenBrainzAccount account,
   ListenBrainzStats? stats,
+  ListeningTime? time,
   double height = 844,
 }) async {
   stubScreenPlugins();
@@ -104,6 +131,10 @@ Future<void> _pump(
           listenBrainzStatsProvider(range).overrideWith(
             (ref) async => range == StatsRange.thisMonth ? stats : null,
           ),
+        for (final range in StatsRange.values)
+          artistListeningTimeProvider(range).overrideWith(
+            (ref) async => range == StatsRange.thisMonth ? time : null,
+          ),
       ],
       child: designApp(const StatsPage()),
     ),
@@ -117,7 +148,13 @@ void main() {
   setUpAll(loadDesignFonts);
 
   testWidgets('full scroll matches the design', (tester) async {
-    await _pump(tester, account: _connected, stats: _sample(), height: 2400);
+    await _pump(
+      tester,
+      account: _connected,
+      stats: _sample(),
+      time: _time(),
+      height: 2400,
+    );
 
     expect(find.text('Stats'), findsOneWidget);
     expect(find.text('ListenBrainz · listener_42 · updated 3 h ago'), findsOne);
@@ -127,6 +164,10 @@ void main() {
     expect(find.text('from 19 countries'), findsOneWidget);
     expect(find.text('United Kingdom'), findsOneWidget);
     expect(find.text('Other'), findsOneWidget);
+    expect(find.text('10 h 12 min'), findsOneWidget); // The Fern Line
+    expect(find.text('8 h 17 min'), findsOneWidget); // Marlow Vance
+    expect(find.text('142 listens'), findsNothing);
+    expect(find.textContaining('12 of 521 listens'), findsOneWidget);
     expect(find.text('Harbour Mouth'), findsNothing); // sixth, collapsed
     await expectLater(
       find.byType(MaterialApp),
@@ -136,6 +177,14 @@ void main() {
     await tester.tap(find.text('See all'));
     await tester.pump();
     expect(find.text('Harbour Mouth'), findsOneWidget);
+  });
+
+  testWidgets('falls back to play counts without listening time', (
+    tester,
+  ) async {
+    await _pump(tester, account: _connected, stats: _sample(), height: 2400);
+
+    expect(find.text('142 listens'), findsOneWidget);
   });
 
   testWidgets('asks to connect when no account is set', (tester) async {

@@ -143,6 +143,34 @@ class ListenBrainzClient {
     return payload is Map ? payload.cast<String, Object?>() : null;
   }
 
+  /// Up to [count] of a user's listens before [maxTs] (seconds, exclusive),
+  /// newest first; the latest ones when [maxTs] is null.
+  Future<List<Map<String, Object?>>> userListens(
+    String userName, {
+    int? maxTs,
+    int count = 1000,
+    String? token,
+    String apiUrl = defaultApiUrl,
+  }) async {
+    final response = await _request(
+      () => _dio.get<Object?>(
+        '$apiUrl/1/user/${Uri.encodeComponent(userName)}/listens',
+        queryParameters: {'count': count, 'max_ts': ?maxTs},
+        options: token == null
+            ? Options(responseType: ResponseType.json)
+            : _options(token),
+      ),
+    );
+    final data = response.data;
+    final payload = data is Map ? data['payload'] : null;
+    final listens = payload is Map ? payload['listens'] : null;
+    return [
+      if (listens is List)
+        for (final entry in listens)
+          if (entry is Map) entry.cast<String, Object?>(),
+    ];
+  }
+
   Options _options(String token) => Options(
     headers: {
       'Authorization': 'Token $token',

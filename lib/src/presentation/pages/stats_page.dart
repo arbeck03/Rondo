@@ -9,10 +9,12 @@ import 'package:intl/intl.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_client.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_stats.dart';
+import 'package:jplayer/src/core/listenbrainz/listening_time.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/listenbrainz_account_provider.dart';
 import 'package:jplayer/src/domain/providers/listenbrainz_stats_provider.dart';
+import 'package:jplayer/src/domain/providers/listening_time_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
@@ -44,7 +46,10 @@ class _StatsPageState extends ConsumerState<StatsPage> {
   String _n(int value) => _numbers.format(value);
 
   void _refresh() {
-    ref.invalidate(listenBrainzStatsProvider(ref.read(statsRangeProvider)));
+    final range = ref.read(statsRangeProvider);
+    ref
+      ..invalidate(listenBrainzStatsProvider(range))
+      ..invalidate(artistListeningTimeProvider(range));
   }
 
   void _connect() => unawaited(
@@ -708,28 +713,79 @@ class _StatsPageState extends ConsumerState<StatsPage> {
     );
   }
 
+  /// Ranked by time listened, added up from the listens; by play count
+  /// (ListenBrainz's own statistic) only if the listens cannot be loaded.
   Widget _topArtists(ListenBrainzStats stats) {
-    final shown = _allArtists
-        ? stats.artists
-        : stats.artists.take(_collapsed).toList();
-    final top = math.max(stats.artists.first.listens, 1);
+    final timed = ref.watch(artistListeningTimeProvider(stats.range));
+    final time = timed.valueOrNull;
+    if (time == null && timed.isLoading) {
+      return const _Section(
+        title: 'Top artists',
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          child: Row(
+            spacing: 12,
+            children: [
+              SizedBox.square(
+                dimension: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              Expanded(child: _Caption('Adding up your listening time…')),
+            ],
+          ),
+        ),
+      );
+    }
+    final List<({StatsArtist artist, double amount, String label})> rows;
+    if (time != null && time.artists.isNotEmpty) {
+      rows = [
+        for (final a in time.artists.take(statsListLength))
+          (
+            artist: StatsArtist(name: a.name, mbid: a.mbid, listens: a.listens),
+            amount: a.time.inSeconds.toDouble(),
+            label: formatListeningTime(a.time),
+          ),
+      ];
+    } else {
+      rows = [
+        for (final a in stats.artists)
+          (
+            artist: a,
+            amount: a.listens.toDouble(),
+            label: '${_n(a.listens)} listens',
+          ),
+      ];
+    }
+    if (rows.isEmpty) return const SizedBox.shrink();
+    final shown = _allArtists ? rows : rows.take(_collapsed).toList();
+    final top = math.max(rows.first.amount, 1);
+    final estimated = time?.estimatedListens ?? 0;
     return _Section(
       title: 'Top artists',
-      actionLabel: stats.artists.length > _collapsed
+      actionLabel: rows.length > _collapsed
           ? (_allArtists ? 'Show less' : 'See all')
           : null,
       onAction: () => setState(() => _allArtists = !_allArtists),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (i, artist) in shown.indexed)
+          for (final (i, row) in shown.indexed)
             _ArtistRow(
               rank: i + 1,
-              artist: artist,
-              share: artist.listens / top,
-              listens: '${_n(artist.listens)} listens',
+              artist: row.artist,
+              share: row.amount / top,
+              listens: row.label,
               catalogOpen: _catalogOpen,
               onOpen: _openArtist,
               onMenu: (item) => _showMenu(item, subtitle: 'Artist'),
+            ),
+          if (time != null && estimated > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              child: _Caption(
+                '${_n(estimated)} of ${_n(time.listens)} listens had no '
+                'track length; each counts as a typical song.',
+              ),
             ),
         ],
       ),
