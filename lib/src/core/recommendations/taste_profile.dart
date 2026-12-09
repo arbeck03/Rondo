@@ -102,7 +102,7 @@ class TasteProfile {
     final artistWeights = <String, double>{};
     for (final MapEntry(key: id, value: weight) in songWeights.entries) {
       final song = library.byId[id]!;
-      for (final artist in artistKeysOf(song)) {
+      for (final artist in library.artistKeys(song)) {
         artistWeights[artist] =
             (artistWeights[artist] ?? 0) + math.log(1 + weight);
       }

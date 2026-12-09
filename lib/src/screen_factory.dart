@@ -233,6 +233,15 @@ class ScreenFactory {
     );
   }
 
+  Page<void> tasteProfilePage(
+    BuildContext context,
+    GoRouterState router,
+  ) {
+    return const NoTransitionPage(
+      child: TasteProfilePage(),
+    );
+  }
+
   Page<void> devQueuesPage(
     BuildContext context,
     GoRouterState router,
@@ -298,5 +307,4 @@ class ScreenFactory {
       child: SettingsSectionPage(section: section),
     );
   }
-
 }

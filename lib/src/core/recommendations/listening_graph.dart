@@ -1,5 +1,4 @@
 import 'package:jplayer/src/core/recommendations/library_index.dart';
-import 'package:jplayer/src/core/recommendations/song_traits.dart';
 import 'package:jplayer/src/core/recommendations/taste_profile.dart';
 
 /// Which songs and artists the user plays close together: songs within a
@@ -43,8 +42,8 @@ class ListeningGraph {
         }
         final weight = 1 / (j - i);
         link(songs, sorted[i].song.id, sorted[j].song.id, weight);
-        final a = mainArtistKeyOf(sorted[i].song);
-        final b = mainArtistKeyOf(sorted[j].song);
+        final a = library.mainArtistKey(sorted[i].song);
+        final b = library.mainArtistKey(sorted[j].song);
         if (a != null && b != null) link(artists, a, b, weight);
       }
     }

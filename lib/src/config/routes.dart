@@ -17,6 +17,7 @@ enum Routes {
   genre('genre'),
   palette('palette'),
   queueCache('queue-cache'),
+  tasteProfile('taste-profile'),
   devQueues('dev-queues'),
   searchResults('search-results'),
   playlist('playlist'),

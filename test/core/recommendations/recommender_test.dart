@@ -90,6 +90,11 @@ Recommender _recommender({
 String _artistOf(LibraryItem song) => song.artists.first.name;
 
 void main() {
+  test('nameKey folds look-alike letters in Cyrillic names only', () {
+    expect(nameKey('Слава KПCC'), nameKey('Слава КПСС'));
+    expect(nameKey('Rammstein'), 'rammstein');
+  });
+
   group('LibraryIndex', () {
     final library = LibraryIndex([
       _song('1', 'Rammstein', 'Metal', title: 'Sonne (Remastered 2020)'),
@@ -122,6 +127,30 @@ void main() {
         artistCredit: 'Guest feat. Rammstein',
       );
       expect(library.matchListen(listen), '1');
+    });
+
+    test('splits credits tagged as one artist when the first is known', () {
+      final index = LibraryIndex([
+        _song('1', 'Слава КПСС', 'Rap'),
+        _song('2', 'Слава КПСС, Aux', 'Rap'),
+        _song('3', 'Earth, Wind & Fire', 'Funk'),
+      ]);
+      expect(index.artistKeys(index.byId['2']!), [
+        nameKey('Слава КПСС'),
+        nameKey('Aux'),
+      ]);
+      expect(index.byArtist[nameKey('Слава КПСС')], hasLength(2));
+      expect(index.artistKeys(index.byId['3']!), [
+        nameKey('Earth, Wind & Fire'),
+      ]);
+      expect(
+        index.match((
+          artist: 'Слава КПСС, Aux',
+          title: 'Song 2',
+          recordingMbid: null,
+        )),
+        '2',
+      );
     });
 
     test('families come from genres, else from the artist', () {
@@ -227,7 +256,9 @@ void main() {
       final metal = next.where(
         (s) => {'Rammstein', 'Slipknot'}.contains(_artistOf(s)),
       );
-      expect(metal.length, greaterThanOrEqualTo(7));
+      // Two metal artists, at most two songs each in ten: every metal
+      // slot the artist cap allows is used.
+      expect(metal.length, 4);
       expect(next.map((s) => s.id), isNot(contains('rammstein-0')));
     });
 
@@ -253,6 +284,24 @@ void main() {
             reason: 'seed $seed: $artists',
           );
         }
+      }
+    });
+
+    test('keeps to the per-artist cap while other artists are left', () {
+      // No history: nearly everything is new, and the seed's artist fills
+      // the top of the list.
+      for (var seed = 0; seed < 10; seed++) {
+        final recommender = _recommender(seed: seed);
+        final next = recommender.continueFrom(
+          seeds: [recommender.library.byId['air-0']!],
+          pool: recommender.library.songs,
+          count: 12,
+        );
+        final counts = <String, int>{};
+        for (final song in next) {
+          counts[_artistOf(song)] = (counts[_artistOf(song)] ?? 0) + 1;
+        }
+        expect(counts.values.every((n) => n <= 3), isTrue, reason: '$counts');
       }
     });
 
@@ -343,6 +392,14 @@ void main() {
         recommender.library.byId['eminem-0']!,
       ];
       expect(recommender.describeArtists(songs), 'Air, Eminem');
+      final respelled = songs.first.copyWith(
+        id: 'x',
+        artists: const [ArtistRef(id: 'other', name: 'AIR')],
+      );
+      expect(
+        recommender.describeArtists([...songs, respelled]),
+        'Air, Eminem',
+      );
     });
   });
 

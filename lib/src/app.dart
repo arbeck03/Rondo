@@ -285,6 +285,11 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
                       pageBuilder: widget.screenFactory.queueCachePage,
                     ),
                     GoRoute(
+                      path: Routes.tasteProfile.path,
+                      name: Routes.tasteProfile.name,
+                      pageBuilder: widget.screenFactory.tasteProfilePage,
+                    ),
+                    GoRoute(
                       path: Routes.devQueues.path,
                       name: Routes.devQueues.name,
                       pageBuilder: widget.screenFactory.devQueuesPage,

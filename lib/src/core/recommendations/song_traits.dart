@@ -2,8 +2,22 @@ import 'package:jplayer/src/core/genres/genre_family.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:optional_features/catalog.dart' show normalizeCatalogName;
 
-/// A name reduced for matching: lower case, letters and digits only.
-String nameKey(String name) => normalizeCatalogName(name);
+/// Latin letters that look like Cyrillic ones.
+const _lookAlikes = {
+  'a': 'а', 'b': 'в', 'c': 'с', 'e': 'е', 'h': 'н', 'k': 'к', 'm': 'м', //
+  'o': 'о', 'p': 'р', 't': 'т', 'x': 'х', 'y': 'у',
+};
+
+final _cyrillic = RegExp(r'[\u0400-\u04FF]');
+
+/// A name reduced for matching: lower case, letters and digits only. A name
+/// with Cyrillic letters gets its Latin look-alikes folded to Cyrillic, so
+/// "Слава KПСС" typed with a Latin K is the same artist as "Слава КПСС".
+String nameKey(String name) {
+  final key = normalizeCatalogName(name);
+  if (!_cyrillic.hasMatch(key)) return key;
+  return key.split('').map((c) => _lookAlikes[c] ?? c).join();
+}
 
 final _titleNoise = RegExp(
   r'\s*[\(\[][^\)\]]*(remaster|live|edit|version|mix|mono|stereo|feat|ft\.)[^\)\]]*[\)\]]\s*',
@@ -13,31 +27,6 @@ final _titleNoise = RegExp(
 /// A song title reduced for matching across sources, without
 /// "(Remastered 2011)" and the like.
 String titleKey(String title) => nameKey(title.replaceAll(_titleNoise, ' '));
-
-/// The artists a song is credited to, as name keys, main artist first.
-List<String> artistKeysOf(LibraryItem song) {
-  final keys = <String>[];
-  for (final artist in song.effectiveArtists) {
-    final key = nameKey(artist.name);
-    if (key.isNotEmpty && !keys.contains(key)) keys.add(key);
-  }
-  if (keys.isEmpty) {
-    final key = nameKey(song.albumArtist ?? '');
-    if (key.isNotEmpty) keys.add(key);
-  }
-  return keys;
-}
-
-String? mainArtistKeyOf(LibraryItem song) {
-  final keys = artistKeysOf(song);
-  return keys.isEmpty ? null : keys.first;
-}
-
-String mainArtistNameOf(LibraryItem song) {
-  final artists = song.effectiveArtists;
-  if (artists.isNotEmpty) return artists.first.name;
-  return song.albumArtist ?? '';
-}
 
 /// The genre family of the song's first genre that has one; null for a
 /// song without a recognisable genre.

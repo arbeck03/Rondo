@@ -11,6 +11,8 @@ import 'package:jplayer/src/domain/models/models.dart';
 /// A candidate song with its score; new songs fill the "new" share.
 typedef ScoredSong = ({LibraryItem song, double score, bool isNew});
 
+typedef _Traits = ({List<String> artists, GenreFamily? family, int? decade});
+
 /// One generated playlist.
 @immutable
 class MixPlan {
@@ -58,20 +60,34 @@ class Recommender {
 
   bool get hasEnoughHistory => profile.totalPlays >= minPlaysForMixes;
 
+  /// Artist keys, family and decade per song id, worked out once: name
+  /// normalisation is the costly part of scoring a whole library.
+  final Map<String, _Traits> _traits = {};
+
+  _Traits _of(LibraryItem song) => _traits[song.id] ??= (
+    artists: library.artistKeys(song),
+    family: library.familyFor(song),
+    decade: decadeOf(song),
+  );
+
+  String? _mainArtist(LibraryItem song) => _of(song).artists.firstOrNull;
+
   // -------------------------------------------------------------------------
   // Scores.
 
   /// 0.1–1: how much the user likes this song, its artist, its genre family
   /// and its decade. Unknown songs by unknown artists get 0.1.
   double taste(LibraryItem song) {
-    final artist = artistKeysOf(
-      song,
-    ).fold<double>(0, (best, key) => math.max(best, profile.artist(key)));
+    final traits = _of(song);
+    final artist = traits.artists.fold<double>(
+      0,
+      (best, key) => math.max(best, profile.artist(key)),
+    );
     return 0.1 +
         0.35 * profile.song(song.id) +
         0.3 * artist +
-        0.17 * profile.family(library.familyFor(song)) +
-        0.08 * profile.decade(decadeOf(song));
+        0.17 * profile.family(traits.family) +
+        0.08 * profile.decade(traits.decade);
   }
 
   DateTime? lastPlayedOf(LibraryItem song) {
@@ -114,8 +130,10 @@ class Recommender {
   double similarity(LibraryItem a, LibraryItem b) {
     if (a.id == b.id) return 0;
     var score = 0.0;
-    final aArtists = artistKeysOf(a);
-    final bArtists = artistKeysOf(b);
+    final aTraits = _of(a);
+    final bTraits = _of(b);
+    final aArtists = aTraits.artists;
+    final bArtists = bTraits.artists;
     if (aArtists.any(bArtists.contains)) score += 0.55;
     score += 0.6 * graph.songLink(a.id, b.id);
     final aMain = aArtists.firstOrNull;
@@ -124,14 +142,14 @@ class Recommender {
       score += 0.35 * graph.artistLink(aMain, bMain);
       score += 0.45 * similarArtists.of(aMain, bMain);
     }
-    final aFamily = library.familyFor(a);
+    final aFamily = aTraits.family;
     if (aFamily != null &&
         aFamily != GenreFamily.other &&
-        aFamily == library.familyFor(b)) {
+        aFamily == bTraits.family) {
       score += 0.22;
     }
-    final aDecade = decadeOf(a);
-    final bDecade = decadeOf(b);
+    final aDecade = aTraits.decade;
+    final bDecade = bTraits.decade;
     if (aDecade != null && bDecade != null) {
       final gap = (aDecade - bDecade).abs();
       if (gap == 0) {
@@ -184,7 +202,7 @@ class Recommender {
       newShare: newShare,
       maxPerArtist: math.max(2, (count * 0.25).floor()),
       maxRun: 2,
-      lead: [for (final seed in seeds.reversed) ?mainArtistKeyOf(seed)],
+      lead: [for (final seed in seeds.reversed) ?_mainArtist(seed)],
     );
   }
 
@@ -206,7 +224,7 @@ class Recommender {
     for (final (i, family) in tasteGroups(mixes).indexed) {
       final scored = <ScoredSong>[
         for (final song in library.songs)
-          if (library.familyFor(song) == family)
+          if (_of(song).family == family)
             (
               song: song,
               score:
@@ -306,16 +324,22 @@ class Recommender {
   /// "A, B, C and more" by the artists with most songs in [songs].
   String describeArtists(List<LibraryItem> songs, {int shown = 3}) {
     final counts = <String, int>{};
+    final names = <String, String>{};
     for (final song in songs) {
-      final name = mainArtistNameOf(song);
-      if (name.isNotEmpty) counts[name] = (counts[name] ?? 0) + 1;
+      final key = _mainArtist(song);
+      if (key == null) continue;
+      counts[key] = (counts[key] ?? 0) + 1;
+      names.putIfAbsent(
+        key,
+        () => library.artistNames[key] ?? song.artistLabel,
+      );
     }
-    final names =
+    final ranked =
         (counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
-            .map((entry) => entry.key)
+            .map((entry) => names[entry.key]!)
             .toList();
-    if (names.length <= shown) return names.join(', ');
-    return '${names.take(shown).join(', ')} and more';
+    if (ranked.length <= shown) return ranked.join(', ');
+    return '${ranked.take(shown).join(', ')} and more';
   }
 
   // -------------------------------------------------------------------------
@@ -355,7 +379,7 @@ class Recommender {
     var newCount = 0;
 
     bool allowed(ScoredSong entry, {required bool strict}) {
-      final artist = mainArtistKeyOf(entry.song);
+      final artist = _mainArtist(entry.song);
       if (artist == null) return true;
       if ((perArtist[artist] ?? 0) >= maxPerArtist && strict) return false;
       if (recent.length >= maxRun &&
@@ -365,40 +389,47 @@ class Recommender {
       return true;
     }
 
-    ScoredSong? draw(List<ScoredSong> bucket) {
-      for (final strict in const [true, false]) {
-        final eligible = [
-          for (final entry in bucket)
-            if (allowed(entry, strict: strict)) entry,
-        ].take(40).toList();
-        if (eligible.isEmpty) continue;
-        final weights = [for (final e in eligible) e.score * e.score];
-        final total = weights.fold<double>(0, (a, b) => a + b);
-        var target = _random.nextDouble() * total;
-        for (final (i, entry) in eligible.indexed) {
-          target -= weights[i];
-          if (target <= 0) return entry;
-        }
-        return eligible.last;
+    ScoredSong? draw(List<ScoredSong> bucket, {required bool strict}) {
+      final eligible = [
+        for (final entry in bucket)
+          if (allowed(entry, strict: strict)) entry,
+      ].take(40).toList();
+      if (eligible.isEmpty) return null;
+      final weights = [for (final e in eligible) e.score * e.score];
+      final total = weights.fold<double>(0, (a, b) => a + b);
+      var target = _random.nextDouble() * total;
+      for (final (i, entry) in eligible.indexed) {
+        target -= weights[i];
+        if (target <= 0) return entry;
       }
-      return null;
+      return eligible.last;
     }
 
     while (result.length < count && (fresh.isNotEmpty || known.isNotEmpty)) {
       final wantNew = newCount < ((result.length + 1) * newShare).round();
       final first = wantNew ? fresh : known;
       final second = wantNew ? known : fresh;
-      var bucket = first;
-      var picked = draw(first);
-      if (picked == null) {
-        bucket = second;
-        picked = draw(second);
+      // The per-artist cap gives way only when neither bucket has another
+      // artist left; the share of new songs gives way before it.
+      ScoredSong? picked;
+      List<ScoredSong>? bucket;
+      for (final (candidates, strict) in [
+        (first, true),
+        (second, true),
+        (first, false),
+        (second, false),
+      ]) {
+        picked = draw(candidates, strict: strict);
+        if (picked != null) {
+          bucket = candidates;
+          break;
+        }
       }
-      if (picked == null) break;
+      if (picked == null || bucket == null) break;
       bucket.remove(picked);
       result.add(picked.song);
       if (picked.isNew) newCount++;
-      final artist = mainArtistKeyOf(picked.song);
+      final artist = _mainArtist(picked.song);
       if (artist != null) {
         perArtist[artist] = (perArtist[artist] ?? 0) + 1;
         recent.add(artist);

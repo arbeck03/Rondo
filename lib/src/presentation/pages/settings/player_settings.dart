@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/pages/settings/about_settings.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
 
 class PlayerSettings extends ConsumerWidget {
@@ -52,6 +56,22 @@ class PlayerSettings extends ConsumerWidget {
         const SettingNote(
           'When the queue is about to end, adds songs similar to what '
           'you have been playing. Paused while repeat is on.',
+        ),
+        const SettingsGroupHeader('Recommendations'),
+        const SettingCheckbox(
+          setting: AppSetting.smartRecommendations,
+          label: 'Learn from my listening',
+        ),
+        const SettingNote(
+          'Infinite playback and the daily playlists follow what you play, '
+          'like and skip (here and on ListenBrainz). Off: songs the server '
+          'calls similar, and genre mixes. Everything is worked out on this '
+          'phone.',
+        ),
+        AboutActionButton(
+          icon: RondoIcons.mix,
+          label: 'Your taste',
+          onPressed: () => context.pushNamed(Routes.tasteProfile.name),
         ),
         SettingsEnumDropdown<VolumeNormalization>(
           label: 'Volume normalization',

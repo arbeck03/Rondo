@@ -22,3 +22,4 @@ export 'queue_cache_page.dart';
 export 'search_results_page.dart';
 export 'settings/settings_page.dart';
 export 'stats_page.dart';
+export 'taste_profile_page.dart';
