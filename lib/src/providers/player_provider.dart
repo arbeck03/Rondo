@@ -24,6 +24,11 @@ final playerProvider = Provider<AudioPlayer>((ref) {
         maxBufferDuration: Duration(minutes: 10),
         targetBufferBytes: 96 * 1024 * 1024,
         backBufferDuration: Duration(minutes: 2),
+        // Start as soon as half a second is in, not ExoPlayer's 2.5 s; the
+        // long buffer above still fills behind it. After a stall wait for
+        // 2 s (default 5 s) so a weak signal does not stutter.
+        bufferForPlaybackDuration: Duration(milliseconds: 500),
+        bufferForPlaybackAfterRebufferDuration: Duration(seconds: 2),
       ),
     ),
   );

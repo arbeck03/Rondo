@@ -680,7 +680,12 @@ class LocalPlaybackTarget
   @override
   Future<void> play() async {
     final check = _beforePlay;
-    if (check != null) {
+    if (check != null && _canPlayFromBuffer) {
+      // Audio is already buffered, so start it now and check the proxy
+      // alongside: ExoPlayer retries a fetch that lands before a rebind.
+      _playRequest = null;
+      unawaited(check().timeout(beforePlayTimeout).catchError((Object _) {}));
+    } else if (check != null) {
       final request = _playRequest = Object();
       await check().timeout(beforePlayTimeout).catchError((Object _) {});
       if (!identical(_playRequest, request)) return;
@@ -713,6 +718,11 @@ class LocalPlaybackTarget
     }
     await _fade.play();
   }
+
+  bool get _canPlayFromBuffer =>
+      _pending == null &&
+      _seekingTo == null &&
+      _player.playerState.processingState == ProcessingState.ready;
 
   @override
   Future<void> pause() async {

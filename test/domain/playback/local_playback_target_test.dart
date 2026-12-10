@@ -1265,7 +1265,7 @@ void main() {
       verify(player.play).called(1);
     });
 
-    test('- waits for the proxy check before playing', () async {
+    test('- waits for the proxy check when nothing is buffered yet', () async {
       final check = Completer<void>();
       final checked = LocalPlaybackTarget(
         player,
@@ -1273,7 +1273,7 @@ void main() {
         cubicVolume: false,
       );
       addTearDown(checked.dispose);
-      reportPlayer(playing: false, processingState: ProcessingState.ready);
+      reportPlayer(playing: false, processingState: ProcessingState.buffering);
 
       final playing = checked.play();
       await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -1291,7 +1291,7 @@ void main() {
         cubicVolume: false,
       );
       addTearDown(checked.dispose);
-      reportPlayer(playing: false, processingState: ProcessingState.ready);
+      reportPlayer(playing: false, processingState: ProcessingState.buffering);
 
       await checked.play();
 
@@ -1306,7 +1306,7 @@ void main() {
         cubicVolume: false,
       );
       addTearDown(checked.dispose);
-      reportPlayer(playing: false, processingState: ProcessingState.ready);
+      reportPlayer(playing: false, processingState: ProcessingState.buffering);
 
       final playing = checked.play();
       await checked.pause();
@@ -1315,6 +1315,30 @@ void main() {
 
       verifyNever(player.play);
     });
+
+    test(
+      '- plays buffered audio without waiting for the proxy check',
+      () async {
+        final check = Completer<void>();
+        var checks = 0;
+        final checked = LocalPlaybackTarget(
+          player,
+          beforePlay: () {
+            checks++;
+            return check.future;
+          },
+          cubicVolume: false,
+        );
+        addTearDown(checked.dispose);
+        reportPlayer(playing: false, processingState: ProcessingState.ready);
+
+        await checked.play();
+
+        verify(player.play).called(1);
+        expect(checks, 1);
+        check.complete();
+      },
+    );
 
     test('- a refused audio session leaves the player paused', () async {
       reportPlayer(playing: false, processingState: ProcessingState.ready);
