@@ -162,12 +162,14 @@ class _SearchFilterSheetState extends ConsumerState<SearchFilterSheet> {
                 spacing: 8,
                 children: [
                   RondoChip(
+                    animated: false,
                     label: 'Any',
                     selected: selectedGenre == null,
                     onTap: () => set(filters.copyWith(genre: () => null)),
                   ),
                   for (final genre in shownGenres)
                     RondoChip(
+                      animated: false,
                       label: genre,
                       selected:
                           genre.toLowerCase() == selectedGenre?.toLowerCase(),
@@ -175,6 +177,7 @@ class _SearchFilterSheetState extends ConsumerState<SearchFilterSheet> {
                     ),
                   if (genres.length > SearchFilterSheet.genresShown)
                     RondoChip(
+                      animated: false,
                       label: _allGenres ? 'Fewer' : 'More',
                       trailingIcon: RondoIcons.chevronDown,
                       onTap: () => setState(() => _allGenres = !_allGenres),
@@ -190,6 +193,7 @@ class _SearchFilterSheetState extends ConsumerState<SearchFilterSheet> {
                 children: [
                   for (final decade in ReleaseDecade.values)
                     RondoChip(
+                      animated: false,
                       label: decade.label,
                       selected: filters.released == decade,
                       onTap: () => set(filters.copyWith(released: decade)),

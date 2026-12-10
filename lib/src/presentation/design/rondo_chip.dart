@@ -15,6 +15,7 @@ class RondoChip extends StatelessWidget {
     this.trailingIcon,
     this.onMenu,
     this.semanticLabel,
+    this.animated = true,
     super.key,
   });
 
@@ -31,6 +32,10 @@ class RondoChip extends StatelessWidget {
   /// Read instead of [label] when the icons change its meaning.
   final String? semanticLabel;
 
+  /// False: no ripple and no colour fade; the pill just changes (search's
+  /// chips, where the ripple showed as bands above and below the pill).
+  final bool animated;
+
   /// Adds a chevron that opens a menu of its own (Artists: which artists).
   final VoidCallback? onMenu;
 
@@ -46,12 +51,18 @@ class RondoChip extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         customBorder: const StadiumBorder(),
+        splashFactory: animated ? null : NoSplash.splashFactory,
+        overlayColor: animated
+            ? null
+            : const WidgetStatePropertyAll(Colors.transparent),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),
           child: Center(
             widthFactor: 1,
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
+              duration: animated
+                  ? const Duration(milliseconds: 150)
+                  : Duration.zero,
               constraints: const BoxConstraints(minHeight: 36),
               padding: EdgeInsets.symmetric(
                 horizontal: icon == null && leadingIcon == null ? 11 : 14,

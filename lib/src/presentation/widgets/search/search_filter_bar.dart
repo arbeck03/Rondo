@@ -15,17 +15,22 @@ class _ChipRow extends StatelessWidget {
   final double height;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: height,
-    child: ListView.separated(
-      scrollDirection: Axis.horizontal,
-      // The page has 16 px side padding already; the row bleeds to the edge
-      // so chips scroll under it, and starts back at 16 px.
-      clipBehavior: Clip.none,
-      padding: EdgeInsets.zero,
-      itemCount: children.length,
-      separatorBuilder: (_, _) => const SizedBox(width: 8),
-      itemBuilder: (_, index) => children[index],
+  Widget build(BuildContext context) => ScrollConfiguration(
+    behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
+    child: SizedBox(
+      height: height,
+      // No overscroll stretch: it squashed the chips at the row's ends.
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const ClampingScrollPhysics(),
+        // The page has 16 px side padding already; the row bleeds to the edge
+        // so chips scroll under it, and starts back at 16 px.
+        clipBehavior: Clip.none,
+        padding: EdgeInsets.zero,
+        itemCount: children.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (_, index) => children[index],
+      ),
     ),
   );
 }
@@ -42,6 +47,7 @@ class SearchQuickFilters extends ConsumerWidget {
     return _ChipRow(
       children: [
         RondoChip(
+          animated: false,
           label: 'Downloaded',
           leadingIcon: RondoIcons.download,
           selected: filters.downloaded,
@@ -50,12 +56,14 @@ class SearchQuickFilters extends ConsumerWidget {
           ),
         ),
         RondoChip(
+          animated: false,
           label: 'Lossless',
           selected: filters.lossless,
           onTap: () =>
               notifier.state = filters.copyWith(lossless: !filters.lossless),
         ),
         RondoChip(
+          animated: false,
           label: 'Favourites',
           selected: filters.favourites,
           onTap: () => notifier.state = filters.copyWith(
@@ -63,6 +71,7 @@ class SearchQuickFilters extends ConsumerWidget {
           ),
         ),
         RondoChip(
+          animated: false,
           label: filters.genre ?? 'Genre',
           selected: filters.genre != null,
           trailingIcon: RondoIcons.chevronDown,
@@ -117,17 +126,20 @@ class SearchFilterBar extends ConsumerWidget {
     final toggles = <Widget>[
       if (!filters.downloaded)
         RondoChip(
+          animated: false,
           label: 'Downloaded',
           leadingIcon: RondoIcons.download,
           onTap: () => set(filters.copyWith(downloaded: true)),
         ),
       if (!filters.lossless)
         RondoChip(
+          animated: false,
           label: 'Lossless',
           onTap: () => set(filters.copyWith(lossless: true)),
         ),
       if (!filters.favourites)
         RondoChip(
+          animated: false,
           label: 'Favourites',
           onTap: () => set(filters.copyWith(favourites: true)),
         ),
@@ -140,6 +152,7 @@ class SearchFilterBar extends ConsumerWidget {
           children: [
             for (final value in SearchScope.values)
               RondoChip(
+                animated: false,
                 label: value.label,
                 selected: value == scope,
                 onTap: () =>
@@ -151,6 +164,7 @@ class SearchFilterBar extends ConsumerWidget {
           height: 48,
           children: [
             RondoChip(
+              animated: false,
               label: filters.isActive
                   ? 'Filters · ${filters.count}'
                   : 'Filters',
@@ -248,6 +262,7 @@ class _ActiveChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RondoChip(
+    animated: false,
     label: label,
     selected: true,
     trailingIcon: RondoIcons.close,
@@ -292,6 +307,7 @@ class SearchHiddenNotice extends ConsumerWidget {
             ),
             const SizedBox(width: 12),
             RondoChip(
+              animated: false,
               label: 'Show all',
               onTap: () => ref.read(searchFiltersProvider.notifier).state =
                   const SearchFilters(),
