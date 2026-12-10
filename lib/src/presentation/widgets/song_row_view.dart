@@ -267,7 +267,7 @@ class SongRowView extends ConsumerWidget {
                       status == DownloadStatus.completed) {
                     return DownloadedIcon(
                       key: testKeys?.downloadedIcon,
-                      size: isTablet ? 22 : 20,
+                      size: isTablet ? 16 : 14,
                     );
                   }
                   if (!currentTask.isDownloadingNow) {
@@ -295,7 +295,7 @@ class SongRowView extends ConsumerWidget {
             else if (isDownloaded ?? false)
               DownloadedIcon(
                 key: testKeys?.downloadedIcon,
-                size: isTablet ? 22 : 20,
+                size: isTablet ? 16 : 14,
               ),
             if (optionsBuilder != null)
               ContextMenuButton(
