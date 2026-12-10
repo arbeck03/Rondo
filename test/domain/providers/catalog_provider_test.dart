@@ -33,6 +33,24 @@ void main() {
       expect(match?.id, '2');
     });
 
+    test('finds the artist below a page of joint credits', () async {
+      when(() => client.searchArtists(any())).thenAnswer((call) async {
+        final query = call.positionalArguments.first as SearchQuery;
+        return LibraryPage(
+          items: query.startIndex == 0
+              ? [
+                  for (var i = 0; i < query.limit; i++)
+                    artist('j$i', 'Слава КПСС, Guest $i'),
+                ]
+              : [artist('main', 'Слава КПСС')],
+        );
+      });
+
+      final match = await libraryArtistNamed(client, 'Слава КПСС');
+
+      expect(match?.id, 'main');
+    });
+
     test('does not treat a partial name as the artist', () async {
       searchReturns([artist('1', 'Radiohead Tribute')]);
 

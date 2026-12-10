@@ -300,11 +300,20 @@ Future<LibraryItem?> libraryArtistNamed(
 ) async {
   final wanted = normalizeCatalogName(name);
   if (wanted.isEmpty) return null;
+  // Navidrome ranks joint credits ("Artist, Guest") above the artist itself,
+  // so a prolific artist can sit 25 results down: read on page by page.
+  const pageSize = 100;
   try {
-    final page = await client.searchArtists(SearchQuery(term: name, limit: 10));
-    return page.items
-        .where((item) => normalizeCatalogName(item.name) == wanted)
-        .firstOrNull;
+    for (var start = 0; start < 5 * pageSize; start += pageSize) {
+      final page = await client.searchArtists(
+        SearchQuery(term: name, limit: pageSize, startIndex: start),
+      );
+      final match = page.items
+          .where((item) => normalizeCatalogName(item.name) == wanted)
+          .firstOrNull;
+      if (match != null || page.items.length < pageSize) return match;
+    }
+    return null;
   } on Object {
     return null;
   }
