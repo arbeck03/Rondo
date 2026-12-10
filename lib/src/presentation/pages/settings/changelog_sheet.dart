@@ -13,6 +13,19 @@ class ChangelogRelease {
 
 /// The release notes bundled with the app.
 const changelog = [
+  ChangelogRelease('1.1.1', [
+    'Search shows your recent searches and recently opened albums, artists, playlists and songs when the field is empty',
+    'Search results get tabs: All, Playlists, Albums, Artists and Songs',
+    'Filter search results by Downloaded, Favourites, Lossless, genre and release decade',
+    'Scrolling search results hides the keyboard instead of closing search',
+    'Search filter buttons no longer flicker or stretch',
+    'Artists who share a name stay apart in the catalogue, so their albums no longer mix',
+    'New On Repeat cover',
+    'Downloaded songs show a smaller arrow instead of a green circle',
+    'Playback starts sooner and recovers faster after a stall',
+    'Downloads are more reliable: if the phone\'s downloader fails, Rondo fetches the song itself, and songs already downloaded are kept',
+    'A clearer message when ListenBrainz refuses your account',
+  ]),
   ChangelogRelease('1.1.0', [
     'Infinite playback learns what you like: it follows the songs you just played and mixes in about a third you have not heard',
     'New daily playlists: Daily Mix 1–3 by the styles you play most, Discover, Rediscover and ListenBrainz picks',
