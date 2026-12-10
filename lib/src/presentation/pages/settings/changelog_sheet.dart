@@ -26,6 +26,7 @@ const changelog = [
     'Downloads are more reliable: if the phone\'s downloader fails, Rondo fetches the song itself, and songs already downloaded are kept',
     'A clearer message when ListenBrainz refuses your account',
     'Stats: artists and songs that are not in your library line up with the rest',
+    'Stats finds artists with many joint credits in your library again, so their menu and photo show',
   ]),
   ChangelogRelease('1.1.0', [
     'Infinite playback learns what you like: it follows the songs you just played and mixes in about a third you have not heard',
