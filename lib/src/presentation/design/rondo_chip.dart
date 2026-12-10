@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jplayer/src/presentation/design/icons/rondo_icons.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
 /// A 36 px pill: raised when off, accent when [selected].
@@ -10,7 +11,10 @@ class RondoChip extends StatelessWidget {
     required this.onTap,
     this.selected = false,
     this.icon,
+    this.leadingIcon,
+    this.trailingIcon,
     this.onMenu,
+    this.semanticLabel,
     super.key,
   });
 
@@ -18,6 +22,14 @@ class RondoChip extends StatelessWidget {
   final VoidCallback? onTap;
   final bool selected;
   final IconData? icon;
+
+  /// A design icon before the label (Downloaded) or after it (a filter's
+  /// remove cross, a menu chevron); part of the one tap target.
+  final RondoIcons? leadingIcon;
+  final RondoIcons? trailingIcon;
+
+  /// Read instead of [label] when the icons change its meaning.
+  final String? semanticLabel;
 
   /// Adds a chevron that opens a menu of its own (Artists: which artists).
   final VoidCallback? onMenu;
@@ -29,6 +41,8 @@ class RondoChip extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
+      label: semanticLabel,
+      excludeSemantics: semanticLabel != null,
       child: InkWell(
         onTap: onTap,
         customBorder: const StadiumBorder(),
@@ -39,7 +53,9 @@ class RondoChip extends StatelessWidget {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150),
               constraints: const BoxConstraints(minHeight: 36),
-              padding: EdgeInsets.symmetric(horizontal: icon == null ? 11 : 14),
+              padding: EdgeInsets.symmetric(
+                horizontal: icon == null && leadingIcon == null ? 11 : 14,
+              ),
               decoration: ShapeDecoration(
                 color: selected ? p.accent : p.raised,
                 shape: const StadiumBorder(),
@@ -51,6 +67,10 @@ class RondoChip extends StatelessWidget {
                     Icon(icon, size: 16, color: fg),
                     const SizedBox(width: 6),
                   ],
+                  if (leadingIcon case final leading?) ...[
+                    RondoIcon(leading, size: 16, color: fg),
+                    const SizedBox(width: 6),
+                  ],
                   Flexible(
                     child: Text(
                       label,
@@ -59,6 +79,10 @@ class RondoChip extends StatelessWidget {
                       style: RondoText.chip.copyWith(color: fg),
                     ),
                   ),
+                  if (trailingIcon case final trailing?) ...[
+                    const SizedBox(width: 6),
+                    RondoIcon(trailing, size: 14, color: fg),
+                  ],
                   if (onMenu != null)
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,

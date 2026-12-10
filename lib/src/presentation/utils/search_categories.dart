@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 
 const searchCategories = [
@@ -31,6 +32,7 @@ void openSearchResult(
   ItemList category,
   LibraryItem item,
 ) {
+  rememberSearch(ref, opened: item);
   switch (category) {
     case ItemList.albums:
       context.pushNamed(
@@ -56,4 +58,33 @@ void openSearchResult(
     case ItemList.songs:
       break;
   }
+}
+
+/// Notes a search worth keeping: its words, once something was opened or
+/// played from its results, and that item.
+void rememberSearch(WidgetRef ref, {LibraryItem? opened}) {
+  final history = ref.read(searchHistoryProvider.notifier);
+  if (ref.read(searchProvider)?.trim() case final query?
+      when query.isNotEmpty) {
+    history.addQuery(query);
+  }
+  if (opened != null) history.addOpened(opened);
+}
+
+/// Plays [song] from search, with [queue] after it, as its album would.
+void playSearchSong(
+  WidgetRef ref,
+  LibraryItem song,
+  List<LibraryItem> queue,
+) {
+  rememberSearch(ref, opened: song);
+  final album = LibraryItem(
+    id: song.albumId ?? song.id,
+    name: song.albumName ?? '',
+    kind: ItemKind.album,
+    albumArtist: song.albumArtist,
+    albumArtists: song.albumArtists,
+    images: song.images,
+  );
+  ref.read(playbackProvider.notifier).play(song, queue, album).ignore();
 }

@@ -15,6 +15,9 @@ import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_editor.dart';
+import 'package:jplayer/src/presentation/widgets/search/search_filter_bar.dart';
+import 'package:jplayer/src/presentation/widgets/search/search_history_sliver.dart';
+import 'package:jplayer/src/presentation/widgets/search/search_scope_results_sliver.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
@@ -287,7 +290,34 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     _searchController.clear();
     _searchFocusNode.unfocus();
     ref.read(searchProvider.notifier).state = null;
+    ref.read(searchScopeProvider.notifier).state = SearchScope.all;
+    ref.read(searchFiltersProvider.notifier).state = const SearchFilters();
     _searchAnimation.reverse();
+  }
+
+  /// Runs [query] now, without the typing delay.
+  void _runSearch(String query) {
+    final trimmed = query.trim();
+    _searchDebounce?.cancel();
+    _searchQuery.value = trimmed;
+    ref.read(searchProvider.notifier).state = trimmed;
+    ref.read(searchHistoryProvider.notifier).addQuery(trimmed);
+  }
+
+  /// A recent search: tapping the row searches it, the arrow puts it in the
+  /// field to keep typing.
+  void _onRecentQueryPicked(String query, {required bool run}) {
+    _searchController.value = TextEditingValue(
+      text: query,
+      selection: TextSelection.collapsed(offset: query.length),
+    );
+    if (run) {
+      _searchFocusNode.unfocus();
+      _runSearch(query);
+    } else {
+      _searchFocusNode.requestFocus();
+      _onSearchChanged(query);
+    }
   }
 
   void _onSearchChanged(String query) {
@@ -298,11 +328,13 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     });
   }
 
+  /// While searching, scrolling the history or results hides the keyboard
+  /// (search stays open; Cancel or Back closes it).
   bool _onScrollNotification(ScrollNotification notification) {
     if (notification is! ScrollUpdateNotification ||
         notification.metrics.axis != Axis.vertical ||
         !_searchOpened.value ||
-        _searchController.text.isNotEmpty) {
+        !_searchFocusNode.hasFocus) {
       return false;
     }
 
@@ -315,21 +347,15 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     _scrolledSinceSearchOpened += delta;
 
     if (_scrolledSinceSearchOpened.abs() >= _searchDismissScrollDistance) {
-      _closeSearch();
+      _scrolledSinceSearchOpened = 0;
+      _searchFocusNode.unfocus();
     }
     return false;
-  }
-
-  void _onSearchFocusChanged() {
-    if (!_searchFocusNode.hasFocus && _searchController.text.isEmpty) {
-      _closeSearch();
-    }
   }
 
   @override
   void initState() {
     super.initState();
-    _searchFocusNode.addListener(_onSearchFocusChanged);
     final ItemList initialView =
         ref.read(browseViewRequestProvider) ??
         ref.read(defaultBrowseTabProvider);
@@ -374,46 +400,58 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       ref.read(browseViewRequestProvider.notifier).state = null;
     });
     ref.listen(browseTabSelectedProvider, (previous, next) => _closeSearch());
-    return Scaffold(
-      key: _scaffoldKey,
-      body: ValueListenableBuilder(
-        valueListenable: _currentView,
-        builder: (context, view, child) => ListenableBuilder(
-          listenable: Listenable.merge([
-            _searchQuery,
-            _searchOpened,
-            _searchExpansion,
-          ]),
-          builder: (context, child) => Consumer(
-            builder: (context, ref, child) {
-              final query = _searchQuery.value;
-              // The A–Z ruler needs the full height; with the keyboard up
-              // for search it has no room, so it hides while searching.
-              final rulerVisible =
-                  query.isEmpty &&
-                  !_searchOpened.value &&
-                  (ref.watch(letterIndexAvailableProvider(view)).valueOrNull ??
-                      false);
-              final reversed = ref.watch(
-                filterProvider.select((filter) => filter.desc),
-              );
-              return Stack(
-                children: [
-                  _pageScaffold(rulerVisible: rulerVisible),
-                  if (rulerVisible)
-                    Positioned(
-                      right: _device.isMobile ? 0 : 4,
-                      top: MediaQuery.paddingOf(context).top + _barHeight + 8,
-                      bottom: 8,
-                      child: LetterRuler(
-                        reversed: reversed,
-                        haptics: _device.isMobile,
-                        onLetterSelected: _onLetterSelected,
+    return ValueListenableBuilder(
+      valueListenable: _searchOpened,
+      builder: (context, searchOpened, child) => PopScope(
+        canPop: !searchOpened,
+        onPopInvokedWithResult: (didPop, result) {
+          if (!didPop) _closeSearch();
+        },
+        child: child!,
+      ),
+      child: Scaffold(
+        key: _scaffoldKey,
+        body: ValueListenableBuilder(
+          valueListenable: _currentView,
+          builder: (context, view, child) => ListenableBuilder(
+            listenable: Listenable.merge([
+              _searchQuery,
+              _searchOpened,
+              _searchExpansion,
+            ]),
+            builder: (context, child) => Consumer(
+              builder: (context, ref, child) {
+                final query = _searchQuery.value;
+                // The A–Z ruler needs the full height; with the keyboard up
+                // for search it has no room, so it hides while searching.
+                final rulerVisible =
+                    query.isEmpty &&
+                    !_searchOpened.value &&
+                    (ref
+                            .watch(letterIndexAvailableProvider(view))
+                            .valueOrNull ??
+                        false);
+                final reversed = ref.watch(
+                  filterProvider.select((filter) => filter.desc),
+                );
+                return Stack(
+                  children: [
+                    _pageScaffold(rulerVisible: rulerVisible),
+                    if (rulerVisible)
+                      Positioned(
+                        right: _device.isMobile ? 0 : 4,
+                        top: MediaQuery.paddingOf(context).top + _barHeight + 8,
+                        bottom: 8,
+                        child: LetterRuler(
+                          reversed: reversed,
+                          haptics: _device.isMobile,
+                          onLetterSelected: _onLetterSelected,
+                        ),
                       ),
-                    ),
-                ],
-              );
-            },
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -444,19 +482,39 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         bottom: 30,
       ),
       slivers: [
-        ValueListenableBuilder(
-          valueListenable: _searchQuery,
-          builder: (context, query, child) {
+        ListenableBuilder(
+          listenable: Listenable.merge([_searchQuery, _searchOpened]),
+          builder: (context, child) {
+            final query = _searchQuery.value;
             if (query.isEmpty) {
+              if (_searchOpened.value) {
+                return SearchHistorySliver(
+                  onQueryPicked: _onRecentQueryPicked,
+                );
+              }
               return SliverMainAxisGroup(
                 slivers: [_smartPlaylists(), _libraryList()],
               );
             }
 
             return Consumer(
-              builder: (context, ref, child) => SearchResultsSliver(
-                isPending: query != (ref.watch(searchProvider)?.trim() ?? ''),
-              ),
+              builder: (context, ref, child) {
+                final isPending =
+                    query != (ref.watch(searchProvider)?.trim() ?? '');
+                final category = ref.watch(searchScopeProvider).category;
+                return SliverMainAxisGroup(
+                  slivers: [
+                    const SliverToBoxAdapter(child: SearchFilterBar()),
+                    if (category == null)
+                      SearchResultsSliver(isPending: isPending)
+                    else
+                      SearchScopeResultsSliver(
+                        category: category,
+                        isPending: isPending,
+                      ),
+                  ],
+                );
+              },
             );
           },
         ),
@@ -643,9 +701,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     _searchOpened.dispose();
     _searchQuery.dispose();
     _searchController.dispose();
-    _searchFocusNode
-      ..removeListener(_onSearchFocusChanged)
-      ..dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -1041,6 +1097,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
             controller: _searchController,
             focusNode: _searchFocusNode,
             onChanged: _onSearchChanged,
+            onSubmitted: _runSearch,
             keyboardType: TextInputType.text,
             textInputAction: TextInputAction.search,
             style: RondoText.input.copyWith(color: p.text),

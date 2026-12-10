@@ -152,7 +152,7 @@ class _SearchResultsPageState extends ConsumerState<SearchResultsPage> {
               );
               return provider.when(
                 data: (list) => switch (widget.category) {
-                  ItemList.songs => const SearchSongsSliver(),
+                  ItemList.songs => SearchSongsSliver(songs: list.items),
                   ItemList.artists => _artistsGrid(ref, list.items),
                   _ => _albumsGrid(ref, list.items),
                 },

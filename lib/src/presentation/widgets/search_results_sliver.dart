@@ -16,6 +16,7 @@ import 'package:jplayer/src/presentation/widgets/catalog_album_card.dart';
 import 'package:jplayer/src/presentation/widgets/cover_mosaic.dart';
 import 'package:jplayer/src/presentation/widgets/horizontal_scroll_region.dart';
 import 'package:jplayer/src/presentation/widgets/offline_notice.dart';
+import 'package:jplayer/src/presentation/widgets/search/search_filter_bar.dart';
 import 'package:jplayer/src/presentation/widgets/search_songs_sliver.dart';
 import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 import 'package:jplayer/src/presentation/widgets/similar_artists_row.dart';
@@ -40,28 +41,41 @@ class SearchResultsSliver extends ConsumerWidget {
       );
     }
 
+    final filters = ref.watch(searchFiltersProvider);
+    final filtering = filters.isActive;
     final sections = {
       for (final category in searchCategories)
-        category: ref.watch(searchItemsProvider(category)),
+        if (filters.allows(category))
+          category: ref.watch(filteredSearchItemsProvider(category)),
     };
-    final soundMatches = ref.watch(soundSearchProvider);
+    final soundMatches = filtering
+        ? const AsyncValue<List<LibraryItem>>.data([])
+        : ref.watch(soundSearchProvider);
     final soundItems = soundMatches.valueOrNull ?? const <LibraryItem>[];
     final localArtists =
-        sections[ItemList.artists]?.valueOrNull?.items ?? const <LibraryItem>[];
-    final catalogArtists = ref
-        .watch(catalogArtistSearchProvider)
-        .whenData((found) => catalogArtistsOutsideLibrary(found, localArtists));
+        sections[ItemList.artists]?.valueOrNull?.shown ?? const <LibraryItem>[];
+    final catalogArtists = filtering
+        ? const AsyncValue<List<SimilarArtist>>.data([])
+        : ref
+              .watch(catalogArtistSearchProvider)
+              .whenData(
+                (found) => catalogArtistsOutsideLibrary(found, localArtists),
+              );
     final localAlbums =
-        sections[ItemList.albums]?.valueOrNull?.items ?? const <LibraryItem>[];
-    final catalogAlbums = ref
-        .watch(catalogAlbumSearchProvider)
-        .whenData((found) => catalogAlbumsOutsideLibrary(found, localAlbums));
+        sections[ItemList.albums]?.valueOrNull?.shown ?? const <LibraryItem>[];
+    final catalogAlbums = filtering
+        ? const AsyncValue<List<CatalogAlbum>>.data([])
+        : ref
+              .watch(catalogAlbumSearchProvider)
+              .whenData(
+                (found) => catalogAlbumsOutsideLibrary(found, localAlbums),
+              );
     final hasItems =
         soundItems.isNotEmpty ||
         (catalogArtists.valueOrNull?.isNotEmpty ?? false) ||
         (catalogAlbums.valueOrNull?.isNotEmpty ?? false) ||
         sections.values.any(
-          (section) => section.valueOrNull?.items.isNotEmpty ?? false,
+          (section) => section.valueOrNull?.shown.isNotEmpty ?? false,
         );
 
     if (!hasItems) {
@@ -77,16 +91,27 @@ class SearchResultsSliver extends ConsumerWidget {
 
       final hasError = sections.values.any((section) => section.hasError);
       return SliverToBoxAdapter(
-        child: SizedBox(
-          height: 320,
-          child: StateMessage(
-            icon: Icons.search,
-            title: hasError ? 'Search failed' : 'Nothing found',
-            message: hasError
-                ? 'Check the connection and try again.'
-                : 'Try another spelling, or a shorter word.',
-            isError: hasError,
-          ),
+        child: Column(
+          children: [
+            SizedBox(
+              height: filtering ? 240 : 320,
+              child: StateMessage(
+                icon: Icons.search,
+                title: hasError
+                    ? 'Search failed'
+                    : filtering
+                    ? 'Nothing matches these filters'
+                    : 'Nothing found',
+                message: hasError
+                    ? 'Check the connection and try again.'
+                    : filtering
+                    ? 'Turn a filter off to see more.'
+                    : 'Try another spelling, or a shorter word.',
+                isError: hasError,
+              ),
+            ),
+            const SearchHiddenNotice(),
+          ],
         ),
       );
     }
@@ -100,13 +125,14 @@ class SearchResultsSliver extends ConsumerWidget {
             ref: ref,
             device: device,
             category: entry.key,
-            items: entry.value.valueOrNull?.items ?? const [],
+            items: entry.value.valueOrNull?.shown ?? const [],
           ),
           if (entry.key == ItemList.albums)
             ..._catalogAlbumsSection(context, ref, device, catalogAlbums),
           if (entry.key == ItemList.artists)
             _catalogArtistsSection(ref, device, catalogArtists),
         ],
+        const SliverToBoxAdapter(child: SearchHiddenNotice()),
       ],
     );
   }
@@ -116,7 +142,8 @@ class SearchResultsSliver extends ConsumerWidget {
     DeviceType device,
     AsyncValue<List<SimilarArtist>> artists,
   ) {
-    if (ref.watch(catalogSourcesProvider).isEmpty) {
+    if (ref.watch(catalogSourcesProvider).isEmpty ||
+        ref.watch(searchFiltersProvider).isActive) {
       return const SliverToBoxAdapter();
     }
     return SliverToBoxAdapter(
@@ -261,13 +288,29 @@ class SearchResultsSliver extends ConsumerWidget {
     return [
       _header(context, category, showChevron: hasMore),
       if (isSongs)
-        SearchSongsSliver(limit: songsLimit)
+        SearchSongsSliver(songs: items, limit: songsLimit)
       else
         _cardsRow(context, ref, device, category, items),
       SliverToBoxAdapter(
         child: SizedBox(height: device.isMobile ? 16 : 24),
       ),
     ];
+  }
+
+  /// See all opens the category's tab, which keeps the filters.
+  void _showScope(BuildContext context, ItemList category) {
+    final scope = SearchScope.values.firstWhere(
+      (value) => value.category == category,
+      orElse: () => SearchScope.all,
+    );
+    ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(searchScopeProvider.notifier).state = scope;
+    final controller = PrimaryScrollController.maybeOf(context);
+    if (controller != null && controller.hasClients) {
+      controller.jumpTo(0);
+    }
   }
 
   Widget _header(
@@ -280,12 +323,7 @@ class SearchResultsSliver extends ConsumerWidget {
       label ?? searchCategoryLabel(category),
       horizontalPadding: 0,
       actionLabel: showChevron ? S.of(context).seeAll : null,
-      onAction: showChevron
-          ? () => context.pushNamed(
-              Routes.searchResults.name,
-              extra: {'category': category},
-            )
-          : null,
+      onAction: showChevron ? () => _showScope(context, category) : null,
     ),
   );
 

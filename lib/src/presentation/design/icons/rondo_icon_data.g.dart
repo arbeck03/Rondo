@@ -1,5 +1,7 @@
 // Generated from design/screens/ice-*.dc.html (artifact version
-// 1796527951-6b13) by the redesign's icon script. Do not edit by hand.
+// 1796527951-6b13) by the redesign's icon script. Do not edit by hand,
+// except: clock and fillIn come from the canvas's search history artboard
+// (B-SearchHistory, 2026-12-10).
 
 part of 'rondo_icons.dart';
 
@@ -14,6 +16,8 @@ const Map<RondoIcons, (bool, String)> _iconSvg = {
   RondoIcons.checkCircle: (false, '<circle cx="12" cy="12" r="9"/><path d="M8 12.500l2.800 2.800L16 9.800"/>'),
   RondoIcons.chevronDown: (false, '<path d="M6 9l6 6 6-6"/>'),
   RondoIcons.chevronRight: (false, '<path d="M9 5l7 7-7 7"/>'),
+  RondoIcons.clock: (false, '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  RondoIcons.fillIn: (false, '<path d="M17 17L7 7M7 15V7h8"/>'),
   RondoIcons.close: (false, '<path d="M6 6l12 12M18 6L6 18"/>'),
   RondoIcons.cloud: (false, '<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/>'),
   RondoIcons.device: (false, '<rect x="6" y="3" width="12" height="18" rx="2"/><circle cx="12" cy="14.500" r="3"/><path d="M12 7h.01"/>'),

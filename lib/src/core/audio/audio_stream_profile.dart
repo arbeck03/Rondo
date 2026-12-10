@@ -2,7 +2,8 @@ import 'package:jplayer/src/core/audio/audio_container_mime.dart';
 import 'package:jplayer/src/core/audio/stream_target_profile.dart';
 import 'package:jplayer/src/domain/models/library_item/audio_source_info.dart';
 
-const _losslessCodecs = <String>{
+/// Codecs (or Subsonic suffixes) that carry lossless audio.
+const losslessCodecs = <String>{
   'alac',
   'flac',
   'wav',
@@ -59,7 +60,7 @@ class AudioStreamProfile {
       channels: sourceChannels,
     );
 
-    final isLossless = codec != null && _losslessCodecs.contains(codec);
+    final isLossless = codec != null && losslessCodecs.contains(codec);
     final exceedsBitDepth = target.exceedsLimits(bitDepth: sourceBitDepth);
     final transcode = exceedsCap || exceedsBitDepth
         ? target.lossyTarget
@@ -119,7 +120,7 @@ class AudioStreamProfile {
   static const _maxLossySampleRate = 48000;
 
   bool get transcodesLossless =>
-      _losslessCodecs.contains(transcodingAudioCodec);
+      losslessCodecs.contains(transcodingAudioCodec);
 
   AudioSourceInfo deliveredQuality(
     AudioSourceInfo? source, {
@@ -151,7 +152,7 @@ class AudioStreamProfile {
         sourceKbps != null &&
         sourceKbps > 0 &&
         sourceCodec != null &&
-        !_losslessCodecs.contains(sourceCodec);
+        !losslessCodecs.contains(sourceCodec);
     if (lossySource && (kbps == null || sourceKbps < kbps * 1000)) {
       kbps = (sourceKbps / 1000).round();
     }

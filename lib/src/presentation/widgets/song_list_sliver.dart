@@ -21,6 +21,7 @@ class SongListSliver extends ConsumerStatefulWidget {
     this.showAlbum = false,
     this.showCover,
     this.asColumn = false,
+    this.onPlayed,
     super.key,
   });
 
@@ -35,12 +36,16 @@ class SongListSliver extends ConsumerStatefulWidget {
   final bool? showCover;
   final bool asColumn;
 
+  /// Called with the song a tap started, after playback was asked for.
+  final void Function(LibraryItem song)? onPlayed;
+
   @override
   ConsumerState<SongListSliver> createState() => _SongListSliverState();
 }
 
 class _SongListSliverState extends ConsumerState<SongListSliver> {
   void _onSongTap(LibraryItem song, List<LibraryItem> songs) {
+    widget.onPlayed?.call(song);
     final set = widget.set;
     if (set != null) {
       unawaited(
