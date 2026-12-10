@@ -1177,7 +1177,7 @@ class _ArtistRow extends ConsumerWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 56),
         child: Padding(
-          padding: EdgeInsets.fromLTRB(20, 6, owned == null ? 20 : 8, 6),
+          padding: const EdgeInsets.fromLTRB(20, 6, 8, 6),
           child: Row(
             spacing: 12,
             children: [
@@ -1224,8 +1224,17 @@ class _ArtistRow extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (owned != null)
-                MoreButton(itemName: artist.name, onTap: () => onMenu(owned)),
+              // Same slot with or without the menu, so meters and counts
+              // line up for items that are not in the library.
+              SizedBox(
+                width: 48,
+                child: owned == null
+                    ? null
+                    : MoreButton(
+                        itemName: artist.name,
+                        onTap: () => onMenu(owned),
+                      ),
+              ),
             ],
           ),
         ),
@@ -1351,7 +1360,7 @@ class _SongRow extends ConsumerWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 56),
         child: Padding(
-          padding: EdgeInsets.fromLTRB(20, 6, owned == null ? 20 : 8, 6),
+          padding: const EdgeInsets.fromLTRB(20, 6, 8, 6),
           child: Row(
             spacing: 12,
             children: [
@@ -1372,8 +1381,17 @@ class _SongRow extends ConsumerWidget {
                   color: p.muted,
                 ),
               ),
-              if (owned != null)
-                MoreButton(itemName: song.title, onTap: () => onMenu(owned)),
+              // Same slot with or without the menu, so meters and counts
+              // line up for items that are not in the library.
+              SizedBox(
+                width: 48,
+                child: owned == null
+                    ? null
+                    : MoreButton(
+                        itemName: song.title,
+                        onTap: () => onMenu(owned),
+                      ),
+              ),
             ],
           ),
         ),
