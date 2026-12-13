@@ -56,17 +56,18 @@ jobs:
       - name: Build (ad-hoc signed)
         run: |
           set -o pipefail
-          flutter build macos --release -v 2>&1 | tee build.log
+          flutter build macos --release 2>&1 | tee build.log
       - name: Report build errors
         if: failure()
         # Annotations can be read without signing in, unlike job logs. A step
         # shows at most ten of each kind, so the lines go in one each.
         run: |
           join() { awk '{ gsub(/%/, "%25"); printf "%s%%0A", substr($0, 1, 400) }'; }
-          errors=$(grep -E "error:|BUILD FAILED|Exception|failed with|Error \(Xcode\)" build.log \
-            | grep -vE " = |^ *#[0-9]" | tail -n 60 | join)
+          # An annotation keeps about 4 KB, so only the telling lines go in.
+          errors=$(grep -E "error:|BUILD FAILED|Exception:|failed with|Error \(Xcode\)" build.log \
+            | grep -vE " = |^ *#[0-9]|RegisterExecutionPolicy" | tail -n 25 | join)
           echo "::error title=Build errors::${errors}"
-          last=$(grep -vE "^ *#[0-9]|asynchronous suspension| = " build.log | tail -n 80 | join)
+          last=$(grep -vE "^ *#[0-9]|asynchronous suspension| = " build.log | tail -n 30 | join)
           echo "::warning title=End of the build log::${last}"
       - name: Zip
         run: |
