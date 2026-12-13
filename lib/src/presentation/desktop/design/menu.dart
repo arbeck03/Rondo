@@ -1,0 +1,310 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:jplayer/src/presentation/desktop/design/controls.dart';
+import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
+import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
+import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
+
+sealed class DeskMenuEntry {
+  const DeskMenuEntry();
+}
+
+/// A row. With [children] it opens a submenu instead of closing.
+final class DeskMenuItem extends DeskMenuEntry {
+  const DeskMenuItem({
+    required this.label,
+    this.icon,
+    this.onSelected,
+    this.checked,
+    this.children,
+    this.danger = false,
+  });
+
+  final String label;
+  final DeskIcons? icon;
+  final VoidCallback? onSelected;
+
+  /// Non-null reserves the icon column for a check mark.
+  final bool? checked;
+  final List<DeskMenuEntry>? children;
+  final bool danger;
+}
+
+final class DeskMenuHeader extends DeskMenuEntry {
+  const DeskMenuHeader(this.label);
+
+  final String label;
+}
+
+final class DeskMenuDivider extends DeskMenuEntry {
+  const DeskMenuDivider();
+}
+
+/// Shows a menu with its top-left corner at [position] (global), kept inside
+/// the window. Arrow keys move, Enter chooses, Left and Escape go back.
+Future<void> showDeskMenu(
+  BuildContext context, {
+  required Offset position,
+  required List<DeskMenuEntry> entries,
+  double width = 220,
+}) async {
+  final chosen = await Navigator.of(context, rootNavigator: true).push(
+    _DeskMenuRoute(
+      position: position,
+      entries: entries,
+      width: width,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    ),
+  );
+  chosen?.call();
+}
+
+/// The global point just under the widget of [context], for a menu opened by a
+/// button.
+Offset menuAnchorBelow(BuildContext context, {double gap = 4}) {
+  final box = context.findRenderObject()! as RenderBox;
+  return box.localToGlobal(Offset(0, box.size.height + gap));
+}
+
+class _DeskMenuRoute extends PopupRoute<VoidCallback> {
+  _DeskMenuRoute({
+    required this.position,
+    required this.entries,
+    required this.width,
+    required this.barrierLabel,
+  });
+
+  final Offset position;
+  final List<DeskMenuEntry> entries;
+  final double width;
+
+  @override
+  final String barrierLabel;
+
+  @override
+  Color? get barrierColor => null;
+
+  @override
+  bool get barrierDismissible => true;
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 80);
+
+  @override
+  Widget buildPage(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+  ) => CustomSingleChildLayout(
+    delegate: _MenuLayout(position),
+    child: FadeTransition(
+      opacity: animation,
+      child: _MenuPanel(entries: entries, width: width),
+    ),
+  );
+}
+
+class _MenuLayout extends SingleChildLayoutDelegate {
+  const _MenuLayout(this.position);
+
+  final Offset position;
+  static const _margin = 8.0;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints.loose(constraints.biggest).deflate(
+        const EdgeInsets.all(_margin),
+      );
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) => Offset(
+    position.dx.clamp(_margin, size.width - childSize.width - _margin),
+    position.dy.clamp(_margin, size.height - childSize.height - _margin),
+  );
+
+  @override
+  bool shouldRelayout(_MenuLayout oldDelegate) =>
+      oldDelegate.position != position;
+}
+
+/// The menu surface; also used by popovers that hold menu rows.
+class DeskPopoverSurface extends StatelessWidget {
+  const DeskPopoverSurface({
+    required this.child,
+    this.width,
+    this.padding = const EdgeInsets.all(6),
+    super.key,
+  });
+
+  final Widget child;
+  final double? width;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return Container(
+      width: width,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: palette.elevated,
+        borderRadius: BorderRadius.circular(DeskRadius.menu),
+        border: Border.all(color: palette.divider),
+        boxShadow: DeskShadow.menu,
+      ),
+      child: Material(type: MaterialType.transparency, child: child),
+    );
+  }
+}
+
+class _MenuPanel extends StatefulWidget {
+  const _MenuPanel({required this.entries, required this.width});
+
+  final List<DeskMenuEntry> entries;
+  final double width;
+
+  @override
+  State<_MenuPanel> createState() => _MenuPanelState();
+}
+
+class _MenuPanelState extends State<_MenuPanel> {
+  /// The open submenu; it replaces the rows in place.
+  DeskMenuItem? _submenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    final submenu = _submenu;
+    final entries = submenu?.children ?? widget.entries;
+    var first = true;
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+            FocusManager.instance.primaryFocus?.nextFocus(),
+        const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+            FocusManager.instance.primaryFocus?.previousFocus(),
+        if (submenu != null)
+          const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+              setState(() => _submenu = null),
+      },
+      child: DeskPopoverSurface(
+        width: widget.width,
+        // A scope per level, so that each one focuses its first row.
+        child: FocusScope(
+          key: ValueKey(submenu?.label),
+          autofocus: true,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (submenu != null)
+                  _row(
+                    context,
+                    label: submenu.label,
+                    leading: DeskIcons.back,
+                    autofocus: false,
+                    onPressed: () => setState(() => _submenu = null),
+                  ),
+                for (final entry in entries)
+                  switch (entry) {
+                    DeskMenuHeader(:final label) => Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+                      child: Text(
+                        label.toUpperCase(),
+                        style: DeskText.overline.copyWith(color: palette.muted),
+                      ),
+                    ),
+                    DeskMenuDivider() => Container(
+                      height: 1,
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 6,
+                      ),
+                      color: palette.divider,
+                    ),
+                    DeskMenuItem() => _row(
+                      context,
+                      label: entry.label,
+                      leading: entry.checked ?? false
+                          ? DeskIcons.check
+                          : entry.icon,
+                      reserveLeading: entry.checked != null,
+                      trailing: entry.children == null
+                          ? null
+                          : DeskIcons.chevronRight,
+                      danger: entry.danger,
+                      selected: entry.checked,
+                      autofocus: () {
+                        final wasFirst = first;
+                        first = false;
+                        return wasFirst;
+                      }(),
+                      onPressed: entry.children != null
+                          ? () => setState(() => _submenu = entry)
+                          : entry.onSelected == null
+                          ? null
+                          : () => Navigator.of(context).pop(entry.onSelected),
+                    ),
+                  },
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _row(
+    BuildContext context, {
+    required String label,
+    required VoidCallback? onPressed,
+    required bool autofocus,
+    DeskIcons? leading,
+    DeskIcons? trailing,
+    bool reserveLeading = false,
+    bool danger = false,
+    bool? selected,
+  }) {
+    final palette = AppPalette.from(context);
+    final ink = onPressed == null
+        ? palette.muted
+        : danger
+        ? palette.error
+        : palette.text;
+    return DeskPressable(
+      onPressed: onPressed,
+      autofocus: autofocus,
+      selected: selected,
+      radius: 8,
+      builder: (context, hovered) => Container(
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: hovered ? hoverFill(palette) : null,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          spacing: 10,
+          children: [
+            if (leading != null)
+              DeskIcon(leading, size: 17, color: ink)
+            else if (reserveLeading)
+              const SizedBox(width: 17),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: DeskText.menu.copyWith(color: ink),
+              ),
+            ),
+            if (trailing != null) DeskIcon(trailing, size: 15, color: ink),
+          ],
+        ),
+      ),
+    );
+  }
+}

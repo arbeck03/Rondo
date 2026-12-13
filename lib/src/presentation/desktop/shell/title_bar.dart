@@ -1,0 +1,260 @@
+import 'package:flutter/material.dart';
+import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/presentation/desktop/design/controls.dart';
+import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
+import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
+import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/navigation/history.dart';
+import 'package:jplayer/src/presentation/desktop/window/desktop_window.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
+
+/// Back, forward, search and the window buttons of the platform. The whole
+/// strip drags the window.
+class DeskTitleBar extends StatelessWidget {
+  const DeskTitleBar({
+    required this.window,
+    required this.history,
+    required this.searchController,
+    required this.searchFocus,
+    required this.onSearch,
+    required this.shortcutHint,
+    super.key,
+  });
+
+  final DesktopWindow window;
+  final NavigationHistory history;
+  final TextEditingController searchController;
+  final FocusNode searchFocus;
+  final ValueChanged<String> onSearch;
+
+  /// The keys that focus the search field, such as `['Ctrl', 'K']`.
+  final List<String> shortcutHint;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    final s = S.of(context);
+    final ownBar = window.style != TitleBarStyleKind.system;
+    final buttons = switch (window.style) {
+      TitleBarStyleKind.windows => 46.0 * 3,
+      TitleBarStyleKind.linux => 24.0 * 3 + 10 * 2 + 12,
+      TitleBarStyleKind.mac || TitleBarStyleKind.system => 0.0,
+    };
+
+    return Container(
+      height: DeskMetrics.titleBarHeight,
+      decoration: BoxDecoration(
+        color: palette.background,
+        border: Border(bottom: BorderSide(color: palette.divider)),
+      ),
+      child: Stack(
+        children: [
+          if (ownBar)
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onPanStart: (_) => window.startDragging(),
+                onDoubleTap: window.toggleMaximise,
+              ),
+            ),
+          Positioned(
+            left: DeskMetrics.sidebarWidth + 16,
+            top: 6,
+            child: ListenableBuilder(
+              listenable: history,
+              builder: (context, _) => Row(
+                spacing: 4,
+                children: [
+                  DeskIconButton(
+                    icon: DeskIcons.back,
+                    label: s.goBack,
+                    size: 32,
+                    iconSize: 18,
+                    background: history.canGoBack ? palette.raised : null,
+                    onPressed: history.canGoBack ? history.back : null,
+                  ),
+                  DeskIconButton(
+                    icon: DeskIcons.forward,
+                    label: s.goForward,
+                    size: 32,
+                    iconSize: 18,
+                    background: history.canGoForward ? palette.raised : null,
+                    onPressed: history.canGoForward ? history.forward : null,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            // Centred over the content, clear of the history buttons and the
+            // window buttons.
+            left: DeskMetrics.sidebarWidth,
+            right: 0,
+            top: 6,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: buttons > 92 ? buttons + 8 : 92,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: DeskMetrics.searchWidth,
+                  ),
+                  child: _SearchField(
+                    controller: searchController,
+                    focusNode: searchFocus,
+                    onSubmitted: onSearch,
+                    hint: shortcutHint,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (window.style == TitleBarStyleKind.windows)
+            Positioned(
+              right: 0,
+              top: 0,
+              child: _WindowButtons(window: window, width: 46, height: 43),
+            ),
+          if (window.style == TitleBarStyleKind.linux)
+            Positioned(
+              right: 12,
+              top: 10,
+              child: _WindowButtons(
+                window: window,
+                width: 24,
+                height: 24,
+                round: true,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SearchField extends StatelessWidget {
+  const _SearchField({
+    required this.controller,
+    required this.focusNode,
+    required this.onSubmitted,
+    required this.hint,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final ValueChanged<String> onSubmitted;
+  final List<String> hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    final s = S.of(context);
+    final style = DeskText.menu.copyWith(color: palette.text);
+    return ListenableBuilder(
+      listenable: focusNode,
+      builder: (context, child) => Container(
+        height: 32,
+        padding: const EdgeInsets.only(left: 12, right: 6),
+        decoration: BoxDecoration(
+          color: palette.raised,
+          borderRadius: BorderRadius.circular(DeskRadius.button),
+          border: Border.all(
+            color: focusNode.hasFocus ? palette.accent : palette.raised,
+            width: 1.5,
+          ),
+        ),
+        child: child,
+      ),
+      child: Row(
+        spacing: 10,
+        children: [
+          DeskIcon(DeskIcons.search, size: 16, color: palette.muted),
+          Expanded(
+            child: Semantics(
+              label: s.searchPlaceholder,
+              textField: true,
+              child: TextField(
+                controller: controller,
+                focusNode: focusNode,
+                onSubmitted: onSubmitted,
+                style: style,
+                cursorColor: palette.accent,
+                decoration: InputDecoration.collapsed(
+                  hintText: s.searchPlaceholder,
+                  hintStyle: style.copyWith(color: palette.muted),
+                ),
+              ),
+            ),
+          ),
+          Row(spacing: 3, children: [for (final key in hint) KeyCap(key)]),
+        ],
+      ),
+    );
+  }
+}
+
+class _WindowButtons extends StatelessWidget {
+  const _WindowButtons({
+    required this.window,
+    required this.width,
+    required this.height,
+    this.round = false,
+  });
+
+  final DesktopWindow window;
+  final double width;
+  final double height;
+  final bool round;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    final s = S.of(context);
+
+    Widget button(
+      DeskIcons icon,
+      String label,
+      VoidCallback onPressed, {
+      bool closes = false,
+    }) => DeskPressable(
+      onPressed: onPressed,
+      label: label,
+      radius: round ? width / 2 : 0,
+      builder: (context, hovered) => Container(
+        width: width,
+        height: height,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: round ? BoxShape.circle : BoxShape.rectangle,
+          color: hovered && closes
+              ? palette.error
+              : round
+              ? (hovered ? palette.dim : palette.raised)
+              : (hovered ? hoverFill(palette) : null),
+        ),
+        child: DeskIcon(
+          icon,
+          size: round ? 14 : 16,
+          color: hovered && closes ? palette.background : palette.text,
+        ),
+      ),
+    );
+
+    return ValueListenableBuilder(
+      valueListenable: window.maximised,
+      builder: (context, maximised, _) => Row(
+        spacing: round ? 10 : 0,
+        children: [
+          button(DeskIcons.minimize, s.minimiseWindow, window.minimise),
+          button(
+            maximised ? DeskIcons.restore : DeskIcons.maximize,
+            maximised ? s.restoreWindow : s.maximiseWindow,
+            window.toggleMaximise,
+          ),
+          button(DeskIcons.close, s.close, window.close, closes: true),
+        ],
+      ),
+    );
+  }
+}

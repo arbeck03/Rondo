@@ -1,0 +1,553 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
+import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
+import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
+
+/// The wash drawn over a transparent control under the pointer.
+Color hoverFill(AppPalette palette) => palette.text.withValues(alpha: 0.06);
+
+/// A round or rounded icon-only button. [label] is its accessible name and
+/// tooltip.
+class DeskIconButton extends StatelessWidget {
+  const DeskIconButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.size = 36,
+    this.iconSize = 19,
+    this.radius,
+    this.color,
+    this.background,
+    this.toggled,
+    super.key,
+  });
+
+  final DeskIcons icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final double size;
+  final double iconSize;
+  final double? radius;
+  final Color? color;
+  final Color? background;
+  final bool? toggled;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    final radius = this.radius ?? size / 2;
+    final foreground = color ?? palette.text;
+    return DeskPressable(
+      onPressed: onPressed,
+      label: label,
+      tooltip: label,
+      radius: radius,
+      toggled: toggled,
+      builder: (context, hovered) => Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: hovered
+              ? Color.alphaBlend(
+                  hoverFill(palette),
+                  background ?? Colors.transparent,
+                )
+              : background,
+          borderRadius: BorderRadius.circular(radius),
+        ),
+        child: DeskIcon(
+          icon,
+          size: iconSize,
+          color: onPressed == null ? palette.dim : foreground,
+        ),
+      ),
+    );
+  }
+}
+
+enum PillStyle { neutral, primary, danger, ghost }
+
+/// A fully rounded button with a label and an optional icon.
+class PillButton extends StatelessWidget {
+  const PillButton({
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.style = PillStyle.neutral,
+    this.height = 36,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final DeskIcons? icon;
+  final PillStyle style;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    final (fill, ink) = switch (style) {
+      PillStyle.neutral => (palette.raised, palette.text),
+      PillStyle.primary => (palette.accent, palette.onAccent),
+      PillStyle.danger => (palette.error, palette.background),
+      PillStyle.ghost => (Colors.transparent, palette.text),
+    };
+    final enabled = onPressed != null;
+    return DeskPressable(
+      onPressed: onPressed,
+      radius: height / 2,
+      builder: (context, hovered) => Opacity(
+        opacity: enabled ? 1 : 0.5,
+        child: Container(
+          height: height,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          decoration: BoxDecoration(
+            color: hovered
+                ? Color.alphaBlend(
+                    style == PillStyle.neutral || style == PillStyle.ghost
+                        ? hoverFill(palette)
+                        : palette.background.withValues(alpha: 0.12),
+                    fill,
+                  )
+                : fill,
+            borderRadius: BorderRadius.circular(height / 2),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 8,
+            children: [
+              if (icon != null) DeskIcon(icon!, size: 17, color: ink),
+              Text(label, style: DeskText.button.copyWith(color: ink)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A filter chip. [pressed] draws it as on.
+class DeskChip extends StatelessWidget {
+  const DeskChip({
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.pressed = false,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final DeskIcons? icon;
+  final bool pressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    final fill = pressed ? palette.text : palette.raised;
+    final ink = pressed ? palette.background : palette.text;
+    return DeskPressable(
+      onPressed: onPressed,
+      radius: 18,
+      toggled: pressed,
+      builder: (context, hovered) => Container(
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: hovered && !pressed
+              ? Color.alphaBlend(hoverFill(palette), fill)
+              : fill,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
+          children: [
+            if (icon != null) DeskIcon(icon!, size: 15, color: ink),
+            Text(label, style: DeskText.chip.copyWith(color: ink)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A rectangular field that opens a list, such as "All genres".
+class DeskSelect extends StatelessWidget {
+  const DeskSelect({
+    required this.label,
+    required this.onPressed,
+    this.width,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return DeskPressable(
+      onPressed: onPressed,
+      builder: (context, hovered) => Container(
+        height: 36,
+        width: width,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: hovered
+              ? Color.alphaBlend(hoverFill(palette), palette.raised)
+              : palette.raised,
+          borderRadius: BorderRadius.circular(DeskRadius.button),
+        ),
+        child: Row(
+          mainAxisSize: width == null ? MainAxisSize.min : MainAxisSize.max,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          spacing: 8,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: DeskText.chip.copyWith(color: palette.text),
+              ),
+            ),
+            DeskIcon(DeskIcons.chevronDown, size: 15, color: palette.text),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class DeskSwitch extends StatelessWidget {
+  const DeskSwitch({
+    required this.value,
+    required this.onChanged,
+    required this.label,
+    super.key,
+  });
+
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return DeskPressable(
+      onPressed: onChanged == null ? null : () => onChanged!(!value),
+      label: label,
+      toggled: value,
+      radius: 12,
+      builder: (context, hovered) => AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
+        width: 42,
+        height: 24,
+        padding: const EdgeInsets.all(3),
+        alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+        decoration: BoxDecoration(
+          color: value ? palette.accent : palette.raised,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Container(
+          width: 18,
+          height: 18,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: value ? palette.onAccent : palette.text,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Two to four exclusive choices in one pill.
+class DeskSegmented<T> extends StatelessWidget {
+  const DeskSegmented({
+    required this.segments,
+    required this.value,
+    required this.onChanged,
+    this.expand = false,
+    super.key,
+  });
+
+  final Map<T, String> segments;
+  final T value;
+  final ValueChanged<T> onChanged;
+
+  /// Share the available width equally.
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: palette.raised,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+        spacing: 2,
+        children: [
+          for (final MapEntry(:key, value: label) in segments.entries)
+            _wrap(
+              DeskPressable(
+                onPressed: () => onChanged(key),
+                selected: key == value,
+                radius: 15,
+                builder: (context, hovered) => Container(
+                  height: 30,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: key == value
+                        ? palette.text
+                        : hovered
+                        ? hoverFill(palette)
+                        : null,
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: Center(
+                    widthFactor: 1,
+                    child: Text(
+                      label,
+                      style: DeskText.chip.copyWith(
+                        color: key == value
+                            ? palette.background
+                            : palette.muted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _wrap(Widget child) => expand ? Expanded(child: child) : child;
+}
+
+/// A thin track with a knob: the seek and volume bars. Arrow keys step it.
+class DeskSlider extends StatefulWidget {
+  const DeskSlider({
+    required this.value,
+    required this.label,
+    required this.onChanged,
+    this.onChangeEnd,
+    this.color,
+    this.knob = 10,
+    this.step = 0.05,
+    this.semanticValue,
+    super.key,
+  });
+
+  /// From 0 to 1.
+  final double value;
+  final String label;
+
+  /// Null draws an inactive track.
+  final ValueChanged<double>? onChanged;
+  final ValueChanged<double>? onChangeEnd;
+  final Color? color;
+  final double knob;
+  final double step;
+  final String Function(double value)? semanticValue;
+
+  @override
+  State<DeskSlider> createState() => _DeskSliderState();
+}
+
+class _DeskSliderState extends State<DeskSlider> {
+  double? _dragging;
+  var _focused = false;
+
+  void _set(double value, {bool end = false}) {
+    final clamped = value.clamp(0.0, 1.0);
+    widget.onChanged?.call(clamped);
+    if (end) widget.onChangeEnd?.call(clamped);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    final enabled = widget.onChanged != null;
+    final value = (_dragging ?? widget.value).clamp(0.0, 1.0);
+    final color = widget.color ?? palette.accent;
+    final knob = widget.knob;
+    final describe =
+        widget.semanticValue ?? (double v) => '${(v * 100).round()}%';
+
+    return Semantics(
+      slider: true,
+      enabled: enabled,
+      label: widget.label,
+      value: describe(value),
+      increasedValue: describe((value + widget.step).clamp(0.0, 1.0)),
+      decreasedValue: describe((value - widget.step).clamp(0.0, 1.0)),
+      onIncrease: enabled ? () => _set(value + widget.step, end: true) : null,
+      onDecrease: enabled ? () => _set(value - widget.step, end: true) : null,
+      child: FocusableActionDetector(
+        enabled: enabled,
+        mouseCursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
+        shortcuts: const {
+          SingleActivator(LogicalKeyboardKey.arrowLeft): _StepIntent(-1),
+          SingleActivator(LogicalKeyboardKey.arrowRight): _StepIntent(1),
+        },
+        actions: {
+          _StepIntent: CallbackAction<_StepIntent>(
+            onInvoke: (intent) => _set(
+              widget.value + intent.direction * widget.step,
+              end: true,
+            ),
+          ),
+        },
+        onShowFocusHighlight: (value) => setState(() => _focused = value),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            double at(Offset p) => (p.dx / width).clamp(0.0, 1.0);
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapUp: enabled
+                  ? (d) => _set(at(d.localPosition), end: true)
+                  : null,
+              onHorizontalDragStart: enabled
+                  ? (d) => setState(() => _dragging = at(d.localPosition))
+                  : null,
+              onHorizontalDragUpdate: enabled
+                  ? (d) {
+                      setState(() => _dragging = at(d.localPosition));
+                      _set(_dragging!);
+                    }
+                  : null,
+              onHorizontalDragEnd: enabled
+                  ? (_) {
+                      final end = _dragging;
+                      setState(() => _dragging = null);
+                      if (end != null) _set(end, end: true);
+                    }
+                  : null,
+              child: SizedBox(
+                height: 16,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.centerLeft,
+                  children: [
+                    Container(
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: palette.dim,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    Container(
+                      height: 4,
+                      width: width * value,
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    if (enabled)
+                      Positioned(
+                        left: width * value - knob / 2,
+                        child: Container(
+                          width: knob,
+                          height: knob,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: color,
+                            border: _focused
+                                ? Border.all(
+                                    color: palette.accent,
+                                    width: 2,
+                                    strokeAlign: BorderSide.strokeAlignOutside,
+                                  )
+                                : null,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _StepIntent extends Intent {
+  const _StepIntent(this.direction);
+
+  final int direction;
+}
+
+/// A keyboard key, as in the search field and the shortcut list.
+class KeyCap extends StatelessWidget {
+  const KeyCap(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return Container(
+      height: 20,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: palette.raised,
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Center(
+        widthFactor: 1,
+        child: Text(
+          label,
+          style: DeskText.small.copyWith(color: palette.muted),
+        ),
+      ),
+    );
+  }
+}
+
+/// The small label on the accent or raised fill: counts and codecs.
+class DeskBadge extends StatelessWidget {
+  const DeskBadge(this.label, {this.accent = false, super.key});
+
+  final String label;
+  final bool accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return Container(
+      height: 18,
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: accent ? palette.accent : palette.raised,
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Center(
+        widthFactor: 1,
+        child: Text(
+          label,
+          style: DeskText.badge.copyWith(
+            color: accent ? palette.onAccent : palette.text,
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -36,11 +36,13 @@ class DownloadPaths {
   @visibleForTesting
   static set root(String? path) => _root = path;
 
-  static Future<String> init() async {
+  /// Creates the music directory under [parent], by default the documents
+  /// directory.
+  static Future<String> init({String? parent}) async {
     final existing = _root;
     if (existing != null) return existing;
 
-    final documents = await _documentsDirectory();
+    final documents = parent ?? await _documentsDirectory();
     final musicDir = Directory(p.join(documents, musicDirectoryName));
     if (!musicDir.existsSync()) await musicDir.create(recursive: true);
     return _root = musicDir.path;

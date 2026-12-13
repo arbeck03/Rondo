@@ -337,5 +337,173 @@
   "offlineLibraries": "You're offline, so your libraries can't be loaded.",
   "@offlineLibraries": {
     "description": "Offline state on the library picker."
+  },
+  "favourites": "Favourites",
+  "@favourites": {
+    "description": "Sidebar entry and page title."
+  },
+  "stats": "Stats",
+  "@stats": {
+    "description": "Sidebar entry and page title of the listening statistics."
+  },
+  "albums": "Albums",
+  "@albums": {
+    "description": "Sidebar entry and page title."
+  },
+  "artists": "Artists",
+  "@artists": {
+    "description": "Sidebar entry and page title."
+  },
+  "genres": "Genres",
+  "@genres": {
+    "description": "Sidebar entry and page title."
+  },
+  "playlists": "Playlists",
+  "@playlists": {
+    "description": "Sidebar entry and page title."
+  },
+  "songs": "Songs",
+  "@songs": {
+    "description": "Sidebar entry and page title."
+  },
+  "offlineMode": "Offline mode",
+  "@offlineMode": {
+    "description": "Sidebar switch that hides everything that is not downloaded."
+  },
+  "searchPlaceholder": "Search albums, artists, songs, playlists",
+  "@searchPlaceholder": {
+    "description": "Hint in the desktop search field."
+  },
+  "goBack": "Back",
+  "@goBack": {
+    "description": "Desktop title bar button."
+  },
+  "goForward": "Forward",
+  "@goForward": {
+    "description": "Desktop title bar button."
+  },
+  "minimiseWindow": "Minimise",
+  "@minimiseWindow": {
+    "description": "Desktop window button."
+  },
+  "maximiseWindow": "Maximise",
+  "@maximiseWindow": {
+    "description": "Desktop window button."
+  },
+  "restoreWindow": "Restore",
+  "@restoreWindow": {
+    "description": "Desktop window button."
+  },
+  "nothingPlaying": "Nothing playing",
+  "@nothingPlaying": {
+    "description": "Player bar when the queue is empty."
+  },
+  "volume": "Volume",
+  "@volume": {
+    "description": "Label of the volume slider."
+  },
+  "mute": "Mute",
+  "@mute": {
+    "description": "Button."
+  },
+  "unmute": "Unmute",
+  "@unmute": {
+    "description": "Button."
+  },
+  "playbackPosition": "Position",
+  "@playbackPosition": {
+    "description": "Label of the seek bar."
+  },
+  "sleepTimer": "Sleep timer",
+  "@sleepTimer": {
+    "description": "Button that opens the sleep timer."
+  },
+  "stageView": "Stage view",
+  "@stageView": {
+    "description": "Full-window player."
+  },
+  "songInfo": "Info",
+  "@songInfo": {
+    "description": "Tab of the Now panel with file details."
+  },
+  "nowPanel": "Now panel",
+  "@nowPanel": {
+    "description": "Name of the panel with queue, lyrics and info."
+  },
+  "closePanel": "Close panel",
+  "@closePanel": {
+    "description": "Button."
+  },
+  "pinSomething": "Pin something",
+  "@pinSomething": {
+    "description": "Button above the pinned list."
+  },
+  "pinnedEmpty": "Pin albums, artists or playlists from their menu.",
+  "@pinnedEmpty": {
+    "description": "Shown when nothing is pinned."
+  },
+  "pinnedAlbum": "Album",
+  "@pinnedAlbum": {
+    "description": "Kind of a pinned item."
+  },
+  "pinnedArtist": "Artist",
+  "@pinnedArtist": {
+    "description": "Kind of a pinned item."
+  },
+  "pinnedPlaylist": "Playlist",
+  "@pinnedPlaylist": {
+    "description": "Kind of a pinned item."
+  },
+  "pinnedGenre": "Genre",
+  "@pinnedGenre": {
+    "description": "Kind of a pinned item."
+  },
+  "noServer": "No server",
+  "@noServer": {
+    "description": "Server card when not signed in."
+  },
+  "notSignedIn": "Not signed in",
+  "@notSignedIn": {
+    "description": "Server card when not signed in."
+  },
+  "settingsServers": "Servers",
+  "@settingsServers": {
+    "description": "Settings section."
+  },
+  "settingsConnection": "Connection",
+  "@settingsConnection": {
+    "description": "Settings section."
+  },
+  "settingsHome": "Home",
+  "@settingsHome": {
+    "description": "Settings section."
+  },
+  "settingsInterface": "Interface",
+  "@settingsInterface": {
+    "description": "Settings section."
+  },
+  "settingsPlayer": "Player",
+  "@settingsPlayer": {
+    "description": "Settings section."
+  },
+  "settingsIntegrations": "Integrations",
+  "@settingsIntegrations": {
+    "description": "Settings section."
+  },
+  "settingsDesktop": "Desktop",
+  "@settingsDesktop": {
+    "description": "Settings section."
+  },
+  "settingsSupport": "Support",
+  "@settingsSupport": {
+    "description": "Settings section."
+  },
+  "settingsAbout": "About",
+  "@settingsAbout": {
+    "description": "Settings section."
+  },
+  "notBuiltYet": "This page is built in a later milestone.",
+  "@notBuiltYet": {
+    "description": "Temporary placeholder during development."
   }
 }

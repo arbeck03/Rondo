@@ -1,0 +1,136 @@
+import 'package:flutter/material.dart';
+import 'package:jplayer/src/presentation/desktop/design/controls.dart';
+import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
+import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
+
+/// Shows [builder] over the scrim. Escape and a click outside close it, and
+/// focus stays inside.
+Future<T?> showDeskDialog<T>(
+  BuildContext context, {
+  required WidgetBuilder builder,
+}) => showDialog<T>(
+  context: context,
+  barrierColor: AppPalette.from(context).scrim,
+  builder: builder,
+);
+
+/// The dialog card of board row 8: icon disc, title, text and actions.
+class DeskDialog extends StatelessWidget {
+  const DeskDialog({
+    required this.title,
+    required this.actions,
+    this.icon,
+    this.message,
+    this.child,
+    this.width = 360,
+    super.key,
+  });
+
+  final String title;
+  final String? message;
+  final DeskIcons? icon;
+  final Widget? child;
+  final List<Widget> actions;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return Center(
+      child: Semantics(
+        scopesRoute: true,
+        namesRoute: true,
+        label: title,
+        explicitChildNodes: true,
+        child: Container(
+          width: width,
+          margin: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(DeskRadius.dialog),
+            border: Border.all(color: palette.divider),
+            boxShadow: DeskShadow.dialog,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (icon != null)
+                    Container(
+                      width: 44,
+                      height: 44,
+                      margin: const EdgeInsets.only(bottom: 14),
+                      decoration: BoxDecoration(
+                        color: palette.raised,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(
+                        child: DeskIcon(icon!, size: 22, color: palette.text),
+                      ),
+                    ),
+                  Text(
+                    title,
+                    style: DeskText.dialogTitle.copyWith(color: palette.text),
+                  ),
+                  if (message != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      message!,
+                      style: DeskText.menu.copyWith(
+                        color: palette.muted,
+                        fontWeight: FontWeight.w500,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                  if (child != null) ...[const SizedBox(height: 14), child!],
+                  const SizedBox(height: 18),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Wrap(spacing: 8, runSpacing: 8, children: actions),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Asks before a destructive action; true when confirmed.
+Future<bool> confirmDesk(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String confirmLabel,
+  required String cancelLabel,
+  DeskIcons icon = DeskIcons.trash,
+  bool danger = true,
+}) async =>
+    await showDeskDialog<bool>(
+      context,
+      builder: (context) => DeskDialog(
+        title: title,
+        message: message,
+        icon: icon,
+        actions: [
+          PillButton(
+            label: cancelLabel,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+          PillButton(
+            label: confirmLabel,
+            style: danger ? PillStyle.danger : PillStyle.primary,
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+        ],
+      ),
+    ) ??
+    false;

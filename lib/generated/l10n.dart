@@ -787,6 +787,416 @@ class S {
       args: [],
     );
   }
+
+  /// `Favourites`
+  String get favourites {
+    return Intl.message(
+      'Favourites',
+      name: 'favourites',
+      desc: 'Sidebar entry and page title.',
+      args: [],
+    );
+  }
+
+  /// `Stats`
+  String get stats {
+    return Intl.message(
+      'Stats',
+      name: 'stats',
+      desc: 'Sidebar entry and page title of the listening statistics.',
+      args: [],
+    );
+  }
+
+  /// `Albums`
+  String get albums {
+    return Intl.message(
+      'Albums',
+      name: 'albums',
+      desc: 'Sidebar entry and page title.',
+      args: [],
+    );
+  }
+
+  /// `Artists`
+  String get artists {
+    return Intl.message(
+      'Artists',
+      name: 'artists',
+      desc: 'Sidebar entry and page title.',
+      args: [],
+    );
+  }
+
+  /// `Genres`
+  String get genres {
+    return Intl.message(
+      'Genres',
+      name: 'genres',
+      desc: 'Sidebar entry and page title.',
+      args: [],
+    );
+  }
+
+  /// `Playlists`
+  String get playlists {
+    return Intl.message(
+      'Playlists',
+      name: 'playlists',
+      desc: 'Sidebar entry and page title.',
+      args: [],
+    );
+  }
+
+  /// `Songs`
+  String get songs {
+    return Intl.message(
+      'Songs',
+      name: 'songs',
+      desc: 'Sidebar entry and page title.',
+      args: [],
+    );
+  }
+
+  /// `Offline mode`
+  String get offlineMode {
+    return Intl.message(
+      'Offline mode',
+      name: 'offlineMode',
+      desc: 'Sidebar switch that hides everything that is not downloaded.',
+      args: [],
+    );
+  }
+
+  /// `Search albums, artists, songs, playlists`
+  String get searchPlaceholder {
+    return Intl.message(
+      'Search albums, artists, songs, playlists',
+      name: 'searchPlaceholder',
+      desc: 'Hint in the desktop search field.',
+      args: [],
+    );
+  }
+
+  /// `Back`
+  String get goBack {
+    return Intl.message(
+      'Back',
+      name: 'goBack',
+      desc: 'Desktop title bar button.',
+      args: [],
+    );
+  }
+
+  /// `Forward`
+  String get goForward {
+    return Intl.message(
+      'Forward',
+      name: 'goForward',
+      desc: 'Desktop title bar button.',
+      args: [],
+    );
+  }
+
+  /// `Minimise`
+  String get minimiseWindow {
+    return Intl.message(
+      'Minimise',
+      name: 'minimiseWindow',
+      desc: 'Desktop window button.',
+      args: [],
+    );
+  }
+
+  /// `Maximise`
+  String get maximiseWindow {
+    return Intl.message(
+      'Maximise',
+      name: 'maximiseWindow',
+      desc: 'Desktop window button.',
+      args: [],
+    );
+  }
+
+  /// `Restore`
+  String get restoreWindow {
+    return Intl.message(
+      'Restore',
+      name: 'restoreWindow',
+      desc: 'Desktop window button.',
+      args: [],
+    );
+  }
+
+  /// `Nothing playing`
+  String get nothingPlaying {
+    return Intl.message(
+      'Nothing playing',
+      name: 'nothingPlaying',
+      desc: 'Player bar when the queue is empty.',
+      args: [],
+    );
+  }
+
+  /// `Volume`
+  String get volume {
+    return Intl.message(
+      'Volume',
+      name: 'volume',
+      desc: 'Label of the volume slider.',
+      args: [],
+    );
+  }
+
+  /// `Mute`
+  String get mute {
+    return Intl.message('Mute', name: 'mute', desc: 'Button.', args: []);
+  }
+
+  /// `Unmute`
+  String get unmute {
+    return Intl.message('Unmute', name: 'unmute', desc: 'Button.', args: []);
+  }
+
+  /// `Position`
+  String get playbackPosition {
+    return Intl.message(
+      'Position',
+      name: 'playbackPosition',
+      desc: 'Label of the seek bar.',
+      args: [],
+    );
+  }
+
+  /// `Sleep timer`
+  String get sleepTimer {
+    return Intl.message(
+      'Sleep timer',
+      name: 'sleepTimer',
+      desc: 'Button that opens the sleep timer.',
+      args: [],
+    );
+  }
+
+  /// `Stage view`
+  String get stageView {
+    return Intl.message(
+      'Stage view',
+      name: 'stageView',
+      desc: 'Full-window player.',
+      args: [],
+    );
+  }
+
+  /// `Info`
+  String get songInfo {
+    return Intl.message(
+      'Info',
+      name: 'songInfo',
+      desc: 'Tab of the Now panel with file details.',
+      args: [],
+    );
+  }
+
+  /// `Now panel`
+  String get nowPanel {
+    return Intl.message(
+      'Now panel',
+      name: 'nowPanel',
+      desc: 'Name of the panel with queue, lyrics and info.',
+      args: [],
+    );
+  }
+
+  /// `Close panel`
+  String get closePanel {
+    return Intl.message(
+      'Close panel',
+      name: 'closePanel',
+      desc: 'Button.',
+      args: [],
+    );
+  }
+
+  /// `Pin something`
+  String get pinSomething {
+    return Intl.message(
+      'Pin something',
+      name: 'pinSomething',
+      desc: 'Button above the pinned list.',
+      args: [],
+    );
+  }
+
+  /// `Pin albums, artists or playlists from their menu.`
+  String get pinnedEmpty {
+    return Intl.message(
+      'Pin albums, artists or playlists from their menu.',
+      name: 'pinnedEmpty',
+      desc: 'Shown when nothing is pinned.',
+      args: [],
+    );
+  }
+
+  /// `Album`
+  String get pinnedAlbum {
+    return Intl.message(
+      'Album',
+      name: 'pinnedAlbum',
+      desc: 'Kind of a pinned item.',
+      args: [],
+    );
+  }
+
+  /// `Artist`
+  String get pinnedArtist {
+    return Intl.message(
+      'Artist',
+      name: 'pinnedArtist',
+      desc: 'Kind of a pinned item.',
+      args: [],
+    );
+  }
+
+  /// `Playlist`
+  String get pinnedPlaylist {
+    return Intl.message(
+      'Playlist',
+      name: 'pinnedPlaylist',
+      desc: 'Kind of a pinned item.',
+      args: [],
+    );
+  }
+
+  /// `Genre`
+  String get pinnedGenre {
+    return Intl.message(
+      'Genre',
+      name: 'pinnedGenre',
+      desc: 'Kind of a pinned item.',
+      args: [],
+    );
+  }
+
+  /// `No server`
+  String get noServer {
+    return Intl.message(
+      'No server',
+      name: 'noServer',
+      desc: 'Server card when not signed in.',
+      args: [],
+    );
+  }
+
+  /// `Not signed in`
+  String get notSignedIn {
+    return Intl.message(
+      'Not signed in',
+      name: 'notSignedIn',
+      desc: 'Server card when not signed in.',
+      args: [],
+    );
+  }
+
+  /// `Servers`
+  String get settingsServers {
+    return Intl.message(
+      'Servers',
+      name: 'settingsServers',
+      desc: 'Settings section.',
+      args: [],
+    );
+  }
+
+  /// `Connection`
+  String get settingsConnection {
+    return Intl.message(
+      'Connection',
+      name: 'settingsConnection',
+      desc: 'Settings section.',
+      args: [],
+    );
+  }
+
+  /// `Home`
+  String get settingsHome {
+    return Intl.message(
+      'Home',
+      name: 'settingsHome',
+      desc: 'Settings section.',
+      args: [],
+    );
+  }
+
+  /// `Interface`
+  String get settingsInterface {
+    return Intl.message(
+      'Interface',
+      name: 'settingsInterface',
+      desc: 'Settings section.',
+      args: [],
+    );
+  }
+
+  /// `Player`
+  String get settingsPlayer {
+    return Intl.message(
+      'Player',
+      name: 'settingsPlayer',
+      desc: 'Settings section.',
+      args: [],
+    );
+  }
+
+  /// `Integrations`
+  String get settingsIntegrations {
+    return Intl.message(
+      'Integrations',
+      name: 'settingsIntegrations',
+      desc: 'Settings section.',
+      args: [],
+    );
+  }
+
+  /// `Desktop`
+  String get settingsDesktop {
+    return Intl.message(
+      'Desktop',
+      name: 'settingsDesktop',
+      desc: 'Settings section.',
+      args: [],
+    );
+  }
+
+  /// `Support`
+  String get settingsSupport {
+    return Intl.message(
+      'Support',
+      name: 'settingsSupport',
+      desc: 'Settings section.',
+      args: [],
+    );
+  }
+
+  /// `About`
+  String get settingsAbout {
+    return Intl.message(
+      'About',
+      name: 'settingsAbout',
+      desc: 'Settings section.',
+      args: [],
+    );
+  }
+
+  /// `This page is built in a later milestone.`
+  String get notBuiltYet {
+    return Intl.message(
+      'This page is built in a later milestone.',
+      name: 'notBuiltYet',
+      desc: 'Temporary placeholder during development.',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

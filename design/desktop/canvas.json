@@ -1,0 +1,388 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "D-AddToPlaylist.dc.html": {
+      "h": 900,
+      "title": "Add to playlist",
+      "w": 1440,
+      "x": 7600,
+      "y": 5360
+    },
+    "D-Album.dc.html": {
+      "h": 900,
+      "title": "Album · with album menu",
+      "w": 1440,
+      "x": 0,
+      "y": 5360
+    },
+    "D-Albums.dc.html": {
+      "h": 900,
+      "title": "Browse · Albums, sort and A–Z",
+      "w": 1440,
+      "x": 3040,
+      "y": 1320
+    },
+    "D-Artist.dc.html": {
+      "h": 1760,
+      "title": "Artist · full scroll",
+      "w": 1440,
+      "x": 1520,
+      "y": 5360
+    },
+    "D-Artists.dc.html": {
+      "h": 900,
+      "title": "Browse · Artists",
+      "w": 1440,
+      "x": 6080,
+      "y": 1320
+    },
+    "D-Catalogue.dc.html": {
+      "h": 900,
+      "title": "Catalogue artist and album · Lidarr",
+      "w": 1440,
+      "x": 9120,
+      "y": 5360
+    },
+    "D-CoverEditor.dc.html": {
+      "h": 900,
+      "title": "Playlist cover editor",
+      "w": 1440,
+      "x": 6080,
+      "y": 5360
+    },
+    "D-Downloads.dc.html": {
+      "h": 1000,
+      "title": "Downloads · in progress and storage",
+      "w": 1440,
+      "x": 0,
+      "y": 8860
+    },
+    "D-Favourites.dc.html": {
+      "h": 900,
+      "title": "Favourites",
+      "w": 1440,
+      "x": 10640,
+      "y": 5360
+    },
+    "D-Genres.dc.html": {
+      "h": 900,
+      "title": "Browse · Genres",
+      "w": 1440,
+      "x": 7600,
+      "y": 1320
+    },
+    "D-Library.dc.html": {
+      "h": 900,
+      "title": "Select library",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "D-Lyrics.dc.html": {
+      "h": 900,
+      "title": "Now panel · Lyrics",
+      "w": 1440,
+      "x": 1520,
+      "y": 7540
+    },
+    "D-Offline.dc.html": {
+      "h": 900,
+      "title": "Offline mode",
+      "w": 1440,
+      "x": 1520,
+      "y": 8860
+    },
+    "D-PlayOn.dc.html": {
+      "h": 900,
+      "title": "Play on · devices and speaker group",
+      "w": 1440,
+      "x": 4560,
+      "y": 7540
+    },
+    "D-Playlist.dc.html": {
+      "h": 900,
+      "title": "Playlist",
+      "w": 1440,
+      "x": 3040,
+      "y": 5360
+    },
+    "D-Playlists.dc.html": {
+      "h": 900,
+      "title": "Browse · Playlists and New menu",
+      "w": 1440,
+      "x": 9120,
+      "y": 1320
+    },
+    "D-Queue.dc.html": {
+      "h": 900,
+      "title": "Now panel · Queue",
+      "w": 1440,
+      "x": 0,
+      "y": 7540
+    },
+    "D-SearchDrop.dc.html": {
+      "h": 900,
+      "title": "Search · history and quick filters",
+      "w": 1440,
+      "x": 0,
+      "y": 3700
+    },
+    "D-SearchResults.dc.html": {
+      "h": 1240,
+      "title": "Search · results with filters",
+      "w": 1440,
+      "x": 1520,
+      "y": 3700
+    },
+    "D-SetAbout.dc.html": {
+      "h": 1120,
+      "title": "Settings · Support and About",
+      "w": 1440,
+      "x": 10640,
+      "y": 10700
+    },
+    "D-SetConnection.dc.html": {
+      "h": 1260,
+      "title": "Settings · Connection",
+      "w": 1440,
+      "x": 1520,
+      "y": 10700
+    },
+    "D-SetDesktop.dc.html": {
+      "h": 1340,
+      "title": "Settings · Desktop",
+      "w": 1440,
+      "x": 9120,
+      "y": 10700
+    },
+    "D-SetHome.dc.html": {
+      "h": 900,
+      "title": "Settings · Home",
+      "w": 1440,
+      "x": 3040,
+      "y": 10700
+    },
+    "D-SetIntegrations.dc.html": {
+      "h": 1400,
+      "title": "Settings · Integrations",
+      "w": 1440,
+      "x": 7600,
+      "y": 10700
+    },
+    "D-SetInterface.dc.html": {
+      "h": 1240,
+      "title": "Settings · Interface",
+      "w": 1440,
+      "x": 4560,
+      "y": 10700
+    },
+    "D-SetPlayer.dc.html": {
+      "h": 1080,
+      "title": "Settings · Player and lyrics",
+      "w": 1440,
+      "x": 6080,
+      "y": 10700
+    },
+    "D-SetServers.dc.html": {
+      "h": 1300,
+      "title": "Settings · Servers and Link",
+      "w": 1440,
+      "x": 0,
+      "y": 10700
+    },
+    "D-SignIn.dc.html": {
+      "h": 900,
+      "title": "Sign in",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "D-Sleep.dc.html": {
+      "h": 900,
+      "title": "Sleep timer and Info panel",
+      "w": 1440,
+      "x": 3040,
+      "y": 7540
+    },
+    "D-SmartEditor.dc.html": {
+      "h": 900,
+      "title": "Smart playlist editor",
+      "w": 1440,
+      "x": 4560,
+      "y": 5360
+    },
+    "D-Songs.dc.html": {
+      "h": 900,
+      "title": "Browse · Songs, multi-select and menu",
+      "w": 1440,
+      "x": 4560,
+      "y": 1320
+    },
+    "D-Stage.dc.html": {
+      "h": 900,
+      "title": "Stage view · now playing with lyrics",
+      "w": 1440,
+      "x": 6080,
+      "y": 7540
+    },
+    "D-States.dc.html": {
+      "h": 1240,
+      "title": "Dialogs, notices and empty states",
+      "w": 1440,
+      "x": 0,
+      "y": 12520
+    },
+    "D-Stats.dc.html": {
+      "h": 1420,
+      "title": "Stats · ListenBrainz",
+      "w": 1440,
+      "x": 3040,
+      "y": 8860
+    },
+    "D-Switcher.dc.html": {
+      "h": 900,
+      "title": "Server and library switcher",
+      "w": 1440,
+      "x": 1520,
+      "y": 1320
+    },
+    "D-SystemExtras.dc.html": {
+      "h": 900,
+      "title": "Mini player and system integration",
+      "w": 1440,
+      "x": 7600,
+      "y": 7540
+    },
+    "D-TitleBars.dc.html": {
+      "h": 800,
+      "title": "Title bars per platform",
+      "w": 1440,
+      "x": 3040,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "h": 1960,
+      "title": "Home · full scroll",
+      "w": 1440,
+      "x": 0,
+      "y": 1320
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-13T07:19:19Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "row1": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "1 · Start and window",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "row2": {
+      "kind": "title1",
+      "maxW": 8000,
+      "text": "2 · Home and browse",
+      "w": 240,
+      "x": 0,
+      "y": 1020
+    },
+    "row3": {
+      "kind": "title1",
+      "maxW": 2960,
+      "text": "3 · Search",
+      "w": 240,
+      "x": 0,
+      "y": 3400
+    },
+    "row4": {
+      "kind": "title1",
+      "maxW": 8000,
+      "text": "4 · Album, artist, playlist, catalogue",
+      "w": 240,
+      "x": 0,
+      "y": 5060
+    },
+    "row5": {
+      "kind": "title1",
+      "maxW": 8000,
+      "text": "5 · Player",
+      "w": 240,
+      "x": 0,
+      "y": 7240
+    },
+    "row6": {
+      "kind": "title1",
+      "maxW": 4480,
+      "text": "6 · Downloads, offline and stats",
+      "w": 240,
+      "x": 0,
+      "y": 8560
+    },
+    "row7": {
+      "kind": "title1",
+      "maxW": 8000,
+      "text": "7 · Settings",
+      "w": 240,
+      "x": 0,
+      "y": 10400
+    },
+    "row8": {
+      "kind": "title1",
+      "maxW": 1440,
+      "text": "8 · Dialogs, notices and empty states",
+      "w": 240,
+      "x": 0,
+      "y": 12220
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "D-SignIn.dc.html",
+    "D-Library.dc.html",
+    "D-TitleBars.dc.html",
+    "D-Switcher.dc.html",
+    "D-Albums.dc.html",
+    "D-Songs.dc.html",
+    "D-Artists.dc.html",
+    "D-Genres.dc.html",
+    "D-Playlists.dc.html",
+    "D-SearchDrop.dc.html",
+    "D-SearchResults.dc.html",
+    "D-Album.dc.html",
+    "D-Artist.dc.html",
+    "D-Playlist.dc.html",
+    "D-SmartEditor.dc.html",
+    "D-CoverEditor.dc.html",
+    "D-AddToPlaylist.dc.html",
+    "D-Catalogue.dc.html",
+    "D-Favourites.dc.html",
+    "D-Queue.dc.html",
+    "D-Lyrics.dc.html",
+    "D-Sleep.dc.html",
+    "D-PlayOn.dc.html",
+    "D-Stage.dc.html",
+    "D-SystemExtras.dc.html",
+    "D-Downloads.dc.html",
+    "D-Offline.dc.html",
+    "D-Stats.dc.html",
+    "D-SetServers.dc.html",
+    "D-SetConnection.dc.html",
+    "D-SetHome.dc.html",
+    "D-SetInterface.dc.html",
+    "D-SetPlayer.dc.html",
+    "D-SetIntegrations.dc.html",
+    "D-SetDesktop.dc.html",
+    "D-SetAbout.dc.html",
+    "D-States.dc.html"
+  ],
+  "pages": [],
+  "title": "Rondo — desktop"
+}

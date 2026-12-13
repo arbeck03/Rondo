@@ -1,0 +1,214 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/desktop/desktop_app.dart';
+import 'package:jplayer/src/presentation/desktop/design/controls.dart';
+import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
+import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';
+import 'package:jplayer/src/presentation/desktop/window/desktop_window.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../provider_container.dart';
+
+class _MockControls extends Mock implements BarControls {}
+
+class _Volume extends StateNotifier<VolumeState>
+    with Mock
+    implements VolumeNotifier {
+  _Volume() : super(const VolumeState(level: 0.5));
+
+  @override
+  Future<void> setLevel(double value, {bool persist = true}) async =>
+      state = VolumeState(level: value);
+}
+
+class _Pins extends StateNotifier<List<PinnedItem>>
+    with Mock
+    implements PinsNotifier {
+  _Pins() : super(const []);
+}
+
+class _Window extends DesktopWindow {
+  final calls = <String>[];
+
+  @override
+  TitleBarStyleKind get style => TitleBarStyleKind.windows;
+
+  @override
+  final maximised = ValueNotifier(false);
+
+  @override
+  Future<void> minimise() async => calls.add('minimise');
+
+  @override
+  Future<void> toggleMaximise() async => calls.add('maximise');
+
+  @override
+  Future<void> close() async => calls.add('close');
+
+  @override
+  Future<void> startDragging() async => calls.add('drag');
+}
+
+void main() {
+  late _MockControls controls;
+  late _Window window;
+  late ProviderContainer container;
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    controls = _MockControls();
+    window = _Window();
+    when(controls.togglePlay).thenAnswer((_) async {});
+    when(controls.next).thenAnswer((_) async {});
+    container = createProviderContainer(
+      overrides: [
+        desktopWindowProvider.overrideWithValue(window),
+        barControlsProvider.overrideWithValue(controls),
+        barMediaItemProvider.overrideWithValue(null),
+        barSongProvider.overrideWithValue(null),
+        barHasQueueProvider.overrideWithValue(true),
+        barPlayingProvider.overrideWithValue(false),
+        barShuffleProvider.overrideWithValue(false),
+        barRepeatProvider.overrideWithValue(LoopMode.off),
+        barProgressProvider.overrideWithValue(
+          const BarProgress(position: Duration.zero, duration: Duration.zero),
+        ),
+        volumeProvider.overrideWith((ref) => _Volume()),
+        pinsProvider.overrideWith((ref) => _Pins()),
+      ],
+    );
+  });
+
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    Size size = const Size(1440, 900),
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const DesktopApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> chord(WidgetTester tester, LogicalKeyboardKey key) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(key);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+  }
+
+  Finder title(String text) => find.byWidgetPredicate(
+    (w) => w is Text && w.data == text && w.style?.fontSize == 32,
+  );
+
+  Finder iconButton(String label) => find.byWidgetPredicate(
+    (w) => w is DeskIconButton && w.label == label,
+  );
+
+  Finder pressable(String label) => find.byWidgetPredicate(
+    (w) => w is DeskPressable && w.label == label,
+  );
+
+  testWidgets('the sidebar navigates, and back and forward replay it', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    expect(title('Home'), findsOneWidget);
+    expect(find.text('Artists'), findsNothing);
+
+    await tester.tap(find.text('Browse'));
+    await tester.pumpAndSettle();
+    expect(title('Albums'), findsOneWidget);
+    await tester.tap(find.text('Artists'));
+    await tester.pumpAndSettle();
+    expect(title('Artists'), findsOneWidget);
+
+    await tester.tap(iconButton('Back'));
+    await tester.pumpAndSettle();
+    expect(title('Albums'), findsOneWidget);
+    await tester.tap(iconButton('Forward'));
+    await tester.pumpAndSettle();
+    expect(title('Artists'), findsOneWidget);
+  });
+
+  testWidgets('section, panel and playback shortcuts work', (tester) async {
+    await pumpApp(tester);
+
+    await chord(tester, LogicalKeyboardKey.digit5);
+    expect(title('Stats'), findsOneWidget);
+    await chord(tester, LogicalKeyboardKey.comma);
+    expect(title('Servers'), findsOneWidget);
+
+    await chord(tester, LogicalKeyboardKey.keyJ);
+    expect(container.read(nowPanelProvider), NowTab.queue);
+    await chord(tester, LogicalKeyboardKey.keyL);
+    expect(container.read(nowPanelProvider), NowTab.lyrics);
+    await chord(tester, LogicalKeyboardKey.keyL);
+    expect(container.read(nowPanelProvider), isNull);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    verify(controls.togglePlay).called(1);
+    await chord(tester, LogicalKeyboardKey.arrowRight);
+    verify(controls.next).called(1);
+    await chord(tester, LogicalKeyboardKey.arrowUp);
+    expect(container.read(volumeProvider).level, closeTo(0.55, 0.001));
+  });
+
+  testWidgets('keys typed into search do not control playback', (tester) async {
+    await pumpApp(tester);
+    await chord(tester, LogicalKeyboardKey.keyK);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.focusNode!.hasFocus, isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await chord(tester, LogicalKeyboardKey.arrowRight);
+    verifyNever(controls.togglePlay);
+    verifyNever(controls.next);
+  });
+
+  testWidgets('Space on a focused button presses that button only', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    // Tab until the queue button has the focus.
+    final seen = <String>[];
+    for (var i = 0; i < 60; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final focused = FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<DeskIconButton>();
+      seen.add(focused?.label ?? '-');
+      if (seen.last == 'Queue') break;
+    }
+    expect(seen, contains('Queue'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pumpAndSettle();
+    expect(container.read(nowPanelProvider), NowTab.queue);
+    verifyNever(controls.togglePlay);
+  });
+
+  testWidgets('the window buttons act on the window', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(pressable('Minimise'));
+    await tester.tap(pressable('Maximise'));
+    await tester.tap(pressable('Close'));
+    expect(window.calls, ['minimise', 'maximise', 'close']);
+  });
+
+  testWidgets('the shell fits the smallest window', (tester) async {
+    await pumpApp(tester, size: const Size(1120, 700));
+    await chord(tester, LogicalKeyboardKey.keyJ);
+    expect(tester.takeException(), isNull);
+  });
+}

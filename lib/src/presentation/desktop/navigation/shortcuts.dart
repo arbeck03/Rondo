@@ -1,0 +1,107 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+/// What the keyboard can do from anywhere in the window.
+enum DeskAction {
+  playPause(typingSafe: false),
+  previous(typingSafe: false),
+  next(typingSafe: false),
+  volumeUp(typingSafe: false),
+  volumeDown(typingSafe: false),
+  search,
+  lyrics,
+  queue,
+  stage,
+  mini,
+  home,
+  browse,
+  favourites,
+  downloads,
+  stats,
+  settings,
+  back,
+  forward;
+
+  const DeskAction({this.typingSafe = true});
+
+  /// Whether it may fire while a text field has focus. The others would take
+  /// keys the field needs.
+  final bool typingSafe;
+}
+
+/// The bindings of Settings › Desktop; on Windows and Linux Ctrl stands in
+/// for ⌘.
+Map<DeskAction, SingleActivator> defaultShortcuts({required bool mac}) {
+  SingleActivator cmd(LogicalKeyboardKey key, {bool shift = false}) =>
+      SingleActivator(key, meta: mac, control: !mac, shift: shift);
+  return {
+    DeskAction.playPause: const SingleActivator(LogicalKeyboardKey.space),
+    DeskAction.previous: cmd(LogicalKeyboardKey.arrowLeft),
+    DeskAction.next: cmd(LogicalKeyboardKey.arrowRight),
+    DeskAction.volumeUp: cmd(LogicalKeyboardKey.arrowUp),
+    DeskAction.volumeDown: cmd(LogicalKeyboardKey.arrowDown),
+    DeskAction.search: cmd(LogicalKeyboardKey.keyK),
+    DeskAction.lyrics: cmd(LogicalKeyboardKey.keyL),
+    DeskAction.queue: cmd(LogicalKeyboardKey.keyJ),
+    DeskAction.stage: cmd(LogicalKeyboardKey.keyF, shift: true),
+    DeskAction.mini: cmd(LogicalKeyboardKey.keyM, shift: true),
+    DeskAction.home: cmd(LogicalKeyboardKey.digit1),
+    DeskAction.browse: cmd(LogicalKeyboardKey.digit2),
+    DeskAction.favourites: cmd(LogicalKeyboardKey.digit3),
+    DeskAction.downloads: cmd(LogicalKeyboardKey.digit4),
+    DeskAction.stats: cmd(LogicalKeyboardKey.digit5),
+    DeskAction.settings: cmd(LogicalKeyboardKey.comma),
+    DeskAction.back: const SingleActivator(
+      LogicalKeyboardKey.arrowLeft,
+      alt: true,
+    ),
+    DeskAction.forward: const SingleActivator(
+      LogicalKeyboardKey.arrowRight,
+      alt: true,
+    ),
+  };
+}
+
+bool get isMacKeyboard => defaultTargetPlatform == TargetPlatform.macOS;
+
+/// Runs [handlers] for the bound keys pressed anywhere below.
+class DeskShortcuts extends StatelessWidget {
+  const DeskShortcuts({
+    required this.bindings,
+    required this.handlers,
+    required this.child,
+    super.key,
+  });
+
+  final Map<DeskAction, SingleActivator> bindings;
+  final Map<DeskAction, VoidCallback> handlers;
+  final Widget child;
+
+  static bool get _typing {
+    final context = FocusManager.instance.primaryFocus?.context;
+    return context != null &&
+        context.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    for (final MapEntry(key: action, value: activator) in bindings.entries) {
+      if (!activator.accepts(event, HardwareKeyboard.instance)) continue;
+      final handler = handlers[action];
+      if (handler == null || !action.typingSafe && _typing) {
+        return KeyEventResult.ignored;
+      }
+      handler();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    autofocus: true,
+    skipTraversal: true,
+    onKeyEvent: _onKey,
+    child: child,
+  );
+}

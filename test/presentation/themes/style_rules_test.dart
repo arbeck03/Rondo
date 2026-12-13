@@ -52,4 +52,12 @@ void main() {
       isEmpty,
     );
   });
+
+  test('desktop widgets take their colours from the palette', () {
+    final hardCoded = RegExp(r'Color\(0x|Colors\.(?!transparent)\w+');
+    expect([
+      for (final line in matches(hardCoded, allowed: {'design/tokens.dart'}))
+        if (line.startsWith('lib/src/presentation/desktop/')) line,
+    ], isEmpty);
+  });
 }

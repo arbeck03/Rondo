@@ -24,7 +24,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? onShuffle,
     Color? favourite,
     Color? downloaded,
-  }) : divider = divider ?? raised,
+    Color? elevated,
+    Color? dim,
+    Color? selection,
+    Color? selectionLine,
+  }) : _elevated = elevated,
+       _dim = dim,
+       _selection = selection,
+       _selectionLine = selectionLine,
+       divider = divider ?? raised,
        shuffle = shuffle ?? accent,
        onShuffle = onShuffle ?? onAccent,
        favourite = favourite ?? accent,
@@ -112,6 +120,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     accent: Color(0xFF7FD6FF),
     onAccent: Color(0xFF03202E),
     error: _darkError,
+    elevated: Color(0xFF171A1D),
+    dim: Color(0xFF3A4047),
+    selection: Color(0xFF14303D),
+    selectionLine: Color(0xFF1F4A5E),
   );
 
   static const mistPlum = AppPalette(
@@ -200,6 +212,26 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color favourite;
   final Color downloaded;
 
+  final Color? _elevated;
+  final Color? _dim;
+  final Color? _selection;
+  final Color? _selectionLine;
+
+  /// Menus, popovers and the highlighted queue row (desktop). Only Black & Ice
+  /// is drawn; the other palettes derive the next four from their own tokens.
+  Color get elevated => _elevated ?? Color.lerp(surface, raised, 0.4)!;
+
+  /// Unfilled slider tracks and disabled strokes.
+  Color get dim => _dim ?? Color.lerp(raised, muted, 0.25)!;
+
+  /// The fill behind selected rows and the multi-select bar.
+  Color get selection =>
+      _selection ?? Color.alphaBlend(accent.withValues(alpha: 0.16), surface);
+
+  Color get selectionLine =>
+      _selectionLine ??
+      Color.alphaBlend(accent.withValues(alpha: 0.32), surface);
+
   bool get isLight => brightness == Brightness.light;
 
   /// The scrim behind sheets and dialogs (`rgba(0,0,0,.55)` in the design).
@@ -222,6 +254,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? onShuffle,
     Color? favourite,
     Color? downloaded,
+    Color? elevated,
+    Color? dim,
+    Color? selection,
+    Color? selectionLine,
   }) => AppPalette(
     name: name ?? this.name,
     brightness: brightness ?? this.brightness,
@@ -238,6 +274,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     onShuffle: onShuffle ?? this.onShuffle,
     favourite: favourite ?? this.favourite,
     downloaded: downloaded ?? this.downloaded,
+    elevated: elevated ?? _elevated,
+    dim: dim ?? _dim,
+    selection: selection ?? _selection,
+    selectionLine: selectionLine ?? _selectionLine,
   );
 
   @override
@@ -260,6 +300,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
       onShuffle: mix(onShuffle, other.onShuffle),
       favourite: mix(favourite, other.favourite),
       downloaded: mix(downloaded, other.downloaded),
+      elevated: mix(elevated, other.elevated),
+      dim: mix(dim, other.dim),
+      selection: mix(selection, other.selection),
+      selectionLine: mix(selectionLine, other.selectionLine),
     );
   }
 }

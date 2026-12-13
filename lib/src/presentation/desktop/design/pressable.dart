@@ -1,0 +1,118 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
+
+/// Every clickable desktop surface: reachable by Tab, activated with Enter or
+/// Space, with a visible focus ring and an accessible name.
+class DeskPressable extends StatefulWidget {
+  const DeskPressable({
+    required this.builder,
+    required this.onPressed,
+    this.label,
+    this.tooltip,
+    this.radius = DeskRadius.button,
+    this.selected,
+    this.toggled,
+    this.autofocus = false,
+    this.focusNode,
+    this.onSecondaryTap,
+    super.key,
+  });
+
+  final Widget Function(BuildContext context, bool hovered) builder;
+
+  /// Null disables the control.
+  final VoidCallback? onPressed;
+
+  /// The accessible name, when the child has no text of its own.
+  final String? label;
+  final String? tooltip;
+  final double radius;
+  final bool? selected;
+  final bool? toggled;
+  final bool autofocus;
+  final FocusNode? focusNode;
+
+  /// Right click, with the global position of the pointer.
+  final void Function(Offset position)? onSecondaryTap;
+
+  @override
+  State<DeskPressable> createState() => _DeskPressableState();
+}
+
+class _DeskPressableState extends State<DeskPressable> {
+  var _hovered = false;
+  var _focused = false;
+
+  // Local bindings, so the window-wide Space shortcut (play/pause) does not
+  // take the key from a focused control.
+  static const _activation = <ShortcutActivator, Intent>{
+    SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+    SingleActivator(LogicalKeyboardKey.numpadEnter): ActivateIntent(),
+    SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onPressed != null;
+    final palette = AppPalette.from(context);
+
+    Widget child = DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(widget.radius),
+        border: _focused
+            ? Border.all(
+                color: palette.accent,
+                width: 2,
+                strokeAlign: BorderSide.strokeAlignOutside,
+              )
+            : null,
+      ),
+      child: widget.builder(context, enabled && _hovered),
+    );
+
+    child = FocusableActionDetector(
+      enabled: enabled,
+      autofocus: widget.autofocus,
+      focusNode: widget.focusNode,
+      mouseCursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
+      shortcuts: _activation,
+      actions: {
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) => widget.onPressed?.call(),
+        ),
+      },
+      onShowHoverHighlight: (value) => setState(() => _hovered = value),
+      onShowFocusHighlight: (value) => setState(() => _focused = value),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onPressed,
+        onSecondaryTapUp: widget.onSecondaryTap == null
+            ? null
+            : (details) => widget.onSecondaryTap!(details.globalPosition),
+        child: child,
+      ),
+    );
+
+    child = Semantics(
+      container: true,
+      button: true,
+      enabled: enabled,
+      selected: widget.selected,
+      toggled: widget.toggled,
+      label: widget.label,
+      child: child,
+    );
+
+    final tooltip = widget.tooltip;
+    if (tooltip == null) return child;
+    return Tooltip(
+      message: tooltip,
+      excludeFromSemantics: true,
+      waitDuration: Themes.tooltipDelay,
+      child: child,
+    );
+  }
+}

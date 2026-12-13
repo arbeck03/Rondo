@@ -1,24 +1,22 @@
 # Rondo desktop: plan
 
-Status: **waiting for approval.** No app code has been written.
+Status: **approved 2026-12-13.** Milestone 1 (app shell) done; Milestone 2 next.
 
 Branch `desktop/app`, cut from `fork/1-android-hygiene` (`24a8e0e`, Rondo 1.1.1 build 294).
 
-## 0. Questions
+## 0. Decisions
 
-Each has a default, used if you approve without answering it.
-
-| # | Question | Default |
+| # | Topic | Decision (2026-12-13) |
 |---|---|---|
-| Q1 | The boards show **Link** (Settings › Servers, Link devices in Play on, Link a TV, continuity). It was a paid cloud service that you had me remove; only an inert stub is left. | Leave it out. |
-| Q2 | About has **"Opt out of analytics and crash reports"**. Rondo sends neither. | Leave the row out. Add no telemetry. |
-| Q3 | Desktop has **"Check for updates"**, on by default. The mobile app makes no such call. May the app ask `api.github.com/repos/arbeck03/Rondo/releases/latest`? | Yes: once a day, shows the notice from board row 8, opens the download page. No silent install. Flatpak builds hide it. |
-| Q4 | **Support** section: you dropped it on mobile, but the desktop board has it, with placeholders for an e-mail and a Discord link, plus Donate. | Show "Send the app log" (opens the folder or the system share) and "Create a GitHub issue". No e-mail, Discord or Donate unless you give me the addresses. |
-| Q5 | Play on has **"Share what Rondo found?"**, which uploads DLNA device details to the developer. | Leave it out. |
-| Q6 | **Discord** covers need a lookup on `musicbrainz.org` and `coverartarchive.org`. Rich Presence itself is a local socket. The mobile app does not make the cover lookup. | Build it, with "Show album covers on Discord" **off** until you turn it on. It needs a Discord application id of your own; without one the section stays hidden. |
-| Q7 | **macOS and Windows** builds cannot be made or tested on this Linux VM. May I enable GitHub Actions workflows on `arbeck03/Rondo` and push `desktop/app` there? | I ask again at Milestone 1. Without it, only Linux is built and checked. |
-| Q8 | **Signing.** Removing the Gatekeeper and SmartScreen warnings needs an Apple Developer account (99 USD a year) and a Windows certificate. | Ship unsigned (macOS ad-hoc signed) and document the warning. |
-| Q9 | The board **"Smart playlist editor"** is listed in `canvas.json`, but its file `D-SmartEditor.dc.html` is not in the artifact. | Please add it. Until then I will not build that screen from guesswork. If you prefer, I adapt the mobile `ice-P-Editor`, `P-FieldPicker`, `P-RefPicker` and `P-EditorErrors` to the desktop dialog style. |
+| Q1 | Link (paid cloud service, removed earlier) | Left out. |
+| Q2 | Analytics and crash report opt-out | Row left out. No telemetry. |
+| Q3 | Update check | Once a day, `api.github.com/repos/arbeck03/Rondo/releases/latest`; notice and download page. Flatpak builds hide it. |
+| Q4 | Support section | "Send the app log" and "Create a GitHub issue" only. |
+| Q5 | "Share what Rondo found?" DLNA upload | Left out. |
+| Q6 | Discord | **Skipped**: no Rich Presence, no covers, no Discord section. |
+| Q7 | macOS and Windows builds through GitHub Actions | Ask before pushing the branch or enabling workflows. |
+| Q8 | Signing | Unsigned (macOS ad-hoc). |
+| Q9 | Missing "Smart playlist editor" board | Not built from guesswork; checked again at Milestone 6. |
 
 ## 1. Design sources
 
@@ -27,7 +25,7 @@ Desktop artifact version `1797148934-b54d`. All desktop boards were rendered at 
 bundled Manrope into `/tmp/rondo-design/shots/`; these are the references for the screenshot comparisons.
 `/tmp` does not survive a reboot, so Milestone 1 copies the desktop boards into `design/desktop/`.
 
-Where the desktop boards differ from the mobile app, the boards win, except for Q1–Q6:
+Where the desktop boards differ from the mobile app, the boards win, except for the decisions above:
 
 - Default font is **Manrope** (the mobile default setting is Onest).
 - The cover editor offers **Montserrat** again (removed from mobile earlier). It is OFL and will be bundled.
@@ -185,7 +183,7 @@ These need new logic, not only new screens:
 - Info panel: file path and size (the server sends both; the song model must keep them);
 - choosing the download folder, and pausing all downloads;
 - output device choice, mini player, tray, notifications, start at login, rebinding shortcuts;
-- Discord Rich Presence (restored from upstream), update check (Q3).
+- update check (Q3).
 
 ## 8. Milestones
 
@@ -203,7 +201,7 @@ differences fixed, and commits on `desktop/app`. Then I report and you can run i
 | 6 | **Playlists and editors.** | Edit playlists, covers and smart rules. |
 | 7 | **Downloads and offline mode**, storage folder. | Listen offline. |
 | 8 | **Settings and integrations**, Stats. | Change everything, scrobble. |
-| 9 | **Casting and OS integration.** Chromecast, DLNA, groups, output device, media controls, tray, mini player, notifications, Discord. | Cast and control from the system. |
+| 9 | **Casting and OS integration.** Chromecast, DLNA, groups, output device, media controls, tray, mini player, notifications. | Cast and control from the system. |
 | 10 | **Packaging.** AppImage, Flatpak, exe, dmg, update notice. | Install it. |
 
 Playback through the system media controls is wired in Milestone 3 on Linux, so the player is usable early.
@@ -222,3 +220,18 @@ Playback through the system media controls is wired in Milestone 3 on Linux, so 
 - **Size.** 37 boards plus casting and three platforms. Milestones 3, 8 and 9 are the big ones.
 - **Old packages.** `smtc_windows` and `media_kit_native_event_loop` come from the pre-removal lock file and
   may need updating for Flutter 3.47.9.
+
+## 10. Progress
+
+### Milestone 1: app shell (2026-12-13)
+
+Run it with `flutter run -d linux`; `--dart-define=RONDO_START=/gallery` opens the component page.
+
+- Code: `lib/src/presentation/desktop/`; boards copied to `design/desktop/`.
+- The shell has its own routes without a nested navigator, which trapped the keyboard focus in the content.
+- Deferred to Milestone 3, with playback: scrobbling, forward cache, infinite play, queue restore and the
+  other background listeners that `app.dart` starts on mobile.
+- Deferred to Milestone 10: the Linux packaging scripts and the Windows installer (restore from `a615c7d^`).
+- The macOS and Windows runners are renamed but have never been built (Q7).
+- Play on, Sleep timer and Stage view are disabled in the player bar until their milestones. Stage view and
+  mini player shortcuts do nothing yet.
