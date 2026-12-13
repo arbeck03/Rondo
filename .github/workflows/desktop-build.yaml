@@ -59,14 +59,15 @@ jobs:
           flutter build macos --release -v 2>&1 | tee build.log
       - name: Report build errors
         if: failure()
-        # Annotations can be read without signing in, unlike job logs.
+        # Annotations can be read without signing in, unlike job logs. A step
+        # shows at most ten of each kind, so the lines go in one each.
         run: |
-          grep -E "error:|Error:|ERROR|failed|Failed" build.log \
-            | grep -v "^\[" | tail -n 40 \
-            | while IFS= read -r line; do echo "::error::${line:0:900}"; done
-          tail -n 25 build.log | while IFS= read -r line; do
-            echo "::warning::${line:0:900}"
-          done
+          join() { awk '{ gsub(/%/, "%25"); printf "%s%%0A", substr($0, 1, 400) }'; }
+          errors=$(grep -E "error:|BUILD FAILED|Exception|failed with|Error \(Xcode\)" build.log \
+            | grep -vE " = |^ *#[0-9]" | tail -n 60 | join)
+          echo "::error title=Build errors::${errors}"
+          last=$(grep -vE "^ *#[0-9]|asynchronous suspension| = " build.log | tail -n 80 | join)
+          echo "::warning title=End of the build log::${last}"
       - name: Zip
         run: |
           cd build/macos/Build/Products/Release
@@ -100,8 +101,9 @@ jobs:
         shell: bash
         run: |
           [ -f build.log ] || exit 0
-          grep -E "error|Error|failed" build.log | tail -n 40 \
-            | while IFS= read -r line; do echo "::error::${line:0:900}"; done
+          join() { awk '{ gsub(/%/, "%25"); printf "%s%%0A", substr($0, 1, 400) }'; }
+          errors=$(grep -E "error|Error|failed" build.log | tail -n 60 | join)
+          echo "::error title=Build errors::${errors}"
       - uses: actions/upload-artifact@v4
         with:
           name: rondo-windows-x64
