@@ -30,6 +30,7 @@ MediaItem mediaItemFor(
         streamed: streamed,
       ),
       'artistId': ?artistId,
+      'albumId': ?song.albumId,
     },
   );
 }

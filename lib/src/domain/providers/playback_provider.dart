@@ -1091,6 +1091,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
         'artistId': song.effectiveArtists.first.id
       else if (album.albumArtists.isNotEmpty)
         'artistId': album.albumArtists.first.id,
+      'albumId': ?song.albumId,
     };
 
     return (

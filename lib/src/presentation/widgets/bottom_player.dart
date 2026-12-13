@@ -314,14 +314,34 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    MarqueeText(
-                      currentSong?.title ?? '',
-                      bounce: true,
-                      style: TextStyle(
-                        fontSize: 23,
-                        fontWeight: FontWeight.w800,
-                        height: 1.3,
-                        color: palette.text,
+                    GestureDetector(
+                      key: const ValueKey('player-title'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: currentSong?.extras?['albumId'] != null
+                          ? () async {
+                              final albumId =
+                                  currentSong!.extras!['albumId'] as String;
+                              final item = await ref
+                                  .read(mediaServerClientProvider)
+                                  .getItem(albumId, kind: ItemKind.album);
+                              if (!context.mounted) return;
+                              final router = GoRouter.of(context);
+                              Navigator.of(context).pop();
+                              router.goNamed(
+                                Routes.album.name,
+                                extra: {'album': item},
+                              );
+                            }
+                          : null,
+                      child: MarqueeText(
+                        currentSong?.title ?? '',
+                        bounce: true,
+                        style: TextStyle(
+                          fontSize: 23,
+                          fontWeight: FontWeight.w800,
+                          height: 1.3,
+                          color: palette.text,
+                        ),
                       ),
                     ),
                     ClickableWidget(

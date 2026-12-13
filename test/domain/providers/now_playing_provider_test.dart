@@ -213,5 +213,28 @@ void main() {
       expect(item.artist, 'Various Artists');
       expect(item.extras?['artistId'], 'va');
     });
+
+    test("- carries the song's album id, never the queue's", () {
+      const song = LibraryItem(
+        id: 'song-3',
+        name: 'Track',
+        kind: ItemKind.song,
+        albumId: 'alb-1',
+      );
+      const loose = LibraryItem(
+        id: 'song-4',
+        name: 'Loose',
+        kind: ItemKind.song,
+      );
+
+      expect(
+        mediaItemFor(song, album: compilation).extras?['albumId'],
+        'alb-1',
+      );
+      expect(
+        mediaItemFor(loose, album: compilation).extras?.containsKey('albumId'),
+        isFalse,
+      );
+    });
   });
 }
