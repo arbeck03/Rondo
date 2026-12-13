@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
+import 'package:jplayer/src/presentation/desktop/design/input_mode.dart';
 import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
@@ -96,5 +97,42 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     expect(values.last, closeTo(0.55, 0.001));
+  });
+
+  // Last in the file: once watched, the input mode stays watched.
+  testWidgets('a menu opened with the mouse rings no row until a key', (
+    tester,
+  ) async {
+    DeskInput.watch();
+    final chosen = <String>[];
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => PillButton(
+            label: 'Open',
+            onPressed: () => showDeskMenu(
+              context,
+              position: menuAnchorBelow(context),
+              entries: [
+                DeskMenuItem(label: 'Play', onSelected: () => chosen.add('p')),
+                DeskMenuItem(label: 'Next', onSelected: () => chosen.add('n')),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    // The menu holds the focus, but no row has it.
+    expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
+
+    // The first arrow key goes to the first row.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(chosen, ['p']);
   });
 }

@@ -14,9 +14,9 @@ Branch `desktop/app`, cut from `fork/1-android-hygiene` (`24a8e0e`, Rondo 1.1.1 
 | Q4 | Support section | "Send the app log" and "Create a GitHub issue" only. |
 | Q5 | "Share what Rondo found?" DLNA upload | Left out. |
 | Q6 | Discord | **Skipped**: no Rich Presence, no covers, no Discord section. |
-| Q7 | macOS and Windows builds through GitHub Actions | Ask before pushing the branch or enabling workflows. |
+| Q7 | macOS and Windows builds through GitHub Actions | Approved: `desktop/app` is pushed to `arbeck03/Rondo`; `.github/workflows/desktop-build.yaml` builds all three. |
 | Q8 | Signing | Unsigned (macOS ad-hoc). |
-| Q9 | Missing "Smart playlist editor" board | Not built from guesswork; checked again at Milestone 6. |
+| Q9 | Missing "Smart playlist editor" board | Not needed for now; left out of Milestone 6. |
 
 ## 1. Design sources
 
@@ -229,9 +229,28 @@ Run it with `flutter run -d linux`; `--dart-define=RONDO_START=/gallery` opens t
 
 - Code: `lib/src/presentation/desktop/`; boards copied to `design/desktop/`.
 - The shell has its own routes without a nested navigator, which trapped the keyboard focus in the content.
-- Deferred to Milestone 3, with playback: scrobbling, forward cache, infinite play, queue restore and the
-  other background listeners that `app.dart` starts on mobile.
+- The background listeners and queue restore that `app.dart` starts on mobile moved forward to Milestone 2.
 - Deferred to Milestone 10: the Linux packaging scripts and the Windows installer (restore from `a615c7d^`).
-- The macOS and Windows runners are renamed but have never been built (Q7).
+- CI: Linux builds. The first macOS run failed in `flutter build macos` and the Windows run failed inside
+  flutter-action (exit 127). Job logs need a token, so the workflow now repeats build errors as annotations,
+  which the public API serves, and Windows installs Flutter with `git clone`.
 - Play on, Sleep timer and Stage view are disabled in the player bar until their milestones. Stage view and
   mini player shortcuts do nothing yet.
+
+### Milestone 2: sign-in, library and Home (2026-12-13)
+
+- The router has an auth gate like the phone's: a splash while the session restores, then Sign in, then
+  Select library, then Home. Add server is a route of its own.
+- Sign in uses the phone's providers: server discovery, the probe, the certificate prompt and its errors.
+  Enter submits from any field. "Remember this server" off logs out of that server when Rondo quits.
+- Select library opens the only library of a server without asking, as on the phone.
+- The sidebar card opens the server and library switcher from the board (Sign in again, Open, Add server,
+  Manage servers). Log out asks first and names the downloads it deletes.
+- Home: Jump back in, the day's mixes and On Repeat as tiles, Recently added, Recent releases, Recently and
+  Frequently played, Favourites and Playlists, with the phone's row settings (Edit rows) and refresh timer.
+  Empty rows are left out, as on the phone.
+- Not shown, for lack of data: song counts on playlist cards (items carry none) and "See all" on Recent
+  releases (no browse view sorts by release date yet; Milestone 3).
+- Menus opened with the mouse don't ring their first row; from the keyboard they do.
+- Screenshots ran against the test server. Its fresh account has no listening history, so the top row
+  (Jump back in, mixes, On Repeat) was empty there; widget tests cover it.

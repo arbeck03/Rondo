@@ -9,6 +9,8 @@ import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';
 import 'package:jplayer/src/presentation/desktop/window/desktop_window.dart';
+import 'package:jplayer/src/providers/auth_provider.dart';
+import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,6 +34,36 @@ class _Pins extends StateNotifier<List<PinnedItem>>
     implements PinsNotifier {
   _Pins() : super(const []);
 }
+
+class _SignedIn extends AuthNotifier {
+  @override
+  Future<bool?> build() async => true;
+}
+
+class _Library extends CurrentLibraryNotifier {
+  @override
+  Future<LibraryItem?> build() async =>
+      const LibraryItem(id: 'lib', name: 'Music', kind: ItemKind.library);
+}
+
+/// Home with every row hidden and nothing to resume.
+final quietHome = [
+  for (final setting in [
+    AppSetting.recentlyAddedHidden,
+    AppSetting.recentReleasesHidden,
+    AppSetting.generatedPlaylistsDisabled,
+    AppSetting.recentlyPlayedHidden,
+    AppSetting.frequentlyPlayedHidden,
+    AppSetting.favouritesHidden,
+    AppSetting.homePlaylistsHidden,
+  ])
+    settingProvider(setting).overrideWithValue(true),
+  homePlaylistsProvider.overrideWith((_) async => const []),
+  jumpBackInProvider.overrideWithValue(const []),
+  onRepeatCardProvider.overrideWith((_) async => null),
+  likedSongsPlaylistProvider.overrideWithValue(null),
+  isOfflineProvider.overrideWithValue(false),
+];
 
 class _Window extends DesktopWindow {
   final calls = <String>[];
@@ -81,6 +113,9 @@ void main() {
         ),
         volumeProvider.overrideWith((ref) => _Volume()),
         pinsProvider.overrideWith((ref) => _Pins()),
+        authProvider.overrideWith(_SignedIn.new),
+        currentLibraryProvider.overrideWith(_Library.new),
+        ...quietHome,
       ],
     );
   });
@@ -95,7 +130,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const DesktopApp(),
+        child: const DesktopApp(backgroundWork: false),
       ),
     );
     await tester.pumpAndSettle();

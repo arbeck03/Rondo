@@ -505,5 +505,72 @@
   "notBuiltYet": "This page is built in a later milestone.",
   "@notBuiltYet": {
     "description": "Temporary placeholder during development."
+  },
+  "sectionFailed": "Could not load this section.",
+  "recentlyAdded": "Recently added",
+  "recentReleases": "Recent releases",
+  "madeForYou": "Made for you",
+  "recentlyPlayed": "Recently played",
+  "frequentlyPlayed": "Frequently played",
+  "openItem": "Open",
+  "showOnHome": "Show on Home",
+  "homeRefreshed": "Home page refreshed",
+  "editRows": "Edit rows",
+  "refreshHome": "Refresh Home",
+  "homeOffline": "You're offline. Your downloads still play.",
+  "last30Days": "Last 30 days",
+  "artistAndMore": "{name} and more",
+  "@artistAndMore": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "jumpBackIn": "Jump back in",
+  "resumeAt": "Resume at {time}",
+  "@resumeAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "songOfSongs": "Song {index} of {count}",
+  "@songOfSongs": {
+    "placeholders": {
+      "index": {},
+      "count": {}
+    }
+  },
+  "nothingHereYet": "Nothing here yet.",
+  "selectLibraryTitle": "Select library",
+  "noLibrariesFound": "This server has no music libraries.",
+  "continueLabel": "Continue",
+  "logOut": "Log out",
+  "certificateTitle": "This server’s certificate isn’t trusted",
+  "certificateMessage": "{host} uses a certificate Rondo can’t verify. Trust it only if you set up this server yourself.",
+  "@certificateMessage": {
+    "placeholders": {
+      "host": {}
+    }
+  },
+  "trustCertificate": "Trust this certificate",
+  "addServer": "Add server",
+  "rememberServer": "Remember this server on this computer",
+  "signingIn": "Signing in…",
+  "signInButton": "Sign in",
+  "welcomeTagline": "Your Navidrome, Subsonic or OpenSubsonic library, on your desktop.",
+  "signInAgain": "Sign in again",
+  "openServer": "Open",
+  "manageServers": "Manage servers",
+  "logOutOf": "Log out of {name}?",
+  "@logOutOf": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "logOutMessage": "You will be signed out of this server.",
+  "logOutDeletesDownloads": "{count, plural, one{Its downloaded song will be deleted from this computer.} other{Its {count} downloaded songs will be deleted from this computer.}}",
+  "@logOutDeletesDownloads": {
+    "placeholders": {
+      "count": {}
+    }
   }
 }

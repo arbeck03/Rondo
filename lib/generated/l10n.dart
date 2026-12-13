@@ -1197,6 +1197,308 @@ class S {
       args: [],
     );
   }
+
+  /// `Could not load this section.`
+  String get sectionFailed {
+    return Intl.message(
+      'Could not load this section.',
+      name: 'sectionFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recently added`
+  String get recentlyAdded {
+    return Intl.message(
+      'Recently added',
+      name: 'recentlyAdded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recent releases`
+  String get recentReleases {
+    return Intl.message(
+      'Recent releases',
+      name: 'recentReleases',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Made for you`
+  String get madeForYou {
+    return Intl.message('Made for you', name: 'madeForYou', desc: '', args: []);
+  }
+
+  /// `Recently played`
+  String get recentlyPlayed {
+    return Intl.message(
+      'Recently played',
+      name: 'recentlyPlayed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Frequently played`
+  String get frequentlyPlayed {
+    return Intl.message(
+      'Frequently played',
+      name: 'frequentlyPlayed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open`
+  String get openItem {
+    return Intl.message('Open', name: 'openItem', desc: '', args: []);
+  }
+
+  /// `Show on Home`
+  String get showOnHome {
+    return Intl.message('Show on Home', name: 'showOnHome', desc: '', args: []);
+  }
+
+  /// `Home page refreshed`
+  String get homeRefreshed {
+    return Intl.message(
+      'Home page refreshed',
+      name: 'homeRefreshed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Edit rows`
+  String get editRows {
+    return Intl.message('Edit rows', name: 'editRows', desc: '', args: []);
+  }
+
+  /// `Refresh Home`
+  String get refreshHome {
+    return Intl.message(
+      'Refresh Home',
+      name: 'refreshHome',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You're offline. Your downloads still play.`
+  String get homeOffline {
+    return Intl.message(
+      'You\'re offline. Your downloads still play.',
+      name: 'homeOffline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Last 30 days`
+  String get last30Days {
+    return Intl.message('Last 30 days', name: 'last30Days', desc: '', args: []);
+  }
+
+  /// `{name} and more`
+  String artistAndMore(Object name) {
+    return Intl.message(
+      '$name and more',
+      name: 'artistAndMore',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Jump back in`
+  String get jumpBackIn {
+    return Intl.message('Jump back in', name: 'jumpBackIn', desc: '', args: []);
+  }
+
+  /// `Resume at {time}`
+  String resumeAt(Object time) {
+    return Intl.message(
+      'Resume at $time',
+      name: 'resumeAt',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `Song {index} of {count}`
+  String songOfSongs(Object index, Object count) {
+    return Intl.message(
+      'Song $index of $count',
+      name: 'songOfSongs',
+      desc: '',
+      args: [index, count],
+    );
+  }
+
+  /// `Nothing here yet.`
+  String get nothingHereYet {
+    return Intl.message(
+      'Nothing here yet.',
+      name: 'nothingHereYet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select library`
+  String get selectLibraryTitle {
+    return Intl.message(
+      'Select library',
+      name: 'selectLibraryTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This server has no music libraries.`
+  String get noLibrariesFound {
+    return Intl.message(
+      'This server has no music libraries.',
+      name: 'noLibrariesFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Continue`
+  String get continueLabel {
+    return Intl.message('Continue', name: 'continueLabel', desc: '', args: []);
+  }
+
+  /// `Log out`
+  String get logOut {
+    return Intl.message('Log out', name: 'logOut', desc: '', args: []);
+  }
+
+  /// `This server’s certificate isn’t trusted`
+  String get certificateTitle {
+    return Intl.message(
+      'This server’s certificate isn’t trusted',
+      name: 'certificateTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{host} uses a certificate Rondo can’t verify. Trust it only if you set up this server yourself.`
+  String certificateMessage(Object host) {
+    return Intl.message(
+      '$host uses a certificate Rondo can’t verify. Trust it only if you set up this server yourself.',
+      name: 'certificateMessage',
+      desc: '',
+      args: [host],
+    );
+  }
+
+  /// `Trust this certificate`
+  String get trustCertificate {
+    return Intl.message(
+      'Trust this certificate',
+      name: 'trustCertificate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add server`
+  String get addServer {
+    return Intl.message('Add server', name: 'addServer', desc: '', args: []);
+  }
+
+  /// `Remember this server on this computer`
+  String get rememberServer {
+    return Intl.message(
+      'Remember this server on this computer',
+      name: 'rememberServer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Signing in…`
+  String get signingIn {
+    return Intl.message('Signing in…', name: 'signingIn', desc: '', args: []);
+  }
+
+  /// `Sign in`
+  String get signInButton {
+    return Intl.message('Sign in', name: 'signInButton', desc: '', args: []);
+  }
+
+  /// `Your Navidrome, Subsonic or OpenSubsonic library, on your desktop.`
+  String get welcomeTagline {
+    return Intl.message(
+      'Your Navidrome, Subsonic or OpenSubsonic library, on your desktop.',
+      name: 'welcomeTagline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Sign in again`
+  String get signInAgain {
+    return Intl.message(
+      'Sign in again',
+      name: 'signInAgain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open`
+  String get openServer {
+    return Intl.message('Open', name: 'openServer', desc: '', args: []);
+  }
+
+  /// `Manage servers`
+  String get manageServers {
+    return Intl.message(
+      'Manage servers',
+      name: 'manageServers',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Log out of {name}?`
+  String logOutOf(Object name) {
+    return Intl.message(
+      'Log out of $name?',
+      name: 'logOutOf',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `You will be signed out of this server.`
+  String get logOutMessage {
+    return Intl.message(
+      'You will be signed out of this server.',
+      name: 'logOutMessage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, one{Its downloaded song will be deleted from this computer.} other{Its {count} downloaded songs will be deleted from this computer.}}`
+  String logOutDeletesDownloads(num count) {
+    return Intl.plural(
+      count,
+      one: 'Its downloaded song will be deleted from this computer.',
+      other: 'Its $count downloaded songs will be deleted from this computer.',
+      name: 'logOutDeletesDownloads',
+      desc: '',
+      args: [count],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

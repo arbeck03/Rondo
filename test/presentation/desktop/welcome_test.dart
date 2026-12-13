@@ -1,0 +1,193 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/data/params/params.dart';
+import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/data/services/server_discovery_service.dart';
+import 'package:jplayer/src/data/services/server_probe_service.dart';
+import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/desktop/design/fields.dart';
+import 'package:jplayer/src/presentation/desktop/navigation/auth_gate.dart';
+import 'package:jplayer/src/presentation/desktop/pages/library_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/sign_in_page.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/providers/auth_provider.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../provider_container.dart';
+
+class _MockAuth extends AsyncNotifier<bool?> with Mock implements AuthNotifier {
+  @override
+  Future<bool?> build() async => false;
+}
+
+class _MockProbe extends Mock implements ServerProbeService {}
+
+class _MockDiscovery extends Mock implements ServerDiscoveryService {}
+
+class _Libraries extends LibrariesNotifier {
+  _Libraries(this.items);
+
+  final List<LibraryItem> items;
+
+  @override
+  Future<List<LibraryItem>> build() async => items;
+}
+
+class _Library extends CurrentLibraryNotifier {
+  LibraryItem? chosen;
+
+  @override
+  Future<LibraryItem?> build() async => null;
+
+  @override
+  Future<void> setLibrary(LibraryItem lib) async {
+    chosen = lib;
+    state = AsyncData(lib);
+  }
+}
+
+class _FakeCredentials extends Fake implements UserCredentials {}
+
+LibraryItem _lib(String id, String name) =>
+    LibraryItem(id: id, name: name, kind: ItemKind.library);
+
+void main() {
+  setUpAll(() => registerFallbackValue(_FakeCredentials()));
+
+  group('the auth gate', () {
+    test('keeps each state on its own page', () {
+      expect(AuthGate.unknown.redirect('/home', start: '/home'), '/');
+      expect(AuthGate.signedOut.redirect('/home', start: '/home'), '/login');
+      expect(AuthGate.signedOut.redirect('/login', start: '/home'), isNull);
+      expect(AuthGate.noLibrary.redirect('/home', start: '/home'), '/library');
+      expect(AuthGate.ready.redirect('/login', start: '/home'), '/home');
+      expect(AuthGate.ready.redirect('/library', start: '/home'), '/home');
+      expect(AuthGate.ready.redirect('/browse/albums', start: '/home'), isNull);
+    });
+  });
+
+  Future<ProviderContainer> pump(
+    WidgetTester tester,
+    Widget page,
+    List<Override> overrides,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = createProviderContainer(overrides: overrides);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: Themes.of(ColorTheme.blackIce),
+          localizationsDelegates: const [S.delegate],
+          home: Material(child: page),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  group('Sign in', () {
+    late _MockAuth auth;
+    late _MockProbe probe;
+    late _MockDiscovery discovery;
+
+    setUp(() {
+      auth = _MockAuth();
+      probe = _MockProbe();
+      discovery = _MockDiscovery();
+      when(discovery.discover).thenAnswer((_) => const Stream.empty());
+    });
+
+    List<Override> overrides() => [
+      authProvider.overrideWith(() => auth),
+      serverProbeServiceProvider.overrideWithValue(probe),
+      serverDiscoveryServiceProvider.overrideWithValue(discovery),
+      lastServerUrlProvider.overrideWith((_) async => null),
+    ];
+
+    Finder field(String label) => find.descendant(
+      of: find.byWidgetPredicate(
+        (w) => w is DeskTextField && w.label == label,
+      ),
+      matching: find.byType(TextField),
+    );
+
+    testWidgets('asks for the address and login before trying', (
+      tester,
+    ) async {
+      await pump(tester, const DeskSignInPage(), overrides());
+      await tester.tap(find.text('Sign in'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Server URL and login are required'), findsOneWidget);
+      verifyNever(
+        () => auth.login(any(), serverType: any(named: 'serverType')),
+      );
+    });
+
+    testWidgets('shows the server error under the form', (tester) async {
+      when(() => probe.discover(any())).thenAnswer((_) async => null);
+      when(
+        () => auth.login(any(), serverType: any(named: 'serverType')),
+      ).thenAnswer((_) async => 'Wrong login or password');
+      await pump(tester, const DeskSignInPage(), overrides());
+
+      await tester.enterText(field('Server URL'), 'music.example.com');
+      await tester.enterText(field('Login'), 'anna');
+      await tester.enterText(field('Password'), 'secret');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      final credentials =
+          verify(
+                () => auth.login(
+                  captureAny(),
+                  serverType: any(named: 'serverType'),
+                ),
+              ).captured.single
+              as UserCredentials;
+      expect(credentials.username, 'anna');
+      expect(credentials.pw, 'secret');
+      expect(find.text('Wrong login or password'), findsOneWidget);
+    });
+  });
+
+  group('Select library', () {
+    testWidgets('opens the library chosen with Continue', (tester) async {
+      final library = _Library();
+      await pump(tester, const DeskLibraryPage(), [
+        librariesProvider.overrideWith(
+          () => _Libraries([_lib('a', 'Music'), _lib('b', 'Vinyl rips')]),
+        ),
+        currentLibraryProvider.overrideWith(() => library),
+      ]);
+
+      expect(find.text('Music'), findsOneWidget);
+      await tester.tap(find.text('Vinyl rips'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+
+      expect(library.chosen?.id, 'b');
+    });
+
+    testWidgets('opens the only library without asking', (tester) async {
+      final library = _Library();
+      await pump(tester, const DeskLibraryPage(), [
+        librariesProvider.overrideWith(() => _Libraries([_lib('a', 'Music')])),
+        currentLibraryProvider.overrideWith(() => library),
+      ]);
+
+      expect(library.chosen?.id, 'a');
+    });
+  });
+}

@@ -1,0 +1,132 @@
+import 'package:flutter/material.dart';
+import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
+import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
+
+/// A labelled text field: 42 tall on the raised fill, red outline on error.
+class DeskTextField extends StatelessWidget {
+  const DeskTextField({
+    required this.label,
+    required this.controller,
+    this.icon,
+    this.hint,
+    this.obscure = false,
+    this.error = false,
+    this.focusNode,
+    this.autofocus = false,
+    this.onSubmitted,
+    this.autofillHints,
+    this.textInputAction,
+    super.key,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final DeskIcons? icon;
+  final String? hint;
+  final bool obscure;
+  final bool error;
+  final FocusNode? focusNode;
+  final bool autofocus;
+  final ValueChanged<String>? onSubmitted;
+  final Iterable<String>? autofillHints;
+  final TextInputAction? textInputAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    final style = DeskText.body.copyWith(color: palette.text);
+    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: color, width: width),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 6,
+      children: [
+        ExcludeSemantics(
+          child: Text(
+            label,
+            style: DeskText.columnHeader.copyWith(color: palette.muted),
+          ),
+        ),
+        SizedBox(
+          height: 42,
+          child: Semantics(
+            label: label,
+            child: TextField(
+              controller: controller,
+              focusNode: focusNode,
+              autofocus: autofocus,
+              obscureText: obscure,
+              onSubmitted: onSubmitted,
+              // Enter keeps the focus here, so a fix can be typed at once.
+              onEditingComplete: onSubmitted == null ? null : () {},
+              autofillHints: autofillHints,
+              textInputAction: textInputAction,
+              style: style,
+              cursorColor: palette.accent,
+              decoration: InputDecoration(
+                hintText: hint,
+                hintStyle: style.copyWith(color: palette.muted),
+                filled: true,
+                fillColor: palette.raised,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                prefixIcon: icon == null
+                    ? null
+                    : Padding(
+                        padding: const EdgeInsets.only(left: 14, right: 8),
+                        child: DeskIcon(icon!, size: 16, color: palette.muted),
+                      ),
+                prefixIconConstraints: const BoxConstraints(),
+                enabledBorder: error
+                    ? border(palette.error, 1.5)
+                    : border(palette.raised, 1.5),
+                focusedBorder: border(
+                  error ? palette.error : palette.accent,
+                  1.5,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A line of red text with a warning sign, under a form.
+class DeskErrorLine extends StatelessWidget {
+  const DeskErrorLine(this.message, {super.key});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return Semantics(
+      liveRegion: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: DeskIcon(DeskIcons.warning, size: 16, color: palette.error),
+          ),
+          Expanded(
+            child: Text(
+              message,
+              style: DeskText.menu.copyWith(color: palette.error),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

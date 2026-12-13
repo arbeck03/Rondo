@@ -78,6 +78,7 @@ class PillButton extends StatelessWidget {
     this.icon,
     this.style = PillStyle.neutral,
     this.height = 36,
+    this.expand = false,
     super.key,
   });
 
@@ -86,6 +87,9 @@ class PillButton extends StatelessWidget {
   final DeskIcons? icon;
   final PillStyle style;
   final double height;
+
+  /// Fill the width it is given.
+  final bool expand;
 
   @override
   Widget build(BuildContext context) {
@@ -117,7 +121,7 @@ class PillButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(height / 2),
           ),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             spacing: 8,
             children: [

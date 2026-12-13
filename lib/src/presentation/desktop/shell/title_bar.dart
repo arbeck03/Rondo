@@ -13,19 +13,27 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 class DeskTitleBar extends StatelessWidget {
   const DeskTitleBar({
     required this.window,
-    required this.history,
-    required this.searchController,
-    required this.searchFocus,
-    required this.onSearch,
+    required NavigationHistory this.history,
+    required TextEditingController this.searchController,
+    required FocusNode this.searchFocus,
+    required ValueChanged<String> this.onSearch,
     required this.shortcutHint,
     super.key,
   });
 
+  /// The bar of the windows before sign-in: no history and no search.
+  const DeskTitleBar.bare({required this.window, super.key})
+    : history = null,
+      searchController = null,
+      searchFocus = null,
+      onSearch = null,
+      shortcutHint = const [];
+
   final DesktopWindow window;
-  final NavigationHistory history;
-  final TextEditingController searchController;
-  final FocusNode searchFocus;
-  final ValueChanged<String> onSearch;
+  final NavigationHistory? history;
+  final TextEditingController? searchController;
+  final FocusNode? searchFocus;
+  final ValueChanged<String>? onSearch;
 
   /// The keys that focus the search field, such as `['Ctrl', 'K']`.
   final List<String> shortcutHint;
@@ -57,59 +65,61 @@ class DeskTitleBar extends StatelessWidget {
                 onDoubleTap: window.toggleMaximise,
               ),
             ),
-          Positioned(
-            left: DeskMetrics.sidebarWidth + 16,
-            top: 6,
-            child: ListenableBuilder(
-              listenable: history,
-              builder: (context, _) => Row(
-                spacing: 4,
-                children: [
-                  DeskIconButton(
-                    icon: DeskIcons.back,
-                    label: s.goBack,
-                    size: 32,
-                    iconSize: 18,
-                    background: history.canGoBack ? palette.raised : null,
-                    onPressed: history.canGoBack ? history.back : null,
-                  ),
-                  DeskIconButton(
-                    icon: DeskIcons.forward,
-                    label: s.goForward,
-                    size: 32,
-                    iconSize: 18,
-                    background: history.canGoForward ? palette.raised : null,
-                    onPressed: history.canGoForward ? history.forward : null,
-                  ),
-                ],
+          if (history case final history?)
+            Positioned(
+              left: DeskMetrics.sidebarWidth + 16,
+              top: 6,
+              child: ListenableBuilder(
+                listenable: history,
+                builder: (context, _) => Row(
+                  spacing: 4,
+                  children: [
+                    DeskIconButton(
+                      icon: DeskIcons.back,
+                      label: s.goBack,
+                      size: 32,
+                      iconSize: 18,
+                      background: history.canGoBack ? palette.raised : null,
+                      onPressed: history.canGoBack ? history.back : null,
+                    ),
+                    DeskIconButton(
+                      icon: DeskIcons.forward,
+                      label: s.goForward,
+                      size: 32,
+                      iconSize: 18,
+                      background: history.canGoForward ? palette.raised : null,
+                      onPressed: history.canGoForward ? history.forward : null,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          Positioned(
-            // Centred over the content, clear of the history buttons and the
-            // window buttons.
-            left: DeskMetrics.sidebarWidth,
-            right: 0,
-            top: 6,
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: buttons > 92 ? buttons + 8 : 92,
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: DeskMetrics.searchWidth,
-                  ),
-                  child: _SearchField(
-                    controller: searchController,
-                    focusNode: searchFocus,
-                    onSubmitted: onSearch,
-                    hint: shortcutHint,
+          if (searchController case final searchController?)
+            Positioned(
+              // Centred over the content, clear of the history buttons and the
+              // window buttons.
+              left: DeskMetrics.sidebarWidth,
+              right: 0,
+              top: 6,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: buttons > 92 ? buttons + 8 : 92,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: DeskMetrics.searchWidth,
+                    ),
+                    child: _SearchField(
+                      controller: searchController,
+                      focusNode: searchFocus!,
+                      onSubmitted: onSearch!,
+                      hint: shortcutHint,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
           if (window.style == TitleBarStyleKind.windows)
             Positioned(
               right: 0,

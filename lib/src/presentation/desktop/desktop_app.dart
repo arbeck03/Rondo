@@ -1,3 +1,4 @@
+import 'dart:async' show scheduleMicrotask, unawaited;
 import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/cupertino.dart';
@@ -6,9 +7,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/domain/providers/cast_failure_provider.dart';
+import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
+import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
+import 'package:jplayer/src/domain/providers/forward_cache_provider.dart';
+import 'package:jplayer/src/domain/providers/infinite_play_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
+import 'package:jplayer/src/domain/providers/skip_recorder_provider.dart';
+import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
+import 'package:jplayer/src/presentation/desktop/design/input_mode.dart';
+import 'package:jplayer/src/presentation/desktop/design/notices.dart';
+import 'package:jplayer/src/presentation/desktop/navigation/auth_gate.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_router.dart';
+import 'package:jplayer/src/presentation/desktop/pages/forget_servers.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/providers/auth_provider.dart';
 
 /// Manrope until the Interface setting says otherwise.
 final deskFontProvider = Provider<AppFont>(
@@ -21,9 +35,18 @@ final deskFontProvider = Provider<AppFont>(
 );
 
 class DesktopApp extends ConsumerStatefulWidget {
-  const DesktopApp({this.initialLocation = '/home', super.key});
+  const DesktopApp({
+    this.start = '/home',
+    this.backgroundWork = true,
+    super.key,
+  });
 
-  final String initialLocation;
+  /// Where the window opens once signed in.
+  final String start;
+
+  /// Runs the phone's background work (forward cache, downloads sync,
+  /// recommendations). Widget tests turn it off.
+  final bool backgroundWork;
 
   @override
   ConsumerState<DesktopApp> createState() => _DesktopAppState();
@@ -32,12 +55,54 @@ class DesktopApp extends ConsumerStatefulWidget {
 class _DesktopAppState extends ConsumerState<DesktopApp> {
   late final GoRouter _router;
   late final AppLifecycleListener _lifecycle;
+  final _gate = AuthGateNotifier(AuthGate.unknown);
+  var _playbackRestoreStarted = false;
 
   @override
   void initState() {
     super.initState();
-    _router = deskRouter(initialLocation: widget.initialLocation);
-    _lifecycle = AppLifecycleListener(onExitRequested: _onExit);
+    DeskInput.watch();
+    _updateGate();
+    _router = deskRouter(gate: _gate, start: widget.start);
+    _lifecycle = AppLifecycleListener(
+      onResume: _checkDay,
+      onExitRequested: _onExit,
+    );
+    _router.routerDelegate.addListener(_checkDay);
+    _checkDay();
+  }
+
+  void _updateGate() {
+    final auth = ref.read(authProvider);
+    final library = ref.read(currentLibraryProvider).valueOrNull;
+    final signedIn = auth.hasError ? false : auth.valueOrNull;
+    _gate.value = switch (signedIn) {
+      null => AuthGate.unknown,
+      false => AuthGate.signedOut,
+      true when library == null => AuthGate.noLibrary,
+      true => AuthGate.ready,
+    };
+    if (_gate.value == AuthGate.ready) _maybeRestorePlayback();
+  }
+
+  void _checkDay() => scheduleMicrotask(() {
+    if (mounted) ref.read(currentDayProvider.notifier).check();
+  });
+
+  void _maybeRestorePlayback() {
+    if (_playbackRestoreStarted) return;
+    _playbackRestoreStarted = true;
+    unawaited(_restorePlayback());
+  }
+
+  Future<void> _restorePlayback() async {
+    try {
+      await ref.read(authProvider.future);
+    } on Object {
+      return;
+    }
+    if (!mounted) return;
+    await ref.read(playbackProvider.notifier).tryRestore();
   }
 
   Future<AppExitResponse> _onExit() async {
@@ -45,31 +110,68 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
         .read(playbackProvider.notifier)
         .reportExit()
         .timeout(const Duration(seconds: 3), onTimeout: () {});
+    await ForgetServers.of(ref).forgetAll().timeout(
+      const Duration(seconds: 5),
+      onTimeout: () {},
+    );
     return AppExitResponse.exit;
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    _router.routerDelegate.removeListener(_checkDay);
     _router.dispose();
+    _gate.dispose();
     super.dispose();
   }
 
+  void _notice(String message) {
+    final overlay = _router.routerDelegate.navigatorKey.currentState?.overlay;
+    if (overlay != null) showDeskToast(overlay.context, message);
+  }
+
+  /// The same background work as on the phone.
+  void _listenInBackground() => ref
+    ..listen(forwardCacheProvider, (_, _) {})
+    ..listen(infinitePlayProvider, (_, _) {})
+    ..listen(skipRecorderProvider, (_, _) {})
+    ..listen(recommenderProvider, (_, _) {})
+    ..listen(downloadSyncProvider, (_, _) {})
+    ..listen(smartPlaylistPrefetchProvider, (_, _) {})
+    ..listen(downloadProblemProvider, (_, next) {
+      if (next == null) return;
+      _notice(next);
+      ref.read(downloadProblemProvider.notifier).state = null;
+    })
+    ..listen(castFailureProvider, (_, next) {
+      if (next == null) return;
+      _notice(next.message);
+      ref.read(castFailureProvider.notifier).clear();
+    });
+
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
-    title: 'Rondo',
-    theme: Themes.of(
-      ref.watch(colorThemeProvider),
-      font: ref.watch(deskFontProvider),
-    ),
-    debugShowCheckedModeBanner: false,
-    localizationsDelegates: const [
-      DefaultWidgetsLocalizations.delegate,
-      DefaultMaterialLocalizations.delegate,
-      DefaultCupertinoLocalizations.delegate,
-      S.delegate,
-    ],
-    supportedLocales: S.delegate.supportedLocales,
-    routerConfig: _router,
-  );
+  Widget build(BuildContext context) {
+    ref
+      ..listen(authProvider, (_, _) => _updateGate())
+      ..listen(currentLibraryProvider, (_, _) => _updateGate());
+    if (widget.backgroundWork) _listenInBackground();
+
+    return MaterialApp.router(
+      title: 'Rondo',
+      theme: Themes.of(
+        ref.watch(colorThemeProvider),
+        font: ref.watch(deskFontProvider),
+      ),
+      debugShowCheckedModeBanner: false,
+      localizationsDelegates: const [
+        DefaultWidgetsLocalizations.delegate,
+        DefaultMaterialLocalizations.delegate,
+        DefaultCupertinoLocalizations.delegate,
+        S.delegate,
+      ],
+      supportedLocales: S.delegate.supportedLocales,
+      routerConfig: _router,
+    );
+  }
 }

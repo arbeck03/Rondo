@@ -7,6 +7,9 @@ import 'package:jplayer/src/presentation/design/brand.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
+import 'package:jplayer/src/presentation/desktop/shell/server_switcher.dart';
+import 'package:jplayer/src/presentation/desktop/design/menu.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
@@ -118,60 +121,78 @@ class _ServerCard extends ConsumerWidget {
         .watch(accountsProvider)
         .where((a) => a.serverId == serverId)
         .firstOrNull;
+    // Keeps the libraries loaded for the switcher.
+    ref.watch(librariesProvider);
     final details = [
       ?account?.libraryName,
-      ?account?.productName,
+      ?productLabel(account?.productName),
     ].join(' · ');
 
-    return Container(
-      height: 56,
-      margin: const EdgeInsets.only(top: 10, bottom: 14),
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(DeskRadius.menu),
-        border: Border.all(color: palette.divider),
-      ),
-      child: Row(
-        spacing: 10,
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: palette.raised,
-              borderRadius: BorderRadius.circular(DeskRadius.button),
-            ),
-            child: Center(
-              child: DeskIcon(
-                DeskIcons.server,
-                size: 18,
-                color: palette.accent,
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 14),
+      child: DeskPressable(
+        label: s.switchServer,
+        radius: DeskRadius.menu,
+        onPressed: account == null
+            ? null
+            : () => showServerSwitcher(
+                context,
+                ref,
+                // 6 px under the card, which has 14 px of margin below.
+                position: menuAnchorBelow(context, gap: -8),
               ),
-            ),
+        builder: (context, hovered) => Container(
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: hovered
+                ? Color.alphaBlend(hoverFill(palette), palette.surface)
+                : palette.surface,
+            borderRadius: BorderRadius.circular(DeskRadius.menu),
+            border: Border.all(color: palette.divider),
           ),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  account?.displayName ?? s.noServer,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DeskText.chip.copyWith(color: palette.text),
+          child: Row(
+            spacing: 10,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: palette.raised,
+                  borderRadius: BorderRadius.circular(DeskRadius.button),
                 ),
-                Text(
-                  account == null ? s.notSignedIn : details,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DeskText.caption.copyWith(color: palette.muted),
+                child: Center(
+                  child: DeskIcon(
+                    DeskIcons.server,
+                    size: 18,
+                    color: palette.accent,
+                  ),
                 ),
-              ],
-            ),
+              ),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      account?.displayName ?? s.noServer,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DeskText.chip.copyWith(color: palette.text),
+                    ),
+                    Text(
+                      account == null ? s.notSignedIn : details,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DeskText.caption.copyWith(color: palette.muted),
+                    ),
+                  ],
+                ),
+              ),
+              DeskIcon(DeskIcons.unfold, size: 16, color: palette.muted),
+            ],
           ),
-          DeskIcon(DeskIcons.unfold, size: 16, color: palette.muted),
-        ],
+        ),
       ),
     );
   }

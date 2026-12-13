@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
+import 'package:jplayer/src/presentation/desktop/design/input_mode.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
@@ -65,6 +66,19 @@ Future<void> showDeskMenu(
 Offset menuAnchorBelow(BuildContext context, {double gap = 4}) {
   final box = context.findRenderObject()! as RenderBox;
   return box.localToGlobal(Offset(0, box.size.height + gap));
+}
+
+/// The point under [context] at which a menu [width] wide lines up with
+/// its right edge.
+Offset menuAnchorBelowEnd(
+  BuildContext context, {
+  required double width,
+  double gap = 4,
+}) {
+  final box = context.findRenderObject()! as RenderBox;
+  return box.localToGlobal(
+    Offset(box.size.width - width, box.size.height + gap),
+  );
 }
 
 class _DeskMenuRoute extends PopupRoute<VoidCallback> {
@@ -240,7 +254,7 @@ class _MenuPanelState extends State<_MenuPanel> {
                       autofocus: () {
                         final wasFirst = first;
                         first = false;
-                        return wasFirst;
+                        return wasFirst && DeskInput.lastWasKeyboard;
                       }(),
                       onPressed: entry.children != null
                           ? () => setState(() => _submenu = entry)

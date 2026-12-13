@@ -18,8 +18,8 @@ enum DeskIcons {
     '<rect x="4" y="13" width="16" height="7" rx="2"/>'
     '<path d="M8 7.5h.01M8 16.5h.01"/>',
   ),
-  search('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),
-  home('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'),
+  search('<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>'),
+  home('<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>'),
   browse(
     '<rect x="4" y="4" width="7" height="7" rx="1.5"/>'
     '<rect x="13" y="4" width="7" height="7" rx="1.5"/>'
@@ -27,12 +27,10 @@ enum DeskIcons {
     '<rect x="13" y="13" width="7" height="7" rx="1.5"/>',
   ),
   heart(
-    '<path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 '
-    '2.4C19 15.600 12 20 12 20z"/>',
+    '<path d="M12 20S4 15 4 9.2A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.2C20 15 12 20 12 20z"/>',
   ),
   heartFilled(
-    '<path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 '
-    '2.4C19 15.600 12 20 12 20z"/>',
+    '<path d="M12 20S4 15 4 9.2A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.2C20 15 12 20 12 20z"/>',
     filled: true,
   ),
   download('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'),
@@ -43,8 +41,7 @@ enum DeskIcons {
     '0 0 0-11-3.4M12 20h.01"/>',
   ),
   settings(
-    '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/>'
-    '<circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+    '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
   ),
   plus('<path d="M12 5v14M5 12h14"/>'),
   close('<path d="M6 6l12 12M18 6L6 18"/>'),
@@ -52,7 +49,7 @@ enum DeskIcons {
   checkCircle(
     '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.8"/>',
   ),
-  more('<path d="M6 12h.01M12 12h.01M18 12h.01"/>', strokeWidth: 3),
+  more('<path d="M5 12h.01M12 12h.01M19 12h.01"/>', strokeWidth: 3),
   sort('<path d="M7 4v16M4 17l3 3 3-3M14 6h6M14 11h4M14 16h2"/>'),
   refresh('<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>'),
   shuffle(
@@ -116,8 +113,20 @@ enum DeskIcons {
     '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>',
     strokeWidth: 3,
   ),
-  trash('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/>'),
+  trash('<path d="M5 7h14M10 4h4M7 7l1 13h8l1-13M10 11v5M14 11v5"/>'),
   info('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
+  lock(
+    '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  ),
+  folder(
+    '<path d="M4 6a1 1 0 0 1 1-1h4l2 2h8a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/>',
+  ),
+  mix(
+    '<path d="M12 12h.01M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
+  ),
+  pin('<path d="M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v6"/>'),
+  edit('<path d="M5 19h4L19 9l-4-4L5 15zM13 7l4 4"/>'),
+  external('<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>'),
   warning('<path d="M12 4l9 16H3zM12 10v4M12 17h.01"/>');
 
   const DeskIcons(this.body, {this.filled = false, this.strokeWidth = 1.8});
