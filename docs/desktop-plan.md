@@ -254,3 +254,33 @@ Run it with `flutter run -d linux`; `--dart-define=RONDO_START=/gallery` opens t
 - Menus opened with the mouse don't ring their first row; from the keyboard they do.
 - Screenshots ran against the test server. Its fresh account has no listening history, so the top row
   (Jump back in, mixes, On Repeat) was empty there; widget tests cover it.
+
+### Milestone 3: browse and detail pages (2026-12-13)
+
+- Browse: Albums, Artists, Genres, Playlists and Songs with the board's toolbar. It has sort and order (the
+  phone's sorts; the board's "Release year" has no server sort), All genres (opens the genre picked),
+  Downloaded, Cards or Rows, and Shuffle. Playlists has "New" instead of Shuffle.
+- The views load a page at a time as they scroll. The letter ruler shows when sorting by name and the
+  server can index letters. Downloaded lists what is on this computer, sorted here; offline it is always
+  on.
+- Songs is a table with multi-select (Ctrl or ⌘ to add a song, Shift for a range). The selection bar has
+  Play next, Add to queue, Add to playlist, Download and Favourite.
+- Right-click and "more" open the phone's item menu everywhere. Smart-rule editing, Save as playlist and
+  the cover editor are left out until Milestone 6.
+- Album: a header tinted from the cover (the phone's "tint from artwork" setting), with Play, Shuffle,
+  Resume, Favourite, Download and More. Songs are grouped by disc, with plays. About and "More from" sit on
+  the right, and "You may also like" below.
+- Artist: a banner from the server's backdrop, or fanart.tv when that setting is on (as on the phone).
+  Then Popular (See more), Newest release, About, the records by release type, and Appears on. Similar
+  artists and "Not in your library" come from the catalogue integrations: Milestone 8.
+- Playlist: its header, the smart-playlist refresh row, the phone's sort and search, and the songs.
+  Dragging to reorder and "Remove from playlist" come with the editors in Milestone 6.
+- Genre (no board): the detail header in the genre's own art and colours, Play, Start genre mix, and its
+  albums.
+- Favourites: Albums, Playlists, Artists and Songs, Shuffle favourites, and "Show all" for the full liked
+  songs list.
+- Not shown, for lack of data: album counts on artist cards and song counts on smart playlist cards.
+- Found for Milestone 4: the player bar's heart keeps its old state when the song is liked or unliked
+  elsewhere.
+- Screenshots ran against the test server. To show Favourites, an album and a song were liked, then
+  unliked again.

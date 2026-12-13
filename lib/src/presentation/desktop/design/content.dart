@@ -90,6 +90,7 @@ class DeskMediaCard extends StatelessWidget {
     final palette = AppPalette.from(context);
     Widget line(String text, TextStyle style, Color color) => Text(
       text,
+      textAlign: circle ? TextAlign.center : TextAlign.start,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: style.copyWith(color: color),
@@ -99,7 +100,10 @@ class DeskMediaCard extends StatelessWidget {
       onSecondaryTap: onSecondaryTap,
       radius: DeskRadius.cover,
       builder: (context, hovered) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        // Round covers are artists, whose names sit centred under them.
+        crossAxisAlignment: circle
+            ? CrossAxisAlignment.center
+            : CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           Opacity(
@@ -352,7 +356,7 @@ class DeskSettingsRow extends StatelessWidget {
               ],
             ),
           ),
-          if (trailing != null) trailing!,
+          ?trailing,
         ],
       ),
     );

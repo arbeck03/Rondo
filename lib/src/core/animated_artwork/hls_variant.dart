@@ -103,8 +103,8 @@ Map<String, String> _attributes(String source) {
     if (separator <= 0) return;
     final key = pair.substring(0, separator).trim().toUpperCase();
     final value = pair.substring(separator + 1).trim();
-    attributes[key] = value.length >= 2 && value.startsWith('"') &&
-            value.endsWith('"')
+    attributes[key] =
+        value.length >= 2 && value.startsWith('"') && value.endsWith('"')
         ? value.substring(1, value.length - 1)
         : value;
   }

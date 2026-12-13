@@ -20,7 +20,10 @@ class LrclibLyricsSource implements LyricsSource {
     if (request.title.isEmpty || request.artist.isEmpty) return null;
     var track = await _exactMatch(request);
     track ??= _bestMatch(
-      await _client.search(trackName: request.title, artistName: request.artist),
+      await _client.search(
+        trackName: request.title,
+        artistName: request.artist,
+      ),
       request.duration,
     );
     return track == null ? null : _toLyrics(track);
@@ -51,7 +54,10 @@ class LrclibLyricsSource implements LyricsSource {
             track,
     ];
     if (usable.isEmpty) return null;
-    return usable.firstWhere((track) => track.hasSynced, orElse: () => usable.first);
+    return usable.firstWhere(
+      (track) => track.hasSynced,
+      orElse: () => usable.first,
+    );
   }
 
   Lyrics? _toLyrics(LrclibTrack track) {

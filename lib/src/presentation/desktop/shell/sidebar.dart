@@ -7,12 +7,12 @@ import 'package:jplayer/src/presentation/design/brand.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
-import 'package:jplayer/src/presentation/desktop/shell/server_switcher.dart';
 import 'package:jplayer/src/presentation/desktop/design/menu.dart';
-import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
+import 'package:jplayer/src/presentation/desktop/shell/server_switcher.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
@@ -36,6 +36,7 @@ class DeskSidebar extends ConsumerWidget {
     final downloading = ref.watch(
       downloadActivityProvider.select((a) => a.collections.length),
     );
+    final location = sidebarLocation(this.location);
     bool within(String root) =>
         location == root || location.startsWith('$root/');
 

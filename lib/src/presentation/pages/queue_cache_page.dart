@@ -88,9 +88,7 @@ class QueueCachePage extends ConsumerWidget {
                 Expanded(
                   child: Center(
                     child: Text(
-                      limit.isEnabled
-                          ? 'Nothing cached yet'
-                          : 'Caching is off',
+                      limit.isEnabled ? 'Nothing cached yet' : 'Caching is off',
                       style: theme.textTheme.bodyMedium,
                     ),
                   ),
@@ -174,7 +172,11 @@ class QueueCachePage extends ConsumerWidget {
             ? (isPlaying ? theme.colorScheme.primary : null)
             : theme.colorScheme.error,
       ),
-      title: Text(entry.item.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Text(
+        entry.item.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       subtitle: Text(subtitle, style: theme.textTheme.bodySmall),
       trailing: inQueue
           ? Text('queue', style: theme.textTheme.labelSmall)

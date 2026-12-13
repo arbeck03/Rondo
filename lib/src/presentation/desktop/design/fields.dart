@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
@@ -126,6 +127,75 @@ class DeskErrorLine extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A small search box in a toolbar: 36 tall on the chip fill, no label
+/// above. Escape clears it.
+class DeskFilterField extends StatelessWidget {
+  const DeskFilterField({
+    required this.hint,
+    required this.controller,
+    required this.onChanged,
+    this.width = 280,
+    super.key,
+  });
+
+  final String hint;
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    final style = DeskText.menu.copyWith(color: palette.text);
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(DeskRadius.button),
+      borderSide: BorderSide(color: color, width: 1.5),
+    );
+    return SizedBox(
+      width: width,
+      height: 36,
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): () {
+            if (controller.text.isEmpty) return;
+            controller.clear();
+            onChanged('');
+          },
+        },
+        child: Semantics(
+          label: hint,
+          textField: true,
+          child: TextField(
+            controller: controller,
+            onChanged: onChanged,
+            style: style,
+            cursorColor: palette.accent,
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: style.copyWith(color: palette.muted),
+              filled: true,
+              fillColor: palette.divider,
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              prefixIcon: Padding(
+                padding: const EdgeInsets.only(left: 12, right: 8),
+                child: DeskIcon(
+                  DeskIcons.search,
+                  size: 15,
+                  color: palette.muted,
+                ),
+              ),
+              prefixIconConstraints: const BoxConstraints(),
+              enabledBorder: border(palette.divider),
+              focusedBorder: border(palette.accent),
+            ),
+          ),
+        ),
       ),
     );
   }

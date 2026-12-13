@@ -1,0 +1,622 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/data/backend/playlist_songs_batch.dart';
+import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/playlist_song_filter.dart';
+import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
+import 'package:jplayer/src/presentation/desktop/design/content.dart';
+import 'package:jplayer/src/presentation/desktop/design/controls.dart';
+import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
+import 'package:jplayer/src/presentation/desktop/design/fields.dart';
+import 'package:jplayer/src/presentation/desktop/design/menu.dart';
+import 'package:jplayer/src/presentation/desktop/design/notices.dart';
+import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
+import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/pages/detail/detail_hero.dart';
+import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
+import 'package:jplayer/src/presentation/desktop/pages/detail/download_button.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
+import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart';
+import 'package:jplayer/src/presentation/utils/smart_rule_labels.dart';
+import 'package:jplayer/src/presentation/utils/toggle_favourite.dart';
+import 'package:jplayer/src/presentation/widgets/context_menu.dart';
+import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/providers/image_service_provider.dart';
+
+/// A playlist, a smart playlist or a mix: its header, sort and search, and
+/// its songs.
+class DeskPlaylistPage extends ConsumerStatefulWidget {
+  const DeskPlaylistPage({required this.playlist, super.key});
+
+  final LibraryItem playlist;
+
+  @override
+  ConsumerState<DeskPlaylistPage> createState() => _DeskPlaylistPageState();
+}
+
+class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
+  List<LibraryItem> _songs = const [];
+  var _loaded = false;
+  var _loading = false;
+  int? _expected;
+  StreamSubscription<PlaylistSongsBatch>? _stream;
+  SmartSnapshot? _snapshot;
+  var _refreshing = false;
+  final _search = TextEditingController();
+
+  LibraryItem get _playlist => widget.playlist;
+  String get _id => _playlist.id;
+  bool get _smart => EphemeralPlaylistId.isSmart(_id);
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+    if (_smart) {
+      ref.listenManual<DateTime?>(
+        smartPlaylistProvider(_id).select((playlist) => playlist?.updatedAt),
+        (previous, next) {
+          if (!mounted || previous == next || next == null) return;
+          unawaited(_loadSmart());
+        },
+      );
+    }
+  }
+
+  @override
+  void didUpdateWidget(DeskPlaylistPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.playlist.id != widget.playlist.id) {
+      _songs = const [];
+      _loaded = false;
+      _snapshot = null;
+      _search.clear();
+      unawaited(_load());
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_stream?.cancel());
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    await _stream?.cancel();
+    if (_smart) return _loadSmart();
+    if (ref.read(isOfflineProvider)) return _loadDownloaded();
+    final id = _id;
+    final loaded = <LibraryItem>[];
+    final progressive = _songs.isEmpty;
+    setState(() {
+      _loading = true;
+      _expected = null;
+    });
+    void finish() {
+      if (!mounted || id != _id) return;
+      setState(() {
+        _songs = loaded;
+        _loaded = true;
+        _loading = false;
+        _expected = null;
+      });
+    }
+
+    _stream = ref
+        .read(mediaServerClientProvider)
+        .streamPlaylistSongs(id)
+        .listen(
+          (batch) {
+            loaded.addAll(batch.songs);
+            if (!mounted || id != _id) return;
+            setState(() {
+              _expected = batch.expectedTotal;
+              if (progressive) {
+                _songs = List.of(loaded);
+                _loaded = true;
+              }
+            });
+          },
+          onError: (Object _) {
+            if (!mounted) return;
+            if (loaded.isEmpty) {
+              setState(() => _loading = false);
+              unawaited(_loadDownloaded());
+            } else {
+              finish();
+            }
+          },
+          onDone: finish,
+          cancelOnError: true,
+        );
+  }
+
+  Future<void> _loadSmart({bool force = false}) async {
+    setState(() {
+      _loading = true;
+      _refreshing = force;
+    });
+    try {
+      final snapshot = await ref
+          .read(smartPlaylistRefresherProvider)
+          .contents(_id, force: force);
+      if (!mounted) return;
+      if (snapshot == null) {
+        await _loadDownloaded();
+        return;
+      }
+      setState(() {
+        _snapshot = snapshot;
+        _songs = snapshot.songs;
+        _loaded = true;
+      });
+    } on Object {
+      if (!mounted) return;
+      if (force) showDeskToast(context, S.of(context).couldNotRefreshSmart);
+      if (_songs.isEmpty) await _loadDownloaded();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _refreshing = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadDownloaded() async {
+    final downloaded = await ref
+        .read(downloadDatabaseProvider)
+        .getDownloadedPlaylistSongs(_id);
+    if (!mounted) return;
+    setState(() {
+      _songs = [for (final song in downloaded) song.item];
+      _loaded = true;
+    });
+  }
+
+  Future<void> _likeSong(LibraryItem song) async {
+    if (ref.read(isOfflineProvider)) {
+      return showDeskToast(context, S.of(context).notAvailableOffline);
+    }
+    final updated = await toggleFavourite(ref, song);
+    if (!mounted) return;
+    setState(() {
+      _songs = [
+        for (final item in _songs)
+          if (item.id == updated.id) updated else item,
+      ];
+    });
+  }
+
+  Future<void> _play(List<LibraryItem> ordered) async {
+    final s = S.of(context);
+    final playback = ref.read(setPlaybackProvider.notifier);
+    final order = ref.read(playlistSongOrderProvider(_id));
+    try {
+      final result = order.isDefault
+          ? await playback.playPlaylist(_playlist)
+          : await playback.playSongs(_playlist, ordered);
+      if (result == SetPlaybackResult.empty && mounted) {
+        showDeskToast(context, s.nothingToPlay(_name));
+      }
+    } on Object {
+      if (mounted) showDeskToast(context, s.couldNotPlay(_name));
+    }
+  }
+
+  String get _name => _smart
+      ? ref.watch(smartPlaylistProvider(_id))?.name ?? _playlist.name
+      : _playlist.name;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final palette = AppPalette.from(context);
+    final images = ref.watch(imageServiceProvider);
+    final order = ref.watch(playlistSongOrderProvider(_id));
+    final query = ref.watch(playlistSearchQueryProvider(_id));
+    final ordered = order.apply(_songs);
+    final shown = filterSongsByQuery(ordered, query);
+    final count = _loading && _expected != null ? _expected! : _songs.length;
+    final length = _smart || _songs.isNotEmpty
+        ? _songs.fold(Duration.zero, (total, song) => total + song.duration)
+        : _playlist.duration;
+    final badge = ref.watch(downloadBadgeProvider((_playlist.kind, _id)));
+    final smart = _smart ? ref.watch(smartPlaylistProvider(_id)) : null;
+    final resume = ref.watch(resumeOfferProvider(_id));
+    final pinned = ref.watch(isPinnedProvider(_id));
+
+    final hero = DetailHero(
+      kind: s.playlist,
+      title: _name,
+      tint: artworkTint(context, ref, images.itemUri(_playlist, size: 64)),
+      cover: DeskCover(
+        size: 220,
+        image: images.itemImageOrNull(_playlist, size: 440),
+        fallback: _smart ? DeskIcons.filter : DeskIcons.lines,
+      ),
+      meta: [
+        HeroMetaText(
+          [
+            if (count > 0) s.songCount(count),
+            if (length > Duration.zero) lengthLabel(s, length),
+          ].join(' · '),
+        ),
+        if (badge == DownloadBadge.downloaded)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 4,
+            children: [
+              DeskIcon(DeskIcons.checkCircle, size: 14, color: palette.accent),
+              Text(
+                s.downloaded,
+                style: DeskText.menu.copyWith(color: palette.accent),
+              ),
+            ],
+          ),
+      ],
+      actions: [
+        HeroPlayButton(
+          label: s.playItem(_name),
+          busy: ref.watch(setPlaybackProvider) == _id,
+          onPressed: () => unawaited(_play(ordered)),
+        ),
+        HeroPill(
+          label: s.shuffle,
+          icon: DeskIcons.shuffle,
+          onPressed: () {
+            final playback = ref.read(setPlaybackProvider.notifier);
+            unawaited(
+              playback.shufflePlay(
+                _playlist,
+                () => playback.playlistSongs(_id),
+              ),
+            );
+          },
+        ),
+        if (resume != null)
+          HeroPill(
+            label: s.resumeSong(
+              resume.songName,
+              formatDuration(resume.position),
+            ),
+            icon: DeskIcons.play,
+            see: true,
+            onPressed: () => unawaited(
+              ref.read(setPlaybackProvider.notifier).resume(resume),
+            ),
+          ),
+        CollectionDownloadIcon(
+          item: _playlist,
+          canDownload: smart?.downloadable ?? true,
+          songs: () async => _songs,
+        ),
+        if (hasItemAction(context, ref, _playlist, ContextMenuEntry.pin))
+          HeroIconButton(
+            icon: DeskIcons.pin,
+            label: pinned ? s.unpinFromHome : s.pinToHome,
+            toggled: pinned,
+            color: pinned ? palette.accent : null,
+            onPressed: () =>
+                runItemAction(context, ref, _playlist, ContextMenuEntry.pin),
+          ),
+        Builder(
+          builder: (anchor) => HeroIconButton(
+            icon: DeskIcons.more,
+            label: s.moreForPlaylist,
+            onPressed: () => unawaited(
+              showItemMenu(
+                context,
+                ref,
+                _playlist,
+                position: menuAnchorBelow(anchor),
+                scope: ContextMenuScope.playlistPage,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            DeskMetrics.contentSide,
+            DeskMetrics.contentTop,
+            DeskMetrics.contentSide,
+            DeskMetrics.contentBottom,
+          ),
+          sliver: SliverMainAxisGroup(
+            slivers: [
+              SliverToBoxAdapter(child: hero),
+              if (smart != null)
+                SliverToBoxAdapter(
+                  child: _SmartRow(
+                    playlist: smart,
+                    snapshot: _snapshot,
+                    refreshing: _refreshing,
+                    onRefresh: () => unawaited(_loadSmart(force: true)),
+                  ),
+                ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 20, bottom: 6),
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      _OrderSelect(
+                        order: order,
+                        onChanged: (next) =>
+                            ref
+                                    .read(
+                                      playlistSongOrderProvider(_id).notifier,
+                                    )
+                                    .state =
+                                next,
+                      ),
+                      const Spacer(),
+                      DeskFilterField(
+                        hint: s.searchInPlaylist,
+                        controller: _search,
+                        onChanged: (value) =>
+                            ref
+                                    .read(
+                                      playlistSearchQueryProvider(
+                                        _id,
+                                      ).notifier,
+                                    )
+                                    .state =
+                                value,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              ..._table(s, shown, ordered, query: query),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _table(
+    S s,
+    List<LibraryItem> shown,
+    List<LibraryItem> ordered, {
+    required String query,
+  }) {
+    if (shown.isEmpty) {
+      if (!_loaded) return const [SliverToBoxAdapter(child: SizedBox())];
+      return [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 48),
+            child: query.isNotEmpty
+                ? DeskEmptyState(
+                    icon: DeskIcons.search,
+                    title: s.noSongsMatch,
+                  )
+                : DeskEmptyState(
+                    icon: DeskIcons.lines,
+                    title: s.noSongsYet,
+                  ),
+          ),
+        ),
+      ];
+    }
+    final images = ref.watch(imageServiceProvider);
+    final playing = ref.watch(barSongProvider)?.id;
+    final columns = [SongColumn(label: s.album, width: 220)];
+    return [
+      SliverToBoxAdapter(
+        child: SongTableHeader(titleLabel: s.title, columns: columns),
+      ),
+      const SliverToBoxAdapter(child: SizedBox(height: 6)),
+      SliverFixedExtentList.builder(
+        itemExtent: 58,
+        itemCount: shown.length,
+        itemBuilder: (context, index) {
+          final song = shown[index];
+          return SongTableColumns(
+            columns: columns,
+            child: SongRow(
+              playing: song.id == playing,
+              data: SongRowData(
+                number: '${index + 1}',
+                title: song.name,
+                artist: ItemText.artist(song),
+                duration: formatDuration(song.duration),
+                image: images.itemImageOrNull(song, size: 80),
+                values: [song.albumName ?? ''],
+                favourite: song.userData.isFavorite,
+              ),
+              onPressed: () => unawaited(
+                ref
+                    .read(playbackProvider.notifier)
+                    .play(song, ordered, _playlist, sourceId: _id),
+              ),
+              onFavourite: () => unawaited(_likeSong(song)),
+              onMenu: (position) => unawaited(
+                showItemMenu(
+                  context,
+                  ref,
+                  song,
+                  position: position,
+                  scope: ContextMenuScope.playlistPage,
+                  onLike: _likeSong,
+                ),
+              ),
+              favouriteLabel: song.userData.isFavorite
+                  ? s.removeFromFavourites
+                  : s.addToFavourites,
+              menuLabel: s.optionsFor(song.name),
+            ),
+          );
+        },
+      ),
+    ];
+  }
+}
+
+class _OrderSelect extends StatelessWidget {
+  const _OrderSelect({required this.order, required this.onChanged});
+
+  final PlaylistSongOrder order;
+  final ValueChanged<PlaylistSongOrder> onChanged;
+
+  static String label(S s, PlaylistSongSort sort) => switch (sort) {
+    PlaylistSongSort.playlistOrder => s.playlistOrder,
+    PlaylistSongSort.title => s.title,
+    PlaylistSongSort.artist => s.artist,
+    PlaylistSongSort.album => s.album,
+    PlaylistSongSort.rating => s.sortRating,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Builder(
+      builder: (anchor) => DeskSelect(
+        label: label(s, order.sort),
+        onPressed: () => unawaited(
+          showDeskMenu(
+            anchor,
+            position: menuAnchorBelow(anchor),
+            entries: [
+              DeskMenuHeader(s.sortBy),
+              for (final sort in PlaylistSongSort.values)
+                DeskMenuItem(
+                  label: label(s, sort),
+                  checked: sort == order.sort,
+                  onSelected: () => onChanged(
+                    sort == order.sort
+                        ? order
+                        : PlaylistSongOrder(
+                            sort: sort,
+                            descending: sort == PlaylistSongSort.rating,
+                          ),
+                  ),
+                ),
+              if (order.sort != PlaylistSongSort.playlistOrder) ...[
+                const DeskMenuDivider(),
+                DeskMenuHeader(s.order),
+                DeskMenuItem(
+                  label: s.ascending,
+                  checked: !order.descending,
+                  onSelected: () => onChanged(
+                    PlaylistSongOrder(sort: order.sort),
+                  ),
+                ),
+                DeskMenuItem(
+                  label: s.descending,
+                  checked: order.descending,
+                  onSelected: () => onChanged(
+                    PlaylistSongOrder(sort: order.sort, descending: true),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A smart playlist's freshness: when it was worked out, how often it is,
+/// and Refresh now.
+class _SmartRow extends ConsumerWidget {
+  const _SmartRow({
+    required this.playlist,
+    required this.snapshot,
+    required this.refreshing,
+    required this.onRefresh,
+  });
+
+  final SmartPlaylist playlist;
+  final SmartSnapshot? snapshot;
+  final bool refreshing;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    final palette = AppPalette.from(context);
+    final snapshot = this.snapshot;
+    final style = DeskText.menu.copyWith(color: palette.muted);
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 6,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (snapshot != null) ...[
+                DeskIcon(DeskIcons.clock, size: 15, color: palette.muted),
+                Text(
+                  smartUpdatedLabel(snapshot.refreshedAt, now: DateTime.now()),
+                  style: style,
+                ),
+              ],
+              Builder(
+                builder: (anchor) => DeskSelect(
+                  label: s.updatesEvery(smartRefreshLabel(playlist.refresh)),
+                  onPressed: () => unawaited(
+                    showDeskMenu(
+                      anchor,
+                      position: menuAnchorBelow(anchor),
+                      entries: [
+                        for (final refresh in SmartRefresh.values)
+                          DeskMenuItem(
+                            label: smartRefreshLabel(refresh),
+                            checked: refresh == playlist.refresh,
+                            onSelected: () => unawaited(() async {
+                              if (refresh == playlist.refresh) return;
+                              if (refresh == SmartRefresh.live &&
+                                  !await confirmEveryTimeRefresh(
+                                    context,
+                                    ref,
+                                    playlist,
+                                  )) {
+                                return;
+                              }
+                              await ref
+                                  .read(smartPlaylistsProvider.notifier)
+                                  .edit(playlist.id, refresh: refresh);
+                            }()),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              PillButton(
+                label: s.refreshNow,
+                icon: DeskIcons.refresh,
+                onPressed: refreshing ? null : onRefresh,
+              ),
+            ],
+          ),
+          if (snapshot != null && snapshot.truncated)
+            Text(s.smartTruncated, style: style),
+        ],
+      ),
+    );
+  }
+}

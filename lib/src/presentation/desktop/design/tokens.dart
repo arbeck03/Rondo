@@ -122,11 +122,16 @@ abstract final class DeskText {
   );
 
   /// The default desktop font; the Interface setting can change it.
-  static const family = FontFamily.manrope;
+  static const String family = FontFamily.manrope;
 }
 
 /// Shadows are black on every palette.
 abstract final class DeskShadow {
+  /// Under a cover in a page header.
+  static const cover = [
+    BoxShadow(color: Color(0x59000000), blurRadius: 28, offset: Offset(0, 12)),
+  ];
+
   static const menu = [
     BoxShadow(color: Color(0x99000000), blurRadius: 48, offset: Offset(0, 18)),
   ];
@@ -136,4 +141,14 @@ abstract final class DeskShadow {
   static const playerBar = [
     BoxShadow(color: Color(0x8C000000), blurRadius: 32, offset: Offset(0, -12)),
   ];
+}
+
+/// Text on artwork, whose colours don't follow the palette.
+abstract final class DeskInk {
+  static const onDark = Color(0xFFFFFFFF);
+  static const onLight = Color(0xFF000000);
+
+  /// White or black, whichever reads on [ground].
+  static Color on(Color ground) =>
+      ground.computeLuminance() < 0.4 ? onDark : onLight;
 }

@@ -1499,6 +1499,907 @@ class S {
       args: [count],
     );
   }
+
+  /// `Album`
+  String get album {
+    return Intl.message('Album', name: 'album', desc: '', args: []);
+  }
+
+  /// `Genre`
+  String get genre {
+    return Intl.message('Genre', name: 'genre', desc: '', args: []);
+  }
+
+  /// `Title`
+  String get title {
+    return Intl.message('Title', name: 'title', desc: '', args: []);
+  }
+
+  /// `Remove from favourites`
+  String get removeFromFavourites {
+    return Intl.message(
+      'Remove from favourites',
+      name: 'removeFromFavourites',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add to favourites`
+  String get addToFavourites {
+    return Intl.message(
+      'Add to favourites',
+      name: 'addToFavourites',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updates as you play`
+  String get updatesLive {
+    return Intl.message(
+      'Updates as you play',
+      name: 'updatesLive',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updates daily`
+  String get updatesDaily {
+    return Intl.message(
+      'Updates daily',
+      name: 'updatesDaily',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updates weekly`
+  String get updatesWeekly {
+    return Intl.message(
+      'Updates weekly',
+      name: 'updatesWeekly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updates when you ask`
+  String get updatesByHand {
+    return Intl.message(
+      'Updates when you ask',
+      name: 'updatesByHand',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Smart playlists`
+  String get smartPlaylists {
+    return Intl.message(
+      'Smart playlists',
+      name: 'smartPlaylists',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Play {name}`
+  String playItem(Object name) {
+    return Intl.message('Play $name', name: 'playItem', desc: '', args: [name]);
+  }
+
+  /// `Nothing downloaded here yet`
+  String get nothingDownloadedHere {
+    return Intl.message(
+      'Nothing downloaded here yet',
+      name: 'nothingDownloadedHere',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You're offline, so only downloads are shown.`
+  String get offlineBrowseMessage {
+    return Intl.message(
+      'You\'re offline, so only downloads are shown.',
+      name: 'offlineBrowseMessage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Name`
+  String get sortName {
+    return Intl.message('Name', name: 'sortName', desc: '', args: []);
+  }
+
+  /// `Album artist`
+  String get sortAlbumArtist {
+    return Intl.message(
+      'Album artist',
+      name: 'sortAlbumArtist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Date added`
+  String get sortDateAdded {
+    return Intl.message(
+      'Date added',
+      name: 'sortDateAdded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recently updated`
+  String get sortRecentlyUpdated {
+    return Intl.message(
+      'Recently updated',
+      name: 'sortRecentlyUpdated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Date liked`
+  String get sortDateLiked {
+    return Intl.message(
+      'Date liked',
+      name: 'sortDateLiked',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Random`
+  String get sortRandom {
+    return Intl.message('Random', name: 'sortRandom', desc: '', args: []);
+  }
+
+  /// `Rating`
+  String get sortRating {
+    return Intl.message('Rating', name: 'sortRating', desc: '', args: []);
+  }
+
+  /// `Sort by`
+  String get sortBy {
+    return Intl.message('Sort by', name: 'sortBy', desc: '', args: []);
+  }
+
+  /// `Order`
+  String get order {
+    return Intl.message('Order', name: 'order', desc: '', args: []);
+  }
+
+  /// `Ascending`
+  String get ascending {
+    return Intl.message('Ascending', name: 'ascending', desc: '', args: []);
+  }
+
+  /// `Descending`
+  String get descending {
+    return Intl.message('Descending', name: 'descending', desc: '', args: []);
+  }
+
+  /// `Downloaded`
+  String get downloaded {
+    return Intl.message('Downloaded', name: 'downloaded', desc: '', args: []);
+  }
+
+  /// `Tiles`
+  String get tiles {
+    return Intl.message('Tiles', name: 'tiles', desc: '', args: []);
+  }
+
+  /// `Cards`
+  String get cards {
+    return Intl.message('Cards', name: 'cards', desc: '', args: []);
+  }
+
+  /// `Rows`
+  String get rows {
+    return Intl.message('Rows', name: 'rows', desc: '', args: []);
+  }
+
+  /// `New`
+  String get newLabel {
+    return Intl.message('New', name: 'newLabel', desc: '', args: []);
+  }
+
+  /// `New playlist`
+  String get newPlaylist {
+    return Intl.message(
+      'New playlist',
+      name: 'newPlaylist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All genres`
+  String get allGenres {
+    return Intl.message('All genres', name: 'allGenres', desc: '', args: []);
+  }
+
+  /// `Album artists`
+  String get albumArtists {
+    return Intl.message(
+      'Album artists',
+      name: 'albumArtists',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All artists`
+  String get allArtists {
+    return Intl.message('All artists', name: 'allArtists', desc: '', args: []);
+  }
+
+  /// `Could not create the playlist`
+  String get couldNotCreatePlaylist {
+    return Intl.message(
+      'Could not create the playlist',
+      name: 'couldNotCreatePlaylist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Create`
+  String get create {
+    return Intl.message('Create', name: 'create', desc: '', args: []);
+  }
+
+  /// `Playlist name`
+  String get playlistName {
+    return Intl.message(
+      'Playlist name',
+      name: 'playlistName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Others on the server can see it`
+  String get publicPlaylist {
+    return Intl.message(
+      'Others on the server can see it',
+      name: 'publicPlaylist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Jump to letter`
+  String get jumpToLetter {
+    return Intl.message(
+      'Jump to letter',
+      name: 'jumpToLetter',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Jump to {letter}`
+  String jumpTo(Object letter) {
+    return Intl.message(
+      'Jump to $letter',
+      name: 'jumpTo',
+      desc: '',
+      args: [letter],
+    );
+  }
+
+  /// `Playing next`
+  String get playingNext {
+    return Intl.message(
+      'Playing next',
+      name: 'playingNext',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Added to queue`
+  String get addedToQueue {
+    return Intl.message(
+      'Added to queue',
+      name: 'addedToQueue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not add to the queue`
+  String get couldNotQueue {
+    return Intl.message(
+      'Could not add to the queue',
+      name: 'couldNotQueue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Added to {name}`
+  String addedToPlaylist(Object name) {
+    return Intl.message(
+      'Added to $name',
+      name: 'addedToPlaylist',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Could not add to the playlist`
+  String get couldNotAddToPlaylist {
+    return Intl.message(
+      'Could not add to the playlist',
+      name: 'couldNotAddToPlaylist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not add to favourites`
+  String get couldNotFavourite {
+    return Intl.message(
+      'Could not add to favourites',
+      name: 'couldNotFavourite',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 selected} other{{count} selected}}`
+  String songsSelected(num count) {
+    return Intl.plural(
+      count,
+      one: '1 selected',
+      other: '$count selected',
+      name: 'songsSelected',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Play next`
+  String get playNext {
+    return Intl.message('Play next', name: 'playNext', desc: '', args: []);
+  }
+
+  /// `Add to queue`
+  String get addToQueue {
+    return Intl.message('Add to queue', name: 'addToQueue', desc: '', args: []);
+  }
+
+  /// `Add to playlist`
+  String get addToPlaylist {
+    return Intl.message(
+      'Add to playlist',
+      name: 'addToPlaylist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download`
+  String get download {
+    return Intl.message('Download', name: 'download', desc: '', args: []);
+  }
+
+  /// `Favourite`
+  String get favourite {
+    return Intl.message('Favourite', name: 'favourite', desc: '', args: []);
+  }
+
+  /// `Clear selection`
+  String get clearSelection {
+    return Intl.message(
+      'Clear selection',
+      name: 'clearSelection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not available offline`
+  String get notAvailableOffline {
+    return Intl.message(
+      'Not available offline',
+      name: 'notAvailableOffline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `About`
+  String get about {
+    return Intl.message('About', name: 'about', desc: '', args: []);
+  }
+
+  /// `Read more`
+  String get readMore {
+    return Intl.message('Read more', name: 'readMore', desc: '', args: []);
+  }
+
+  /// `Read less`
+  String get readLess {
+    return Intl.message('Read less', name: 'readLess', desc: '', args: []);
+  }
+
+  /// `See more`
+  String get seeMore {
+    return Intl.message('See more', name: 'seeMore', desc: '', args: []);
+  }
+
+  /// `See less`
+  String get seeLess {
+    return Intl.message('See less', name: 'seeLess', desc: '', args: []);
+  }
+
+  /// `{minutes} min`
+  String minutesLength(Object minutes) {
+    return Intl.message(
+      '$minutes min',
+      name: 'minutesLength',
+      desc: '',
+      args: [minutes],
+    );
+  }
+
+  /// `{hours} h {minutes} min`
+  String hoursLength(Object hours, Object minutes) {
+    return Intl.message(
+      '$hours h $minutes min',
+      name: 'hoursLength',
+      desc: '',
+      args: [hours, minutes],
+    );
+  }
+
+  /// `Resume · {name} {time}`
+  String resumeSong(Object name, Object time) {
+    return Intl.message(
+      'Resume · $name $time',
+      name: 'resumeSong',
+      desc: '',
+      args: [name, time],
+    );
+  }
+
+  /// `More for this album`
+  String get moreForAlbum {
+    return Intl.message(
+      'More for this album',
+      name: 'moreForAlbum',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `More for this artist`
+  String get moreForArtist {
+    return Intl.message(
+      'More for this artist',
+      name: 'moreForArtist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `More for this playlist`
+  String get moreForPlaylist {
+    return Intl.message(
+      'More for this playlist',
+      name: 'moreForPlaylist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nothing to resume in "{name}"`
+  String nothingToResume(Object name) {
+    return Intl.message(
+      'Nothing to resume in "$name"',
+      name: 'nothingToResume',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `You're offline and this album isn't downloaded.`
+  String get albumNotDownloaded {
+    return Intl.message(
+      'You\'re offline and this album isn\'t downloaded.',
+      name: 'albumNotDownloaded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not load this album.`
+  String get couldNotLoadAlbum {
+    return Intl.message(
+      'Could not load this album.',
+      name: 'couldNotLoadAlbum',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No songs in this album`
+  String get noSongsInAlbum {
+    return Intl.message(
+      'No songs in this album',
+      name: 'noSongsInAlbum',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Plays`
+  String get plays {
+    return Intl.message('Plays', name: 'plays', desc: '', args: []);
+  }
+
+  /// `Disc {number}`
+  String discNumber(Object number) {
+    return Intl.message(
+      'Disc $number',
+      name: 'discNumber',
+      desc: '',
+      args: [number],
+    );
+  }
+
+  /// `Other`
+  String get otherDisc {
+    return Intl.message('Other', name: 'otherDisc', desc: '', args: []);
+  }
+
+  /// `Play disc`
+  String get playDisc {
+    return Intl.message('Play disc', name: 'playDisc', desc: '', args: []);
+  }
+
+  /// `More from {name}`
+  String moreFrom(Object name) {
+    return Intl.message(
+      'More from $name',
+      name: 'moreFrom',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `You may also like`
+  String get youMayAlsoLike {
+    return Intl.message(
+      'You may also like',
+      name: 'youMayAlsoLike',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nothing to download`
+  String get nothingToDownload {
+    return Intl.message(
+      'Nothing to download',
+      name: 'nothingToDownload',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove the download of "{name}"?`
+  String removeDownloadOf(Object name) {
+    return Intl.message(
+      'Remove the download of "$name"?',
+      name: 'removeDownloadOf',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Its songs will be deleted from this computer. You can download it again.`
+  String get removeDownloadMessage {
+    return Intl.message(
+      'Its songs will be deleted from this computer. You can download it again.',
+      name: 'removeDownloadMessage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove download`
+  String get removeDownload {
+    return Intl.message(
+      'Remove download',
+      name: 'removeDownload',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download removed`
+  String get downloadRemoved {
+    return Intl.message(
+      'Download removed',
+      name: 'downloadRemoved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stop download`
+  String get stopDownload {
+    return Intl.message(
+      'Stop download',
+      name: 'stopDownload',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 album} other{{count} albums}}`
+  String albumCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 album',
+      other: '$count albums',
+      name: 'albumCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Appears on`
+  String get appearsOn {
+    return Intl.message('Appears on', name: 'appearsOn', desc: '', args: []);
+  }
+
+  /// `You're offline. This artist needs a connection.`
+  String get artistOffline {
+    return Intl.message(
+      'You\'re offline. This artist needs a connection.',
+      name: 'artistOffline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start artist mix`
+  String get startArtistMix {
+    return Intl.message(
+      'Start artist mix',
+      name: 'startArtistMix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start genre mix`
+  String get startGenreMix {
+    return Intl.message(
+      'Start genre mix',
+      name: 'startGenreMix',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pin to home`
+  String get pinToHome {
+    return Intl.message('Pin to home', name: 'pinToHome', desc: '', args: []);
+  }
+
+  /// `Unpin from home`
+  String get unpinFromHome {
+    return Intl.message(
+      'Unpin from home',
+      name: 'unpinFromHome',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Popular`
+  String get popular {
+    return Intl.message('Popular', name: 'popular', desc: '', args: []);
+  }
+
+  /// `{count, plural, =1{1 play} other{{count} plays}}`
+  String playCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 play',
+      other: '$count plays',
+      name: 'playCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Artist`
+  String get artist {
+    return Intl.message('Artist', name: 'artist', desc: '', args: []);
+  }
+
+  /// `Newest release`
+  String get newestRelease {
+    return Intl.message(
+      'Newest release',
+      name: 'newestRelease',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Playlist`
+  String get playlist {
+    return Intl.message('Playlist', name: 'playlist', desc: '', args: []);
+  }
+
+  /// `Couldn't refresh. Showing the last result.`
+  String get couldNotRefreshSmart {
+    return Intl.message(
+      'Couldn\'t refresh. Showing the last result.',
+      name: 'couldNotRefreshSmart',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nothing to play in "{name}"`
+  String nothingToPlay(Object name) {
+    return Intl.message(
+      'Nothing to play in "$name"',
+      name: 'nothingToPlay',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Could not start playing "{name}"`
+  String couldNotPlay(Object name) {
+    return Intl.message(
+      'Could not start playing "$name"',
+      name: 'couldNotPlay',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Search in this playlist`
+  String get searchInPlaylist {
+    return Intl.message(
+      'Search in this playlist',
+      name: 'searchInPlaylist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No songs match`
+  String get noSongsMatch {
+    return Intl.message(
+      'No songs match',
+      name: 'noSongsMatch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No songs yet`
+  String get noSongsYet {
+    return Intl.message('No songs yet', name: 'noSongsYet', desc: '', args: []);
+  }
+
+  /// `Playlist order`
+  String get playlistOrder {
+    return Intl.message(
+      'Playlist order',
+      name: 'playlistOrder',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Updates: {when}`
+  String updatesEvery(Object when) {
+    return Intl.message(
+      'Updates: $when',
+      name: 'updatesEvery',
+      desc: '',
+      args: [when],
+    );
+  }
+
+  /// `Refresh now`
+  String get refreshNow {
+    return Intl.message('Refresh now', name: 'refreshNow', desc: '', args: []);
+  }
+
+  /// `These rules cover a large part of the library, so only part of it was checked.`
+  String get smartTruncated {
+    return Intl.message(
+      'These rules cover a large part of the library, so only part of it was checked.',
+      name: 'smartTruncated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You're offline. This genre needs a connection.`
+  String get genreNeedsConnection {
+    return Intl.message(
+      'You\'re offline. This genre needs a connection.',
+      name: 'genreNeedsConnection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shuffle favourites`
+  String get shuffleFavourites {
+    return Intl.message(
+      'Shuffle favourites',
+      name: 'shuffleFavourites',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You're offline. Favourites need a connection; liked songs you downloaded are in Downloads.`
+  String get favouritesNeedConnection {
+    return Intl.message(
+      'You\'re offline. Favourites need a connection; liked songs you downloaded are in Downloads.',
+      name: 'favouritesNeedConnection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No favourites yet`
+  String get noFavouritesYet {
+    return Intl.message(
+      'No favourites yet',
+      name: 'noFavouritesYet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use the heart on an album, artist or song to keep it here.`
+  String get noFavouritesMessage {
+    return Intl.message(
+      'Use the heart on an album, artist or song to keep it here.',
+      name: 'noFavouritesMessage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show all {count} songs`
+  String showAllSongs(Object count) {
+    return Intl.message(
+      'Show all $count songs',
+      name: 'showAllSongs',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Liked songs`
+  String get likedSongs {
+    return Intl.message('Liked songs', name: 'likedSongs', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

@@ -93,6 +93,7 @@ enum DeskIcons {
     '<circle cx="12" cy="14.5" r="3"/><path d="M12 7h.01"/>',
   ),
   clock('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  disc('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>'),
   moon('<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>'),
   volume(
     '<path d="M4 9.500h3.500L12 6v12l-4.500-3.500H4z"/>'
@@ -127,6 +128,19 @@ enum DeskIcons {
   pin('<path d="M9 4h6l-1 6 3 3v2H7v-2l3-3zM12 15v6"/>'),
   edit('<path d="M5 19h4L19 9l-4-4L5 15zM13 7l4 4"/>'),
   external('<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>'),
+  lines('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+  playNext('<path d="M4 6h12M4 11h12M4 16h7M15 15v5l5-2.5z"/>'),
+  star(
+    '<path d="M12 4l2.5 5.2 5.5.7-4 3.9 1 5.6-5-2.7-5 2.7 1-5.6-4-3.9 5.5-.7z"/>',
+  ),
+  musicBrainz('<circle cx="12" cy="12" r="9"/><path d="M8 15V9l4 4 4-4v6"/>'),
+  link(
+    '<path d="M10 14l4-4M9 7l2-2a4 4 0 0 1 6 6l-2 2M15 17l-2 2a4 4 0 0 1-6-6l2-2"/>',
+  ),
+  filter('<path d="M4 5h16l-6 7v6l-4 2v-8z"/>'),
+  image(
+    '<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M20 16l-5-5-8 8"/>',
+  ),
   warning('<path d="M12 4l9 16H3zM12 10v4M12 17h.01"/>');
 
   const DeskIcons(this.body, {this.filled = false, this.strokeWidth = 1.8});

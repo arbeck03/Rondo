@@ -1,9 +1,19 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/auth_gate.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/browse/browse_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/detail/album_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/detail/artist_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/detail/detail_item.dart';
+import 'package:jplayer/src/presentation/desktop/pages/detail/genre_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/detail/playlist_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/favourite_songs_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/favourites_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/gallery_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/home_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/library_page.dart';
@@ -27,21 +37,41 @@ GoRouter deskRouter({
 }) {
   late final GoRouter router;
 
-  GoRoute route(String path, Widget Function(BuildContext context) content) =>
-      GoRoute(
-        path: path,
-        pageBuilder: (context, state) => NoTransitionPage(
-          key: const ValueKey('shell'),
-          child: DesktopShell(
-            router: router,
-            location: state.uri.path,
-            child: KeyedSubtree(
-              key: ValueKey(state.uri.toString()),
-              child: Builder(builder: content),
-            ),
-          ),
+  GoRoute stateRoute(
+    String path,
+    Widget Function(BuildContext context, GoRouterState state) content,
+  ) => GoRoute(
+    path: path,
+    pageBuilder: (context, state) => NoTransitionPage(
+      key: const ValueKey('shell'),
+      child: DesktopShell(
+        router: router,
+        location: state.uri.path,
+        child: KeyedSubtree(
+          key: ValueKey(state.uri.toString()),
+          child: Builder(builder: (context) => content(context, state)),
         ),
-      );
+      ),
+    ),
+  );
+
+  GoRoute route(String path, Widget Function(BuildContext context) content) =>
+      stateRoute(path, (context, _) => content(context));
+
+  /// An item's page, by id; the item it was opened with shows at once.
+  GoRoute detail(
+    String path,
+    ItemKind kind,
+    Widget Function(LibraryItem item) page,
+  ) => stateRoute(
+    path,
+    (context, state) => DetailFrame(
+      kind: kind,
+      id: state.pathParameters['id']!,
+      initial: state.extra is LibraryItem ? state.extra! as LibraryItem : null,
+      builder: (context, item) => page(item),
+    ),
+  );
 
   GoRoute page(String path, String Function(S s) title, DeskIcons icon) =>
       route(
@@ -77,14 +107,41 @@ GoRouter deskRouter({
         ),
       ),
       route(DeskSection.home.path, (_) => const DeskHomePage()),
+      route(DeskSection.favourites.path, (_) => const DeskFavouritesPage()),
+      route('/favourites/songs', (_) => const DeskFavouriteSongsPage()),
       for (final section in DeskSection.values)
-        if (section != DeskSection.browse && section != DeskSection.home)
+        if (section != DeskSection.browse &&
+            section != DeskSection.home &&
+            section != DeskSection.favourites)
           page(section.path, section.label, section.icon),
       for (final view in DeskBrowse.values)
-        page(view.path, view.label, DeskIcons.browse),
+        route(
+          view.path,
+          (_) => DeskBrowsePage(view: ItemList.values.byName(view.name)),
+        ),
       for (final section in DeskSettingsSection.values)
         page(section.path, section.label, DeskIcons.settings),
       page('/search', (s) => s.searchPlaceholder, DeskIcons.search),
+      detail(
+        '/album/:id',
+        ItemKind.album,
+        (item) => DeskAlbumPage(album: item),
+      ),
+      detail(
+        '/artist/:id',
+        ItemKind.artist,
+        (item) => DeskArtistPage(artist: item),
+      ),
+      detail(
+        '/playlist/:id',
+        ItemKind.playlist,
+        (item) => DeskPlaylistPage(playlist: item),
+      ),
+      detail(
+        '/genre/:id',
+        ItemKind.genre,
+        (item) => DeskGenrePage(genre: item),
+      ),
       route('/gallery', (_) => const DeskGalleryPage()),
     ],
   );

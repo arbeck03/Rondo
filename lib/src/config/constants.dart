@@ -10,7 +10,6 @@ const bool kDirectDownloadBuild = bool.fromEnvironment(
 
 const bool kSideloadBuild = bool.fromEnvironment('JELLYBOX_SIDELOAD');
 
-
 const String jellyboxTunnelDomain = 'tunnel.jellybox.app';
 
 const int connectionsPerHost = 6;

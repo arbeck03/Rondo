@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
+import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/desktop_app.dart';
@@ -63,7 +66,16 @@ final quietHome = [
   onRepeatCardProvider.overrideWith((_) async => null),
   likedSongsPlaylistProvider.overrideWithValue(null),
   isOfflineProvider.overrideWithValue(false),
+  serverCapabilitiesProvider.overrideWithValue(const MediaServerCapabilities()),
+  itemListProvider.overrideWith(_EmptyList.new),
+  letterIndexAvailableProvider.overrideWith((_, _) async => false),
 ];
+
+/// A Browse view with nothing in it, so no server is asked.
+class _EmptyList extends ItemListNotifier {
+  @override
+  Future<PagedItems> build(ItemList arg) async => PagedItems.of(const []);
+}
 
 class _Window extends DesktopWindow {
   final calls = <String>[];

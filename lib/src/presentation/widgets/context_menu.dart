@@ -438,12 +438,13 @@ List<ContextMenuAction> contextMenuActions(
   LibraryItem item, {
   required ContextMenuScope scope,
   Future<void> Function(LibraryItem item)? onLike,
+  ContextMenuHost? host,
 }) {
   final canLike =
       item.kind != ItemKind.playlist ||
       ref.read(serverCapabilitiesProvider).playlistFavourites &&
           !EphemeralPlaylistId.isEphemeral(item.id);
-  final actions = _ContextMenuActions(context, ref, item, scope);
+  final actions = _ContextMenuActions(context, ref, item, scope, host: host);
 
   return [
     for (final entry in contextMenuEntries(item, scope))
@@ -809,13 +810,30 @@ class ContextMenuButton extends StatelessWidget {
   }
 }
 
+/// Where the menu's actions open pages and show messages. The phone uses
+/// its own routes and snack bars; the desktop passes its own.
+abstract class ContextMenuHost {
+  const ContextMenuHost();
+
+  void open(Routes route, LibraryItem target);
+
+  void notify(String message);
+}
+
 class _ContextMenuActions {
-  const _ContextMenuActions(this.context, this.ref, this.item, this.scope);
+  const _ContextMenuActions(
+    this.context,
+    this.ref,
+    this.item,
+    this.scope, {
+    this.host,
+  });
 
   final BuildContext context;
   final WidgetRef ref;
   final LibraryItem item;
   final ContextMenuScope scope;
+  final ContextMenuHost? host;
 
   bool get _mounted => context.mounted;
 
@@ -823,6 +841,7 @@ class _ContextMenuActions {
       scope == ContextMenuScope.nowPlaying || scope == ContextMenuScope.queue;
 
   void _showSnackBar(String message) {
+    if (host case final host?) return host.notify(message);
     if (!_mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
@@ -836,6 +855,7 @@ class _ContextMenuActions {
   }
 
   void _navigate(Routes route, String key, LibraryItem target) {
+    if (host case final host?) return host.open(route, target);
     if (!_mounted) return;
     final extra = {key: target};
     if (_insidePlayer) {
@@ -1120,11 +1140,8 @@ class _ContextMenuActions {
       final manager = ref.read(downloadManagerProvider);
       final database = ref.read(downloadDatabaseProvider);
       final client = ref.read(mediaServerClientProvider);
-      final messenger = ScaffoldMessenger.maybeOf(context);
       final downloading = ref.read(downloadProgressProvider(item.id)) != null;
-      void removed() => messenger?.showSnackBar(
-        SnackBar(content: Text('Removed "${item.name}" from downloads')),
-      );
+      void removed() => _showSnackBar('Removed "${item.name}" from downloads');
       switch (item.kind) {
         case ItemKind.song:
           if (await database.isSongDownloaded(item.id)) {

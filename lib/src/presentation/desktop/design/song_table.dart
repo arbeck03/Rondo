@@ -105,8 +105,17 @@ class SongRow extends StatelessWidget {
     required this.menuLabel,
     this.playing = false,
     this.selected = false,
+    this.compact = false,
+    this.minimal = false,
     super.key,
   });
+
+  /// An artist's Popular list: no favourite button and no length.
+  final bool minimal;
+
+  /// The album table: 48 px rows with the title only, as the tracks share
+  /// the album's cover and artist.
+  final bool compact;
 
   final SongRowData data;
   final VoidCallback onPressed;
@@ -144,29 +153,47 @@ class SongRow extends StatelessWidget {
           onSecondaryTap: onMenu,
           selected: selected,
           builder: (context, hovered) => Container(
-            height: 56,
+            height: compact ? 48 : 56,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: selected
                   ? palette.selection
                   : hovered
                   ? hoverFill(palette)
+                  : playing
+                  ? palette.raised
                   : null,
               borderRadius: BorderRadius.circular(DeskRadius.button),
             ),
             child: Row(
               spacing: _Cols.gap,
               children: [
-                cell(data.number ?? '', _Cols.number),
+                if (data.number == null)
+                  ...[]
+                else if (playing)
+                  SizedBox(
+                    width: _Cols.number,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: DeskIcon(
+                        DeskIcons.volume,
+                        size: 15,
+                        color: palette.accent,
+                      ),
+                    ),
+                  )
+                else
+                  cell(data.number!, _Cols.number),
                 Expanded(
                   child: Row(
                     spacing: 12,
                     children: [
-                      DeskCover(
-                        size: 40,
-                        image: data.image,
-                        radius: DeskRadius.smallCover,
-                      ),
+                      if (!compact)
+                        DeskCover(
+                          size: 40,
+                          image: data.image,
+                          radius: DeskRadius.smallCover,
+                        ),
                       Expanded(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -180,14 +207,15 @@ class SongRow extends StatelessWidget {
                                 color: playing ? palette.accent : palette.text,
                               ),
                             ),
-                            Text(
-                              data.artist,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: DeskText.caption.copyWith(
-                                color: palette.muted,
+                            if (data.artist.isNotEmpty)
+                              Text(
+                                data.artist,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: DeskText.caption.copyWith(
+                                  color: palette.muted,
+                                ),
                               ),
-                            ),
                           ],
                         ),
                       ),
@@ -196,34 +224,37 @@ class SongRow extends StatelessWidget {
                 ),
                 for (final (index, value) in data.values.indexed)
                   cell(value, _columnWidths(context)[index]),
-                const SizedBox(width: _Cols.action),
-                SizedBox(
-                  width: _Cols.duration,
-                  child: Text(
-                    data.duration,
-                    textAlign: TextAlign.right,
-                    style: DeskText.menu.copyWith(color: palette.muted),
+                if (!minimal) ...[
+                  const SizedBox(width: _Cols.action),
+                  SizedBox(
+                    width: _Cols.duration,
+                    child: Text(
+                      data.duration,
+                      textAlign: TextAlign.right,
+                      style: DeskText.menu.copyWith(color: palette.muted),
+                    ),
                   ),
-                ),
+                ],
                 const SizedBox(width: _Cols.action),
               ],
             ),
           ),
         ),
-        Positioned(
-          top: 10,
-          right: 12 + _Cols.action + _Cols.duration + 2 * _Cols.gap,
-          child: DeskIconButton(
-            icon: data.favourite ? DeskIcons.heartFilled : DeskIcons.heart,
-            label: favouriteLabel,
-            toggled: data.favourite,
-            color: data.favourite ? palette.favourite : palette.muted,
-            iconSize: 17,
-            onPressed: onFavourite,
+        if (!minimal)
+          Positioned(
+            top: compact ? 6 : 10,
+            right: 12 + _Cols.action + _Cols.duration + 2 * _Cols.gap,
+            child: DeskIconButton(
+              icon: data.favourite ? DeskIcons.heartFilled : DeskIcons.heart,
+              label: favouriteLabel,
+              toggled: data.favourite,
+              color: data.favourite ? palette.favourite : palette.muted,
+              iconSize: 17,
+              onPressed: onFavourite,
+            ),
           ),
-        ),
         Positioned(
-          top: 10,
+          top: compact ? 6 : 10,
           right: 12,
           child: Builder(
             builder: (context) => DeskIconButton(

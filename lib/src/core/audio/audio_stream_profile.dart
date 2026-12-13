@@ -119,8 +119,7 @@ class AudioStreamProfile {
 
   static const _maxLossySampleRate = 48000;
 
-  bool get transcodesLossless =>
-      losslessCodecs.contains(transcodingAudioCodec);
+  bool get transcodesLossless => losslessCodecs.contains(transcodingAudioCodec);
 
   AudioSourceInfo deliveredQuality(
     AudioSourceInfo? source, {

@@ -68,3 +68,17 @@ enum DeskSettingsSection {
     about => s.settingsAbout,
   };
 }
+
+/// Where the sidebar shows a page as: an item's page sits under its Browse
+/// view, as on the boards.
+String sidebarLocation(String location) {
+  for (final (prefix, view) in const [
+    ('/album/', DeskBrowse.albums),
+    ('/artist/', DeskBrowse.artists),
+    ('/playlist/', DeskBrowse.playlists),
+    ('/genre/', DeskBrowse.genres),
+  ]) {
+    if (location.startsWith(prefix)) return view.path;
+  }
+  return location;
+}

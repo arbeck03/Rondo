@@ -1,0 +1,575 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/desktop/design/content.dart';
+import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
+import 'package:jplayer/src/presentation/desktop/design/menu.dart';
+import 'package:jplayer/src/presentation/desktop/design/notices.dart';
+import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
+import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/pages/detail/detail_hero.dart';
+import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
+import 'package:jplayer/src/presentation/desktop/pages/detail/download_button.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
+import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/disc_sections.dart';
+import 'package:jplayer/src/presentation/utils/toggle_favourite.dart';
+import 'package:jplayer/src/presentation/widgets/context_menu.dart';
+import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/providers/image_service_provider.dart';
+
+/// An album: its header, its songs by disc, what it's about and more from
+/// its artist.
+class DeskAlbumPage extends ConsumerStatefulWidget {
+  const DeskAlbumPage({required this.album, super.key});
+
+  final LibraryItem album;
+
+  @override
+  ConsumerState<DeskAlbumPage> createState() => _DeskAlbumPageState();
+}
+
+class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
+  late LibraryItem _album = widget.album;
+  List<LibraryItem> _songs = const [];
+  var _loading = true;
+  var _failed = false;
+  late bool _favourite = widget.album.userData.isFavorite;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  @override
+  void didUpdateWidget(DeskAlbumPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.album.id != widget.album.id) {
+      _album = widget.album;
+      _favourite = widget.album.userData.isFavorite;
+      _songs = const [];
+      _loading = true;
+      unawaited(_load());
+    }
+  }
+
+  /// Downloaded songs first, as the phone does, then the server's.
+  Future<void> _load() async {
+    final id = _album.id;
+    try {
+      final downloaded = await ref
+          .read(downloadDatabaseProvider)
+          .getDownloadedSongs(id);
+      if (!mounted || id != _album.id) return;
+      if (downloaded.isNotEmpty) {
+        setState(() {
+          _songs = [for (final song in downloaded) song.item]
+            ..sort(LibraryItem.compareAlbumOrder);
+          _loading = false;
+        });
+      }
+    } on Object {
+      // The server's list follows.
+    }
+    await _fetch(silent: _songs.isNotEmpty);
+    unawaited(_refreshAlbum());
+  }
+
+  Future<void> _fetch({bool silent = true}) async {
+    final id = _album.id;
+    if (ref.read(isOfflineProvider)) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          if (!silent) _failed = true;
+        });
+      }
+      return;
+    }
+    try {
+      final response = await ref.read(mediaServerClientProvider).getSongs(id);
+      if (!mounted || id != _album.id) return;
+      setState(() {
+        _songs = [...response.items]..sort(LibraryItem.compareAlbumOrder);
+        _loading = false;
+        _failed = false;
+      });
+    } on Object {
+      unawaited(ref.read(connectivityProvider.notifier).refresh());
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        if (!silent) _failed = true;
+      });
+    }
+  }
+
+  /// The server's latest word on the album: its description and genres.
+  Future<void> _refreshAlbum() async {
+    if (ref.read(isOfflineProvider)) return;
+    try {
+      final fresh = await ref
+          .read(mediaServerClientProvider)
+          .getItem(_album.id, kind: ItemKind.album);
+      unawaited(
+        ref.read(downloadDatabaseProvider).updateDownloadedAlbum(fresh),
+      );
+      if (!mounted || fresh.id != _album.id) return;
+      setState(() {
+        _album = fresh;
+        _favourite = fresh.userData.isFavorite;
+      });
+    } on Object {
+      // The album as opened stays.
+    }
+  }
+
+  void _say(String message) {
+    if (mounted) showDeskToast(context, message);
+  }
+
+  Future<void> _like() async {
+    final s = S.of(context);
+    if (ref.read(isOfflineProvider)) return _say(s.notAvailableOffline);
+    final next = !_favourite;
+    setState(() => _favourite = next);
+    try {
+      await ref
+          .read(mediaServerClientProvider)
+          .setFavorite(_album.id, favorite: next);
+      ref.read(favouritesChangedProvider.notifier).state++;
+      ref.invalidate(favouriteAlbumsProvider);
+    } on Object {
+      if (mounted) setState(() => _favourite = !next);
+      _say(s.notAvailableOffline);
+    }
+  }
+
+  Future<void> _likeSong(LibraryItem song) async {
+    if (ref.read(isOfflineProvider)) {
+      return _say(S.of(context).notAvailableOffline);
+    }
+    final updated = await toggleFavourite(ref, song);
+    if (!mounted) return;
+    setState(() {
+      _songs = [
+        for (final item in _songs)
+          if (item.id == updated.id) updated else item,
+      ];
+    });
+  }
+
+  void _menu(LibraryItem item, Offset position, ContextMenuScope scope) =>
+      unawaited(
+        showItemMenu(
+          context,
+          ref,
+          item,
+          position: position,
+          scope: scope,
+          onLike: item.kind == ItemKind.song ? _likeSong : null,
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final palette = AppPalette.from(context);
+    final images = ref.watch(imageServiceProvider);
+    final album = _album;
+    final tint = artworkTint(context, ref, images.itemUri(album, size: 64));
+    final format = sharedFormat(_songs);
+    final length = _songs.isEmpty
+        ? album.duration
+        : _songs.fold(Duration.zero, (total, song) => total + song.duration);
+    final artist = album.albumArtists.firstOrNull;
+    final resume = ref.watch(resumeOfferProvider(album.id));
+    final busy = ref.watch(setPlaybackProvider) == album.id;
+
+    final hero = DetailHero(
+      kind: s.album,
+      title: album.name,
+      tint: tint,
+      cover: DeskCover(
+        size: 220,
+        image: images.itemImageOrNull(album, size: 440),
+      ),
+      meta: [
+        if (album.albumArtists.isNotEmpty)
+          for (final (index, name) in album.albumArtists.indexed)
+            HeroLink(
+              label: index == album.albumArtists.length - 1
+                  ? name.name
+                  : '${name.name},',
+              onPressed: () => openItem(
+                context,
+                LibraryItem(
+                  id: name.id,
+                  name: name.name,
+                  kind: ItemKind.artist,
+                ),
+              ),
+            )
+        else if (album.albumArtist case final name? when name.isNotEmpty)
+          HeroMetaText(name, strong: true),
+        HeroMetaText(
+          [
+            if (album.productionYear case final year?) '$year',
+            if (album.genres.isNotEmpty) album.genres.first,
+            if (_songs.isNotEmpty) s.songCount(_songs.length),
+            if (length > Duration.zero) lengthLabel(s, length),
+          ].map((part) => '· $part').join(' '),
+        ),
+        if (format != null) FormatBadge(format),
+      ],
+      actions: [
+        HeroPlayButton(
+          label: s.playItem(album.name),
+          busy: busy,
+          onPressed: () => unawaited(playItem(context, ref, album)),
+        ),
+        HeroPill(
+          label: s.shuffle,
+          icon: DeskIcons.shuffle,
+          onPressed: () {
+            final playback = ref.read(setPlaybackProvider.notifier);
+            unawaited(
+              playback.shufflePlay(
+                album,
+                () async =>
+                    _songs.isNotEmpty ? _songs : playback.albumSongs(album.id),
+              ),
+            );
+          },
+        ),
+        if (resume != null)
+          HeroPill(
+            label: s.resumeSong(
+              resume.songName,
+              formatDuration(
+                resume.position,
+              ),
+            ),
+            icon: DeskIcons.play,
+            see: true,
+            onPressed: () => unawaited(_resume(resume)),
+          ),
+        HeroIconButton(
+          icon: _favourite ? DeskIcons.heartFilled : DeskIcons.heart,
+          label: _favourite ? s.removeFromFavourites : s.addToFavourites,
+          toggled: _favourite,
+          color: _favourite ? palette.favourite : null,
+          onPressed: () => unawaited(_like()),
+        ),
+        CollectionDownloadIcon(item: album, songs: () async => _songs),
+        Builder(
+          builder: (anchor) => HeroIconButton(
+            icon: DeskIcons.more,
+            label: s.moreForAlbum,
+            onPressed: () => _menu(
+              album,
+              menuAnchorBelow(anchor),
+              ContextMenuScope.albumPage,
+            ),
+          ),
+        ),
+      ],
+    );
+
+    final side = <Widget>[
+      if (album.overview?.trim() case final about? when about.isNotEmpty)
+        DetailCard(title: s.about, child: AboutText(about)),
+      if (artist != null) _MoreFrom(album: album, artist: artist),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 1040;
+        final table = _table(s);
+        return CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(
+                DeskMetrics.contentSide,
+                DeskMetrics.contentTop,
+                DeskMetrics.contentSide,
+                DeskMetrics.contentBottom,
+              ),
+              sliver: SliverList.list(
+                children: [
+                  hero,
+                  const SizedBox(height: 24),
+                  if (wide && side.isNotEmpty)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 28,
+                      children: [
+                        Expanded(child: table),
+                        SizedBox(
+                          width: 312,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 16,
+                            children: side,
+                          ),
+                        ),
+                      ],
+                    )
+                  else ...[
+                    table,
+                    for (final card in side) ...[
+                      const SizedBox(height: 16),
+                      card,
+                    ],
+                  ],
+                  _Suggested(album: album),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _resume(ResumePoint point) async {
+    SetPlaybackResult result;
+    try {
+      result = await ref.read(setPlaybackProvider.notifier).resume(point);
+    } on Object {
+      result = SetPlaybackResult.empty;
+    }
+    if (result == SetPlaybackResult.empty && mounted) {
+      _say(S.of(context).nothingToResume(point.item.name));
+    }
+  }
+
+  Widget _table(S s) {
+    if (_songs.isEmpty) {
+      if (_loading) return const SizedBox(height: 240);
+      final offline = ref.watch(isOfflineProvider);
+      if (_failed || offline) {
+        return DeskEmptyState(
+          icon: offline ? DeskIcons.offline : DeskIcons.warning,
+          title: offline ? s.albumNotDownloaded : s.couldNotLoadAlbum,
+        );
+      }
+      return DeskEmptyState(icon: DeskIcons.disc, title: s.noSongsInAlbum);
+    }
+    final sections = discSections(_songs);
+    final headers = sections.length > 1;
+    final playing = ref.watch(barSongProvider)?.id;
+    const columns = [SongColumn(label: '', width: 56)];
+    return SongTableColumns(
+      columns: columns,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SongTableHeader(
+            titleLabel: s.title,
+            columns: [SongColumn(label: s.plays, width: 56)],
+          ),
+          for (final section in sections) ...[
+            if (headers)
+              DiscHeader(
+                title:
+                    section.title ??
+                    (section.discNumber != null
+                        ? s.discNumber(section.discNumber!)
+                        : s.otherDisc),
+                playLabel: s.playDisc,
+                onPlay: () {
+                  final first = section.songs.firstOrNull;
+                  if (first == null) return;
+                  unawaited(
+                    ref
+                        .read(playbackProvider.notifier)
+                        .play(
+                          first,
+                          section.songs,
+                          _album,
+                          sourceId: _album.id,
+                        ),
+                  );
+                },
+              )
+            else
+              const SizedBox(height: 6),
+            for (final song in section.songs)
+              SongRow(
+                compact: true,
+                playing: song.id == playing,
+                data: SongRowData(
+                  number: '${song.indexNumber == 0 ? '' : song.indexNumber}',
+                  title: song.name,
+                  artist: _otherArtists(song),
+                  duration: formatDuration(song.duration),
+                  values: ['${song.userData.playCount}'],
+                  favourite: song.userData.isFavorite,
+                ),
+                onPressed: () => unawaited(
+                  ref
+                      .read(playbackProvider.notifier)
+                      .play(song, _songs, _album, sourceId: _album.id),
+                ),
+                onFavourite: () => unawaited(_likeSong(song)),
+                onMenu: (position) =>
+                    _menu(song, position, ContextMenuScope.albumPage),
+                favouriteLabel: song.userData.isFavorite
+                    ? s.removeFromFavourites
+                    : s.addToFavourites,
+                menuLabel: s.optionsFor(song.name),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// A song's artists when they aren't the album's: features and splits.
+  String _otherArtists(LibraryItem song) {
+    final albumArtists = {for (final a in _album.albumArtists) a.id};
+    final others = song.artists.where((a) => !albumArtists.contains(a.id));
+    if (others.isEmpty) return '';
+    return ItemText.artist(song);
+  }
+}
+
+/// "Disc 1" above its songs, with a button that plays the disc.
+class DiscHeader extends StatelessWidget {
+  const DiscHeader({
+    required this.title,
+    required this.playLabel,
+    required this.onPlay,
+    super.key,
+  });
+
+  final String title;
+  final String playLabel;
+  final VoidCallback onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return Container(
+      height: 40,
+      margin: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        spacing: 8,
+        children: [
+          DeskIcon(DeskIcons.disc, size: 15, color: palette.muted),
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                title.toUpperCase(),
+                style: DeskText.columnHeader.copyWith(
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.72,
+                  color: palette.muted,
+                ),
+              ),
+            ),
+          ),
+          HeroIconButton(
+            icon: DeskIcons.play,
+            label: '$playLabel: $title',
+            onHero: false,
+            color: palette.muted,
+            onPressed: onPlay,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MoreFrom extends ConsumerWidget {
+  const _MoreFrom({required this.album, required this.artist});
+
+  final LibraryItem album;
+  final ArtistRef artist;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    final albums = ref
+        .watch(moreFromArtistProvider((artistId: artist.id, albumId: album.id)))
+        .valueOrNull;
+    if (albums == null || albums.isEmpty) return const SizedBox.shrink();
+    final images = ref.watch(imageServiceProvider);
+    return DetailCard(
+      title: s.moreFrom(artist.name),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 6),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Wrap(
+            spacing: 16,
+            runSpacing: 16,
+            children: [
+              for (final item in albums.take(4))
+                SizedBox(
+                  width: ((constraints.maxWidth - 16) / 2).floorToDouble(),
+                  child: DeskMediaCard(
+                    title: item.name,
+                    subtitle: item.productionYear?.toString() ?? '',
+                    image: images.itemImageOrNull(item, size: 256),
+                    onPressed: () => openItem(context, item),
+                    onSecondaryTap: (position) => unawaited(
+                      showItemMenu(context, ref, item, position: position),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "You may also like": albums the server finds alike, as on the phone.
+class _Suggested extends ConsumerWidget {
+  const _Suggested({required this.album});
+
+  final LibraryItem album;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    final albums = ref.watch(similarAlbumsProvider(album.id)).valueOrNull;
+    if (albums == null || albums.isEmpty) return const SizedBox.shrink();
+    final images = ref.watch(imageServiceProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DetailSectionTitle(s.youMayAlsoLike),
+        CoverRow(
+          count: albums.length,
+          builder: (context, index) {
+            final item = albums[index];
+            return DeskMediaCard(
+              title: item.name,
+              subtitle: ItemText.cardSubtitle(s, item),
+              image: images.itemImageOrNull(item, size: 336),
+              onPressed: () => openItem(context, item),
+              onSecondaryTap: (position) => unawaited(
+                showItemMenu(context, ref, item, position: position),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}

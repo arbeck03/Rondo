@@ -8,10 +8,10 @@ import 'package:jplayer/src/data/services/server_data_cleaner.dart';
 import 'package:jplayer/src/data/storages/account_store.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
-import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
 import 'package:jplayer/src/presentation/desktop/design/dialog.dart';
 import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
@@ -47,7 +47,7 @@ Future<void> showServerSwitcher(
     if (known.isNotEmpty) return known;
     return [
       if (account.libraryId case final id?)
-        SavedLibrary(id: id, name: account.libraryName ?? '', path: null),
+        SavedLibrary(id: id, name: account.libraryName ?? ''),
     ];
   }
 

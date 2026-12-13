@@ -572,5 +572,201 @@
     "placeholders": {
       "count": {}
     }
-  }
+  },
+  "album": "Album",
+  "genre": "Genre",
+  "title": "Title",
+  "removeFromFavourites": "Remove from favourites",
+  "addToFavourites": "Add to favourites",
+  "updatesLive": "Updates as you play",
+  "updatesDaily": "Updates daily",
+  "updatesWeekly": "Updates weekly",
+  "updatesByHand": "Updates when you ask",
+  "smartPlaylists": "Smart playlists",
+  "playItem": "Play {name}",
+  "@playItem": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "nothingDownloadedHere": "Nothing downloaded here yet",
+  "offlineBrowseMessage": "You're offline, so only downloads are shown.",
+  "sortName": "Name",
+  "sortAlbumArtist": "Album artist",
+  "sortDateAdded": "Date added",
+  "sortRecentlyUpdated": "Recently updated",
+  "sortDateLiked": "Date liked",
+  "sortRandom": "Random",
+  "sortRating": "Rating",
+  "sortBy": "Sort by",
+  "order": "Order",
+  "ascending": "Ascending",
+  "descending": "Descending",
+  "downloaded": "Downloaded",
+  "tiles": "Tiles",
+  "cards": "Cards",
+  "rows": "Rows",
+  "newLabel": "New",
+  "newPlaylist": "New playlist",
+  "allGenres": "All genres",
+  "albumArtists": "Album artists",
+  "allArtists": "All artists",
+  "couldNotCreatePlaylist": "Could not create the playlist",
+  "create": "Create",
+  "playlistName": "Playlist name",
+  "publicPlaylist": "Others on the server can see it",
+  "jumpToLetter": "Jump to letter",
+  "jumpTo": "Jump to {letter}",
+  "@jumpTo": {
+    "placeholders": {
+      "letter": {}
+    }
+  },
+  "playingNext": "Playing next",
+  "addedToQueue": "Added to queue",
+  "couldNotQueue": "Could not add to the queue",
+  "addedToPlaylist": "Added to {name}",
+  "@addedToPlaylist": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "couldNotAddToPlaylist": "Could not add to the playlist",
+  "couldNotFavourite": "Could not add to favourites",
+  "songsSelected": "{count, plural, =1{1 selected} other{{count} selected}}",
+  "@songsSelected": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "playNext": "Play next",
+  "addToQueue": "Add to queue",
+  "addToPlaylist": "Add to playlist",
+  "download": "Download",
+  "favourite": "Favourite",
+  "clearSelection": "Clear selection",
+  "notAvailableOffline": "Not available offline",
+  "about": "About",
+  "readMore": "Read more",
+  "readLess": "Read less",
+  "seeMore": "See more",
+  "seeLess": "See less",
+  "minutesLength": "{minutes} min",
+  "@minutesLength": {
+    "placeholders": {
+      "minutes": {}
+    }
+  },
+  "hoursLength": "{hours} h {minutes} min",
+  "@hoursLength": {
+    "placeholders": {
+      "hours": {},
+      "minutes": {}
+    }
+  },
+  "resumeSong": "Resume · {name} {time}",
+  "@resumeSong": {
+    "placeholders": {
+      "name": {},
+      "time": {}
+    }
+  },
+  "moreForAlbum": "More for this album",
+  "moreForArtist": "More for this artist",
+  "moreForPlaylist": "More for this playlist",
+  "nothingToResume": "Nothing to resume in \"{name}\"",
+  "@nothingToResume": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "albumNotDownloaded": "You're offline and this album isn't downloaded.",
+  "couldNotLoadAlbum": "Could not load this album.",
+  "noSongsInAlbum": "No songs in this album",
+  "plays": "Plays",
+  "discNumber": "Disc {number}",
+  "@discNumber": {
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "otherDisc": "Other",
+  "playDisc": "Play disc",
+  "moreFrom": "More from {name}",
+  "@moreFrom": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "youMayAlsoLike": "You may also like",
+  "nothingToDownload": "Nothing to download",
+  "removeDownloadOf": "Remove the download of \"{name}\"?",
+  "@removeDownloadOf": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "removeDownloadMessage": "Its songs will be deleted from this computer. You can download it again.",
+  "removeDownload": "Remove download",
+  "downloadRemoved": "Download removed",
+  "stopDownload": "Stop download",
+  "albumCount": "{count, plural, =1{1 album} other{{count} albums}}",
+  "@albumCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "appearsOn": "Appears on",
+  "artistOffline": "You're offline. This artist needs a connection.",
+  "startArtistMix": "Start artist mix",
+  "startGenreMix": "Start genre mix",
+  "pinToHome": "Pin to home",
+  "unpinFromHome": "Unpin from home",
+  "popular": "Popular",
+  "playCount": "{count, plural, =1{1 play} other{{count} plays}}",
+  "@playCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "artist": "Artist",
+  "newestRelease": "Newest release",
+  "playlist": "Playlist",
+  "couldNotRefreshSmart": "Couldn't refresh. Showing the last result.",
+  "nothingToPlay": "Nothing to play in \"{name}\"",
+  "@nothingToPlay": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "couldNotPlay": "Could not start playing \"{name}\"",
+  "@couldNotPlay": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "searchInPlaylist": "Search in this playlist",
+  "noSongsMatch": "No songs match",
+  "noSongsYet": "No songs yet",
+  "playlistOrder": "Playlist order",
+  "updatesEvery": "Updates: {when}",
+  "@updatesEvery": {
+    "placeholders": {
+      "when": {}
+    }
+  },
+  "refreshNow": "Refresh now",
+  "smartTruncated": "These rules cover a large part of the library, so only part of it was checked.",
+  "genreNeedsConnection": "You're offline. This genre needs a connection.",
+  "shuffleFavourites": "Shuffle favourites",
+  "favouritesNeedConnection": "You're offline. Favourites need a connection; liked songs you downloaded are in Downloads.",
+  "noFavouritesYet": "No favourites yet",
+  "noFavouritesMessage": "Use the heart on an album, artist or song to keep it here.",
+  "showAllSongs": "Show all {count} songs",
+  "@showAllSongs": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "likedSongs": "Liked songs"
 }

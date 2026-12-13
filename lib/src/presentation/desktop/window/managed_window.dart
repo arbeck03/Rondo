@@ -16,7 +16,7 @@ class ManagedWindow extends DesktopWindow with WindowListener {
   ManagedWindow._(this._placement);
 
   final WindowPlacement _placement;
-  final _maximised = ValueNotifier(false);
+  final ValueNotifier<bool> _maximised = ValueNotifier(false);
   Timer? _save;
 
   static Future<ManagedWindow> open(SharedPreferences prefs) async {

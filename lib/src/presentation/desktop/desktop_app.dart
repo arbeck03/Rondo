@@ -8,10 +8,6 @@ import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/cast_failure_provider.dart';
-import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
-import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
-import 'package:jplayer/src/domain/providers/forward_cache_provider.dart';
-import 'package:jplayer/src/domain/providers/infinite_play_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/domain/providers/skip_recorder_provider.dart';
@@ -55,7 +51,7 @@ class DesktopApp extends ConsumerStatefulWidget {
 class _DesktopAppState extends ConsumerState<DesktopApp> {
   late final GoRouter _router;
   late final AppLifecycleListener _lifecycle;
-  final _gate = AuthGateNotifier(AuthGate.unknown);
+  final ValueNotifier<AuthGate> _gate = AuthGateNotifier(AuthGate.unknown);
   var _playbackRestoreStarted = false;
 
   @override

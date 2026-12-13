@@ -1,0 +1,211 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/config/routes.dart';
+import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
+import 'package:jplayer/src/presentation/desktop/design/menu.dart';
+import 'package:jplayer/src/presentation/desktop/design/notices.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
+import 'package:jplayer/src/presentation/widgets/context_menu.dart';
+
+/// The phone's actions, opening desktop pages and desktop notices.
+class _DeskHost extends ContextMenuHost {
+  const _DeskHost(this.context);
+
+  final BuildContext context;
+
+  @override
+  void open(Routes route, LibraryItem target) {
+    if (context.mounted) openItem(context, target);
+  }
+
+  @override
+  void notify(String message) {
+    if (context.mounted) showDeskToast(context, message);
+  }
+}
+
+/// Left out on desktop for now: the smart playlist editor (Q9) and the
+/// cover editor (Milestone 6).
+const Set<ContextMenuEntry> _notYet = {
+  ContextMenuEntry.editSmartRules,
+  ContextMenuEntry.saveSmartAsPlaylist,
+  ContextMenuEntry.editCover,
+};
+
+DeskIcons _iconOf(ContextMenuEntry entry, {required bool active}) =>
+    switch (entry) {
+      ContextMenuEntry.play || ContextMenuEntry.resume => DeskIcons.play,
+      ContextMenuEntry.addToPlaylist => DeskIcons.lines,
+      ContextMenuEntry.playNext => DeskIcons.playNext,
+      ContextMenuEntry.addToQueue => DeskIcons.plus,
+      ContextMenuEntry.instantMix || ContextMenuEntry.genreMix => DeskIcons.mix,
+      ContextMenuEntry.download =>
+        active ? DeskIcons.trash : DeskIcons.download,
+      ContextMenuEntry.like => active ? DeskIcons.heartFilled : DeskIcons.heart,
+      ContextMenuEntry.goToArtist ||
+      ContextMenuEntry.goToAlbum => DeskIcons.external,
+      ContextMenuEntry.metadataLinks => DeskIcons.link,
+      ContextMenuEntry.pin => DeskIcons.pin,
+      ContextMenuEntry.removeFromQueue ||
+      ContextMenuEntry.removeFromPlaylist ||
+      ContextMenuEntry.deletePlaylist ||
+      ContextMenuEntry.removeMix ||
+      ContextMenuEntry.deleteSmartPlaylist => DeskIcons.trash,
+      ContextMenuEntry.addToLidarr => DeskIcons.plus,
+      ContextMenuEntry.preview => DeskIcons.play,
+      ContextMenuEntry.editCover => DeskIcons.image,
+      ContextMenuEntry.editSmartRules ||
+      ContextMenuEntry.saveSmartAsPlaylist => DeskIcons.filter,
+    };
+
+/// The text of a phone action, whose label may be a live widget.
+String? _labelOf(WidgetRef ref, LibraryItem item, ContextMenuAction action) {
+  if (action.label case Text(:final data?)) return data;
+  return switch (action.entry) {
+    ContextMenuEntry.pin =>
+      ref.read(pinsProvider.notifier).isPinned(item.id)
+          ? 'Unpin from home'
+          : 'Pin to home',
+    ContextMenuEntry.download =>
+      _downloaded(ref, item) ? 'Remove download' : 'Download',
+    _ => null,
+  };
+}
+
+bool _downloaded(WidgetRef ref, LibraryItem item) =>
+    ref.read(downloadBadgeProvider((item.kind, item.id))) != null;
+
+List<DeskMenuEntry> deskItemMenuEntries(
+  BuildContext context,
+  WidgetRef ref,
+  LibraryItem item, {
+  ContextMenuScope scope = ContextMenuScope.browse,
+  Future<void> Function(LibraryItem item)? onLike,
+}) {
+  final actions = contextMenuActions(
+    context,
+    ref,
+    item,
+    scope: scope,
+    onLike: onLike,
+    host: _DeskHost(context),
+  );
+
+  DeskMenuItem? toItem(ContextMenuAction action) {
+    final label = _labelOf(ref, item, action);
+    if (label == null) return null;
+    final active = switch (action.entry) {
+      ContextMenuEntry.download => _downloaded(ref, item),
+      _ => action.active,
+    };
+    final run = action.run;
+    return DeskMenuItem(
+      label: label,
+      icon: _iconOf(action.entry, active: active),
+      danger: action.isDestructive,
+      onSelected: run == null ? null : () => unawaited(run()),
+      children: action.isSubmenu
+          ? [for (final child in action.children) ?toItem(child)]
+          : null,
+    );
+  }
+
+  // Groups as on the board: playing, keeping, going elsewhere.
+  const keeping = {
+    ContextMenuEntry.download,
+    ContextMenuEntry.like,
+    ContextMenuEntry.pin,
+  };
+  const going = {
+    ContextMenuEntry.goToArtist,
+    ContextMenuEntry.goToAlbum,
+    ContextMenuEntry.metadataLinks,
+  };
+  int group(ContextMenuEntry entry) => keeping.contains(entry)
+      ? 1
+      : going.contains(entry)
+      ? 2
+      : 0;
+
+  final entries = <DeskMenuEntry>[];
+  int? last;
+  for (final action in actions) {
+    if (_notYet.contains(action.entry)) continue;
+    final row = toItem(action);
+    if (row == null) continue;
+    final g = group(action.entry);
+    if (last != null && g != last) entries.add(const DeskMenuDivider());
+    last = g;
+    entries.add(row);
+  }
+  return entries;
+}
+
+/// The right-click and "more" menu of an album, artist, playlist, genre or
+/// song.
+Future<void> showItemMenu(
+  BuildContext context,
+  WidgetRef ref,
+  LibraryItem item, {
+  required Offset position,
+  ContextMenuScope scope = ContextMenuScope.browse,
+  Future<void> Function(LibraryItem item)? onLike,
+}) {
+  final entries = deskItemMenuEntries(
+    context,
+    ref,
+    item,
+    scope: scope,
+    onLike: onLike,
+  );
+  if (entries.isEmpty) return Future.value();
+  return showDeskMenu(
+    context,
+    position: position,
+    entries: entries,
+    width: 248,
+  );
+}
+
+/// Runs one of the item's menu actions from a button of its own, as the
+/// header's Start mix or Pin: the same action as the menu row. Returns
+/// false when the item has no such action.
+bool runItemAction(
+  BuildContext context,
+  WidgetRef ref,
+  LibraryItem item,
+  ContextMenuEntry entry, {
+  ContextMenuScope scope = ContextMenuScope.browse,
+}) {
+  final action = contextMenuActions(
+    context,
+    ref,
+    item,
+    scope: scope,
+    host: _DeskHost(context),
+  ).where((action) => action.entry == entry).firstOrNull;
+  final run = action?.run;
+  if (run == null) return false;
+  unawaited(run());
+  return true;
+}
+
+/// Whether the item's menu has [entry]: the header shows its button only
+/// then.
+bool hasItemAction(
+  BuildContext context,
+  WidgetRef ref,
+  LibraryItem item,
+  ContextMenuEntry entry, {
+  ContextMenuScope scope = ContextMenuScope.browse,
+}) => contextMenuActions(
+  context,
+  ref,
+  item,
+  scope: scope,
+  host: _DeskHost(context),
+).any((action) => action.entry == entry && action.run != null);

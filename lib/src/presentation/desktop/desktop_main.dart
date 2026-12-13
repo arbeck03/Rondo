@@ -57,12 +57,7 @@ Future<void> desktopMain(PackageInfo appInfo) async {
     ProviderScope(
       overrides: [desktopWindowProvider.overrideWithValue(window)],
       // `--dart-define=RONDO_START=/gallery` opens the component page.
-      child: const DesktopApp(
-        start: String.fromEnvironment(
-          'RONDO_START',
-          defaultValue: '/home',
-        ),
-      ),
+      child: const DesktopApp(),
     ),
   );
 

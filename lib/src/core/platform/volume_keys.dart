@@ -18,7 +18,9 @@ class PlatformVolumeKeys implements HardwareVolumeKeys {
     if (Platform.isAndroid) _android.setMethodCallHandler(_onAndroidCall);
   }
 
-  static const _android = MethodChannel('${AppIdentity.androidPackage}/volume_keys');
+  static const _android = MethodChannel(
+    '${AppIdentity.androidPackage}/volume_keys',
+  );
 
   final _presses = StreamController<VolumeKey>.broadcast();
 

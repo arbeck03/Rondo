@@ -84,7 +84,7 @@ class _DeskHomePageState extends ConsumerState<DeskHomePage> {
 
   bool _shown(_Row row) => !ref.watch(settingProvider(row.hiddenBy));
 
-  void _open(LibraryItem item) => context.go(itemPath(item));
+  void _open(LibraryItem item) => openItem(context, item);
 
   Future<void> _play(LibraryItem item) async {
     final playback = ref.read(setPlaybackProvider.notifier);
@@ -443,7 +443,7 @@ class _JumpBackIn extends ConsumerWidget {
         spacing: 18,
         children: [
           DeskPressable(
-            onPressed: () => context.go(itemPath(item)),
+            onPressed: () => openItem(context, item),
             label: item.name,
             radius: DeskRadius.cover,
             builder: (context, hovered) => DeskCover(
@@ -541,7 +541,7 @@ class _Tile extends StatelessWidget {
   final String subtitle;
   final VoidCallback onPressed;
 
-  static const _palettes = [
+  static const List<AppPalette> _palettes = [
     AppPalette.paperCobalt,
     AppPalette.graphiteAmber,
     AppPalette.inkLilac,

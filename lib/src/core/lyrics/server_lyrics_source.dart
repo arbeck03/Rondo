@@ -11,5 +11,6 @@ class ServerLyricsSource implements LyricsSource {
   String get id => 'server';
 
   @override
-  Future<Lyrics?> fetch(LyricsRequest request) => _client.getLyrics(request.itemId);
+  Future<Lyrics?> fetch(LyricsRequest request) =>
+      _client.getLyrics(request.itemId);
 }
