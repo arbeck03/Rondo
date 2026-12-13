@@ -82,7 +82,11 @@ class DeskSidebar extends ConsumerWidget {
                     badge: section == DeskSection.downloads && downloading > 0
                         ? '$downloading'
                         : null,
-                    onPressed: () => onNavigate(section.path),
+                    onPressed: () => onNavigate(
+                      section == DeskSection.browse
+                          ? browsePath(ref)
+                          : section.path,
+                    ),
                   ),
                   if (section == DeskSection.browse && within(section.root))
                     for (final view in DeskBrowse.values)
@@ -311,6 +315,10 @@ class _Pinned extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.from(context);
     final s = S.of(context);
+    // Settings › Home can turn pins off.
+    if (!ref.watch(settingProvider(AppSetting.pinsEnabled))) {
+      return const SizedBox.shrink();
+    }
     final pins = ref.watch(pinsProvider);
     final images = pins.isEmpty ? null : ref.watch(imageServiceProvider);
     final pixels = (30 * MediaQuery.devicePixelRatioOf(context)).round();

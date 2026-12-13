@@ -274,10 +274,22 @@ class DeskEmptyState extends StatelessWidget {
 
 /// A card of rows under an upper-case label.
 class DeskSettingsGroup extends StatelessWidget {
-  const DeskSettingsGroup({required this.children, this.label, super.key});
+  const DeskSettingsGroup({
+    required this.children,
+    this.label,
+    this.action,
+    this.note,
+    super.key,
+  });
 
   final String? label;
   final List<Widget> children;
+
+  /// A small button at the end of the label row, such as "Customise".
+  final Widget? action;
+
+  /// A line under the card.
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
@@ -289,30 +301,54 @@ class DeskSettingsGroup extends StatelessWidget {
         if (label != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-            child: Text(
-              label!.toUpperCase(),
-              style: DeskText.overline.copyWith(
-                color: palette.muted,
-                fontSize: 12,
-              ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      label!.toUpperCase(),
+                      style: DeskText.overline.copyWith(
+                        color: palette.muted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ),
+                ?action,
+              ],
             ),
           ),
         Container(
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: palette.surface,
             borderRadius: BorderRadius.circular(DeskRadius.card),
-            border: Border.all(color: palette.divider),
+            border: Border.all(color: palette.raised),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final (index, child) in children.indexed) ...[
-                if (index > 0) Container(height: 1, color: palette.divider),
+                if (index > 0) Container(height: 1, color: palette.raised),
                 child,
               ],
             ],
           ),
         ),
+        if (note != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: Text(
+              note!,
+              style: DeskText.caption.copyWith(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: palette.muted,
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -323,19 +359,27 @@ class DeskSettingsRow extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.trailing,
+    this.subtitleColor,
+    this.leading,
     super.key,
   });
+
+  /// A small icon before the title, such as a server's logo.
+  final Widget? leading;
 
   final String title;
   final String? subtitle;
   final Widget? trailing;
+
+  /// For a subtitle that is an error.
+  final Color? subtitleColor;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
     return Container(
       constraints: const BoxConstraints(minHeight: 56),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       child: Row(
         spacing: 16,
         children: [
@@ -344,14 +388,35 @@ class DeskSettingsRow extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: DeskText.body.copyWith(color: palette.text),
+                Row(
+                  spacing: 12,
+                  children: [
+                    ?leading,
+                    Flexible(
+                      child: Text(
+                        title,
+                        style: DeskText.body.copyWith(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          height: 1.35,
+                          color: palette.text,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 if (subtitle != null)
-                  Text(
-                    subtitle!,
-                    style: DeskText.caption.copyWith(color: palette.muted),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      subtitle!,
+                      style: DeskText.caption.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        height: 1.45,
+                        color: subtitleColor ?? palette.muted,
+                      ),
+                    ),
                   ),
               ],
             ),

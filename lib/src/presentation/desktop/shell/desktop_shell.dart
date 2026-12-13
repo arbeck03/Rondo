@@ -202,7 +202,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
         DeskAction.leaveStage: () =>
             ref.read(stageViewProvider.notifier).state = false,
       DeskAction.home: () => _go(DeskSection.home.path),
-      DeskAction.browse: () => _go(DeskSection.browse.path),
+      DeskAction.browse: () => _go(browsePath(ref)),
       DeskAction.favourites: () => _go(DeskSection.favourites.path),
       DeskAction.downloads: () => _go(DeskSection.downloads.path),
       DeskAction.stats: () => _go(DeskSection.stats.path),

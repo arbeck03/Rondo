@@ -19,6 +19,7 @@ import 'package:jplayer/src/presentation/desktop/shell/player_bar.dart';
 import 'package:jplayer/src/presentation/desktop/shell/sleep_timer_popover.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
+import 'package:jplayer/src/presentation/widgets/keep_screen_awake.dart';
 import 'package:jplayer/src/presentation/widgets/lyrics_overlay.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
@@ -76,6 +77,8 @@ class DeskStageView extends ConsumerWidget {
               final sideMode = ref.watch(stageSideProvider);
               return Stack(
                 children: [
+                  // Settings › Player › Keep the screen on.
+                  const KeepScreenAwake(),
                   Positioned(
                     left: 28,
                     right: 28,

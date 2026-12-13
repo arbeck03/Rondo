@@ -138,6 +138,21 @@ enum DeskIcons {
   edit('<path d="M5 19h4L19 9l-4-4L5 15zM13 7l4 4"/>'),
   external('<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>'),
   lines('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+  monitor(
+    '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/>',
+  ),
+  chat(
+    '<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/>',
+  ),
+  playback(
+    '<path d="M5 6h14M5 11h10M5 16h7"/><circle cx="17.5" cy="16.5" r="2.5"/>',
+  ),
+  chain(
+    '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  ),
+  openOut(
+    '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  ),
   playNext('<path d="M4 6h12M4 11h12M4 16h7M15 15v5l5-2.5z"/>'),
   star(
     '<path d="M12 4l2.5 5.2 5.5.7-4 3.9 1 5.6-5-2.7-5 2.7 1-5.6-4-3.9 5.5-.7z"/>',

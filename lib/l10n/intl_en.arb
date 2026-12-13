@@ -1276,5 +1276,377 @@
         "type": "String"
       }
     }
-  }
+  },
+  "accounts": "Accounts",
+  "addresses": "Addresses",
+  "always": "Always",
+  "app": "App",
+  "appFont": "App font",
+  "cache": "Cache",
+  "cacheAhead": "Cache ahead",
+  "cacheEmptied": "Cache emptied",
+  "cacheLimit": "Cache limit",
+  "change": "Change",
+  "changelog": "Changelog",
+  "check": "Check",
+  "checkForUpdates": "Check for updates automatically",
+  "checkNow": "Check now",
+  "checking": "Checking…",
+  "clear": "Clear",
+  "clearImageCache": "Clear image cache",
+  "clearImageCacheMessage": "Artwork is downloaded again from your server as you browse.",
+  "clearImageCacheQuestion": "Clear the image cache?",
+  "colourScheme": "Colour scheme",
+  "connect": "Connect",
+  "connectedAs": "Connected as {name}",
+  "@connectedAs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "contentUpdateInterval": "Content update interval",
+  "contentUpdateIntervalHint": "How often Home refreshes and downloaded playlists check your server",
+  "couldNotCheckForUpdates": "Could not reach GitHub. Try again later.",
+  "couldNotReadLidarr": "Could not read the Lidarr settings",
+  "couldNotSaveLog": "Could not save the log: {error}",
+  "@couldNotSaveLog": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "createGithubIssue": "Create a GitHub issue",
+  "createGithubIssueHint": "Report a bug or request a feature",
+  "daysCount": "{count} days",
+  "@daysCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "defaultBrowseTab": "Default browse tab",
+  "defaultStartPage": "Default start page",
+  "disableGeneratedPlaylists": "Disable auto-generated playlists",
+  "disconnect": "Disconnect",
+  "discover": "Discover",
+  "discoverMusicOn": "Discover music on {service}",
+  "@discoverMusicOn": {
+    "placeholders": {
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadLocation": "Download location",
+  "downloadQuality": "Download quality",
+  "downloadQualityHint": "Applies to new downloads only",
+  "empty": "Empty",
+  "emptyCache": "Empty cache",
+  "emptyCacheMessage": "Songs cached ahead for playback will be deleted.",
+  "emptyCacheQuestion": "Empty the cache?",
+  "enablePins": "Enable pins",
+  "enablePinsHint": "Pinned items show in the sidebar and on Home",
+  "fanartBackgrounds": "Show fanart.tv backgrounds on artist pages",
+  "fanartKeys": "fanart.tv keys",
+  "fanartNeedsKey": "Artist backgrounds need your own fanart.tv API key.",
+  "findLyricsOnLrclib": "Find missing lyrics on LRCLIB",
+  "findLyricsOnLrclibHint": "When your server has no lyrics for a song, looks them up on lrclib.net, a free public lyrics library.",
+  "forkOfJellyBox": "A fork of JellyBox Player",
+  "hideAddToLidarr": "Hide “Add to Lidarr”",
+  "hideFavourites": "Hide favourites",
+  "hideFrequentlyPlayed": "Hide frequently played",
+  "hidePlaylists": "Hide playlists",
+  "hideRecentReleases": "Hide recent releases",
+  "hideRecentlyAdded": "Hide recently added",
+  "hideRecentlyPlayed": "Hide recently played",
+  "hideSongRatings": "Hide song ratings",
+  "homeAddress": "Home",
+  "imageCacheCleared": "Image cache cleared",
+  "inUse": "In use",
+  "kbps": "{rate} kbps",
+  "@kbps": {
+    "placeholders": {
+      "rate": {
+        "type": "int"
+      }
+    }
+  },
+  "keepScreenOn": "Keep the screen on",
+  "keyboardShortcuts": "Keyboard shortcuts",
+  "learnFromListening": "Learn from my listening",
+  "learnFromListeningHint": "Infinite playback and the daily playlists follow what you play, like and skip. Everything is worked out on this computer.",
+  "lidarrSearchOnAdd": "Let Lidarr search for new additions",
+  "listeningStats": "Listening stats",
+  "listeningStatsHint": "Top artists, albums and songs from ListenBrainz",
+  "logOutOfAllServers": "Log out of all servers",
+  "logOutOfAllServersQuestion": "Log out of all servers?",
+  "logOutQuestion": "Log out?",
+  "logSaved": "Log saved",
+  "look": "Look",
+  "lyricsAlignment": "Lyrics text alignment",
+  "lyricsTextSize": "Lyrics text size",
+  "matchButtonColours": "Match button colours to the current track",
+  "metadataProfile": "Metadata profile",
+  "minutesLong": "{count, plural, one{{count} minute} other{{count} minutes}}",
+  "@minutesLong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesShort": "{count} min",
+  "@minutesShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "monitorAllAlbums": "All albums",
+  "monitorFutureAlbums": "Future albums",
+  "monitorNothing": "Nothing",
+  "navigation": "Navigation",
+  "network": "Network",
+  "never": "Never",
+  "newArtistsMonitor": "New artists monitor",
+  "notConnected": "Not connected",
+  "off": "Off",
+  "open": "Open",
+  "perAlbum": "Per album",
+  "perSong": "Per song",
+  "pins": "Pins",
+  "pinsLongevity": "Pins longevity",
+  "pinsLongevityHint": "Auto expire pins to keep it always fresh",
+  "playPreviews": "Play 30-second previews",
+  "playPreviewsHint": "Previews stream from Deezer, which sees which track you preview.",
+  "playback": "Playback",
+  "qualityOriginal": "Original",
+  "qualityProfile": "Quality profile",
+  "queueCache": "Queue cache",
+  "readingLidarr": "Reading the Lidarr settings…",
+  "recentReleasesHint": "Albums ordered by release year, so new music stays visible when older albums are added.",
+  "refresh": "Refresh",
+  "remoteAddress": "Remote",
+  "remoteAddressHint": "A second address for the same server, used when the home address does not answer",
+  "removeKeys": "Remove keys",
+  "removeRemoteAddress": "Remove remote address",
+  "rootFolder": "Root folder",
+  "saveCopy": "Save a copy",
+  "scrobbling": "Scrobbling",
+  "sendAppLog": "Send the app log",
+  "sendAppLogHint": "Playback, connections and errors from the last days. It contains your server addresses and song titles.",
+  "shortcutBack": "Back",
+  "shortcutForward": "Forward",
+  "shortcutJumpToSection": "Jump to a section",
+  "shortcutNext": "Next song",
+  "shortcutPlayPause": "Play or pause",
+  "shortcutPrevious": "Previous song",
+  "shortcutSearch": "Search",
+  "shortcutVolumeDown": "Volume down",
+  "shortcutVolumeUp": "Volume up",
+  "shortcutsNote": "Ctrl stands in for ⌘ here. Media keys work when Rondo is in the background.",
+  "shortcutsNoteMac": "Media keys work when Rondo is in the background.",
+  "showLetterIndex": "Show A–Z index on lists sorted by name",
+  "showOfflineSwitch": "Show offline mode switch",
+  "showOfflineSwitchHint": "Adds a switch to the sidebar that stops all streaming, downloads and caching.",
+  "signedOut": "signed out",
+  "sourceCode": "Source code",
+  "streamQualityNote": "Songs above the limit are converted by your server. Changes apply from the next song.",
+  "streamingQuality": "Streaming quality",
+  "supportNote": "Questions, problems or ideas? Report as many details as you can.",
+  "sync": "Sync",
+  "tintAlbumPages": "Tint album pages with cover art colours",
+  "upToDate": "Rondo is up to date",
+  "updateAvailable": "Rondo {version} is available",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updates": "Updates",
+  "useYourOwnKeys": "Use your own keys",
+  "usedSize": "{size} used",
+  "@usedSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "usingYourFanartKey": "Using your fanart.tv key",
+  "versionLabel": "Version {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "volumeNormalization": "Volume normalization",
+  "volumeNormalizationHint": "Uses the ReplayGain values your server reports. Per album keeps the differences inside an album. Not when casting.",
+  "whileCharging": "While charging",
+  "editButton": "Edit",
+  "logOutAllMessage": "You will be signed out of every server.",
+  "allTime": "All time",
+  "thisWeek": "This week",
+  "thisMonth": "This month",
+  "thisYear": "This year",
+  "artistsCount": "{count, plural, one{{count} artist} other{{count} artists}}",
+  "@artistsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "busiest": "Busiest: {when}, {count} listens",
+  "@busiest": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "byWeekdayAndHour": "By weekday and hour",
+  "changeVs": "{change} vs {period}",
+  "@changeVs": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "connectListenBrainzForStats": "Connect ListenBrainz to see your stats",
+  "connectListenBrainzForStatsMessage": "Rondo sends what you play to ListenBrainz, which counts your top artists, albums and songs.",
+  "couldNotLoadStats": "Could not load your stats",
+  "daysAgo": "{count} days ago",
+  "@daysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgo": "{count} h ago",
+  "@hoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesAgo": "{count} min ago",
+  "@minutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "justNow": "just now",
+  "yesterday": "yesterday",
+  "lastWeek": "last week",
+  "estimatedListens": "{estimated} of {total} listens had no track length; each counts as a typical song.",
+  "@estimatedListens": {
+    "placeholders": {
+      "estimated": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "fromCountries": "{count, plural, one{from 1 country} other{from {count} countries}}",
+  "@fromCountries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "less": "Less",
+  "more": "More",
+  "listenBrainzUnreachable": "ListenBrainz could not be reached. Try again later.",
+  "listeningActivity": "Listening activity",
+  "listens": "Listens",
+  "listensCount": "{count, plural, one{{count} listen} other{{count} listens}}",
+  "@listensCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "listensPerDayIn": "Listens per day, {month}",
+  "@listensPerDayIn": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "listensPerDayThisWeek": "Listens per day, this week",
+  "listensPerMonthIn": "Listens per month, {year}",
+  "@listensPerMonthIn": {
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "listensPerYear": "Listens per year",
+  "noStatsYet": "No stats for this period yet",
+  "noStatsYetMessage": "ListenBrainz calculates stats about once a day. Check back tomorrow, or pick a longer period.",
+  "noTopSongsInLibrary": "None of these songs are in your library",
+  "openListenBrainz": "Open ListenBrainz",
+  "other": "Other",
+  "peak": "Peak: {when}",
+  "@peak": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "playAll": "Play all",
+  "refreshStats": "Refresh stats",
+  "showAllCount": "Show all {count}",
+  "@showAllCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "showLess": "Show less",
+  "statsFooterConnected": "ListenBrainz updates these stats about once a day. Scrobbling is on in Settings › Integrations.",
+  "statsFooterReconnect": "ListenBrainz updates these stats about once a day. Reconnect in Settings › Integrations to keep scrobbling.",
+  "topAlbums": "Top albums",
+  "topArtists": "Top artists",
+  "topSongs": "Top songs",
+  "updatedAgo": "updated {ago}",
+  "@updatedAgo": {
+    "placeholders": {
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
+  "whenYouListen": "When you listen",
+  "whereArtistsAreFrom": "Where your artists are from",
+  "youAreOffline": "You're offline"
 }

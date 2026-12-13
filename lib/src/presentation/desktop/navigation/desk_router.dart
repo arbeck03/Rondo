@@ -23,7 +23,9 @@ import 'package:jplayer/src/presentation/desktop/pages/home_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/library_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/placeholder_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/search/search_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/settings/settings_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/sign_in_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/stats/stats_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/welcome_layout.dart';
 import 'package:jplayer/src/presentation/desktop/shell/bare_window.dart';
 import 'package:jplayer/src/presentation/desktop/shell/desktop_shell.dart';
@@ -35,10 +37,10 @@ import 'package:jplayer/src/presentation/desktop/shell/desktop_shell.dart';
 /// navigator would hold the keyboard focus inside the content.
 ///
 /// Before sign-in, [gate] keeps the window on the splash, Sign in or Select
-/// library; after it, those send on to [start].
+/// library; after it, those send on to [start], read when it is needed.
 GoRouter deskRouter({
   required AuthGateNotifier gate,
-  String start = '/home',
+  String Function()? start,
 }) {
   late final GoRouter router;
 
@@ -97,8 +99,10 @@ GoRouter deskRouter({
   return router = GoRouter(
     initialLocation: '/',
     refreshListenable: gate,
-    redirect: (context, state) =>
-        gate.value.redirect(state.matchedLocation, start: start),
+    redirect: (context, state) => gate.value.redirect(
+      state.matchedLocation,
+      start: start?.call() ?? '/home',
+    ),
     routes: [
       bare('/', (_) => const DeskSplashPage()),
       bare('/login', (_) => const DeskSignInPage()),
@@ -115,11 +119,13 @@ GoRouter deskRouter({
       route(DeskSection.favourites.path, (_) => const DeskFavouritesPage()),
       route('/favourites/songs', (_) => const DeskFavouriteSongsPage()),
       route(DeskSection.downloads.path, (_) => const DeskDownloadsPage()),
+      route(DeskSection.stats.path, (_) => const DeskStatsPage()),
       for (final section in DeskSection.values)
         if (section != DeskSection.browse &&
             section != DeskSection.home &&
             section != DeskSection.favourites &&
-            section != DeskSection.downloads)
+            section != DeskSection.downloads &&
+            section != DeskSection.stats)
           page(section.path, section.label, section.icon),
       for (final view in DeskBrowse.values)
         route(
@@ -127,7 +133,7 @@ GoRouter deskRouter({
           (_) => DeskBrowsePage(view: ItemList.values.byName(view.name)),
         ),
       for (final section in DeskSettingsSection.values)
-        page(section.path, section.label, DeskIcons.settings),
+        route(section.path, (_) => DeskSettingsPage(section: section)),
       stateRoute(
         '/search',
         (context, state) =>

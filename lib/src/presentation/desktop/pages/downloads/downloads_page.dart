@@ -594,8 +594,6 @@ class _StorageCard extends ConsumerStatefulWidget {
 }
 
 class _StorageCardState extends ConsumerState<_StorageCard> {
-  var _moving = false;
-
   String? get _root => DownloadPaths.root;
 
   Future<void> _open() async {
@@ -609,70 +607,19 @@ class _StorageCardState extends ConsumerState<_StorageCard> {
     }
   }
 
-  Future<void> _change() async {
-    final s = S.of(context);
-    final current = _root;
-    if (current == null) return;
-    if (widget.busy) return showDeskToast(context, s.finishDownloadsFirst);
-    final picked = await getDirectoryPath(
-      confirmButtonText: s.chooseDownloadFolder,
-      initialDirectory: current,
-    );
-    if (picked == null || !mounted) return;
-    final (target, problem) = await DownloadFolder.targetFor(
-      picked,
-      current: current,
-    );
-    if (!mounted) return;
-    if (problem != null || target == null) {
-      return showDeskToast(
-        context,
-        problem == DownloadFolderProblem.nested
-            ? s.folderNested
-            : s.folderNotEmpty,
-      );
-    }
-    if (target == current) return;
-    final confirmed = await confirmDesk(
-      context,
-      title: s.moveDownloadsTitle,
-      message: s.moveDownloadsMessage(
-        downloadSize(widget.bytes),
-        DownloadFolder.display(target),
-      ),
-      confirmLabel: s.move,
-      cancelLabel: s.cancel,
-      icon: DeskIcons.download,
-      danger: false,
-    );
-    if (!confirmed || !mounted) return;
-    setState(() => _moving = true);
-    try {
-      await DownloadFolder.move(current, target);
-      await DownloadPaths.useRoot(target);
-      await (await SharedPreferences.getInstance()).setString(
-        DownloadFolder.preferenceKey,
-        target,
-      );
-      ref.read(downloadsRevisionProvider.notifier).bump();
-      if (mounted) {
-        showDeskToast(
-          context,
-          s.downloadsMoved(DownloadFolder.display(target)),
-        );
-      }
-    } on Object catch (error) {
-      if (mounted) showDeskToast(context, s.couldNotMoveDownloads('$error'));
-    } finally {
-      if (mounted) setState(() => _moving = false);
-    }
-  }
+  Future<void> _change() => changeDownloadFolder(
+    context,
+    ref,
+    bytes: widget.bytes,
+    busy: widget.busy,
+  );
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     final palette = AppPalette.from(context);
     final root = _root;
+    final moving = ref.watch(downloadFolderMovingProvider);
     return _Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -692,7 +639,7 @@ class _StorageCardState extends ConsumerState<_StorageCard> {
           const SizedBox(height: 2),
           if (root != null)
             Text(
-              _moving ? s.movingDownloads : DownloadFolder.display(root),
+              moving ? s.movingDownloads : DownloadFolder.display(root),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: DeskText.menu.copyWith(color: palette.muted),
@@ -705,7 +652,7 @@ class _StorageCardState extends ConsumerState<_StorageCard> {
                 label: s.openFolder,
                 icon: DeskIcons.folder,
                 height: 34,
-                onPressed: root == null || _moving
+                onPressed: root == null || moving
                     ? null
                     : () => unawaited(_open()),
               ),
@@ -713,7 +660,7 @@ class _StorageCardState extends ConsumerState<_StorageCard> {
                 label: s.changeFolder,
                 style: PillStyle.ghost,
                 height: 34,
-                onPressed: root == null || _moving
+                onPressed: root == null || moving
                     ? null
                     : () => unawaited(_change()),
               ),
@@ -722,5 +669,77 @@ class _StorageCardState extends ConsumerState<_StorageCard> {
         ],
       ),
     );
+  }
+}
+
+/// Whether the download folder is being moved.
+final downloadFolderMovingProvider = StateProvider<bool>((ref) => false);
+
+/// Asks for a new download folder and moves the downloads there: only the
+/// folder Rondo owns, never while something downloads. [bytes] is the size
+/// of the downloads, for the question.
+Future<void> changeDownloadFolder(
+  BuildContext context,
+  WidgetRef ref, {
+  required int bytes,
+  required bool busy,
+}) async {
+  final s = S.of(context);
+  final current = DownloadPaths.root;
+  if (current == null) return;
+  if (busy) return showDeskToast(context, s.finishDownloadsFirst);
+  final picked = await getDirectoryPath(
+    confirmButtonText: s.chooseDownloadFolder,
+    initialDirectory: current,
+  );
+  if (picked == null || !context.mounted) return;
+  final (target, problem) = await DownloadFolder.targetFor(
+    picked,
+    current: current,
+  );
+  if (!context.mounted) return;
+  if (problem != null || target == null) {
+    return showDeskToast(
+      context,
+      problem == DownloadFolderProblem.nested
+          ? s.folderNested
+          : s.folderNotEmpty,
+    );
+  }
+  if (target == current) return;
+  final confirmed = await confirmDesk(
+    context,
+    title: s.moveDownloadsTitle,
+    message: s.moveDownloadsMessage(
+      downloadSize(bytes),
+      DownloadFolder.display(target),
+    ),
+    confirmLabel: s.move,
+    cancelLabel: s.cancel,
+    icon: DeskIcons.download,
+    danger: false,
+  );
+  if (!confirmed || !context.mounted) return;
+  final moving = ref.read(downloadFolderMovingProvider.notifier)..state = true;
+  try {
+    await DownloadFolder.move(current, target);
+    await DownloadPaths.useRoot(target);
+    await (await SharedPreferences.getInstance()).setString(
+      DownloadFolder.preferenceKey,
+      target,
+    );
+    ref.read(downloadsRevisionProvider.notifier).bump();
+    if (context.mounted) {
+      showDeskToast(
+        context,
+        s.downloadsMoved(DownloadFolder.display(target)),
+      );
+    }
+  } on Object catch (error) {
+    if (context.mounted) {
+      showDeskToast(context, s.couldNotMoveDownloads('$error'));
+    }
+  } finally {
+    moving.state = false;
   }
 }

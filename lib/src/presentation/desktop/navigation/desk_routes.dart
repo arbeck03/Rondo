@@ -1,4 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 
 /// The destinations of the sidebar, in the order of ⌘1–5.
@@ -24,6 +27,19 @@ enum DeskSection {
     stats => s.stats,
   };
 }
+
+/// Browse, on the tab chosen in Settings › Interface.
+String browsePath(WidgetRef ref) =>
+    DeskBrowse.values
+        .asNameMap()[ref.read(defaultBrowseTabProvider).name]
+        ?.path ??
+    DeskSection.browse.path;
+
+/// Where the window opens: Home or Browse, as chosen in Settings.
+String startPath(WidgetRef ref) =>
+    ref.read(defaultStartPageProvider) == StartPage.browse
+    ? browsePath(ref)
+    : DeskSection.home.path;
 
 enum DeskBrowse {
   albums,
@@ -55,6 +71,18 @@ enum DeskSettingsSection {
   about;
 
   String get path => '/settings/$name';
+
+  DeskIcons get icon => switch (this) {
+    servers => DeskIcons.server,
+    connection => DeskIcons.chain,
+    home => DeskIcons.home,
+    interface => DeskIcons.browse,
+    player => DeskIcons.playback,
+    integrations => DeskIcons.openOut,
+    desktop => DeskIcons.monitor,
+    support => DeskIcons.chat,
+    about => DeskIcons.info,
+  };
 
   String label(S s) => switch (this) {
     servers => s.settingsServers,

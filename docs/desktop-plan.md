@@ -373,3 +373,47 @@ Run it with `flutter run -d linux`; `--dart-define=RONDO_START=/gallery` opens t
   Edit rows and refresh are hidden there.
 - Partly downloaded albums (a cancelled album download keeps its finished songs) are listed once, as an
   album, with the cover their songs carry. This also fixes the blank cover on the phone.
+
+## Milestone 8: settings, integrations and Stats (2026-12-13)
+
+- **Settings** (`D-SetServers` … `D-SetAbout`): one page with a 200 px
+  section menu and nine sections. Each section uses the board's group
+  cards, rows, drop-downs, switches and segmented controls.
+  - Servers: accounts, Add server, home and remote addresses, and log out
+    of one server or all of them.
+  - Connection: offline switch, streaming quality, cache, download location
+    and quality, content update interval.
+  - Home: hide rows and pins. Interface: start page, browse tab, A–Z,
+    the nine colour schemes (each tile drawn in its own scheme), app
+    font, colour matching, ratings, tint.
+  - Player: infinite playback, learning, normalization, the Stage view
+    screen lock, and lyrics alignment, size and LRCLIB.
+  - Integrations: ListenBrainz, Last.fm, fanart.tv, Lidarr and Discover,
+    using the phone's connect forms in a desktop dialog.
+  - Desktop: the shortcut list, read from the real key bindings (Ctrl on
+    Windows and Linux, ⌘ on the Mac), and the update check.
+  - Support: open the log folder or save a copy of the log, and create a
+    GitHub issue. About: version, licence, source, changelog and queue
+    cache.
+- **Default start page and browse tab** now pick the desktop's first page
+  and the Browse link.
+- **Update check (Q3)**: once a day, if automatic checks are on, GitHub's
+  latest-release API for arbeck03/Rondo is asked for the newest version. A
+  toast says when a newer version is out. Flatpak builds don't check.
+  "No release yet" (404) counts as up to date.
+- **Stats** (`D-Stats`): the phone's ListenBrainz data in cards:
+  - the four totals, listening activity, and an hour-by-weekday heatmap;
+  - top artists, albums and songs (See all, Play all), and countries;
+  - a link to ListenBrainz.
+  Library matches open the library page; others open the MusicBrainz
+  catalogue when Discover is on.
+- **Left out on purpose**: Link (Q1), Discord (Q6), email and donations
+  (Q4), privacy (nothing is collected), and animation speed, lyrics blur,
+  halo and animated covers (not used on desktop). The output-device row
+  and the system rows (close to tray, launch at login and so on) come with
+  Milestone 9.
+- **Not checked on screen**: Stats with real data. The test server has no
+  ListenBrainz account, so a widget test with sample data checks the
+  layout instead. "SAMPLE DATA" on the board is a design marker and isn't
+  drawn. "38 new" under Artists isn't in ListenBrainz's data, so the card
+  shows the number of countries instead, as the phone does.

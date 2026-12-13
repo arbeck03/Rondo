@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/core/update/update_check.dart';
 import 'package:jplayer/src/domain/providers/cast_failure_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
@@ -16,6 +17,7 @@ import 'package:jplayer/src/presentation/desktop/design/input_mode.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/auth_gate.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_router.dart';
+import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/forget_servers.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
@@ -32,13 +34,14 @@ final deskFontProvider = Provider<AppFont>(
 
 class DesktopApp extends ConsumerStatefulWidget {
   const DesktopApp({
-    this.start = '/home',
+    this.start,
     this.backgroundWork = true,
     super.key,
   });
 
-  /// Where the window opens once signed in.
-  final String start;
+  /// Where the window opens once signed in; by default the start page
+  /// chosen in Settings › Interface.
+  final String? start;
 
   /// Runs the phone's background work (forward cache, downloads sync,
   /// recommendations). Widget tests turn it off.
@@ -59,7 +62,10 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
     super.initState();
     DeskInput.watch();
     _updateGate();
-    _router = deskRouter(gate: _gate, start: widget.start);
+    _router = deskRouter(
+      gate: _gate,
+      start: () => widget.start ?? startPath(ref),
+    );
     _lifecycle = AppLifecycleListener(
       onResume: _checkDay,
       onExitRequested: _onExit,
@@ -144,6 +150,17 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
       if (next == null) return;
       _notice(next.message);
       ref.read(castFailureProvider.notifier).clear();
+    })
+    // The daily update check (Settings › Desktop) says once when a newer
+    // release is out.
+    ..listen(updateCheckProvider, (previous, next) {
+      if (next.status != UpdateCheckStatus.available ||
+          previous?.status == UpdateCheckStatus.available) {
+        return;
+      }
+      final context = _router.routerDelegate.navigatorKey.currentContext;
+      if (context == null) return;
+      _notice(S.of(context).updateAvailable(next.update!.version));
     });
 
   @override

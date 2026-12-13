@@ -201,7 +201,8 @@ void main() {
     await chord(tester, LogicalKeyboardKey.digit5);
     expect(title('Stats'), findsOneWidget);
     await chord(tester, LogicalKeyboardKey.comma);
-    expect(title('Servers'), findsOneWidget);
+    expect(title('Settings'), findsOneWidget);
+    expect(find.text('Servers'), findsOneWidget);
 
     await chord(tester, LogicalKeyboardKey.keyJ);
     expect(container.read(nowPanelProvider), NowTab.queue);
