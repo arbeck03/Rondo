@@ -184,7 +184,6 @@ class _LidarrAddDialogState extends ConsumerState<_LidarrAddDialog> {
       title: widget.target.title,
       icon: DeskIcons.plus,
       width: 460,
-      child: _body(s, palette, plan, placement, connected, status, inLidarr),
       actions: _confirmingMonitor
           ? [
               PillButton(
@@ -224,6 +223,7 @@ class _LidarrAddDialogState extends ConsumerState<_LidarrAddDialog> {
                     : _onAdd,
               ),
             ],
+      child: _body(s, palette, plan, placement, connected, status, inLidarr),
     );
   }
 

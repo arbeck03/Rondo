@@ -101,6 +101,10 @@ class DownloadService {
   /// worked: for the rest of the session songs skip straight to the latter.
   static var _systemDownloaderBroken = false;
 
+  /// Off on the desktop: the system downloader writes under the documents
+  /// folder, while the desktop keeps downloads in a folder of its own.
+  static var useSystemDownloader = true;
+
   Future<void> _startDownload(
     DownloadTask task,
     String albumSubdir,
@@ -108,7 +112,7 @@ class DownloadService {
   ) async {
     task.status.value = DownloadStatus.downloading;
 
-    if (_systemDownloaderBroken) {
+    if (_systemDownloaderBroken || !useSystemDownloader) {
       final direct = await fetchDirect(task);
       if (task.status.value == DownloadStatus.canceled) return;
       if (direct == null) {
@@ -195,11 +199,23 @@ class DownloadService {
 
   final _directCancelled = <String>{};
 
+  static Completer<void>? _hold;
+
+  /// Pauses the app's own downloads mid-file, until [release].
+  static void hold() => _hold ??= Completer<void>();
+
+  static void release() {
+    final hold = _hold;
+    _hold = null;
+    hold?.complete();
+  }
+
   /// Downloads [task] with dart:io into its destination. Returns null on
   /// success, otherwise why it failed.
   @visibleForTesting
-  Future<String?> fetchDirect(DownloadTask task) async {
+  Future<String?> fetchDirect(DownloadTask task, {bool retried = false}) async {
     _directCancelled.remove(task.id);
+    var held = false;
     final target = File(task.destination);
     final partial = File('${task.destination}.part');
     final client = HttpClient()
@@ -222,6 +238,10 @@ class DownloadService {
             if (partial.existsSync()) await partial.delete();
             return 'cancelled';
           }
+          if (_hold case final hold?) {
+            held = true;
+            await hold.future;
+          }
           sink.add(chunk);
           received += chunk.length;
           if (total > 0) task.progress.value = (received / total).clamp(0, 1);
@@ -234,6 +254,11 @@ class DownloadService {
       return null;
     } on Object catch (error) {
       if (partial.existsSync()) await partial.delete();
+      // A long pause can outlast the server's patience: start over once.
+      if (held && !retried && !_directCancelled.contains(task.id)) {
+        client.close(force: true);
+        return fetchDirect(task, retried: true);
+      }
       return '$error';
     } finally {
       client.close(force: true);

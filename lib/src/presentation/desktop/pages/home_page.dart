@@ -18,6 +18,7 @@ import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
+import 'package:jplayer/src/presentation/desktop/pages/offline_banner.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/refresh_home_sections.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
@@ -157,6 +158,7 @@ class _DeskHomePageState extends ConsumerState<DeskHomePage> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final offline = ref.watch(isOfflineProvider);
+    final manualOffline = ref.watch(manualOfflineProvider);
     final library = ref.watch(currentLibraryProvider).valueOrNull;
     final serverId = ref.watch(currentServerIdProvider);
     final account = ref
@@ -219,12 +221,15 @@ class _DeskHomePageState extends ConsumerState<DeskHomePage> {
               ),
               sliver: SliverList.list(
                 children: [
+                  if (manualOffline) ...[
+                    const DeskOfflineBanner(),
+                    const SizedBox(height: 24),
+                  ],
                   DeskPageHeader(
                     title: s.tabHome,
-                    subtitle: [
-                      ?library?.name,
-                      ?account?.displayName,
-                    ].join(' · '),
+                    subtitle: offline
+                        ? s.showingDownloads
+                        : [?library?.name, ?account?.displayName].join(' · '),
                     actions: [
                       Builder(
                         builder: (anchor) => PillButton(
@@ -242,7 +247,7 @@ class _DeskHomePageState extends ConsumerState<DeskHomePage> {
                       ),
                     ],
                   ),
-                  if (offline) ...[
+                  if (offline && !manualOffline) ...[
                     const SizedBox(height: 20),
                     DeskNotice(
                       icon: DeskIcons.offline,
@@ -254,6 +259,46 @@ class _DeskHomePageState extends ConsumerState<DeskHomePage> {
                 ],
               ),
             ),
+            if (offline)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(
+                  DeskMetrics.contentSide,
+                  0,
+                  DeskMetrics.contentSide,
+                  DeskMetrics.contentBottom,
+                ),
+                sliver: SliverMainAxisGroup(
+                  slivers: [
+                    section(
+                      _CardRow(
+                        title: s.downloadedPlaylists,
+                        items: ref
+                            .watch(downloadedPlaylistsProvider)
+                            .whenData((list) => [for (final p in list) p.item]),
+                        columns: columns,
+                        width: card,
+                        onOpen: _open,
+                        onMenu: _itemMenu,
+                        onRetry: () =>
+                            ref.invalidate(downloadedPlaylistsProvider),
+                      ),
+                    ),
+                    section(
+                      _CardRow(
+                        title: s.downloadedAlbums,
+                        items: ref
+                            .watch(downloadedAlbumsProvider)
+                            .whenData((list) => [for (final a in list) a.item]),
+                        columns: columns,
+                        width: card,
+                        onOpen: _open,
+                        onMenu: _itemMenu,
+                        onRetry: () => ref.invalidate(downloadedAlbumsProvider),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             if (!offline)
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(

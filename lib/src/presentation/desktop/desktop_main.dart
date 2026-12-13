@@ -1,11 +1,13 @@
-import 'dart:io' show HttpOverrides, Platform;
+import 'dart:io' show Directory, HttpOverrides, Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/diagnostics/device_log.dart';
+import 'package:jplayer/src/core/downloads/download_folder.dart';
 import 'package:jplayer/src/core/downloads/download_paths.dart';
 import 'package:jplayer/src/core/errors/image_error_filter.dart';
 import 'package:jplayer/src/core/network/certificate_trust.dart';
+import 'package:jplayer/src/data/services/download_service.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/presentation/desktop/desktop_app.dart';
 import 'package:jplayer/src/presentation/desktop/window/desktop_window.dart';
@@ -28,9 +30,16 @@ Future<void> desktopMain(PackageInfo appInfo) async {
   }
   final support = (await getApplicationSupportDirectory()).path;
   DownloadDatabase.databaseDirectory = support;
-  // The download folder setting arrives with Downloads; until then keep out of
+  // The folder chosen in Downloads, else one in the app's own data, out of
   // the user's documents.
+  final chosen = (await SharedPreferences.getInstance()).getString(
+    DownloadFolder.preferenceKey,
+  );
+  if (chosen != null && Directory(chosen).existsSync()) {
+    await DownloadPaths.useRoot(chosen);
+  }
   await DownloadPaths.init(parent: support);
+  DownloadService.useSystemDownloader = false;
 
   DeviceLog.configure(
     DeviceLog(directory: getApplicationSupportDirectory),

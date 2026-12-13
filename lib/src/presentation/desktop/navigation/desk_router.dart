@@ -15,6 +15,7 @@ import 'package:jplayer/src/presentation/desktop/pages/detail/artist_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_item.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/genre_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/playlist_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/downloads/downloads_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/favourite_songs_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/favourites_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/gallery_page.dart';
@@ -113,10 +114,12 @@ GoRouter deskRouter({
       route(DeskSection.home.path, (_) => const DeskHomePage()),
       route(DeskSection.favourites.path, (_) => const DeskFavouritesPage()),
       route('/favourites/songs', (_) => const DeskFavouriteSongsPage()),
+      route(DeskSection.downloads.path, (_) => const DeskDownloadsPage()),
       for (final section in DeskSection.values)
         if (section != DeskSection.browse &&
             section != DeskSection.home &&
-            section != DeskSection.favourites)
+            section != DeskSection.favourites &&
+            section != DeskSection.downloads)
           page(section.path, section.label, section.icon),
       for (final view in DeskBrowse.values)
         route(

@@ -3910,6 +3910,329 @@ class S {
       args: [],
     );
   }
+
+  /// `Shuffle downloads`
+  String get shuffleDownloads {
+    return Intl.message(
+      'Shuffle downloads',
+      name: 'shuffleDownloads',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 album} other{{count} albums}}`
+  String downloadsCountAlbums(int count) {
+    return Intl.plural(
+      count,
+      one: '1 album',
+      other: '$count albums',
+      name: 'downloadsCountAlbums',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{1 playlist} other{{count} playlists}}`
+  String downloadsCountPlaylists(int count) {
+    return Intl.plural(
+      count,
+      one: '1 playlist',
+      other: '$count playlists',
+      name: 'downloadsCountPlaylists',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `follows your server`
+  String get followsYourServer {
+    return Intl.message(
+      'follows your server',
+      name: 'followsYourServer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Downloaded`
+  String get downloadedLabel {
+    return Intl.message(
+      'Downloaded',
+      name: 'downloadedLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Downloading {done} of {total}`
+  String downloadingProgress(int done, int total) {
+    return Intl.message(
+      'Downloading $done of $total',
+      name: 'downloadingProgress',
+      desc: '',
+      args: [done, total],
+    );
+  }
+
+  /// `{count, plural, =1{Downloading 1 song} other{Downloading {count} songs}}`
+  String downloadingSongs(int count) {
+    return Intl.plural(
+      count,
+      one: 'Downloading 1 song',
+      other: 'Downloading $count songs',
+      name: 'downloadingSongs',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{1 more download waiting} other{{count} more downloads waiting}}`
+  String moreDownloadsWaiting(int count) {
+    return Intl.plural(
+      count,
+      one: '1 more download waiting',
+      other: '$count more downloads waiting',
+      name: 'moreDownloadsWaiting',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Paused`
+  String get downloadsPaused {
+    return Intl.message('Paused', name: 'downloadsPaused', desc: '', args: []);
+  }
+
+  /// `Pause all`
+  String get pauseAll {
+    return Intl.message('Pause all', name: 'pauseAll', desc: '', args: []);
+  }
+
+  /// `Resume`
+  String get resumeAll {
+    return Intl.message('Resume', name: 'resumeAll', desc: '', args: []);
+  }
+
+  /// `On this computer`
+  String get onThisComputer {
+    return Intl.message(
+      'On this computer',
+      name: 'onThisComputer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open folder`
+  String get openFolder {
+    return Intl.message('Open folder', name: 'openFolder', desc: '', args: []);
+  }
+
+  /// `Change`
+  String get changeFolder {
+    return Intl.message('Change', name: 'changeFolder', desc: '', args: []);
+  }
+
+  /// `Choose a folder for downloads`
+  String get chooseDownloadFolder {
+    return Intl.message(
+      'Choose a folder for downloads',
+      name: 'chooseDownloadFolder',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Move your downloads?`
+  String get moveDownloadsTitle {
+    return Intl.message(
+      'Move your downloads?',
+      name: 'moveDownloadsTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{size} moves to {path}. Playback of downloads waits until it's done.`
+  String moveDownloadsMessage(String size, String path) {
+    return Intl.message(
+      '$size moves to $path. Playback of downloads waits until it\'s done.',
+      name: 'moveDownloadsMessage',
+      desc: '',
+      args: [size, path],
+    );
+  }
+
+  /// `Move`
+  String get move {
+    return Intl.message('Move', name: 'move', desc: '', args: []);
+  }
+
+  /// `Moving downloads…`
+  String get movingDownloads {
+    return Intl.message(
+      'Moving downloads…',
+      name: 'movingDownloads',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Downloads moved to {path}`
+  String downloadsMoved(String path) {
+    return Intl.message(
+      'Downloads moved to $path',
+      name: 'downloadsMoved',
+      desc: '',
+      args: [path],
+    );
+  }
+
+  /// `Could not move the downloads: {error}`
+  String couldNotMoveDownloads(String error) {
+    return Intl.message(
+      'Could not move the downloads: $error',
+      name: 'couldNotMoveDownloads',
+      desc: '',
+      args: [error],
+    );
+  }
+
+  /// `That folder already has a Rondo folder with files in it. Choose another.`
+  String get folderNotEmpty {
+    return Intl.message(
+      'That folder already has a Rondo folder with files in it. Choose another.',
+      name: 'folderNotEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose a folder outside the current download folder.`
+  String get folderNested {
+    return Intl.message(
+      'Choose a folder outside the current download folder.',
+      name: 'folderNested',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Wait for the downloads to finish, or cancel them, before moving the folder.`
+  String get finishDownloadsFirst {
+    return Intl.message(
+      'Wait for the downloads to finish, or cancel them, before moving the folder.',
+      name: 'finishDownloadsFirst',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not open the folder`
+  String get couldNotOpenFolder {
+    return Intl.message(
+      'Could not open the folder',
+      name: 'couldNotOpenFolder',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No downloads yet`
+  String get noDownloadsYet {
+    return Intl.message(
+      'No downloads yet',
+      name: 'noDownloadsYet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download albums, playlists or songs from their menu to play them offline.`
+  String get noDownloadsMessage {
+    return Intl.message(
+      'Download albums, playlists or songs from their menu to play them offline.',
+      name: 'noDownloadsMessage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Offline mode is on`
+  String get offlineModeOn {
+    return Intl.message(
+      'Offline mode is on',
+      name: 'offlineModeOn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Streaming, downloads and caching are stopped. Only downloaded songs play.`
+  String get offlineModeMessage {
+    return Intl.message(
+      'Streaming, downloads and caching are stopped. Only downloaded songs play.',
+      name: 'offlineModeMessage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Go online`
+  String get goOnline {
+    return Intl.message('Go online', name: 'goOnline', desc: '', args: []);
+  }
+
+  /// `Showing what is on this computer`
+  String get showingDownloads {
+    return Intl.message(
+      'Showing what is on this computer',
+      name: 'showingDownloads',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Downloaded playlists`
+  String get downloadedPlaylists {
+    return Intl.message(
+      'Downloaded playlists',
+      name: 'downloadedPlaylists',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Downloaded albums`
+  String get downloadedAlbums {
+    return Intl.message(
+      'Downloaded albums',
+      name: 'downloadedAlbums',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Downloaded songs`
+  String get downloadedSongs {
+    return Intl.message(
+      'Downloaded songs',
+      name: 'downloadedSongs',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove download of {name}`
+  String removeDownloadLabel(String name) {
+    return Intl.message(
+      'Remove download of $name',
+      name: 'removeDownloadLabel',
+      desc: '',
+      args: [name],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

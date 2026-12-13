@@ -81,6 +81,7 @@ dependencies:
     path: packages/just_audio_media_kit
   # Linux media controls (MPRIS) for audio_service; Dart over D-Bus, MIT.
   audio_service_mpris: ^0.2.1
+  file_selector: ^1.1.0
 
 dev_dependencies:
   flutter_test:

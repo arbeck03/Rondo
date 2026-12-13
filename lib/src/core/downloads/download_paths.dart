@@ -36,6 +36,13 @@ class DownloadPaths {
   @visibleForTesting
   static set root(String? path) => _root = path;
 
+  /// Uses [path] itself as the download folder, creating it if needed: the
+  /// desktop's chosen folder.
+  static Future<String> useRoot(String path) async {
+    await Directory(path).create(recursive: true);
+    return _root = path;
+  }
+
   /// Creates the music directory under [parent], by default the documents
   /// directory.
   static Future<String> init({String? parent}) async {

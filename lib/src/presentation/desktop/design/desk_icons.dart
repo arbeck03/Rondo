@@ -36,6 +36,9 @@ enum DeskIcons {
     filled: true,
   ),
   download('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'),
+  downloaded(
+    '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 9.8"/>',
+  ),
   stats('<path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/>'),
   offline(
     '<path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 '

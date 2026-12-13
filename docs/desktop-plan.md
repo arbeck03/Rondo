@@ -349,3 +349,24 @@ Run it with `flutter run -d linux`; `--dart-define=RONDO_START=/gallery` opens t
   save a smart playlist. "Remove from playlist" uses the phone's call.
 - Rename and description editing aren't offered: neither the phone nor the server client supports them.
 - Checked on the test server with a playlist named "Desktoptest", which is still there.
+
+## Milestone 7: downloads and offline (2026-12-13)
+
+- Downloads page (`D-Downloads`): playlists, albums and songs on this computer, with size, a check
+  mark and a trash button that asks first. Shuffle downloads plays every downloaded song.
+- The active download card shows the first album or playlist downloading, with an overall bar and the
+  songs around the one in progress. Other jobs waiting are counted. Pause all now also stops songs
+  mid-file; a song paused long enough for the server to drop it starts again once. Cancel stops
+  everything.
+- "On this computer": total size, the folder, Open folder, and Change. Change only moves the folder
+  Rondo owns: an empty folder is used as it is, otherwise a "Rondo" folder inside it, which must be
+  empty. A folder inside the current one, or the other way round, is refused. It is refused while
+  something is downloading. The choice is saved and read at start-up.
+- On the desktop, songs download with the app's own HTTP client, straight into the download folder.
+  The system downloader wrote under the documents folder, so finished songs never showed up. The phone
+  is unchanged.
+- Offline mode (`D-Offline`): the banner with Go online, "Showing what is on this computer" on Home,
+  downloaded playlists and albums there, and the sidebar row lit while it's on. When the app is offline
+  without the switch (no network), Home keeps its old notice.
+- Not checked on screen: delete, pause and the offline Home. The screenshot session was refused this
+  time, so those rest on the tests. The progress card and the list were checked earlier against the board.

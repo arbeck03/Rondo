@@ -53,9 +53,9 @@ abstract final class _Cols {
 
 class SongTableHeader extends StatelessWidget {
   const SongTableHeader({
-    this.grips = false,
     required this.titleLabel,
     this.columns = const [],
+    this.grips = false,
     super.key,
   });
 

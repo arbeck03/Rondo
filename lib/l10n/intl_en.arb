@@ -1172,5 +1172,109 @@
   "removeFromPlaylist": "Remove from playlist",
   "removedFromPlaylist": "Removed from the playlist",
   "couldNotRemoveFromPlaylist": "Could not remove the song from the playlist",
-  "couldNotReorderPlaylist": "Could not save the new order"
+  "couldNotReorderPlaylist": "Could not save the new order",
+  "shuffleDownloads": "Shuffle downloads",
+  "downloadsCountAlbums": "{count, plural, =1{1 album} other{{count} albums}}",
+  "@downloadsCountAlbums": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadsCountPlaylists": "{count, plural, =1{1 playlist} other{{count} playlists}}",
+  "@downloadsCountPlaylists": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "followsYourServer": "follows your server",
+  "downloadedLabel": "Downloaded",
+  "downloadingProgress": "Downloading {done} of {total}",
+  "@downloadingProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadingSongs": "{count, plural, =1{Downloading 1 song} other{Downloading {count} songs}}",
+  "@downloadingSongs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moreDownloadsWaiting": "{count, plural, =1{1 more download waiting} other{{count} more downloads waiting}}",
+  "@moreDownloadsWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadsPaused": "Paused",
+  "pauseAll": "Pause all",
+  "resumeAll": "Resume",
+  "onThisComputer": "On this computer",
+  "openFolder": "Open folder",
+  "changeFolder": "Change",
+  "chooseDownloadFolder": "Choose a folder for downloads",
+  "moveDownloadsTitle": "Move your downloads?",
+  "moveDownloadsMessage": "{size} moves to {path}. Playback of downloads waits until it's done.",
+  "@moveDownloadsMessage": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "move": "Move",
+  "movingDownloads": "Moving downloads…",
+  "downloadsMoved": "Downloads moved to {path}",
+  "@downloadsMoved": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotMoveDownloads": "Could not move the downloads: {error}",
+  "@couldNotMoveDownloads": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "folderNotEmpty": "That folder already has a Rondo folder with files in it. Choose another.",
+  "folderNested": "Choose a folder outside the current download folder.",
+  "finishDownloadsFirst": "Wait for the downloads to finish, or cancel them, before moving the folder.",
+  "couldNotOpenFolder": "Could not open the folder",
+  "noDownloadsYet": "No downloads yet",
+  "noDownloadsMessage": "Download albums, playlists or songs from their menu to play them offline.",
+  "offlineModeOn": "Offline mode is on",
+  "offlineModeMessage": "Streaming, downloads and caching are stopped. Only downloaded songs play.",
+  "goOnline": "Go online",
+  "showingDownloads": "Showing what is on this computer",
+  "downloadedPlaylists": "Downloaded playlists",
+  "downloadedAlbums": "Downloaded albums",
+  "downloadedSongs": "Downloaded songs",
+  "removeDownloadLabel": "Remove download of {name}",
+  "@removeDownloadLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

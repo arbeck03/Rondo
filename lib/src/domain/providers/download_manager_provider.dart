@@ -71,8 +71,30 @@ class DownloadManager {
   static const parallelDownloads = 3;
   final _fetching = <String>{};
 
+  Completer<void>? _resume;
+
+  /// Holds back songs not yet started until [resume], and stops the ones
+  /// downloading where they are.
+  void pause() {
+    if (_resume != null) return;
+    _resume = Completer<void>();
+    DownloadService.hold();
+    _activity.setPaused(paused: true);
+  }
+
+  void resume() {
+    final resume = _resume;
+    if (resume == null) return;
+    _resume = null;
+    DownloadService.release();
+    resume.complete();
+    _activity.setPaused(paused: false);
+  }
+
   Future<void> cancelAll() async {
     _cancelled.addAll(_active);
+    // Waiting workers wake up, see the cancel and stop.
+    resume();
     for (final id in _fetching.toList()) {
       await _service.cancelDownload(id);
     }
@@ -108,7 +130,7 @@ class DownloadManager {
       _attempt('downloadAlbum', () async {
         if (_blocked()) return;
         final client = _client();
-        await _downloadCollection(album.id, _downloadable(songs), (
+        await _downloadCollection(album, _downloadable(songs), (
           stored,
         ) async {
           if (stored.isEmpty) return;
@@ -184,7 +206,7 @@ class DownloadManager {
 
   Future<void> _storePlaylist(LibraryItem playlist, List<LibraryItem> songs) {
     final client = _client();
-    return _downloadCollection(playlist.id, songs, (stored) async {
+    return _downloadCollection(playlist, songs, (stored) async {
       if (stored.isEmpty) return;
       await _database.insertDownloadedPlaylist(
         playlist,
@@ -210,10 +232,11 @@ class DownloadManager {
   ];
 
   Future<void> _downloadCollection(
-    String id,
+    LibraryItem collection,
     List<LibraryItem> songs,
     Future<void> Function(List<(LibraryItem, File)> stored) save,
   ) async {
+    final id = collection.id;
     final client = _client();
     final results = List<(LibraryItem, File)?>.filled(songs.length, null);
     final inserted = <String>[];
@@ -224,11 +247,18 @@ class DownloadManager {
     var next = 0;
     _active.add(id);
     _currentSongs[id] = <String>{};
-    _activity.setCollectionProgress(id, 0);
+    void publish() => _activity.reportCollection(
+      CollectionDownload(
+        item: collection,
+        songs: songs,
+        progress: List.unmodifiable(progress),
+      ),
+    );
+    publish();
 
     void report(int index, double value) {
       progress[index] = value;
-      _activity.setCollectionProgress(id, progress.sum / songs.length);
+      publish();
     }
 
     Future<void> fetchOne(int index) async {
@@ -285,6 +315,7 @@ class DownloadManager {
 
     Future<void> worker() async {
       while (true) {
+        if (_resume case final resume?) await resume.future;
         if (_blocked()) _cancelled.add(id);
         if (_cancelled.contains(id) || next >= songs.length) return;
         await fetchOne(next++);

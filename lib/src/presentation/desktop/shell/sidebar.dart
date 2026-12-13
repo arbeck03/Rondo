@@ -394,18 +394,24 @@ class _OfflineRow extends ConsumerWidget {
     final palette = AppPalette.from(context);
     final s = S.of(context);
     final offline = ref.watch(manualOfflineProvider);
+    // On, the row is lit like the current page.
+    final ink = offline ? palette.text : palette.muted;
     return Container(
       height: 40,
       margin: const EdgeInsets.only(bottom: 4),
       padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: offline ? palette.raised : null,
+        borderRadius: BorderRadius.circular(DeskRadius.button),
+      ),
       child: Row(
         spacing: 12,
         children: [
-          DeskIcon(DeskIcons.offline, size: 18, color: palette.muted),
+          DeskIcon(DeskIcons.offline, size: 18, color: ink),
           Expanded(
             child: Text(
               s.offlineMode,
-              style: DeskText.menu.copyWith(color: palette.muted),
+              style: DeskText.menu.copyWith(color: ink),
             ),
           ),
           DeskSwitch(
