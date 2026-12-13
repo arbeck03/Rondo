@@ -106,7 +106,6 @@ class _TrackRow extends ConsumerWidget {
             )
           : null,
       label: playing ? s.stopPreview : s.playPreview,
-      radius: DeskRadius.button,
       builder: (context, hovered) => Container(
         height: 46,
         padding: const EdgeInsets.symmetric(horizontal: 8),

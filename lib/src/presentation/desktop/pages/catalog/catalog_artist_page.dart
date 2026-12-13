@@ -123,7 +123,6 @@ class _DeskCatalogueArtistPageState
                       Wrap(
                         spacing: 24,
                         runSpacing: 24,
-                        crossAxisAlignment: WrapCrossAlignment.start,
                         children: [
                           for (final album in releases)
                             _ReleaseCard(

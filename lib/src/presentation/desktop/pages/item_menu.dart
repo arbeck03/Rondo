@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
@@ -9,6 +10,8 @@ import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/playlist/add_to_playlist_dialog.dart';
+import 'package:jplayer/src/presentation/desktop/pages/playlist/cover_editor_dialog.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 
 /// The phone's actions, opening desktop pages and desktop notices.
@@ -26,14 +29,26 @@ class _DeskHost extends ContextMenuHost {
   void notify(String message) {
     if (context.mounted) showDeskToast(context, message);
   }
+
+  @override
+  Future<List<LibraryItem>?> pickPlaylists(
+    BuildContext context,
+    LibraryItem item,
+  ) => showAddToPlaylistDialog(
+    context,
+    title: S.of(context).addItemToPlaylist(item.name),
+    songIds: item.kind == ItemKind.song ? [item.id] : const [],
+  );
+
+  @override
+  Future<void> editCover(BuildContext context, LibraryItem playlist) =>
+      showCoverEditorDialog(context, playlist);
 }
 
-/// Left out on desktop for now: the smart playlist editor (Q9) and the
-/// cover editor (Milestone 6).
+/// Left out on desktop for now: the smart playlist editor (Q9).
 const Set<ContextMenuEntry> _notYet = {
   ContextMenuEntry.editSmartRules,
   ContextMenuEntry.saveSmartAsPlaylist,
-  ContextMenuEntry.editCover,
 };
 
 DeskIcons _iconOf(ContextMenuEntry entry, {required bool active}) =>

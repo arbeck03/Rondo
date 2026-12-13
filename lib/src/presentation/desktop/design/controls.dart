@@ -292,6 +292,8 @@ class DeskSegmented<T> extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.expand = false,
+    this.wrap = false,
+    this.height = 30,
     super.key,
   });
 
@@ -302,6 +304,10 @@ class DeskSegmented<T> extends StatelessWidget {
   /// Share the available width equally.
   final bool expand;
 
+  /// Flow onto more lines when the choices don't fit one.
+  final bool wrap;
+  final double height;
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
@@ -309,20 +315,18 @@ class DeskSegmented<T> extends StatelessWidget {
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: palette.raised,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(height / 2 + 3),
       ),
-      child: Row(
-        mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-        spacing: 2,
+      child: _layout(
         children: [
           for (final MapEntry(:key, value: label) in segments.entries)
             _wrap(
               DeskPressable(
                 onPressed: () => onChanged(key),
                 selected: key == value,
-                radius: 15,
+                radius: height / 2,
                 builder: (context, hovered) => Container(
-                  height: 30,
+                  height: height,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
                     color: key == value
@@ -330,7 +334,7 @@ class DeskSegmented<T> extends StatelessWidget {
                         : hovered
                         ? hoverFill(palette)
                         : null,
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: BorderRadius.circular(height / 2),
                   ),
                   child: Center(
                     widthFactor: 1,
@@ -350,6 +354,14 @@ class DeskSegmented<T> extends StatelessWidget {
       ),
     );
   }
+
+  Widget _layout({required List<Widget> children}) => wrap
+      ? Wrap(spacing: 2, runSpacing: 2, children: children)
+      : Row(
+          mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+          spacing: 2,
+          children: children,
+        );
 
   Widget _wrap(Widget child) => expand ? Expanded(child: child) : child;
 }
@@ -582,6 +594,40 @@ class DeskBadge extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The 22 px square tick of a checkable row. The row itself takes the
+/// focus and the click, so this only draws.
+class DeskCheckbox extends StatelessWidget {
+  const DeskCheckbox({required this.value, super.key});
+
+  final bool value;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return Container(
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        color: value ? palette.accent : null,
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(
+          color: value ? palette.accent : palette.dim,
+          width: 2,
+        ),
+      ),
+      child: value
+          ? Center(
+              child: DeskIcon(
+                DeskIcons.check,
+                size: 14,
+                color: palette.onAccent,
+              ),
+            )
+          : null,
     );
   }
 }

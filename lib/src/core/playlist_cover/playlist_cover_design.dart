@@ -1,7 +1,6 @@
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
-import 'package:jplayer/src/core/enums/app_font.dart';
 
 enum CoverShape {
   orbs,
@@ -17,6 +16,10 @@ enum CoverShape {
 }
 
 enum CoverTitlePlacement { none, top, center, bottom }
+
+/// The cover title's font: the app fonts, plus Montserrat. Stored by name,
+/// so covers saved with an app font still read back.
+enum CoverFont { manrope, inter, onest, montserrat }
 
 const coverTitleScaleMin = 0.6;
 const coverTitleScaleMax = 1.8;
@@ -155,7 +158,7 @@ class PlaylistCoverDesign {
     this.seed = 0,
     this.title = '',
     this.placement = CoverTitlePlacement.bottom,
-    this.font = AppFont.manrope,
+    this.font = CoverFont.manrope,
     this.icon,
     this.titleScale = 1,
   });
@@ -179,7 +182,7 @@ class PlaylistCoverDesign {
         placement:
             _byName(CoverTitlePlacement.values, json['placement']) ??
             CoverTitlePlacement.bottom,
-        font: _byName(AppFont.values, json['font']) ?? AppFont.manrope,
+        font: _byName(CoverFont.values, json['font']) ?? CoverFont.manrope,
         icon: json['icon'] as String?,
         titleScale: ((json['titleScale'] as num?)?.toDouble() ?? 1).clamp(
           coverTitleScaleMin,
@@ -192,7 +195,7 @@ class PlaylistCoverDesign {
   final int seed;
   final String title;
   final CoverTitlePlacement placement;
-  final AppFont font;
+  final CoverFont font;
   final String? icon;
   final double titleScale;
 
@@ -205,7 +208,7 @@ class PlaylistCoverDesign {
     int? seed,
     String? title,
     CoverTitlePlacement? placement,
-    AppFont? font,
+    CoverFont? font,
     String? Function()? icon,
     double? titleScale,
   }) => PlaylistCoverDesign(

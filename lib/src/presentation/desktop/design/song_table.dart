@@ -53,6 +53,7 @@ abstract final class _Cols {
 
 class SongTableHeader extends StatelessWidget {
   const SongTableHeader({
+    this.grips = false,
     required this.titleLabel,
     this.columns = const [],
     super.key,
@@ -60,6 +61,9 @@ class SongTableHeader extends StatelessWidget {
 
   final String titleLabel;
   final List<SongColumn> columns;
+
+  /// Leaves room for the rows' drag grips.
+  final bool grips;
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +78,7 @@ class SongTableHeader extends StatelessWidget {
       child: Row(
         spacing: _Cols.gap,
         children: [
+          if (grips) const SizedBox(width: SongRow.gripWidth),
           SizedBox(
             width: _Cols.number,
             child: Text('#', style: style),
@@ -111,8 +116,14 @@ class SongRow extends StatelessWidget {
     this.selected = false,
     this.compact = false,
     this.minimal = false,
+    this.leading,
     super.key,
   });
+
+  static const gripWidth = 16.0;
+
+  /// A [gripWidth] wide control before the number, such as a drag grip.
+  final Widget? leading;
 
   /// An artist's Popular list: no favourite button and no length.
   final bool minimal;
@@ -172,6 +183,7 @@ class SongRow extends StatelessWidget {
             child: Row(
               spacing: _Cols.gap,
               children: [
+                if (leading != null) const SizedBox(width: gripWidth),
                 if (data.number == null)
                   ...[]
                 else if (playing)
@@ -254,6 +266,14 @@ class SongRow extends StatelessWidget {
             ),
           ),
         ),
+        if (leading case final leading?)
+          Positioned(
+            left: 12,
+            top: 0,
+            bottom: 0,
+            width: gripWidth,
+            child: leading,
+          ),
         if (!minimal)
           Positioned(
             top: compact ? 6 : 10,

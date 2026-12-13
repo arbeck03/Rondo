@@ -242,7 +242,6 @@ class _GenreChip extends ConsumerWidget {
           showDeskMenu(
             anchor,
             position: menuAnchorBelow(anchor),
-            width: 220,
             entries: [
               DeskMenuItem(
                 label: s.anyLabel,

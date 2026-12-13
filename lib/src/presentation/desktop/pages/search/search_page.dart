@@ -239,7 +239,6 @@ class _TypeRow extends StatelessWidget {
       child: DeskPressable(
         onPressed: onPressed,
         selected: selected,
-        radius: 10,
         builder: (context, hovered) => Container(
           height: 38,
           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -422,7 +421,6 @@ class _GenreChips extends ConsumerWidget {
                 showDeskMenu(
                   anchor,
                   position: menuAnchorBelow(anchor),
-                  width: 220,
                   entries: [
                     for (final genre in rest)
                       DeskMenuItem(
@@ -776,7 +774,6 @@ class _MediaSection extends StatelessWidget {
       Wrap(
         spacing: 16,
         runSpacing: 20,
-        crossAxisAlignment: WrapCrossAlignment.start,
         children: children,
       ),
     ],
@@ -896,7 +893,6 @@ class _UntrackedArtist extends ConsumerWidget {
             Expanded(
               child: DeskPressable(
                 onPressed: () => openCatalogueArtist(context, artist),
-                radius: 10,
                 label: artist.name,
                 builder: (context, hovered) => Row(
                   spacing: 12,
@@ -940,7 +936,6 @@ class _UntrackedArtist extends ConsumerWidget {
               PillButton(
                 label: s.addToLidarr,
                 icon: DeskIcons.plus,
-                height: 36,
                 onPressed: () =>
                     showCatalogueLidarr(context, LidarrArtistTarget(artist)),
               ),

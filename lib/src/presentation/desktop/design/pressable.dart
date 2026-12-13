@@ -14,6 +14,7 @@ class DeskPressable extends StatefulWidget {
     this.radius = DeskRadius.button,
     this.selected,
     this.toggled,
+    this.checked,
     this.autofocus = false,
     this.focusNode,
     this.onSecondaryTap,
@@ -31,6 +32,9 @@ class DeskPressable extends StatefulWidget {
   final double radius;
   final bool? selected;
   final bool? toggled;
+
+  /// For a row that works as a checkbox.
+  final bool? checked;
   final bool autofocus;
   final FocusNode? focusNode;
 
@@ -102,6 +106,7 @@ class _DeskPressableState extends State<DeskPressable> {
       enabled: enabled,
       selected: widget.selected,
       toggled: widget.toggled,
+      checked: widget.checked,
       label: widget.label,
       child: child,
     );

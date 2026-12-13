@@ -127,11 +127,13 @@ class _DeskQueueTabState extends ConsumerState<DeskQueueTab> {
           if (index > 0)
             DeskMenuItem(
               label: s.moveUp,
+              icon: DeskIcons.arrowUp,
               onSelected: () => unawaited(_move(index, index - 1)),
             ),
           if (index < songs.length - 1)
             DeskMenuItem(
               label: s.moveDown,
+              icon: DeskIcons.arrowDown,
               onSelected: () => unawaited(_move(index, index + 1)),
             ),
           DeskMenuItem(

@@ -443,7 +443,6 @@ class _CandidateRow extends StatelessWidget {
       child: DeskPressable(
         onPressed: onPressed,
         selected: selected,
-        radius: 10,
         builder: (context, hovered) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(

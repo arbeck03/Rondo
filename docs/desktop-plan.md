@@ -327,3 +327,25 @@ Run it with `flutter run -d linux`; `--dart-define=RONDO_START=/gallery` opens t
   Lidarr dialog. They use the phone's catalogue and Lidarr providers, so the app makes no new kinds
   of network call.
 - The search field's clear button replaces the key hint while there is text.
+
+## Milestone 6: playlists and editors (2026-12-13)
+
+- Add to playlist (`D-AddToPlaylist`): find a playlist, create one on the spot (it comes back ticked), and
+  tick several at once. Rows show their song count, or "Already has this song" when one song is being
+  added. Both come from the call that opens a playlist, made only for rows in view. Smart playlists are
+  greyed out, and other people's read-only playlists are left out, as on the phone. Menus, Stage view and
+  the selection bar all use it. The phone keeps its own picker.
+- Playlist cover (`D-CoverEditor`), from the pencil on a playlist or its menu. It has the phone's
+  options: all 10 shapes (the board shows 4, and "Solid" has no painter, so it isn't offered), the 16
+  palettes plus one from the artwork, title, position, size, font, icon and shuffle. Use original
+  appears once a custom cover exists.
+  - Montserrat is back for cover titles: Bold only, which is the weight the painter uses (OFL, restored
+    from git history). Covers have their own font list, so the app font setting is unchanged. Covers
+    saved with an app font read back as before.
+  - The swatches keep a half in the shape colour. Several palettes share near-black backgrounds, which
+    plain circles would make impossible to tell apart.
+- Playlist page: drag grips in playlist order (unfiltered, fully loaded). From the keyboard, Move up and
+  Move down in the row menu do the same. Each move saves the whole order with the call the phone uses to
+  save a smart playlist. "Remove from playlist" uses the phone's call.
+- Rename and description editing aren't offered: neither the phone nor the server client supports them.
+- Checked on the test server with a playlist named "Desktoptest", which is still there.

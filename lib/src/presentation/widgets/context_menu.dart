@@ -818,6 +818,22 @@ abstract class ContextMenuHost {
   void open(Routes route, LibraryItem target);
 
   void notify(String message);
+
+  /// The playlists to add [item] to, or null when cancelled. The phone's
+  /// sheet picks one; a host may offer several.
+  Future<List<LibraryItem>?> pickPlaylists(
+    BuildContext context,
+    LibraryItem item,
+  ) => _pickOnePlaylist(context);
+
+  /// Opens the cover editor for [playlist]; the phone's is a sheet.
+  Future<void> editCover(BuildContext context, LibraryItem playlist) =>
+      showPlaylistCoverEditor(context, playlist);
+}
+
+Future<List<LibraryItem>?> _pickOnePlaylist(BuildContext context) async {
+  final playlist = await showPlaylistPicker(context);
+  return playlist == null ? null : [playlist];
 }
 
 class _ContextMenuActions {
@@ -916,8 +932,10 @@ class _ContextMenuActions {
     label: const Text('Add to playlist'),
     run: () async {
       if (_guardOffline()) return;
-      final playlist = await showPlaylistPicker(context);
-      if (playlist == null || !_mounted) return;
+      final playlists =
+          await (host?.pickPlaylists(context, item) ??
+              _pickOnePlaylist(context));
+      if (playlists == null || playlists.isEmpty || !_mounted) return;
       final List<List<LibraryItem>> batches;
       try {
         batches = item.kind == ItemKind.artist
@@ -929,30 +947,38 @@ class _ContextMenuActions {
       }
       final client = ref.read(mediaServerClientProvider);
       var added = 0;
-      try {
-        for (final songs in batches) {
-          if (songs.isEmpty) continue;
-          await client.addPlaylistItems(
-            playlistId: playlist.id,
-            itemIds: [for (final song in songs) song.id],
-          );
-          added += songs.length;
+      for (final playlist in playlists) {
+        var addedHere = 0;
+        try {
+          for (final songs in batches) {
+            if (songs.isEmpty) continue;
+            await client.addPlaylistItems(
+              playlistId: playlist.id,
+              itemIds: [for (final song in songs) song.id],
+            );
+            addedHere += songs.length;
+          }
+        } on Object {
+          if (addedHere > 0) {
+            ref.read(downloadSyncProvider).syncPlaylist(playlist.id);
+          }
+          _showSnackBar('Could not add "${item.name}" to playlist');
+          return;
         }
-      } on Object {
-        if (added > 0) ref.read(downloadSyncProvider).syncPlaylist(playlist.id);
-        _showSnackBar('Could not add "${item.name}" to playlist');
-        return;
+        if (addedHere > 0) {
+          ref.read(downloadSyncProvider).syncPlaylist(playlist.id);
+        }
+        added = addedHere;
       }
       if (added == 0) {
         _showSnackBar('Nothing to add from "${item.name}"');
         return;
       }
-      ref.read(downloadSyncProvider).syncPlaylist(playlist.id);
-      _showSnackBar(
-        item.kind == ItemKind.song
-            ? 'Successfully added to playlist'
-            : 'Added $added songs to playlist',
-      );
+      _showSnackBar(switch (playlists.length) {
+        1 when item.kind == ItemKind.song => 'Successfully added to playlist',
+        1 => 'Added $added songs to playlist',
+        final count => 'Added to $count playlists',
+      });
     },
   );
 
@@ -998,7 +1024,8 @@ class _ContextMenuActions {
     label: const Text('Edit cover'),
     run: () async {
       if (!_mounted) return;
-      await showPlaylistCoverEditor(context, item);
+      await (host?.editCover(context, item) ??
+          showPlaylistCoverEditor(context, item));
     },
   );
 

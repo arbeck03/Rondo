@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jplayer/src/core/enums/app_font.dart';
 import 'package:jplayer/src/core/playlist_cover/playlist_cover_design.dart';
 
 void main() {
@@ -17,7 +16,7 @@ void main() {
       seed: 42,
       title: 'Late night drive',
       placement: CoverTitlePlacement.center,
-      font: AppFont.onest,
+      font: CoverFont.onest,
       icon: 'moonStars',
       titleScale: 1.4,
     );
@@ -39,7 +38,7 @@ void main() {
 
     expect(design.shape, CoverShape.orbs);
     expect(design.placement, CoverTitlePlacement.bottom);
-    expect(design.font, AppFont.manrope);
+    expect(design.font, CoverFont.manrope);
     expect(design.icon, isNull);
     expect(design.titleScale, 1);
   });

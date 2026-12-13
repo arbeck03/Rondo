@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 import 'package:jplayer/resources/resources.dart';
-import 'package:jplayer/src/core/enums/app_font.dart';
 import 'package:jplayer/src/core/playlist_cover/cover_icons.dart';
 import 'package:jplayer/src/core/playlist_cover/playlist_cover_design.dart';
 
@@ -426,10 +425,11 @@ class PlaylistCoverPainter extends CustomPainter {
     ),
   ];
 
-  static String _fontFamily(AppFont font) => switch (font) {
-    AppFont.manrope => FontFamily.manrope,
-    AppFont.inter => FontFamily.inter,
-    AppFont.onest => FontFamily.onest,
+  static String _fontFamily(CoverFont font) => switch (font) {
+    CoverFont.manrope => FontFamily.manrope,
+    CoverFont.inter => FontFamily.inter,
+    CoverFont.onest => FontFamily.onest,
+    CoverFont.montserrat => FontFamily.montserrat,
   };
 
   @override

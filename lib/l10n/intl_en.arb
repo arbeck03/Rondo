@@ -1089,5 +1089,88 @@
   "playingFromArtist": "Playing from artist",
   "playingFromGenre": "Playing from genre",
   "playingFrom": "Playing from",
-  "hideQueue": "Hide queue"
+  "hideQueue": "Hide queue",
+  "addItemToPlaylist": "Add “{name}” to playlist",
+  "@addItemToPlaylist": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addSongsToPlaylist": "{count, plural, =1{Add 1 song to playlist} other{Add {count} songs to playlist}}",
+  "@addSongsToPlaylist": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "findPlaylist": "Find a playlist",
+  "alreadyHasSong": "Already has this song",
+  "smartPlaylistsFillThemselves": "Smart playlists fill themselves",
+  "addToPlaylists": "{count, plural, =0{Add to playlist} =1{Add to 1 playlist} other{Add to {count} playlists}}",
+  "@addToPlaylists": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addedToPlaylists": "{count, plural, =1{Added to 1 playlist} other{Added to {count} playlists}}",
+  "@addedToPlaylists": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noPlaylistMatches": "No playlist matches “{query}”",
+  "@noPlaylistMatches": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistCover": "Playlist cover",
+  "coverShape": "Shape",
+  "coverColours": "Colours",
+  "coverTitle": "Title",
+  "coverTitlePosition": "Title position",
+  "coverFontSize": "Font size",
+  "coverFont": "Font",
+  "coverIcon": "Icon",
+  "coverNoIcon": "None",
+  "coverHidden": "Hidden",
+  "coverTop": "Top",
+  "coverCentre": "Centre",
+  "coverBottom": "Bottom",
+  "coverShuffle": "Shuffle the shapes",
+  "coverUseOriginal": "Use original",
+  "coverFromArtwork": "From the artwork",
+  "coverColourOption": "Colours {number}",
+  "@coverColourOption": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "couldNotSaveCover": "Could not save the cover",
+  "shapeOrbs": "Orbs",
+  "shapeArcs": "Arcs",
+  "shapeStripes": "Stripes",
+  "shapeBlocks": "Blocks",
+  "shapeRings": "Rings",
+  "shapeWaves": "Waves",
+  "shapePeaks": "Peaks",
+  "shapeDots": "Dots",
+  "shapeSunburst": "Sunburst",
+  "shapeZigzag": "Zigzag",
+  "editCover": "Edit cover",
+  "removeFromPlaylist": "Remove from playlist",
+  "removedFromPlaylist": "Removed from the playlist",
+  "couldNotRemoveFromPlaylist": "Could not remove the song from the playlist",
+  "couldNotReorderPlaylist": "Could not save the new order"
 }

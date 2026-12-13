@@ -3603,6 +3603,313 @@ class S {
   String get hideQueue {
     return Intl.message('Hide queue', name: 'hideQueue', desc: '', args: []);
   }
+
+  /// `Add “{name}” to playlist`
+  String addItemToPlaylist(String name) {
+    return Intl.message(
+      'Add “$name” to playlist',
+      name: 'addItemToPlaylist',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `{count, plural, =1{Add 1 song to playlist} other{Add {count} songs to playlist}}`
+  String addSongsToPlaylist(int count) {
+    return Intl.plural(
+      count,
+      one: 'Add 1 song to playlist',
+      other: 'Add $count songs to playlist',
+      name: 'addSongsToPlaylist',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Find a playlist`
+  String get findPlaylist {
+    return Intl.message(
+      'Find a playlist',
+      name: 'findPlaylist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Already has this song`
+  String get alreadyHasSong {
+    return Intl.message(
+      'Already has this song',
+      name: 'alreadyHasSong',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Smart playlists fill themselves`
+  String get smartPlaylistsFillThemselves {
+    return Intl.message(
+      'Smart playlists fill themselves',
+      name: 'smartPlaylistsFillThemselves',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =0{Add to playlist} =1{Add to 1 playlist} other{Add to {count} playlists}}`
+  String addToPlaylists(int count) {
+    return Intl.plural(
+      count,
+      zero: 'Add to playlist',
+      one: 'Add to 1 playlist',
+      other: 'Add to $count playlists',
+      name: 'addToPlaylists',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{Added to 1 playlist} other{Added to {count} playlists}}`
+  String addedToPlaylists(int count) {
+    return Intl.plural(
+      count,
+      one: 'Added to 1 playlist',
+      other: 'Added to $count playlists',
+      name: 'addedToPlaylists',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `No playlist matches “{query}”`
+  String noPlaylistMatches(String query) {
+    return Intl.message(
+      'No playlist matches “$query”',
+      name: 'noPlaylistMatches',
+      desc: '',
+      args: [query],
+    );
+  }
+
+  /// `Playlist cover`
+  String get playlistCover {
+    return Intl.message(
+      'Playlist cover',
+      name: 'playlistCover',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shape`
+  String get coverShape {
+    return Intl.message('Shape', name: 'coverShape', desc: '', args: []);
+  }
+
+  /// `Colours`
+  String get coverColours {
+    return Intl.message('Colours', name: 'coverColours', desc: '', args: []);
+  }
+
+  /// `Title`
+  String get coverTitle {
+    return Intl.message('Title', name: 'coverTitle', desc: '', args: []);
+  }
+
+  /// `Title position`
+  String get coverTitlePosition {
+    return Intl.message(
+      'Title position',
+      name: 'coverTitlePosition',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Font size`
+  String get coverFontSize {
+    return Intl.message('Font size', name: 'coverFontSize', desc: '', args: []);
+  }
+
+  /// `Font`
+  String get coverFont {
+    return Intl.message('Font', name: 'coverFont', desc: '', args: []);
+  }
+
+  /// `Icon`
+  String get coverIcon {
+    return Intl.message('Icon', name: 'coverIcon', desc: '', args: []);
+  }
+
+  /// `None`
+  String get coverNoIcon {
+    return Intl.message('None', name: 'coverNoIcon', desc: '', args: []);
+  }
+
+  /// `Hidden`
+  String get coverHidden {
+    return Intl.message('Hidden', name: 'coverHidden', desc: '', args: []);
+  }
+
+  /// `Top`
+  String get coverTop {
+    return Intl.message('Top', name: 'coverTop', desc: '', args: []);
+  }
+
+  /// `Centre`
+  String get coverCentre {
+    return Intl.message('Centre', name: 'coverCentre', desc: '', args: []);
+  }
+
+  /// `Bottom`
+  String get coverBottom {
+    return Intl.message('Bottom', name: 'coverBottom', desc: '', args: []);
+  }
+
+  /// `Shuffle the shapes`
+  String get coverShuffle {
+    return Intl.message(
+      'Shuffle the shapes',
+      name: 'coverShuffle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use original`
+  String get coverUseOriginal {
+    return Intl.message(
+      'Use original',
+      name: 'coverUseOriginal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From the artwork`
+  String get coverFromArtwork {
+    return Intl.message(
+      'From the artwork',
+      name: 'coverFromArtwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Colours {number}`
+  String coverColourOption(int number) {
+    return Intl.message(
+      'Colours $number',
+      name: 'coverColourOption',
+      desc: '',
+      args: [number],
+    );
+  }
+
+  /// `Could not save the cover`
+  String get couldNotSaveCover {
+    return Intl.message(
+      'Could not save the cover',
+      name: 'couldNotSaveCover',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Orbs`
+  String get shapeOrbs {
+    return Intl.message('Orbs', name: 'shapeOrbs', desc: '', args: []);
+  }
+
+  /// `Arcs`
+  String get shapeArcs {
+    return Intl.message('Arcs', name: 'shapeArcs', desc: '', args: []);
+  }
+
+  /// `Stripes`
+  String get shapeStripes {
+    return Intl.message('Stripes', name: 'shapeStripes', desc: '', args: []);
+  }
+
+  /// `Blocks`
+  String get shapeBlocks {
+    return Intl.message('Blocks', name: 'shapeBlocks', desc: '', args: []);
+  }
+
+  /// `Rings`
+  String get shapeRings {
+    return Intl.message('Rings', name: 'shapeRings', desc: '', args: []);
+  }
+
+  /// `Waves`
+  String get shapeWaves {
+    return Intl.message('Waves', name: 'shapeWaves', desc: '', args: []);
+  }
+
+  /// `Peaks`
+  String get shapePeaks {
+    return Intl.message('Peaks', name: 'shapePeaks', desc: '', args: []);
+  }
+
+  /// `Dots`
+  String get shapeDots {
+    return Intl.message('Dots', name: 'shapeDots', desc: '', args: []);
+  }
+
+  /// `Sunburst`
+  String get shapeSunburst {
+    return Intl.message('Sunburst', name: 'shapeSunburst', desc: '', args: []);
+  }
+
+  /// `Zigzag`
+  String get shapeZigzag {
+    return Intl.message('Zigzag', name: 'shapeZigzag', desc: '', args: []);
+  }
+
+  /// `Edit cover`
+  String get editCover {
+    return Intl.message('Edit cover', name: 'editCover', desc: '', args: []);
+  }
+
+  /// `Remove from playlist`
+  String get removeFromPlaylist {
+    return Intl.message(
+      'Remove from playlist',
+      name: 'removeFromPlaylist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Removed from the playlist`
+  String get removedFromPlaylist {
+    return Intl.message(
+      'Removed from the playlist',
+      name: 'removedFromPlaylist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not remove the song from the playlist`
+  String get couldNotRemoveFromPlaylist {
+    return Intl.message(
+      'Could not remove the song from the playlist',
+      name: 'couldNotRemoveFromPlaylist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not save the new order`
+  String get couldNotReorderPlaylist {
+    return Intl.message(
+      'Could not save the new order',
+      name: 'couldNotReorderPlaylist',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

@@ -6,6 +6,7 @@ import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/backend/playlist_songs_batch.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_filter.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
@@ -23,6 +24,7 @@ import 'package:jplayer/src/presentation/desktop/pages/detail/download_button.da
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
 import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
+import 'package:jplayer/src/presentation/desktop/pages/playlist/cover_editor_dialog.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart';
 import 'package:jplayer/src/presentation/utils/smart_rule_labels.dart';
@@ -214,6 +216,57 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
     }
   }
 
+  /// Songs can be removed and reordered: the user's own, not a smart
+  /// playlist, and online.
+  bool get _editable =>
+      !_smart && !_playlist.readOnly && !ref.watch(isOfflineProvider);
+
+  /// Saves [next] as the playlist's order, showing it at once.
+  Future<void> _saveOrder(List<LibraryItem> next) async {
+    final s = S.of(context);
+    final before = _songs;
+    setState(() => _songs = next);
+    try {
+      await ref
+          .read(mediaServerClientProvider)
+          .replacePlaylistItems(
+            playlistId: _id,
+            itemIds: [for (final song in next) song.id],
+          );
+      ref.read(downloadSyncProvider).syncPlaylist(_id);
+      // The server numbers the entries again.
+      unawaited(_load());
+    } on Object {
+      if (!mounted) return;
+      setState(() => _songs = before);
+      showDeskToast(context, s.couldNotReorderPlaylist);
+    }
+  }
+
+  Future<void> _move(int from, int to) async {
+    if (from == to || to < 0 || to >= _songs.length) return;
+    final next = List.of(_songs);
+    next.insert(to, next.removeAt(from));
+    await _saveOrder(next);
+  }
+
+  Future<void> _remove(LibraryItem song) async {
+    final s = S.of(context);
+    final entryId = song.playlistItemId;
+    try {
+      if (entryId == null) throw StateError('no playlist entry');
+      await ref
+          .read(mediaServerClientProvider)
+          .removePlaylistItem(playlistId: _id, entryId: entryId);
+      ref.read(downloadSyncProvider).syncPlaylist(_id);
+      if (!mounted) return;
+      showDeskToast(context, s.removedFromPlaylist);
+      unawaited(_load());
+    } on Object {
+      if (mounted) showDeskToast(context, s.couldNotRemoveFromPlaylist);
+    }
+  }
+
   String get _name => _smart
       ? ref.watch(smartPlaylistProvider(_id))?.name ?? _playlist.name
       : _playlist.name;
@@ -301,6 +354,13 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
           canDownload: smart?.downloadable ?? true,
           songs: () async => _songs,
         ),
+        if (PlaylistCoversNotifier.canCustomize(_id))
+          HeroIconButton(
+            icon: DeskIcons.edit,
+            label: s.editCover,
+            onPressed: () =>
+                unawaited(showCoverEditorDialog(context, _playlist)),
+          ),
         if (hasItemAction(context, ref, _playlist, ContextMenuEntry.pin))
           HeroIconButton(
             icon: DeskIcons.pin,
@@ -418,54 +478,128 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
     }
     final images = ref.watch(imageServiceProvider);
     final playing = ref.watch(barSongProvider)?.id;
+    final palette = AppPalette.from(context);
     final columns = [SongColumn(label: s.album, width: 220)];
+    final editable = _editable;
+    // Dragging needs the playlist's own order, unfiltered and all loaded.
+    final reorderable =
+        editable &&
+        !_loading &&
+        query.isEmpty &&
+        ref.watch(playlistSongOrderProvider(_id)).isDefault;
+
+    Widget row(BuildContext context, int index) {
+      final song = shown[index];
+      return SongTableColumns(
+        key: ValueKey(song.playlistItemId ?? '$index:${song.id}'),
+        columns: columns,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 2),
+          child: SongRow(
+            leading: reorderable
+                ? ReorderableDragStartListener(
+                    index: index,
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.grab,
+                      child: Tooltip(
+                        message: s.dragToReorder(song.name),
+                        child: Center(
+                          child: DeskIcon(
+                            DeskIcons.grip,
+                            size: 15,
+                            color: palette.dim,
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                : null,
+            playing: song.id == playing,
+            data: SongRowData(
+              number: '${index + 1}',
+              title: song.name,
+              artist: ItemText.artist(song),
+              duration: formatDuration(song.duration),
+              image: images.itemImageOrNull(song, size: 80),
+              values: [song.albumName ?? ''],
+              favourite: song.userData.isFavorite,
+            ),
+            onPressed: () => unawaited(
+              ref
+                  .read(playbackProvider.notifier)
+                  .play(song, ordered, _playlist, sourceId: _id),
+            ),
+            onFavourite: () => unawaited(_likeSong(song)),
+            onMenu: (position) => unawaited(
+              showItemMenu(
+                context,
+                ref,
+                song,
+                position: position,
+                scope: ContextMenuScope.playlistPage,
+                onLike: _likeSong,
+                extra: [
+                  // The keyboard's way to reorder.
+                  if (reorderable && index > 0)
+                    DeskMenuItem(
+                      label: s.moveUp,
+                      icon: DeskIcons.arrowUp,
+                      onSelected: () => unawaited(_move(index, index - 1)),
+                    ),
+                  if (reorderable && index < shown.length - 1)
+                    DeskMenuItem(
+                      label: s.moveDown,
+                      icon: DeskIcons.arrowDown,
+                      onSelected: () => unawaited(_move(index, index + 1)),
+                    ),
+                  if (editable)
+                    DeskMenuItem(
+                      label: s.removeFromPlaylist,
+                      icon: DeskIcons.trash,
+                      onSelected: () => unawaited(_remove(song)),
+                    ),
+                ],
+              ),
+            ),
+            favouriteLabel: song.userData.isFavorite
+                ? s.removeFromFavourites
+                : s.addToFavourites,
+            menuLabel: s.optionsFor(song.name),
+          ),
+        ),
+      );
+    }
+
     return [
       SliverToBoxAdapter(
-        child: SongTableHeader(titleLabel: s.title, columns: columns),
+        child: SongTableHeader(
+          titleLabel: s.title,
+          columns: columns,
+          grips: reorderable,
+        ),
       ),
       const SliverToBoxAdapter(child: SizedBox(height: 6)),
-      SliverFixedExtentList.builder(
-        itemExtent: 58,
-        itemCount: shown.length,
-        itemBuilder: (context, index) {
-          final song = shown[index];
-          return SongTableColumns(
-            columns: columns,
-            child: SongRow(
-              playing: song.id == playing,
-              data: SongRowData(
-                number: '${index + 1}',
-                title: song.name,
-                artist: ItemText.artist(song),
-                duration: formatDuration(song.duration),
-                image: images.itemImageOrNull(song, size: 80),
-                values: [song.albumName ?? ''],
-                favourite: song.userData.isFavorite,
-              ),
-              onPressed: () => unawaited(
-                ref
-                    .read(playbackProvider.notifier)
-                    .play(song, ordered, _playlist, sourceId: _id),
-              ),
-              onFavourite: () => unawaited(_likeSong(song)),
-              onMenu: (position) => unawaited(
-                showItemMenu(
-                  context,
-                  ref,
-                  song,
-                  position: position,
-                  scope: ContextMenuScope.playlistPage,
-                  onLike: _likeSong,
-                ),
-              ),
-              favouriteLabel: song.userData.isFavorite
-                  ? s.removeFromFavourites
-                  : s.addToFavourites,
-              menuLabel: s.optionsFor(song.name),
+      if (reorderable)
+        SliverReorderableList(
+          itemExtent: 58,
+          itemCount: shown.length,
+          itemBuilder: row,
+          onReorderItem: (from, to) => unawaited(_move(from, to)),
+          proxyDecorator: (child, _, _) => DecoratedBox(
+            decoration: BoxDecoration(
+              color: palette.elevated,
+              borderRadius: BorderRadius.circular(DeskRadius.button),
+              boxShadow: DeskShadow.menu,
             ),
-          );
-        },
-      ),
+            child: Material(color: Colors.transparent, child: child),
+          ),
+        )
+      else
+        SliverFixedExtentList.builder(
+          itemExtent: 58,
+          itemCount: shown.length,
+          itemBuilder: row,
+        ),
     ];
   }
 }

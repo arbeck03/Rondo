@@ -5,7 +5,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/resources.dart';
-import 'package:jplayer/src/core/enums/app_font.dart';
 import 'package:jplayer/src/core/playlist_cover/cover_icons.dart';
 import 'package:jplayer/src/core/playlist_cover/playlist_cover_design.dart';
 import 'package:jplayer/src/core/playlist_cover/playlist_cover_painter.dart';
@@ -50,6 +49,57 @@ Future<void> showPlaylistCoverEditor(
 }
 
 const _sheetHeight = 0.95;
+
+/// Colours taken from the playlist's own artwork, offered first in the
+/// editor; null when it has none or they can't be read.
+Future<CoverPalette?> artworkCoverPalette(
+  WidgetRef ref,
+  LibraryItem playlist,
+) async {
+  if (!playlist.images.hasCover) return null;
+  try {
+    final uri = ref
+        .read(mediaServerClientProvider)
+        .imageUri(playlist, size: 256);
+    final generator = await PaletteGenerator.fromImageProvider(
+      ref.read(imageServiceProvider).artworkImage(uri, size: 256),
+      size: const Size(128, 128),
+      maximumColorCount: 12,
+    );
+    return _paletteFrom(generator);
+  } on Object {
+    return null;
+  }
+}
+
+CoverPalette? _paletteFrom(PaletteGenerator generator) {
+  final background =
+      generator.darkMutedColor?.color ??
+      generator.darkVibrantColor?.color ??
+      generator.dominantColor?.color;
+  if (background == null) return null;
+  final shapes = <Color>[];
+  for (final color in [
+    generator.vibrantColor?.color,
+    generator.lightVibrantColor?.color,
+    generator.mutedColor?.color,
+    generator.lightMutedColor?.color,
+    generator.dominantColor?.color,
+    ...generator.colors,
+  ].nonNulls) {
+    if (color == background || shapes.contains(color)) continue;
+    shapes.add(color);
+    if (shapes.length == 3) break;
+  }
+  if (shapes.isEmpty) return null;
+  return CoverPalette(
+    background: background,
+    shapes: shapes,
+    text: background.computeLuminance() > 0.45
+        ? const Color(0xFF151515)
+        : Colors.white,
+  );
+}
 
 class PlaylistCoverEditor extends ConsumerStatefulWidget {
   const PlaylistCoverEditor({required this.playlist, super.key})
@@ -101,56 +151,14 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
   }
 
   Future<void> _loadArtworkPalette() async {
-    if (!widget.playlist.images.hasCover) return;
-    try {
-      final uri = ref
-          .read(mediaServerClientProvider)
-          .imageUri(widget.playlist, size: 256);
-      final generator = await PaletteGenerator.fromImageProvider(
-        ref.read(imageServiceProvider).artworkImage(uri, size: 256),
-        size: const Size(128, 128),
-        maximumColorCount: 12,
-      );
-      final palette = _paletteFrom(generator);
-      if (!mounted || palette == null) return;
-      setState(() {
-        _artworkPalette = palette;
-        if (!_hasCustom && !_touched) {
-          _design = _design.copyWith(palette: palette);
-        }
-      });
-    } on Object {
-      return;
-    }
-  }
-
-  static CoverPalette? _paletteFrom(PaletteGenerator generator) {
-    final background =
-        generator.darkMutedColor?.color ??
-        generator.darkVibrantColor?.color ??
-        generator.dominantColor?.color;
-    if (background == null) return null;
-    final shapes = <Color>[];
-    for (final color in [
-      generator.vibrantColor?.color,
-      generator.lightVibrantColor?.color,
-      generator.mutedColor?.color,
-      generator.lightMutedColor?.color,
-      generator.dominantColor?.color,
-      ...generator.colors,
-    ].nonNulls) {
-      if (color == background || shapes.contains(color)) continue;
-      shapes.add(color);
-      if (shapes.length == 3) break;
-    }
-    if (shapes.isEmpty) return null;
-    return CoverPalette(
-      background: background,
-      shapes: shapes,
-      text: background.computeLuminance() > 0.45
-          ? const Color(0xFF151515)
-          : Colors.white,
-    );
+    final palette = await artworkCoverPalette(ref, widget.playlist);
+    if (!mounted || palette == null) return;
+    setState(() {
+      _artworkPalette = palette;
+      if (!_hasCustom && !_touched) {
+        _design = _design.copyWith(palette: palette);
+      }
+    });
   }
 
   void _update(PlaylistCoverDesign design) => setState(() {
@@ -346,9 +354,9 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
     const _Label('Font size'),
     _sizeSlider(),
     const _Label('Font'),
-    ChoiceChips<AppFont>(
+    ChoiceChips<CoverFont>(
       layout: _chipLayout,
-      values: AppFont.values,
+      values: CoverFont.values,
       selected: _design.font,
       label: (font) => Text(
         _fontName(font),
@@ -524,16 +532,18 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
     ],
   );
 
-  static String _fontName(AppFont font) => switch (font) {
-    AppFont.manrope => 'Manrope',
-    AppFont.inter => 'Inter',
-    AppFont.onest => 'Onest',
+  static String _fontName(CoverFont font) => switch (font) {
+    CoverFont.manrope => 'Manrope',
+    CoverFont.inter => 'Inter',
+    CoverFont.onest => 'Onest',
+    CoverFont.montserrat => 'Montserrat',
   };
 
-  static String _fontFamily(AppFont font) => switch (font) {
-    AppFont.manrope => FontFamily.manrope,
-    AppFont.inter => FontFamily.inter,
-    AppFont.onest => FontFamily.onest,
+  static String _fontFamily(CoverFont font) => switch (font) {
+    CoverFont.manrope => FontFamily.manrope,
+    CoverFont.inter => FontFamily.inter,
+    CoverFont.onest => FontFamily.onest,
+    CoverFont.montserrat => FontFamily.montserrat,
   };
 }
 

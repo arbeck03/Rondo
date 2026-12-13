@@ -11,9 +11,9 @@ import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/pages/playlist/add_to_playlist_dialog.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/toggle_favourite.dart';
-import 'package:jplayer/src/presentation/widgets/playlist_picker_sheet.dart';
 
 /// The bar above the songs table while songs are selected: what can be done
 /// to all of them at once.
@@ -45,16 +45,26 @@ class SongSelectionBar extends ConsumerWidget {
     }
 
     Future<void> addToPlaylist() async {
-      final playlist = await showPlaylistPicker(context);
-      if (playlist == null) return;
+      final playlists = await showAddToPlaylistDialog(
+        context,
+        title: s.addSongsToPlaylist(songs.length),
+        songIds: [for (final song in songs) song.id],
+      );
+      if (playlists == null || playlists.isEmpty) return;
+      final client = ref.read(mediaServerClientProvider);
       try {
-        await ref
-            .read(mediaServerClientProvider)
-            .addPlaylistItems(
-              playlistId: playlist.id,
-              itemIds: [for (final song in songs) song.id],
-            );
-        say(s.addedToPlaylist(playlist.name));
+        for (final playlist in playlists) {
+          await client.addPlaylistItems(
+            playlistId: playlist.id,
+            itemIds: [for (final song in songs) song.id],
+          );
+          ref.read(downloadSyncProvider).syncPlaylist(playlist.id);
+        }
+        say(
+          playlists.length == 1
+              ? s.addedToPlaylist(playlists.single.name)
+              : s.addedToPlaylists(playlists.length),
+        );
         onClear();
       } on Object {
         say(s.couldNotAddToPlaylist);

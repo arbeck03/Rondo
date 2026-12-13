@@ -160,6 +160,11 @@ flutter:
           weight: 600
         - asset: assets/fonts/Onest/Onest-Bold.ttf
           weight: 700
+    # Offered by the playlist cover editor; titles are drawn bold.
+    - family: Montserrat
+      fonts:
+        - asset: assets/fonts/Montserrat/Montserrat-Bold.ttf
+          weight: 700
     - family: JPlayer
       fonts:
         - asset: assets/fonts/JPlayer.ttf
