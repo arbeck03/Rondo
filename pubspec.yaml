@@ -79,6 +79,8 @@ dependencies:
   media_kit_libs_macos_audio: ^1.1.4
   just_audio_media_kit:
     path: packages/just_audio_media_kit
+  # Linux media controls (MPRIS) for audio_service; Dart over D-Bus, MIT.
+  audio_service_mpris: ^0.2.1
 
 dev_dependencies:
   flutter_test:

@@ -46,9 +46,12 @@ final playerProvider = Provider<AudioPlayer>((ref) {
     _audioServiceInitialized = true;
     AudioService.init(
       builder: () => RondoAudioHandler(player),
+      // On Linux these name the MPRIS player: the bus name
+      // org.mpris.MediaPlayer2.rondo.instance<pid> and "Rondo" in the
+      // system's media controls.
       config: const AudioServiceConfig(
-        androidNotificationChannelId: 'com.ryanheise.bg_demo.channel.audio',
-        androidNotificationChannelName: 'Audio playback',
+        androidNotificationChannelId: 'rondo',
+        androidNotificationChannelName: 'Rondo',
       ),
     );
   }

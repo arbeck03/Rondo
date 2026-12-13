@@ -280,6 +280,10 @@ Run it with `flutter run -d linux`; `--dart-define=RONDO_START=/gallery` opens t
 - Favourites: Albums, Playlists, Artists and Songs, Shuffle favourites, and "Show all" for the full liked
   songs list.
 - Not shown, for lack of data: album counts on artist cards and song counts on smart playlist cards.
+- Linux media controls: `audio_service_mpris` registers Rondo as an MPRIS player ("Rondo"), so the
+  system's media keys and widgets show the song and control playback. Tested over D-Bus with a null
+  PulseAudio sink: the status, title and PlayPause all work. Windows and macOS controls come in
+  Milestone 9.
 - Found for Milestone 4: the player bar's heart keeps its old state when the song is liked or unliked
   elsewhere.
 - Screenshots ran against the test server. To show Favourites, an album and a song were liked, then
