@@ -54,7 +54,19 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Build (ad-hoc signed)
-        run: flutter build macos --release
+        run: |
+          set -o pipefail
+          flutter build macos --release -v 2>&1 | tee build.log
+      - name: Report build errors
+        if: failure()
+        # Annotations can be read without signing in, unlike job logs.
+        run: |
+          grep -E "error:|Error:|ERROR|failed|Failed" build.log \
+            | grep -v "^\[" | tail -n 40 \
+            | while IFS= read -r line; do echo "::error::${line:0:900}"; done
+          tail -n 25 build.log | while IFS= read -r line; do
+            echo "::warning::${line:0:900}"
+          done
       - name: Zip
         run: |
           cd build/macos/Build/Products/Release
@@ -69,13 +81,27 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          cache: true
+      # flutter-action stopped with exit code 127 on this runner, so Flutter
+      # comes straight from its repository.
+      - name: Flutter
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git C:\flutter
+          "C:\flutter\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+      - run: flutter --version
       - run: flutter pub get
-      - run: flutter build windows --release
+      - name: Build
+        shell: bash
+        run: |
+          set -o pipefail
+          flutter build windows --release 2>&1 | tee build.log
+      - name: Report build errors
+        if: failure()
+        shell: bash
+        run: |
+          [ -f build.log ] || exit 0
+          grep -E "error|Error|failed" build.log | tail -n 40 \
+            | while IFS= read -r line; do echo "::error::${line:0:900}"; done
       - uses: actions/upload-artifact@v4
         with:
           name: rondo-windows-x64
