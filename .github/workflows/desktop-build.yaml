@@ -1,0 +1,83 @@
+name: Desktop build
+
+# Builds the desktop app on each push to a desktop branch and keeps the
+# unsigned builds as workflow artifacts for 14 days. Nothing is released.
+
+on:
+  push:
+    branches: ['desktop/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.47.9
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang cmake ninja-build pkg-config \
+            libgtk-3-dev libmpv-dev libayatana-appindicator3-dev \
+            libsecret-1-dev libnotify-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter test test/presentation/desktop test/presentation/themes
+      - run: flutter build linux --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rondo-linux-x64
+          path: build/linux/x64/release/bundle
+          retention-days: 14
+
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - name: Build (ad-hoc signed)
+        run: flutter build macos --release
+      - name: Zip
+        run: |
+          cd build/macos/Build/Products/Release
+          ditto -c -k --keepParent Rondo.app "$GITHUB_WORKSPACE/rondo-macos.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rondo-macos
+          path: rondo-macos.zip
+          retention-days: 14
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rondo-windows-x64
+          path: build/windows/x64/runner/Release
+          retention-days: 14
