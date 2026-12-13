@@ -81,6 +81,107 @@ Offset menuAnchorBelowEnd(
   );
 }
 
+/// Shows [builder]'s panel above [anchor] (a widget's context), its right
+/// edge [endInset] past the anchor's, kept inside the window. Escape and a
+/// click outside close it; focus moves into it.
+Future<void> showDeskPopover(
+  BuildContext anchor, {
+  required WidgetBuilder builder,
+  double gap = 12,
+  double endInset = 0,
+  String? label,
+}) {
+  final box = anchor.findRenderObject()! as RenderBox;
+  final rect = box.localToGlobal(Offset.zero) & box.size;
+  return Navigator.of(anchor, rootNavigator: true).push(
+    _DeskPopoverRoute(
+      right: rect.right + endInset,
+      bottom: rect.top - gap,
+      builder: builder,
+      label: label,
+      barrierLabel: MaterialLocalizations.of(
+        anchor,
+      ).modalBarrierDismissLabel,
+    ),
+  );
+}
+
+class _DeskPopoverRoute extends PopupRoute<void> {
+  _DeskPopoverRoute({
+    required this.right,
+    required this.bottom,
+    required this.builder,
+    required this.barrierLabel,
+    this.label,
+  });
+
+  final double right;
+  final double bottom;
+  final WidgetBuilder builder;
+  final String? label;
+
+  @override
+  final String barrierLabel;
+
+  @override
+  Color? get barrierColor => null;
+
+  @override
+  bool get barrierDismissible => true;
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 80);
+
+  @override
+  Widget buildPage(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+  ) => CustomSingleChildLayout(
+    delegate: _AboveLayout(right: right, bottom: bottom),
+    child: FadeTransition(
+      opacity: animation,
+      child: Semantics(
+        scopesRoute: true,
+        namesRoute: true,
+        explicitChildNodes: true,
+        label: label,
+        child: FocusScope(autofocus: true, child: builder(context)),
+      ),
+    ),
+  );
+}
+
+class _AboveLayout extends SingleChildLayoutDelegate {
+  const _AboveLayout({required this.right, required this.bottom});
+
+  final double right;
+  final double bottom;
+  static const _margin = 8.0;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints.loose(constraints.biggest).deflate(
+        const EdgeInsets.all(_margin),
+      );
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) => Offset(
+    (right - childSize.width).clamp(
+      _margin,
+      size.width - childSize.width - _margin,
+    ),
+    (bottom - childSize.height).clamp(
+      _margin,
+      size.height - childSize.height - _margin,
+    ),
+  );
+
+  @override
+  bool shouldRelayout(_AboveLayout oldDelegate) =>
+      oldDelegate.right != right || oldDelegate.bottom != bottom;
+}
+
 class _DeskMenuRoute extends PopupRoute<VoidCallback> {
   _DeskMenuRoute({
     required this.position,

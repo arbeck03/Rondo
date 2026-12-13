@@ -12,6 +12,7 @@ import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/toggle_favourite.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_picker_sheet.dart';
 
 /// The bar above the songs table while songs are selected: what can be done
@@ -73,6 +74,7 @@ class SongSelectionBar extends ConsumerWidget {
       try {
         for (final song in songs) {
           await client.setFavorite(song.id, favorite: true);
+          syncQueuedFavourite(ref, song.id, true);
         }
         ref.invalidate(favouriteSongsProvider);
         ref.read(favouritesChangedProvider.notifier).state++;

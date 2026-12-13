@@ -13,6 +13,9 @@ enum DeskAction {
   lyrics,
   queue,
   stage,
+
+  /// Escape in Stage view; not shown in Settings › Desktop.
+  leaveStage,
   mini,
   home,
   browse,
@@ -46,6 +49,7 @@ Map<DeskAction, SingleActivator> defaultShortcuts({required bool mac}) {
     DeskAction.queue: cmd(LogicalKeyboardKey.keyJ),
     DeskAction.stage: cmd(LogicalKeyboardKey.keyF, shift: true),
     DeskAction.mini: cmd(LogicalKeyboardKey.keyM, shift: true),
+    DeskAction.leaveStage: const SingleActivator(LogicalKeyboardKey.escape),
     DeskAction.home: cmd(LogicalKeyboardKey.digit1),
     DeskAction.browse: cmd(LogicalKeyboardKey.digit2),
     DeskAction.favourites: cmd(LogicalKeyboardKey.digit3),

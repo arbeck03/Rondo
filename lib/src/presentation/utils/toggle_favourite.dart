@@ -21,7 +21,26 @@ Future<LibraryItem> toggleFavourite(WidgetRef ref, LibraryItem item) async {
       break;
   }
   ref.read(favouritesChangedProvider.notifier).state++;
+  if (item.kind == ItemKind.song) syncQueuedFavourite(ref, item.id, favorite);
   return item.copyWith(
     userData: item.userData.copyWith(isFavorite: favorite),
   );
+}
+
+/// Keeps the queued copy of a song in step with a like made elsewhere, so
+/// the player's heart shows it.
+void syncQueuedFavourite(WidgetRef ref, String songId, bool favorite) {
+  final queued = ref
+      .read(playbackProvider)
+      .songs
+      .where((song) => song.id == songId)
+      .firstOrNull;
+  if (queued == null || queued.userData.isFavorite == favorite) return;
+  ref
+      .read(playbackProvider.notifier)
+      .updateSong(
+        queued.copyWith(
+          userData: queued.userData.copyWith(isFavorite: favorite),
+        ),
+      );
 }

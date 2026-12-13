@@ -154,14 +154,19 @@ Future<void> showItemMenu(
   required Offset position,
   ContextMenuScope scope = ContextMenuScope.browse,
   Future<void> Function(LibraryItem item)? onLike,
+  List<DeskMenuEntry> extra = const [],
 }) {
-  final entries = deskItemMenuEntries(
-    context,
-    ref,
-    item,
-    scope: scope,
-    onLike: onLike,
-  );
+  final entries = [
+    ...deskItemMenuEntries(
+      context,
+      ref,
+      item,
+      scope: scope,
+      onLike: onLike,
+    ),
+    if (extra.isNotEmpty) const DeskMenuDivider(),
+    ...extra,
+  ];
   if (entries.isEmpty) return Future.value();
   return showDeskMenu(
     context,

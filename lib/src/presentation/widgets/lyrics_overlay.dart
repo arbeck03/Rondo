@@ -35,15 +35,56 @@ class LyricsLookupIndicator extends StatelessWidget {
   }
 }
 
+/// How the lines of [LyricsView] look: the phone's by default; the desktop
+/// Now panel and Stage view pass their own sizes and fades.
+class LyricsLook {
+  const LyricsLook({
+    this.size = 24,
+    this.activeSize = 24,
+    this.gap = 14,
+    this.unsyncedGap = 20,
+    this.height = 1.3,
+    this.letterSpacing,
+    this.dimColor,
+    this.fade = phoneFade,
+    this.scrollAlignment = 0.4,
+  });
+
+  final double size;
+  final double activeSize;
+
+  /// Space between two lines, synced and not.
+  final double gap;
+  final double unsyncedGap;
+  final double height;
+  final double? letterSpacing;
+
+  /// The colour of the other lines before [fade]; the palette's muted text
+  /// when null.
+  final Color? dimColor;
+
+  /// The opacity of a line `distance` lines after the sung one (negative:
+  /// before it; 0: no line is sung yet).
+  final double Function(int distance) fade;
+
+  /// Where the sung line sits in the view, 0 top to 1 bottom.
+  final double scrollAlignment;
+
+  static double phoneFade(int distance) =>
+      distance == 0 ? 0.4 : (0.45 - 0.03 * distance.abs()).clamp(0.25, 0.45);
+}
+
 class LyricsView extends ConsumerWidget {
   const LyricsView({
     this.padding = const EdgeInsets.symmetric(vertical: 24),
     this.color = Colors.white,
+    this.look = const LyricsLook(),
     super.key,
   });
 
   final EdgeInsets padding;
   final Color color;
+  final LyricsLook look;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -64,6 +105,7 @@ class LyricsView extends ConsumerWidget {
       device: device,
       padding: padding,
       color: color,
+      look: look,
     );
   }
 }
@@ -172,6 +214,7 @@ class _LyricsBody extends ConsumerStatefulWidget {
     required this.device,
     required this.padding,
     required this.color,
+    this.look = const LyricsLook(),
     super.key,
   });
 
@@ -179,6 +222,7 @@ class _LyricsBody extends ConsumerStatefulWidget {
   final DeviceType device;
   final EdgeInsets padding;
   final Color color;
+  final LyricsLook look;
 
   @override
   ConsumerState<_LyricsBody> createState() => _LyricsBodyState();
@@ -294,7 +338,7 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
     unawaited(
       Scrollable.ensureVisible(
         lineContext,
-        alignment: 0.4,
+        alignment: widget.look.scrollAlignment,
         duration: const Duration(milliseconds: 350),
         curve: Curves.easeOutCubic,
       ).whenComplete(() => _autoScrolls--),
@@ -395,17 +439,20 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
     final start = line.start;
     final trimmed = line.text.trim();
     final text = trimmed.isEmpty ? '♪' : trimmed;
-    final distance = (isSynced && _activeLine >= 0 && !isActive)
-        ? (index - _activeLine).abs()
+    final look = widget.look;
+    final signed = (isSynced && _activeLine >= 0 && !isActive)
+        ? index - _activeLine
         : 0;
+    final distance = signed.abs();
     final blurSigma = distance == 0 ? 0.0 : blur.sigmaFor(distance);
-    final fade = distance == 0
-        ? 0.4
-        : (0.45 - 0.03 * distance).clamp(0.25, 0.45);
+    final fade = look.fade(signed);
+    final dim = look.dimColor ?? AppPalette.from(context).muted;
 
     return Padding(
       key: _lineKeys[index],
-      padding: EdgeInsets.symmetric(vertical: (isSynced ? 7 : 10) * scale),
+      padding: EdgeInsets.symmetric(
+        vertical: (isSynced ? look.gap : look.unsyncedGap) / 2 * scale,
+      ),
       child: MouseRegion(
         cursor: isSynced && start != null
             ? SystemMouseCursors.click
@@ -432,10 +479,11 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
               style: TextStyle(
                 color: (!isSynced || isActive)
                     ? widget.color
-                    : AppPalette.from(context).muted.withValues(alpha: fade),
-                fontSize: 24 * scale,
+                    : dim.withValues(alpha: fade),
+                fontSize: (isActive ? look.activeSize : look.size) * scale,
                 fontWeight: FontWeight.w800,
-                height: 1.3,
+                height: look.height,
+                letterSpacing: look.letterSpacing,
               ),
               child: isActive
                   ? _ActiveLineText(

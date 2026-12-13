@@ -351,6 +351,8 @@ class DeskSlider extends StatefulWidget {
     this.onChangeEnd,
     this.color,
     this.knob = 10,
+    this.track = 4,
+    this.trackColor,
     this.step = 0.05,
     this.semanticValue,
     super.key,
@@ -365,6 +367,10 @@ class DeskSlider extends StatefulWidget {
   final ValueChanged<double>? onChangeEnd;
   final Color? color;
   final double knob;
+
+  /// The bar's thickness, and its colour behind the filled part.
+  final double track;
+  final Color? trackColor;
   final double step;
   final String Function(double value)? semanticValue;
 
@@ -449,18 +455,18 @@ class _DeskSliderState extends State<DeskSlider> {
                   alignment: Alignment.centerLeft,
                   children: [
                     Container(
-                      height: 4,
+                      height: widget.track,
                       decoration: BoxDecoration(
-                        color: palette.dim,
-                        borderRadius: BorderRadius.circular(2),
+                        color: widget.trackColor ?? palette.dim,
+                        borderRadius: BorderRadius.circular(widget.track / 2),
                       ),
                     ),
                     Container(
-                      height: 4,
+                      height: widget.track,
                       width: width * value,
                       decoration: BoxDecoration(
                         color: color,
-                        borderRadius: BorderRadius.circular(2),
+                        borderRadius: BorderRadius.circular(widget.track / 2),
                       ),
                     ),
                     if (enabled)

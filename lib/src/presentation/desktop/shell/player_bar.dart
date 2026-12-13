@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
@@ -8,9 +10,22 @@ import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';
+import 'package:jplayer/src/presentation/desktop/shell/sleep_timer_popover.dart';
+import 'package:jplayer/src/presentation/desktop/shell/stage_view.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:just_audio/just_audio.dart';
+
+/// "3:07", or "1:03:07" past an hour.
+String playerTime(Duration value) {
+  final seconds = value.inSeconds % 60;
+  final minutes = value.inMinutes % 60;
+  final hours = value.inHours;
+  final tail = seconds.toString().padLeft(2, '0');
+  return hours > 0
+      ? '$hours:${minutes.toString().padLeft(2, '0')}:$tail'
+      : '$minutes:$tail';
+}
 
 /// The floating player bar.
 class DeskPlayerBar extends ConsumerWidget {
@@ -197,16 +212,6 @@ class _Transport extends ConsumerWidget {
 class _Seek extends ConsumerWidget {
   const _Seek();
 
-  static String _time(Duration value) {
-    final seconds = value.inSeconds % 60;
-    final minutes = value.inMinutes % 60;
-    final hours = value.inHours;
-    final tail = seconds.toString().padLeft(2, '0');
-    return hours > 0
-        ? '$hours:${minutes.toString().padLeft(2, '0')}:$tail'
-        : '$minutes:$tail';
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.from(context);
@@ -223,7 +228,7 @@ class _Seek extends ConsumerWidget {
         SizedBox(
           width: 40,
           child: Text(
-            total == 0 ? '' : _time(progress.position),
+            total == 0 ? '' : playerTime(progress.position),
             textAlign: TextAlign.right,
             style: style,
           ),
@@ -233,7 +238,7 @@ class _Seek extends ConsumerWidget {
             label: s.playbackPosition,
             value: total == 0 ? 0 : progress.position.inMilliseconds / total,
             step: total == 0 ? 0 : 5000 / total,
-            semanticValue: (v) => _time(at(v)),
+            semanticValue: (v) => playerTime(at(v)),
             onChanged: total == 0 ? null : (_) {},
             onChangeEnd: (v) => ref.read(barControlsProvider).seek(at(v)),
           ),
@@ -241,7 +246,7 @@ class _Seek extends ConsumerWidget {
         SizedBox(
           width: 40,
           child: Text(
-            total == 0 ? '' : '-${_time(progress.remaining)}',
+            total == 0 ? '' : '-${playerTime(progress.remaining)}',
             style: style,
           ),
         ),
@@ -285,20 +290,15 @@ class _Extras extends ConsumerWidget {
           ),
         tab(DeskIcons.lyrics, s.lyrics, NowTab.lyrics),
         tab(DeskIcons.queue, s.queue, NowTab.queue),
-        // Play on, the sleep timer and Stage view arrive with their
-        // milestones; until then they are shown as unavailable.
+        // Play on arrives with casting (Milestone 9); until then it is shown
+        // as unavailable.
         DeskIconButton(
           icon: DeskIcons.playOn,
           label: s.playOn,
           radius: DeskRadius.button,
           onPressed: null,
         ),
-        DeskIconButton(
-          icon: DeskIcons.moon,
-          label: s.sleepTimer,
-          radius: DeskRadius.button,
-          onPressed: null,
-        ),
+        const _SleepButton(),
         const SizedBox(width: 4),
         DeskIconButton(
           icon: volume.isSilent ? DeskIcons.volumeOff : DeskIcons.volume,
@@ -324,9 +324,33 @@ class _Extras extends ConsumerWidget {
           icon: DeskIcons.expand,
           label: s.stageView,
           radius: DeskRadius.button,
-          onPressed: null,
+          onPressed: () => ref.read(stageViewProvider.notifier).state = true,
         ),
       ],
+    );
+  }
+}
+
+/// The moon: opens the sleep timer, lit while one runs.
+class _SleepButton extends ConsumerWidget {
+  const _SleepButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    final palette = AppPalette.from(context);
+    final timer = ref.watch(sleepTimerProvider);
+    final on = timer != null;
+    return Builder(
+      builder: (anchor) => DeskIconButton(
+        icon: DeskIcons.moon,
+        label: on ? s.sleepTimerOn(sleepTimerState(s, timer)) : s.sleepTimer,
+        radius: DeskRadius.button,
+        toggled: on,
+        color: on ? palette.accent : palette.text,
+        background: on ? palette.raised : null,
+        onPressed: () => unawaited(showSleepTimerPopover(anchor)),
+      ),
     );
   }
 }

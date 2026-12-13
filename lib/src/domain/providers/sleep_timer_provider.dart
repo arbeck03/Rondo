@@ -6,6 +6,10 @@ import 'package:jplayer/src/domain/providers/playback_provider.dart';
 
 enum SleepTimerMode { tracks, minutes, time }
 
+/// The longest timer in minutes: the desktop popover goes past the phone's
+/// 60 minute slider.
+const sleepTimerMaxMinutes = 180;
+
 class SleepTimerSelection {
   const SleepTimerSelection._({
     this.mode,
@@ -26,7 +30,7 @@ class SleepTimerSelection {
     if (mode == SleepTimerMode.minutes &&
         first != null &&
         first >= 1 &&
-        first <= 60) {
+        first <= sleepTimerMaxMinutes) {
       return SleepTimerSelection._(mode: mode, minutes: first);
     }
     if (mode == SleepTimerMode.time &&

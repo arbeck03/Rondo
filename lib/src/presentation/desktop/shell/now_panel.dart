@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
-import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/shell/now/info_tab.dart';
+import 'package:jplayer/src/presentation/desktop/shell/now/lyrics_tab.dart';
+import 'package:jplayer/src/presentation/desktop/shell/now/queue_tab.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
 enum NowTab { queue, lyrics, info }
@@ -77,10 +79,11 @@ class DeskNowPanel extends ConsumerWidget {
               ),
             ),
             Expanded(
-              child: DeskEmptyState(
-                icon: DeskIcons.queue,
-                title: s.notBuiltYet,
-              ),
+              child: switch (tab) {
+                NowTab.queue => const DeskQueueTab(),
+                NowTab.lyrics => const DeskLyricsTab(),
+                NowTab.info => const DeskInfoTab(),
+              },
             ),
           ],
         ),

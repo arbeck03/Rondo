@@ -173,7 +173,7 @@ void main() {
       '',
       'minutes',
       'minutes:0',
-      'minutes:90',
+      'minutes:181',
       'time:25:00',
       'time:23',
       'tracks:x',

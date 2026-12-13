@@ -38,7 +38,9 @@ void main() {
   });
 
   test('keeps empty timestamped lines as gaps', () {
-    final lyrics = lyricsFromLrc('[00:01.00] First\n[00:09.00]\n[00:12.00] Next');
+    final lyrics = lyricsFromLrc(
+      '[00:01.00] First\n[00:09.00]\n[00:12.00] Next',
+    );
 
     expect(lyrics!.lines, hasLength(3));
     expect(lyrics.lines[1].text, isEmpty);

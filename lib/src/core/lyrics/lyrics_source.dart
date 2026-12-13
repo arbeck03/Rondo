@@ -32,6 +32,11 @@ abstract class LyricsSource {
   Future<Lyrics?> fetch(LyricsRequest request);
 }
 
+/// The id of the source each resolved [Lyrics] came from (server, lrclib,
+/// downloaded), for the "From your server" line. Kept beside the lyrics so
+/// they stay the object the source returned.
+final lyricsSourceOf = Expando<String>('lyrics source');
+
 Future<Lyrics?> resolveLyrics(
   List<LyricsSource> sources,
   LyricsRequest request,
@@ -43,7 +48,10 @@ Future<Lyrics?> resolveLyrics(
     try {
       final lyrics = await source.fetch(request);
       resolved = true;
-      if (lyrics != null && lyrics.lines.isNotEmpty) return lyrics;
+      if (lyrics != null && lyrics.lines.isNotEmpty) {
+        lyricsSourceOf[lyrics] = source.id;
+        return lyrics;
+      }
     } catch (e, s) {
       error ??= e;
       stackTrace ??= s;

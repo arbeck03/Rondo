@@ -262,15 +262,21 @@ class _ArtistScope extends ConsumerWidget {
 }
 
 /// New playlist: a name and whether others on the server see it, as on the
-/// phone.
-Future<void> showNewPlaylistDialog(BuildContext context, WidgetRef ref) =>
-    showDeskDialog<void>(
-      context,
-      builder: (context) => const _NewPlaylistDialog(),
-    );
+/// phone. With [songIds] it saves those songs into it, as "Save as playlist"
+/// does with the queue.
+Future<void> showNewPlaylistDialog(
+  BuildContext context,
+  WidgetRef ref, {
+  List<String> songIds = const [],
+}) => showDeskDialog<void>(
+  context,
+  builder: (context) => _NewPlaylistDialog(songIds: songIds),
+);
 
 class _NewPlaylistDialog extends ConsumerStatefulWidget {
-  const _NewPlaylistDialog();
+  const _NewPlaylistDialog({required this.songIds});
+
+  final List<String> songIds;
 
   @override
   ConsumerState<_NewPlaylistDialog> createState() => _NewPlaylistDialogState();
@@ -296,15 +302,20 @@ class _NewPlaylistDialogState extends ConsumerState<_NewPlaylistDialog> {
       _error = null;
     });
     try {
-      await ref
-          .read(mediaServerClientProvider)
-          .createPlaylist(
-            PlaylistData(
-              name: name,
-              userId: ref.read(currentUserProvider)!.userId,
-              isPublic: _public,
-            ),
-          );
+      final client = ref.read(mediaServerClientProvider);
+      final id = await client.createPlaylist(
+        PlaylistData(
+          name: name,
+          userId: ref.read(currentUserProvider)!.userId,
+          isPublic: _public,
+        ),
+      );
+      if (id != null && widget.songIds.isNotEmpty) {
+        await client.addPlaylistItems(
+          playlistId: id,
+          itemIds: widget.songIds,
+        );
+      }
       ref
         ..invalidate(playlistsProvider)
         ..invalidate(homePlaylistsProvider);
@@ -324,7 +335,7 @@ class _NewPlaylistDialogState extends ConsumerState<_NewPlaylistDialog> {
     final palette = AppPalette.from(context);
     return DeskDialog(
       width: 400,
-      title: s.newPlaylist,
+      title: widget.songIds.isEmpty ? s.newPlaylist : s.saveAsPlaylist,
       actions: [
         PillButton(
           label: s.cancel,

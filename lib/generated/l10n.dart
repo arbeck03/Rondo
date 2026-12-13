@@ -2400,6 +2400,555 @@ class S {
   String get likedSongs {
     return Intl.message('Liked songs', name: 'likedSongs', desc: '', args: []);
   }
+
+  /// `Now playing`
+  String get queueNowPlaying {
+    return Intl.message(
+      'Now playing',
+      name: 'queueNowPlaying',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Played`
+  String get queuePlayed {
+    return Intl.message('Played', name: 'queuePlayed', desc: '', args: []);
+  }
+
+  /// `Next from {name}`
+  String queueNextFrom(Object name) {
+    return Intl.message(
+      'Next from $name',
+      name: 'queueNextFrom',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Next up`
+  String get queueUpNext {
+    return Intl.message('Next up', name: 'queueUpNext', desc: '', args: []);
+  }
+
+  /// `Clear`
+  String get clearUpcoming {
+    return Intl.message('Clear', name: 'clearUpcoming', desc: '', args: []);
+  }
+
+  /// `Clear the songs after this one`
+  String get clearUpcomingLabel {
+    return Intl.message(
+      'Clear the songs after this one',
+      name: 'clearUpcomingLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Adds similar songs when the queue ends`
+  String get infinitePlaybackHint {
+    return Intl.message(
+      'Adds similar songs when the queue ends',
+      name: 'infinitePlaybackHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Save as playlist`
+  String get saveAsPlaylist {
+    return Intl.message(
+      'Save as playlist',
+      name: 'saveAsPlaylist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shuffle queue`
+  String get shuffleQueue {
+    return Intl.message(
+      'Shuffle queue',
+      name: 'shuffleQueue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The queue is empty`
+  String get queueEmpty {
+    return Intl.message(
+      'The queue is empty',
+      name: 'queueEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Play an album, a playlist or a song to start one.`
+  String get queueEmptyMessage {
+    return Intl.message(
+      'Play an album, a playlist or a song to start one.',
+      name: 'queueEmptyMessage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Move up`
+  String get moveUp {
+    return Intl.message('Move up', name: 'moveUp', desc: '', args: []);
+  }
+
+  /// `Move down`
+  String get moveDown {
+    return Intl.message('Move down', name: 'moveDown', desc: '', args: []);
+  }
+
+  /// `This action needs a connection`
+  String get needsConnection {
+    return Intl.message(
+      'This action needs a connection',
+      name: 'needsConnection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Synced`
+  String get lyricsSynced {
+    return Intl.message('Synced', name: 'lyricsSynced', desc: '', args: []);
+  }
+
+  /// `From your server`
+  String get lyricsFromServer {
+    return Intl.message(
+      'From your server',
+      name: 'lyricsFromServer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From LRCLIB`
+  String get lyricsFromLrclib {
+    return Intl.message(
+      'From LRCLIB',
+      name: 'lyricsFromLrclib',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Saved with the download`
+  String get lyricsFromDownload {
+    return Intl.message(
+      'Saved with the download',
+      name: 'lyricsFromDownload',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Text alignment: {alignment}`
+  String lyricsAlignmentButton(Object alignment) {
+    return Intl.message(
+      'Text alignment: $alignment',
+      name: 'lyricsAlignmentButton',
+      desc: '',
+      args: [alignment],
+    );
+  }
+
+  /// `Left`
+  String get alignLeft {
+    return Intl.message('Left', name: 'alignLeft', desc: '', args: []);
+  }
+
+  /// `Centre`
+  String get alignCentre {
+    return Intl.message('Centre', name: 'alignCentre', desc: '', args: []);
+  }
+
+  /// `Right`
+  String get alignRight {
+    return Intl.message('Right', name: 'alignRight', desc: '', args: []);
+  }
+
+  /// `Smaller lyrics text`
+  String get smallerLyrics {
+    return Intl.message(
+      'Smaller lyrics text',
+      name: 'smallerLyrics',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Larger lyrics text`
+  String get largerLyrics {
+    return Intl.message(
+      'Larger lyrics text',
+      name: 'largerLyrics',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Format`
+  String get infoFormat {
+    return Intl.message('Format', name: 'infoFormat', desc: '', args: []);
+  }
+
+  /// `{format} · {bits}-bit`
+  String infoBitDepth(Object format, Object bits) {
+    return Intl.message(
+      '$format · $bits-bit',
+      name: 'infoBitDepth',
+      desc: '',
+      args: [format, bits],
+    );
+  }
+
+  /// `Bitrate`
+  String get infoBitrate {
+    return Intl.message('Bitrate', name: 'infoBitrate', desc: '', args: []);
+  }
+
+  /// `Sample rate`
+  String get infoSampleRate {
+    return Intl.message(
+      'Sample rate',
+      name: 'infoSampleRate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `ReplayGain`
+  String get infoReplayGain {
+    return Intl.message(
+      'ReplayGain',
+      name: 'infoReplayGain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{gain} dB track`
+  String infoTrackGain(Object gain) {
+    return Intl.message(
+      '$gain dB track',
+      name: 'infoTrackGain',
+      desc: '',
+      args: [gain],
+    );
+  }
+
+  /// `{gain} dB album`
+  String infoAlbumGain(Object gain) {
+    return Intl.message(
+      '$gain dB album',
+      name: 'infoAlbumGain',
+      desc: '',
+      args: [gain],
+    );
+  }
+
+  /// `Last played`
+  String get infoLastPlayed {
+    return Intl.message(
+      'Last played',
+      name: 'infoLastPlayed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Added`
+  String get infoAdded {
+    return Intl.message('Added', name: 'infoAdded', desc: '', args: []);
+  }
+
+  /// `Path`
+  String get infoPath {
+    return Intl.message('Path', name: 'infoPath', desc: '', args: []);
+  }
+
+  /// `Today, {time}`
+  String todayAt(Object time) {
+    return Intl.message(
+      'Today, $time',
+      name: 'todayAt',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `Yesterday, {time}`
+  String yesterdayAt(Object time) {
+    return Intl.message(
+      'Yesterday, $time',
+      name: 'yesterdayAt',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `Go to album`
+  String get goToAlbum {
+    return Intl.message('Go to album', name: 'goToAlbum', desc: '', args: []);
+  }
+
+  /// `Rate {count} of 5`
+  String rateStars(Object count) {
+    return Intl.message(
+      'Rate $count of 5',
+      name: 'rateStars',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Rating: {count} of 5`
+  String ratingLabel(Object count) {
+    return Intl.message(
+      'Rating: $count of 5',
+      name: 'ratingLabel',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Play a song to see its details here.`
+  String get nothingPlayingInfo {
+    return Intl.message(
+      'Play a song to see its details here.',
+      name: 'nothingPlayingInfo',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start`
+  String get start {
+    return Intl.message('Start', name: 'start', desc: '', args: []);
+  }
+
+  /// `Update`
+  String get updateTimer {
+    return Intl.message('Update', name: 'updateTimer', desc: '', args: []);
+  }
+
+  /// `5 minutes less`
+  String get fiveMinutesLess {
+    return Intl.message(
+      '5 minutes less',
+      name: 'fiveMinutesLess',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `5 minutes more`
+  String get fiveMinutesMore {
+    return Intl.message(
+      '5 minutes more',
+      name: 'fiveMinutesMore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `One song less`
+  String get oneSongLess {
+    return Intl.message(
+      'One song less',
+      name: 'oneSongLess',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `One song more`
+  String get oneSongMore {
+    return Intl.message(
+      'One song more',
+      name: 'oneSongMore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `15 minutes earlier`
+  String get quarterEarlier {
+    return Intl.message(
+      '15 minutes earlier',
+      name: 'quarterEarlier',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `15 minutes later`
+  String get quarterLater {
+    return Intl.message(
+      '15 minutes later',
+      name: 'quarterLater',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, one{1 song} other{{count} songs}}`
+  String sleepSongs(int count) {
+    return Intl.plural(
+      count,
+      one: '1 song',
+      other: '$count songs',
+      name: 'sleepSongs',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Or stop after`
+  String get sleepStopAfter {
+    return Intl.message(
+      'Or stop after',
+      name: 'sleepStopAfter',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Or stop at`
+  String get sleepStopAt {
+    return Intl.message('Or stop at', name: 'sleepStopAt', desc: '', args: []);
+  }
+
+  /// `End of this song`
+  String get sleepEndOfSong {
+    return Intl.message(
+      'End of this song',
+      name: 'sleepEndOfSong',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `After {count} songs`
+  String sleepAfterSongs(int count) {
+    return Intl.message(
+      'After $count songs',
+      name: 'sleepAfterSongs',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Stops in {time}`
+  String sleepStopsIn(Object time) {
+    return Intl.message(
+      'Stops in $time',
+      name: 'sleepStopsIn',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `Stops at {time}`
+  String sleepStopsAt(Object time) {
+    return Intl.message(
+      'Stops at $time',
+      name: 'sleepStopsAt',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `{count, plural, one{Stops after this song} other{Stops after {count} songs}}`
+  String sleepSongsLeft(int count) {
+    return Intl.plural(
+      count,
+      one: 'Stops after this song',
+      other: 'Stops after $count songs',
+      name: 'sleepSongsLeft',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Sleep timer: {state}`
+  String sleepTimerOn(Object state) {
+    return Intl.message(
+      'Sleep timer: $state',
+      name: 'sleepTimerOn',
+      desc: '',
+      args: [state],
+    );
+  }
+
+  /// `Leave stage view`
+  String get leaveStageView {
+    return Intl.message(
+      'Leave stage view',
+      name: 'leaveStageView',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Mini player`
+  String get miniPlayer {
+    return Intl.message('Mini player', name: 'miniPlayer', desc: '', args: []);
+  }
+
+  /// `Playing from playlist`
+  String get playingFromPlaylist {
+    return Intl.message(
+      'Playing from playlist',
+      name: 'playingFromPlaylist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Playing from artist`
+  String get playingFromArtist {
+    return Intl.message(
+      'Playing from artist',
+      name: 'playingFromArtist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Playing from genre`
+  String get playingFromGenre {
+    return Intl.message(
+      'Playing from genre',
+      name: 'playingFromGenre',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Playing from`
+  String get playingFrom {
+    return Intl.message(
+      'Playing from',
+      name: 'playingFrom',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hide queue`
+  String get hideQueue {
+    return Intl.message('Hide queue', name: 'hideQueue', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

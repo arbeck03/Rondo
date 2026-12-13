@@ -62,7 +62,9 @@ class _SleepTimerFormState extends ConsumerState<SleepTimerForm> {
     _tracksController = TextEditingController(
       text: '${timer?.tracks ?? last.tracks ?? 5}',
     );
-    _minutes = timer?.minutes ?? last.minutes ?? 15;
+    // The phone's slider ends at 60; a longer timer set on a computer shows
+    // as 60 here.
+    _minutes = (timer?.minutes ?? last.minutes ?? 15).clamp(1, 60);
     _time = timer?.mode == SleepTimerMode.time
         ? TimeOfDay.fromDateTime(timer!.endsAt!)
         : last.hour != null

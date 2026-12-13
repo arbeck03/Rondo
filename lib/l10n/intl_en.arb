@@ -768,5 +768,151 @@
       "count": {}
     }
   },
-  "likedSongs": "Liked songs"
+  "likedSongs": "Liked songs",
+  "queueNowPlaying": "Now playing",
+  "queuePlayed": "Played",
+  "queueNextFrom": "Next from {name}",
+  "@queueNextFrom": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "queueUpNext": "Next up",
+  "clearUpcoming": "Clear",
+  "clearUpcomingLabel": "Clear the songs after this one",
+  "infinitePlaybackHint": "Adds similar songs when the queue ends",
+  "saveAsPlaylist": "Save as playlist",
+  "shuffleQueue": "Shuffle queue",
+  "queueEmpty": "The queue is empty",
+  "queueEmptyMessage": "Play an album, a playlist or a song to start one.",
+  "moveUp": "Move up",
+  "moveDown": "Move down",
+  "needsConnection": "This action needs a connection",
+  "lyricsSynced": "Synced",
+  "lyricsFromServer": "From your server",
+  "lyricsFromLrclib": "From LRCLIB",
+  "lyricsFromDownload": "Saved with the download",
+  "lyricsAlignmentButton": "Text alignment: {alignment}",
+  "@lyricsAlignmentButton": {
+    "placeholders": {
+      "alignment": {}
+    }
+  },
+  "alignLeft": "Left",
+  "alignCentre": "Centre",
+  "alignRight": "Right",
+  "smallerLyrics": "Smaller lyrics text",
+  "largerLyrics": "Larger lyrics text",
+  "infoFormat": "Format",
+  "infoBitDepth": "{format} · {bits}-bit",
+  "@infoBitDepth": {
+    "placeholders": {
+      "format": {},
+      "bits": {}
+    }
+  },
+  "infoBitrate": "Bitrate",
+  "infoSampleRate": "Sample rate",
+  "infoReplayGain": "ReplayGain",
+  "infoTrackGain": "{gain} dB track",
+  "@infoTrackGain": {
+    "placeholders": {
+      "gain": {}
+    }
+  },
+  "infoAlbumGain": "{gain} dB album",
+  "@infoAlbumGain": {
+    "placeholders": {
+      "gain": {}
+    }
+  },
+  "infoLastPlayed": "Last played",
+  "infoAdded": "Added",
+  "infoPath": "Path",
+  "todayAt": "Today, {time}",
+  "@todayAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "yesterdayAt": "Yesterday, {time}",
+  "@yesterdayAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "goToAlbum": "Go to album",
+  "rateStars": "Rate {count} of 5",
+  "@rateStars": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "ratingLabel": "Rating: {count} of 5",
+  "@ratingLabel": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "nothingPlayingInfo": "Play a song to see its details here.",
+  "start": "Start",
+  "updateTimer": "Update",
+  "fiveMinutesLess": "5 minutes less",
+  "fiveMinutesMore": "5 minutes more",
+  "oneSongLess": "One song less",
+  "oneSongMore": "One song more",
+  "quarterEarlier": "15 minutes earlier",
+  "quarterLater": "15 minutes later",
+  "sleepSongs": "{count, plural, one{1 song} other{{count} songs}}",
+  "@sleepSongs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sleepStopAfter": "Or stop after",
+  "sleepStopAt": "Or stop at",
+  "sleepEndOfSong": "End of this song",
+  "sleepAfterSongs": "After {count} songs",
+  "@sleepAfterSongs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sleepStopsIn": "Stops in {time}",
+  "@sleepStopsIn": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "sleepStopsAt": "Stops at {time}",
+  "@sleepStopsAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "sleepSongsLeft": "{count, plural, one{Stops after this song} other{Stops after {count} songs}}",
+  "@sleepSongsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sleepTimerOn": "Sleep timer: {state}",
+  "@sleepTimerOn": {
+    "placeholders": {
+      "state": {}
+    }
+  },
+  "leaveStageView": "Leave stage view",
+  "miniPlayer": "Mini player",
+  "playingFromPlaylist": "Playing from playlist",
+  "playingFromArtist": "Playing from artist",
+  "playingFromGenre": "Playing from genre",
+  "playingFrom": "Playing from",
+  "hideQueue": "Hide queue"
 }

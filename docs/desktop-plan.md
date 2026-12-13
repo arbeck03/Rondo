@@ -1,6 +1,6 @@
 # Rondo desktop: plan
 
-Status: **approved 2026-12-13.** Milestone 1 (app shell) done; Milestone 2 next.
+Status: **approved 2026-12-13.** Milestones 1–4 done; Milestone 5 (search and catalogue) next.
 
 Branch `desktop/app`, cut from `fork/1-android-hygiene` (`24a8e0e`, Rondo 1.1.1 build 294).
 
@@ -288,3 +288,30 @@ Run it with `flutter run -d linux`; `--dart-define=RONDO_START=/gallery` opens t
   elsewhere.
 - Screenshots ran against the test server. To show Favourites, an album and a song were liked, then
   unliked again.
+
+### Milestone 4: player, queue and lyrics (2026-12-13)
+
+- Now panel, Queue: what played, Now playing, "Next from" the album or playlist with Clear, the infinite
+  playback switch, and the songs it added.
+  - Rows play on click and reorder by dragging the grip. From the keyboard, Move up and Move down in
+    the row's menu do the same.
+  - Save as playlist creates a playlist from the queue. Shuffle queue is the shuffle toggle.
+- Lyrics: the phone's lyrics engine (synced lines, word timing, the blur setting) with the board's
+  sizes and fades. A "Synced · From your server / From LRCLIB / Saved with the download" line, and
+  alignment, A− and A+, which change the phone's lyrics settings.
+- Info: format and bit depth, bitrate, sample rate, ReplayGain, plays, last played, added, and the
+  file path. Also the rating stars (when the server has ratings), the MusicBrainz link and Go to
+  album.
+  - Not shown, for lack of data: file size, which the server's song data doesn't carry.
+- Sleep timer: the board's popover over the moon (Time, Tracks, Clock, presets, Or stop after / at).
+  It uses the phone's timer, which now remembers timers up to 180 minutes. The phone's slider still
+  ends at 60.
+- Stage view: from the expand button or ⌘/Ctrl+Shift+F, and Escape leaves it.
+  - The cover glows in its own colour. Lyrics or the queue sit beside it (⌘/Ctrl+L and J switch
+    them), with the full transport and volume below.
+  - Mini player and Play on stay disabled until Milestone 9.
+- Gapless: mpv prefetches the next song (set in Milestone 1), and its default gapless mode joins
+  songs of the same format. ReplayGain is the phone's volume normalization setting, applied by the
+  shared playback code.
+- Fixed: the player bar's heart now follows likes made elsewhere (album pages, the selection bar).
+- Screenshots ran against the test server with a PulseAudio null sink, so playback runs for real.
