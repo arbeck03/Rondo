@@ -12,6 +12,7 @@ void main() {
           albumId: albumId,
           albumName: albumId == null ? null : 'Album $albumId',
           albumArtist: 'Artist',
+          images: ImageRefs(primary: albumId == null ? null : 'al-$albumId'),
         ),
         filePath: '/music/$id.flac',
         sizeInBytes: 10,
@@ -41,5 +42,7 @@ void main() {
     expect(partial.item.albumArtist, 'Artist');
     expect(partial.sizeInBytes, 20);
     expect(partial.downloadDate, DateTime(2026, 12, 3));
+    expect(partial.item.images.hasCover, isTrue);
+    expect(partial.item.images.primary, 'al-b');
   });
 }

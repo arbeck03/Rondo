@@ -368,5 +368,8 @@ Run it with `flutter run -d linux`; `--dart-define=RONDO_START=/gallery` opens t
 - Offline mode (`D-Offline`): the banner with Go online, "Showing what is on this computer" on Home,
   downloaded playlists and albums there, and the sidebar row lit while it's on. When the app is offline
   without the switch (no network), Home keeps its old notice.
-- Not checked on screen: delete, pause and the offline Home. The screenshot session was refused this
-  time, so those rest on the tests. The progress card and the list were checked earlier against the board.
+- Checked on screen afterwards: delete, Pause all (bars hold still), Resume, Cancel, the offline Home
+  against `D-Offline`, and Go online. Following the board, Home in offline mode shows only downloads, and
+  Edit rows and refresh are hidden there.
+- Partly downloaded albums (a cancelled album download keeps its finished songs) are listed once, as an
+  album, with the cover their songs carry. This also fixes the blank cover on the phone.

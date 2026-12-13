@@ -51,6 +51,10 @@ DownloadedAlbum _albumOf(String id, List<DownloadedSong> songs) {
           ? first.albumArtists
           : first.artists,
       productionYear: first.productionYear,
+      // The songs carry the album's cover.
+      images: ImageRefs(
+        primary: first.images.albumPrimary ?? first.images.primary,
+      ),
     ),
     sizeInBytes: songs.map((song) => song.sizeInBytes).sum,
     downloadDate: songs.map((song) => song.downloadDate).max,

@@ -53,8 +53,15 @@ class DeskDownloadsPage extends ConsumerWidget {
     final albums = ref.watch(downloadedAlbumsProvider).valueOrNull ?? const [];
     final playlists =
         ref.watch(downloadedPlaylistsProvider).valueOrNull ?? const [];
-    final songs =
-        ref.watch(standaloneDownloadedSongsProvider).valueOrNull ?? const [];
+    // A partly downloaded album is listed as an album, so its songs aren't
+    // listed again.
+    final albumIds = {for (final album in albums) album.item.id};
+    final songs = [
+      for (final song
+          in ref.watch(standaloneDownloadedSongsProvider).valueOrNull ??
+              const <DownloadedSong>[])
+        if (!albumIds.contains(song.item.albumId)) song,
+    ];
     final all = ref.watch(downloadedSongsProvider).valueOrNull ?? const [];
     final activity = ref.watch(downloadActivityProvider);
     final busy = activity.jobs.isNotEmpty || activity.songs.isNotEmpty;

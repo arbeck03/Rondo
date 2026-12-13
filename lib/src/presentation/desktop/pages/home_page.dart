@@ -157,8 +157,11 @@ class _DeskHomePageState extends ConsumerState<DeskHomePage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final offline = ref.watch(isOfflineProvider);
     final manualOffline = ref.watch(manualOfflineProvider);
+    final hasDownloadedPlaylists =
+        ref.watch(downloadedPlaylistsProvider).valueOrNull?.isNotEmpty ?? false;
+    // With offline mode on, Home shows only what is on this computer.
+    final offline = ref.watch(isOfflineProvider) || manualOffline;
     final library = ref.watch(currentLibraryProvider).valueOrNull;
     final serverId = ref.watch(currentServerIdProvider);
     final account = ref
@@ -172,8 +175,8 @@ class _DeskHomePageState extends ConsumerState<DeskHomePage> {
         final columns = math.max(3, ((width + _gap) / (_card + _gap)).floor());
         final card = (width - _gap * (columns - 1)) / columns;
 
-        Widget section(Widget child) => SliverPadding(
-          padding: const EdgeInsets.only(top: 28),
+        Widget section(Widget child, {double top = 28}) => SliverPadding(
+          padding: EdgeInsets.only(top: top),
           sliver: SliverToBoxAdapter(child: child),
         );
 
@@ -231,20 +234,22 @@ class _DeskHomePageState extends ConsumerState<DeskHomePage> {
                         ? s.showingDownloads
                         : [?library?.name, ?account?.displayName].join(' · '),
                     actions: [
-                      Builder(
-                        builder: (anchor) => PillButton(
-                          label: s.editRows,
-                          icon: DeskIcons.settings,
-                          onPressed: () => _editRows(anchor),
+                      if (!offline) ...[
+                        Builder(
+                          builder: (anchor) => PillButton(
+                            label: s.editRows,
+                            icon: DeskIcons.settings,
+                            onPressed: () => _editRows(anchor),
+                          ),
                         ),
-                      ),
-                      DeskIconButton(
-                        icon: DeskIcons.refresh,
-                        label: s.refreshHome,
-                        iconSize: 18,
-                        background: AppPalette.from(context).raised,
-                        onPressed: offline ? null : _refresh,
-                      ),
+                        DeskIconButton(
+                          icon: DeskIcons.refresh,
+                          label: s.refreshHome,
+                          iconSize: 18,
+                          background: AppPalette.from(context).raised,
+                          onPressed: _refresh,
+                        ),
+                      ],
                     ],
                   ),
                   if (offline && !manualOffline) ...[
@@ -282,6 +287,8 @@ class _DeskHomePageState extends ConsumerState<DeskHomePage> {
                         onRetry: () =>
                             ref.invalidate(downloadedPlaylistsProvider),
                       ),
+                      // An empty row leaves no gap.
+                      top: hasDownloadedPlaylists ? 28 : 0,
                     ),
                     section(
                       _CardRow(
