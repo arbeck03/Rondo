@@ -68,6 +68,7 @@ final quietHome = [
   isOfflineProvider.overrideWithValue(false),
   serverCapabilitiesProvider.overrideWithValue(const MediaServerCapabilities()),
   itemListProvider.overrideWith(_EmptyList.new),
+  searchItemsProvider.overrideWith(_EmptySearch.new),
   letterIndexAvailableProvider.overrideWith((_, _) async => false),
 ];
 
@@ -75,6 +76,11 @@ final quietHome = [
 class _EmptyList extends ItemListNotifier {
   @override
   Future<PagedItems> build(ItemList arg) async => PagedItems.of(const []);
+}
+
+class _EmptySearch extends SearchItemsNotifier {
+  @override
+  Future<ItemsPage> build(ItemList arg) async => const ItemsPage();
 }
 
 class _Window extends DesktopWindow {
@@ -210,6 +216,42 @@ void main() {
     verify(controls.next).called(1);
     await chord(tester, LogicalKeyboardKey.arrowUp);
     expect(container.read(volumeProvider).level, closeTo(0.55, 0.001));
+  });
+
+  testWidgets('search opens a dropdown, remembers a query and runs it', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await chord(tester, LogicalKeyboardKey.keyK);
+    expect(find.text('SEARCH ONLY IN'), findsOneWidget);
+    expect(find.text('Search everything'), findsOneWidget);
+
+    container.read(searchHistoryProvider.notifier).addQuery('harbor');
+    await tester.pumpAndSettle();
+    expect(find.text('harbor'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Results for “harbor”'), findsOneWidget);
+    expect(find.text('SEARCH ONLY IN'), findsNothing);
+  });
+
+  testWidgets('Escape closes the search dropdown and the field', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await chord(tester, LogicalKeyboardKey.keyK);
+    expect(find.text('SEARCH ONLY IN'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    expect(find.text('SEARCH ONLY IN'), findsNothing);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.focusNode!.hasFocus, isFalse);
   });
 
   testWidgets('keys typed into search do not control playback', (tester) async {

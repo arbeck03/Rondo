@@ -75,8 +75,7 @@ class DeskSectionError extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
     final s = S.of(context);
-    return CustomPaint(
-      painter: _DashedBorder(palette.dim),
+    return DeskDashedBox(
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Row(
@@ -102,10 +101,29 @@ class DeskSectionError extends StatelessWidget {
   }
 }
 
+/// A dashed outline: the "we don't have this" surfaces of the boards.
+class DeskDashedBox extends StatelessWidget {
+  const DeskDashedBox({
+    required this.child,
+    this.radius = DeskRadius.menu,
+    super.key,
+  });
+
+  final Widget child;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _DashedBorder(AppPalette.from(context).dim, radius),
+    child: child,
+  );
+}
+
 class _DashedBorder extends CustomPainter {
-  const _DashedBorder(this.color);
+  const _DashedBorder(this.color, this.radius);
 
   final Color color;
+  final double radius;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -116,7 +134,7 @@ class _DashedBorder extends CustomPainter {
       ..addRRect(
         RRect.fromRectAndRadius(
           Offset.zero & size,
-          const Radius.circular(DeskRadius.menu),
+          Radius.circular(radius),
         ),
       );
     for (final metric in path.computeMetrics()) {
@@ -127,7 +145,8 @@ class _DashedBorder extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DashedBorder oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(_DashedBorder oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.radius != radius;
 }
 
 /// A short message in a pill at the bottom of the content, above the player

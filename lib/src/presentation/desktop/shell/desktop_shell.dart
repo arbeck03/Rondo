@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/history.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/shortcuts.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/search/search_dropdown.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';
 import 'package:jplayer/src/presentation/desktop/shell/player_bar.dart';
 import 'package:jplayer/src/presentation/desktop/shell/sidebar.dart';
@@ -36,26 +41,120 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
   late final NavigationHistory _history;
   final _search = TextEditingController();
   final _searchFocus = FocusNode(debugLabel: 'search');
+  var _searchOpen = false;
+  var _highlight = -1;
 
   @override
   void initState() {
     super.initState();
     _history = NavigationHistory(widget.router);
+    _searchFocus
+      ..onKeyEvent = _onSearchKey
+      ..addListener(_onSearchFocus);
+  }
+
+  void _onSearchFocus() {
+    if (!mounted) return;
+    final open = _searchFocus.hasFocus;
+    if (open == _searchOpen) return;
+    setState(() {
+      _searchOpen = open;
+      _highlight = -1;
+    });
   }
 
   @override
   void dispose() {
+    _searchFocus
+      ..removeListener(_onSearchFocus)
+      ..dispose();
     _history.dispose();
     _search.dispose();
-    _searchFocus.dispose();
     super.dispose();
+  }
+
+  /// The rows the arrows walk: recent searches, then opened items.
+  List<Object> _quickEntries() {
+    final history = ref.read(searchHistoryProvider);
+    return [...history.queries, ...history.opened];
+  }
+
+  KeyEventResult _onSearchKey(FocusNode node, KeyEvent event) {
+    if (!_searchOpen || event is KeyUpEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.escape) {
+      _closeSearch();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowDown ||
+        key == LogicalKeyboardKey.arrowUp) {
+      final entries = _quickEntries();
+      if (entries.isEmpty) return KeyEventResult.ignored;
+      final down = key == LogicalKeyboardKey.arrowDown;
+      setState(() {
+        _highlight = _highlight < 0
+            ? (down ? 0 : entries.length - 1)
+            : (_highlight + (down ? 1 : -1)) % entries.length;
+      });
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
+      if (_highlight < 0) return KeyEventResult.ignored;
+      final entries = _quickEntries();
+      if (_highlight >= entries.length) return KeyEventResult.ignored;
+      switch (entries[_highlight]) {
+        case final String query:
+          _runQuery(query);
+        case final LibraryItem item:
+          _openFromSearch(item);
+      }
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  void _closeSearch() {
+    _searchFocus.unfocus();
+    if (!_searchOpen) return;
+    setState(() {
+      _searchOpen = false;
+      _highlight = -1;
+    });
+  }
+
+  void _fillQuery(String query) {
+    _search.value = TextEditingValue(
+      text: query,
+      selection: TextSelection.collapsed(offset: query.length),
+    );
+    _searchFocus.requestFocus();
+    setState(() => _highlight = -1);
+  }
+
+  void _runQuery(String query) {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return;
+    _search.value = TextEditingValue(
+      text: trimmed,
+      selection: TextSelection.collapsed(offset: trimmed.length),
+    );
+    ref.read(searchProvider.notifier).state = trimmed;
+    ref.read(searchHistoryProvider.notifier).addQuery(trimmed);
+    _closeSearch();
+    _go(Uri(path: '/search', queryParameters: {'q': trimmed}).toString());
+  }
+
+  void _openFromSearch(LibraryItem item) {
+    ref.read(searchHistoryProvider.notifier).addOpened(item);
+    _closeSearch();
+    openItem(context, item);
   }
 
   void _go(String path) => widget.router.go(path);
 
-  void _submitSearch(String query) {
-    if (query.trim().isEmpty) return;
-    _go(Uri(path: '/search', queryParameters: {'q': query.trim()}).toString());
+  void _onClear() {
+    if (_highlight != -1) setState(() => _highlight = -1);
   }
 
   void _stepVolume(double by) {
@@ -120,10 +219,23 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
     final tab = ref.watch(nowPanelProvider);
     final stage = ref.watch(stageViewProvider);
     final mac = isMacKeyboard;
+    ref.listen<String?>(searchProvider, (previous, next) {
+      final text = next ?? '';
+      if (_search.text == text) return;
+      _search.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    });
     final overlay =
         MediaQuery.sizeOf(context).width < DeskMetrics.panelOverlayBelow;
     // The panel ends one gap above the player bar.
     const barSpace = DeskMetrics.playerBarHeight + 2 * DeskMetrics.floatGap;
+    final buttons = switch (window.style) {
+      TitleBarStyleKind.windows => 46.0 * 3,
+      TitleBarStyleKind.linux => 24.0 * 3 + 10 * 2 + 12,
+      TitleBarStyleKind.mac || TitleBarStyleKind.system => 0.0,
+    };
 
     return Scaffold(
       backgroundColor: palette.background,
@@ -146,7 +258,8 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                     history: _history,
                     searchController: _search,
                     searchFocus: _searchFocus,
-                    onSearch: _submitSearch,
+                    onSearch: _runQuery,
+                    onClear: _onClear,
                     shortcutHint: [if (mac) '⌘' else 'Ctrl', 'K'],
                   ),
                   Expanded(
@@ -176,6 +289,26 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                             top: DeskMetrics.floatGap,
                             bottom: barSpace,
                             child: DeskNowPanel(tab: tab),
+                          ),
+                        if (_searchOpen && !stage)
+                          Positioned(
+                            left: DeskMetrics.sidebarWidth,
+                            right: 0,
+                            top: 8,
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: buttons > 92 ? buttons + 8 : 92,
+                              ),
+                              child: Center(
+                                child: DeskSearchDropdown(
+                                  highlighted: _highlight,
+                                  onRunQuery: _runQuery,
+                                  onFillQuery: _fillQuery,
+                                  onOpenItem: _openFromSearch,
+                                  onClose: _closeSearch,
+                                ),
+                              ),
+                            ),
                           ),
                         const Positioned(
                           left: DeskMetrics.sidebarWidth + DeskMetrics.floatGap,

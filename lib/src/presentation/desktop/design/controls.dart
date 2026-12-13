@@ -126,7 +126,14 @@ class PillButton extends StatelessWidget {
             spacing: 8,
             children: [
               if (icon != null) DeskIcon(icon!, size: 17, color: ink),
-              Text(label, style: DeskText.button.copyWith(color: ink)),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DeskText.button.copyWith(color: ink),
+                ),
+              ),
             ],
           ),
         ),
@@ -141,6 +148,7 @@ class DeskChip extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.trailing,
     this.pressed = false,
     super.key,
   });
@@ -148,6 +156,9 @@ class DeskChip extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final DeskIcons? icon;
+
+  /// An icon after the label, such as a chevron for a chip that opens a menu.
+  final DeskIcons? trailing;
   final bool pressed;
 
   @override
@@ -174,6 +185,7 @@ class DeskChip extends StatelessWidget {
           children: [
             if (icon != null) DeskIcon(icon!, size: 15, color: ink),
             Text(label, style: DeskText.chip.copyWith(color: ink)),
+            if (trailing != null) DeskIcon(trailing!, size: 14, color: ink),
           ],
         ),
       ),
@@ -534,10 +546,18 @@ class KeyCap extends StatelessWidget {
 
 /// The small label on the accent or raised fill: counts and codecs.
 class DeskBadge extends StatelessWidget {
-  const DeskBadge(this.label, {this.accent = false, super.key});
+  const DeskBadge(
+    this.label, {
+    this.accent = false,
+    this.onArt = false,
+    super.key,
+  });
 
   final String label;
   final bool accent;
+
+  /// Over a tinted hero: a translucent fill of the text colour.
+  final bool onArt;
 
   @override
   Widget build(BuildContext context) {
@@ -546,7 +566,11 @@ class DeskBadge extends StatelessWidget {
       height: 18,
       padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
-        color: accent ? palette.accent : palette.raised,
+        color: accent
+            ? palette.accent
+            : onArt
+            ? palette.text.withValues(alpha: 0.14)
+            : palette.raised,
         borderRadius: BorderRadius.circular(5),
       ),
       child: Center(

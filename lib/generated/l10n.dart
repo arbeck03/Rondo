@@ -878,6 +878,660 @@ class S {
     );
   }
 
+  /// `Search only in`
+  String get searchOnlyIn {
+    return Intl.message(
+      'Search only in',
+      name: 'searchOnlyIn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recent searches`
+  String get recentSearches {
+    return Intl.message(
+      'Recent searches',
+      name: 'recentSearches',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Recently opened`
+  String get recentlyOpened {
+    return Intl.message(
+      'Recently opened',
+      name: 'recentlyOpened',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Clear all`
+  String get clearAll {
+    return Intl.message('Clear all', name: 'clearAll', desc: '', args: []);
+  }
+
+  /// `move`
+  String get searchMove {
+    return Intl.message('move', name: 'searchMove', desc: '', args: []);
+  }
+
+  /// `open`
+  String get searchOpen {
+    return Intl.message('open', name: 'searchOpen', desc: '', args: []);
+  }
+
+  /// `Search everything`
+  String get searchHistoryTitle {
+    return Intl.message(
+      'Search everything',
+      name: 'searchHistoryTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Playlists, albums, artists and songs.`
+  String get searchHistoryMessage {
+    return Intl.message(
+      'Playlists, albums, artists and songs.',
+      name: 'searchHistoryMessage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Edit the search`
+  String get edit {
+    return Intl.message('Edit the search', name: 'edit', desc: '', args: []);
+  }
+
+  /// `Remove`
+  String get remove {
+    return Intl.message('Remove', name: 'remove', desc: '', args: []);
+  }
+
+  /// `Clear search`
+  String get clearSearch {
+    return Intl.message(
+      'Clear search',
+      name: 'clearSearch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Song`
+  String get song {
+    return Intl.message('Song', name: 'song', desc: '', args: []);
+  }
+
+  /// `Lossless`
+  String get lossless {
+    return Intl.message('Lossless', name: 'lossless', desc: '', args: []);
+  }
+
+  /// `Type`
+  String get typeLabel {
+    return Intl.message('Type', name: 'typeLabel', desc: '', args: []);
+  }
+
+  /// `Show only`
+  String get showOnly {
+    return Intl.message('Show only', name: 'showOnly', desc: '', args: []);
+  }
+
+  /// `Released`
+  String get released {
+    return Intl.message('Released', name: 'released', desc: '', args: []);
+  }
+
+  /// `Reset filters`
+  String get resetFilters {
+    return Intl.message(
+      'Reset filters',
+      name: 'resetFilters',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All`
+  String get allLabel {
+    return Intl.message('All', name: 'allLabel', desc: '', args: []);
+  }
+
+  /// `Any`
+  String get anyLabel {
+    return Intl.message('Any', name: 'anyLabel', desc: '', args: []);
+  }
+
+  /// `Older`
+  String get older {
+    return Intl.message('Older', name: 'older', desc: '', args: []);
+  }
+
+  /// `More`
+  String get moreLabel {
+    return Intl.message('More', name: 'moreLabel', desc: '', args: []);
+  }
+
+  /// `Results for “{query}”`
+  String resultsFor(Object query) {
+    return Intl.message(
+      'Results for “$query”',
+      name: 'resultsFor',
+      desc: '',
+      args: [query],
+    );
+  }
+
+  /// `{count, plural, one{{count} result} other{{count} results}}`
+  String searchResultsCount(int count) {
+    return Intl.plural(
+      count,
+      one: '$count result',
+      other: '$count results',
+      name: 'searchResultsCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{query} Mix`
+  String searchMixName(Object query) {
+    return Intl.message(
+      '$query Mix',
+      name: 'searchMixName',
+      desc: '',
+      args: [query],
+    );
+  }
+
+  /// `{count} songs from your search`
+  String searchMixSubtitle(int count) {
+    return Intl.message(
+      '$count songs from your search',
+      name: 'searchMixSubtitle',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, one{{count} more song matches “{query}” without filters.} other{{count} more songs match “{query}” without filters.}}`
+  String searchHiddenSongs(int count, Object query) {
+    return Intl.plural(
+      count,
+      one: '$count more song matches “$query” without filters.',
+      other: '$count more songs match “$query” without filters.',
+      name: 'searchHiddenSongs',
+      desc: '',
+      args: [count, query],
+    );
+  }
+
+  /// `Show all`
+  String get showAll {
+    return Intl.message('Show all', name: 'showAll', desc: '', args: []);
+  }
+
+  /// `Artists you don't track`
+  String get artistsYouDontTrack {
+    return Intl.message(
+      'Artists you don\'t track',
+      name: 'artistsYouDontTrack',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Albums you don't have`
+  String get albumsYouDontHave {
+    return Intl.message(
+      'Albums you don\'t have',
+      name: 'albumsYouDontHave',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not in your library`
+  String get notInYourLibrary {
+    return Intl.message(
+      'Not in your library',
+      name: 'notInYourLibrary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nothing found`
+  String get searchNothingFound {
+    return Intl.message(
+      'Nothing found',
+      name: 'searchNothingFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nothing matches these filters`
+  String get searchNothingMatchesFilters {
+    return Intl.message(
+      'Nothing matches these filters',
+      name: 'searchNothingMatchesFilters',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Search failed`
+  String get searchFailed {
+    return Intl.message(
+      'Search failed',
+      name: 'searchFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Try another spelling, or a shorter word.`
+  String get searchTryAnother {
+    return Intl.message(
+      'Try another spelling, or a shorter word.',
+      name: 'searchTryAnother',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Turn a filter off to see more.`
+  String get searchTurnFilterOff {
+    return Intl.message(
+      'Turn a filter off to see more.',
+      name: 'searchTurnFilterOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Check the connection and try again.`
+  String get searchCheckConnection {
+    return Intl.message(
+      'Check the connection and try again.',
+      name: 'searchCheckConnection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You're offline, so search needs a connection.`
+  String get searchOffline {
+    return Intl.message(
+      'You\'re offline, so search needs a connection.',
+      name: 'searchOffline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add to Lidarr`
+  String get addToLidarr {
+    return Intl.message(
+      'Add to Lidarr',
+      name: 'addToLidarr',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Looking up “{title}” in Lidarr…`
+  String lidarrLookingUp(Object title) {
+    return Intl.message(
+      'Looking up “$title” in Lidarr…',
+      name: 'lidarrLookingUp',
+      desc: '',
+      args: [title],
+    );
+  }
+
+  /// `Lidarr could not find “{title}”.`
+  String lidarrCouldNotFind(Object title) {
+    return Intl.message(
+      'Lidarr could not find “$title”.',
+      name: 'lidarrCouldNotFind',
+      desc: '',
+      args: [title],
+    );
+  }
+
+  /// `Lidarr will add:`
+  String get lidarrWillAdd {
+    return Intl.message(
+      'Lidarr will add:',
+      name: 'lidarrWillAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Lidarr found these, pick the right one:`
+  String get lidarrPick {
+    return Intl.message(
+      'Lidarr found these, pick the right one:',
+      name: 'lidarrPick',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Monitor artist`
+  String get lidarrMonitorArtist {
+    return Intl.message(
+      'Monitor artist',
+      name: 'lidarrMonitorArtist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Lidarr will also monitor the artist for new releases`
+  String get lidarrMonitorArtistHint {
+    return Intl.message(
+      'Lidarr will also monitor the artist for new releases',
+      name: 'lidarrMonitorArtistHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Added “{name}” to Lidarr`
+  String lidarrAdded(Object name) {
+    return Intl.message(
+      'Added “$name” to Lidarr',
+      name: 'lidarrAdded',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `“{name}” is already in Lidarr`
+  String lidarrAlreadyAdded(Object name) {
+    return Intl.message(
+      '“$name” is already in Lidarr',
+      name: 'lidarrAlreadyAdded',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Lidarr monitors “{title}”`
+  String lidarrMonitors(Object title) {
+    return Intl.message(
+      'Lidarr monitors “$title”',
+      name: 'lidarrMonitors',
+      desc: '',
+      args: [title],
+    );
+  }
+
+  /// `Lidarr adds “{title}” at {percent}%`
+  String lidarrDownloading(Object title, Object percent) {
+    return Intl.message(
+      'Lidarr adds “$title” at $percent%',
+      name: 'lidarrDownloading',
+      desc: '',
+      args: [title, percent],
+    );
+  }
+
+  /// `Lidarr added “{title}”`
+  String lidarrDownloaded(Object title) {
+    return Intl.message(
+      'Lidarr added “$title”',
+      name: 'lidarrDownloaded',
+      desc: '',
+      args: [title],
+    );
+  }
+
+  /// `Lidarr has “{title}” but does not monitor it`
+  String lidarrUnmonitored(Object title) {
+    return Intl.message(
+      'Lidarr has “$title” but does not monitor it',
+      name: 'lidarrUnmonitored',
+      desc: '',
+      args: [title],
+    );
+  }
+
+  /// `Monitor`
+  String get lidarrMonitor {
+    return Intl.message('Monitor', name: 'lidarrMonitor', desc: '', args: []);
+  }
+
+  /// `Connect your Lidarr server in Settings › Integrations.`
+  String get lidarrConnectFirst {
+    return Intl.message(
+      'Connect your Lidarr server in Settings › Integrations.',
+      name: 'lidarrConnectFirst',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Root folder: {folder}`
+  String lidarrRootFolder(Object folder) {
+    return Intl.message(
+      'Root folder: $folder',
+      name: 'lidarrRootFolder',
+      desc: '',
+      args: [folder],
+    );
+  }
+
+  /// `Quality: {quality}`
+  String lidarrQuality(Object quality) {
+    return Intl.message(
+      'Quality: $quality',
+      name: 'lidarrQuality',
+      desc: '',
+      args: [quality],
+    );
+  }
+
+  /// `Only this album will be monitored`
+  String get lidarrOnlyThisAlbum {
+    return Intl.message(
+      'Only this album will be monitored',
+      name: 'lidarrOnlyThisAlbum',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All albums will be monitored`
+  String get lidarrAllAlbums {
+    return Intl.message(
+      'All albums will be monitored',
+      name: 'lidarrAllAlbums',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reading Lidarr settings…`
+  String get lidarrReadingSettings {
+    return Intl.message(
+      'Reading Lidarr settings…',
+      name: 'lidarrReadingSettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not read the Lidarr root folders.`
+  String get lidarrCouldNotReadFolders {
+    return Intl.message(
+      'Could not read the Lidarr root folders.',
+      name: 'lidarrCouldNotReadFolders',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose a root folder for Lidarr in Settings first.`
+  String get lidarrChooseRootFolder {
+    return Intl.message(
+      'Choose a root folder for Lidarr in Settings first.',
+      name: 'lidarrChooseRootFolder',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add`
+  String get add {
+    return Intl.message('Add', name: 'add', desc: '', args: []);
+  }
+
+  /// `Confirm`
+  String get confirm {
+    return Intl.message('Confirm', name: 'confirm', desc: '', args: []);
+  }
+
+  /// `{fans} fans on {source}`
+  String catalogueFans(Object fans, Object source) {
+    return Intl.message(
+      '$fans fans on $source',
+      name: 'catalogueFans',
+      desc: '',
+      args: [fans, source],
+    );
+  }
+
+  /// `Open on {source}`
+  String openOn(Object source) {
+    return Intl.message(
+      'Open on $source',
+      name: 'openOn',
+      desc: '',
+      args: [source],
+    );
+  }
+
+  /// `30-second previews from {source}`
+  String previewsFrom(Object source) {
+    return Intl.message(
+      '30-second previews from $source',
+      name: 'previewsFrom',
+      desc: '',
+      args: [source],
+    );
+  }
+
+  /// `Open album`
+  String get openAlbum {
+    return Intl.message('Open album', name: 'openAlbum', desc: '', args: []);
+  }
+
+  /// `EPs`
+  String get eps {
+    return Intl.message('EPs', name: 'eps', desc: '', args: []);
+  }
+
+  /// `Singles`
+  String get singles {
+    return Intl.message('Singles', name: 'singles', desc: '', args: []);
+  }
+
+  /// `Compilations`
+  String get compilations {
+    return Intl.message(
+      'Compilations',
+      name: 'compilations',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Live`
+  String get liveReleases {
+    return Intl.message('Live', name: 'liveReleases', desc: '', args: []);
+  }
+
+  /// `Other releases`
+  String get otherReleases {
+    return Intl.message(
+      'Other releases',
+      name: 'otherReleases',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not load this artist.`
+  String get catalogueCouldNotLoad {
+    return Intl.message(
+      'Could not load this artist.',
+      name: 'catalogueCouldNotLoad',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not load this album.`
+  String get catalogueCouldNotLoadAlbum {
+    return Intl.message(
+      'Could not load this album.',
+      name: 'catalogueCouldNotLoadAlbum',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Previews are off`
+  String get catalogueNoPreview {
+    return Intl.message(
+      'Previews are off',
+      name: 'catalogueNoPreview',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Not in your library`
+  String get catalogueNotInLibrary {
+    return Intl.message(
+      'Not in your library',
+      name: 'catalogueNotInLibrary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Play preview`
+  String get playPreview {
+    return Intl.message(
+      'Play preview',
+      name: 'playPreview',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stop preview`
+  String get stopPreview {
+    return Intl.message(
+      'Stop preview',
+      name: 'stopPreview',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Back`
   String get goBack {
     return Intl.message(

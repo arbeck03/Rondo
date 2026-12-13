@@ -26,6 +26,7 @@ class SongRowData {
     this.image,
     this.values = const [],
     this.favourite = false,
+    this.format,
   });
 
   final String title;
@@ -37,6 +38,9 @@ class SongRowData {
   /// One value per [SongColumn].
   final List<String> values;
   final bool favourite;
+
+  /// The codec next to the artist, as the search board writes it.
+  final String? format;
 }
 
 /// Column widths shared by the header and the rows.
@@ -207,14 +211,24 @@ class SongRow extends StatelessWidget {
                                 color: playing ? palette.accent : palette.text,
                               ),
                             ),
-                            if (data.artist.isNotEmpty)
-                              Text(
-                                data.artist,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: DeskText.caption.copyWith(
-                                  color: palette.muted,
-                                ),
+                            if (data.artist.isNotEmpty || data.format != null)
+                              Row(
+                                spacing: 6,
+                                children: [
+                                  if (data.format case final format?)
+                                    DeskBadge(format),
+                                  if (data.artist.isNotEmpty)
+                                    Flexible(
+                                      child: Text(
+                                        data.artist,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: DeskText.caption.copyWith(
+                                          color: palette.muted,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                           ],
                         ),

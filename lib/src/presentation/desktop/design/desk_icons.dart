@@ -146,6 +146,7 @@ enum DeskIcons {
     '<path d="M10 14l4-4M9 7l2-2a4 4 0 0 1 6 6l-2 2M15 17l-2 2a4 4 0 0 1-6-6l2-2"/>',
   ),
   filter('<path d="M4 5h16l-6 7v6l-4 2v-8z"/>'),
+  useQuery('<path d="M17 17L7 7M15 7H7v8"/>'),
   image(
     '<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M20 16l-5-5-8 8"/>',
   ),

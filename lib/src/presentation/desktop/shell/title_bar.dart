@@ -18,6 +18,7 @@ class DeskTitleBar extends StatelessWidget {
     required FocusNode this.searchFocus,
     required ValueChanged<String> this.onSearch,
     required this.shortcutHint,
+    this.onClear,
     super.key,
   });
 
@@ -27,6 +28,7 @@ class DeskTitleBar extends StatelessWidget {
       searchController = null,
       searchFocus = null,
       onSearch = null,
+      onClear = null,
       shortcutHint = const [];
 
   final DesktopWindow window;
@@ -34,6 +36,7 @@ class DeskTitleBar extends StatelessWidget {
   final TextEditingController? searchController;
   final FocusNode? searchFocus;
   final ValueChanged<String>? onSearch;
+  final VoidCallback? onClear;
 
   /// The keys that focus the search field, such as `['Ctrl', 'K']`.
   final List<String> shortcutHint;
@@ -114,6 +117,7 @@ class DeskTitleBar extends StatelessWidget {
                       controller: searchController,
                       focusNode: searchFocus!,
                       onSubmitted: onSearch!,
+                      onClear: onClear,
                       hint: shortcutHint,
                     ),
                   ),
@@ -149,12 +153,14 @@ class _SearchField extends StatelessWidget {
     required this.focusNode,
     required this.onSubmitted,
     required this.hint,
+    this.onClear,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
   final ValueChanged<String> onSubmitted;
   final List<String> hint;
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
@@ -190,14 +196,42 @@ class _SearchField extends StatelessWidget {
                 onSubmitted: onSubmitted,
                 style: style,
                 cursorColor: palette.accent,
-                decoration: InputDecoration.collapsed(
+                // Every border set, or the app theme's focused border
+                // draws a second ring inside the field's own.
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  contentPadding: EdgeInsets.zero,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
                   hintText: s.searchPlaceholder,
                   hintStyle: style.copyWith(color: palette.muted),
                 ),
               ),
             ),
           ),
-          Row(spacing: 3, children: [for (final key in hint) KeyCap(key)]),
+          ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) => controller.text.isEmpty
+                ? Row(
+                    spacing: 3,
+                    children: [for (final key in hint) KeyCap(key)],
+                  )
+                : DeskIconButton(
+                    icon: DeskIcons.close,
+                    label: s.clearSearch,
+                    size: 24,
+                    iconSize: 13,
+                    radius: 6,
+                    color: palette.muted,
+                    onPressed: () {
+                      controller.clear();
+                      onClear?.call();
+                      focusNode.requestFocus();
+                    },
+                  ),
+          ),
         ],
       ),
     );

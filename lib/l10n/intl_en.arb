@@ -374,6 +374,181 @@
   "@searchPlaceholder": {
     "description": "Hint in the desktop search field."
   },
+  "searchOnlyIn": "Search only in",
+  "recentSearches": "Recent searches",
+  "recentlyOpened": "Recently opened",
+  "clearAll": "Clear all",
+  "searchMove": "move",
+  "searchOpen": "open",
+  "searchHistoryTitle": "Search everything",
+  "searchHistoryMessage": "Playlists, albums, artists and songs.",
+  "edit": "Edit the search",
+  "remove": "Remove",
+  "clearSearch": "Clear search",
+  "song": "Song",
+  "lossless": "Lossless",
+  "typeLabel": "Type",
+  "showOnly": "Show only",
+  "released": "Released",
+  "resetFilters": "Reset filters",
+  "allLabel": "All",
+  "anyLabel": "Any",
+  "older": "Older",
+  "moreLabel": "More",
+  "resultsFor": "Results for “{query}”",
+  "@resultsFor": {
+    "placeholders": {
+      "query": {}
+    }
+  },
+  "searchResultsCount": "{count, plural, one{{count} result} other{{count} results}}",
+  "@searchResultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchMixName": "{query} Mix",
+  "@searchMixName": {
+    "placeholders": {
+      "query": {}
+    }
+  },
+  "searchMixSubtitle": "{count} songs from your search",
+  "@searchMixSubtitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchHiddenSongs": "{count, plural, one{{count} more song matches “{query}” without filters.} other{{count} more songs match “{query}” without filters.}}",
+  "@searchHiddenSongs": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "query": {}
+    }
+  },
+  "showAll": "Show all",
+  "artistsYouDontTrack": "Artists you don't track",
+  "albumsYouDontHave": "Albums you don't have",
+  "notInYourLibrary": "Not in your library",
+  "searchNothingFound": "Nothing found",
+  "searchNothingMatchesFilters": "Nothing matches these filters",
+  "searchFailed": "Search failed",
+  "searchTryAnother": "Try another spelling, or a shorter word.",
+  "searchTurnFilterOff": "Turn a filter off to see more.",
+  "searchCheckConnection": "Check the connection and try again.",
+  "searchOffline": "You're offline, so search needs a connection.",
+  "addToLidarr": "Add to Lidarr",
+  "lidarrLookingUp": "Looking up “{title}” in Lidarr…",
+  "@lidarrLookingUp": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "lidarrCouldNotFind": "Lidarr could not find “{title}”.",
+  "@lidarrCouldNotFind": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "lidarrWillAdd": "Lidarr will add:",
+  "lidarrPick": "Lidarr found these, pick the right one:",
+  "lidarrMonitorArtist": "Monitor artist",
+  "lidarrMonitorArtistHint": "Lidarr will also monitor the artist for new releases",
+  "lidarrAdded": "Added “{name}” to Lidarr",
+  "@lidarrAdded": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "lidarrAlreadyAdded": "“{name}” is already in Lidarr",
+  "@lidarrAlreadyAdded": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "lidarrMonitors": "Lidarr monitors “{title}”",
+  "@lidarrMonitors": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "lidarrDownloading": "Lidarr adds “{title}” at {percent}%",
+  "@lidarrDownloading": {
+    "placeholders": {
+      "title": {},
+      "percent": {}
+    }
+  },
+  "lidarrDownloaded": "Lidarr added “{title}”",
+  "@lidarrDownloaded": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "lidarrUnmonitored": "Lidarr has “{title}” but does not monitor it",
+  "@lidarrUnmonitored": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "lidarrMonitor": "Monitor",
+  "lidarrConnectFirst": "Connect your Lidarr server in Settings › Integrations.",
+  "lidarrRootFolder": "Root folder: {folder}",
+  "@lidarrRootFolder": {
+    "placeholders": {
+      "folder": {}
+    }
+  },
+  "lidarrQuality": "Quality: {quality}",
+  "@lidarrQuality": {
+    "placeholders": {
+      "quality": {}
+    }
+  },
+  "lidarrOnlyThisAlbum": "Only this album will be monitored",
+  "lidarrAllAlbums": "All albums will be monitored",
+  "lidarrReadingSettings": "Reading Lidarr settings…",
+  "lidarrCouldNotReadFolders": "Could not read the Lidarr root folders.",
+  "lidarrChooseRootFolder": "Choose a root folder for Lidarr in Settings first.",
+  "add": "Add",
+  "confirm": "Confirm",
+  "catalogueFans": "{fans} fans on {source}",
+  "@catalogueFans": {
+    "placeholders": {
+      "fans": {},
+      "source": {}
+    }
+  },
+  "openOn": "Open on {source}",
+  "@openOn": {
+    "placeholders": {
+      "source": {}
+    }
+  },
+  "previewsFrom": "30-second previews from {source}",
+  "@previewsFrom": {
+    "placeholders": {
+      "source": {}
+    }
+  },
+  "openAlbum": "Open album",
+  "eps": "EPs",
+  "singles": "Singles",
+  "compilations": "Compilations",
+  "liveReleases": "Live",
+  "otherReleases": "Other releases",
+  "catalogueCouldNotLoad": "Could not load this artist.",
+  "catalogueCouldNotLoadAlbum": "Could not load this album.",
+  "catalogueNoPreview": "Previews are off",
+  "catalogueNotInLibrary": "Not in your library",
+  "playPreview": "Play preview",
+  "stopPreview": "Stop preview",
   "goBack": "Back",
   "@goBack": {
     "description": "Desktop title bar button."

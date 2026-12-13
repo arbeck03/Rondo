@@ -3,10 +3,13 @@ import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/auth_gate.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/browse_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_album_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_artist_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/album_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/artist_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_item.dart';
@@ -18,6 +21,7 @@ import 'package:jplayer/src/presentation/desktop/pages/gallery_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/home_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/library_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/placeholder_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/search/search_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/sign_in_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/welcome_layout.dart';
 import 'package:jplayer/src/presentation/desktop/shell/bare_window.dart';
@@ -121,7 +125,31 @@ GoRouter deskRouter({
         ),
       for (final section in DeskSettingsSection.values)
         page(section.path, section.label, DeskIcons.settings),
-      page('/search', (s) => s.searchPlaceholder, DeskIcons.search),
+      stateRoute(
+        '/search',
+        (context, state) =>
+            DeskSearchPage(query: state.uri.queryParameters['q'] ?? ''),
+      ),
+      stateRoute(
+        '/catalog/artist/:source/:id',
+        (context, state) => DeskCatalogueArtistPage(
+          source: state.pathParameters['source']!,
+          id: state.pathParameters['id']!,
+          initial: state.extra is CatalogArtist
+              ? state.extra! as CatalogArtist
+              : null,
+        ),
+      ),
+      stateRoute(
+        '/catalog/album/:source/:id',
+        (context, state) => DeskCatalogueAlbumPage(
+          source: state.pathParameters['source']!,
+          id: state.pathParameters['id']!,
+          initial: state.extra is CatalogAlbum
+              ? state.extra! as CatalogAlbum
+              : null,
+        ),
+      ),
       detail(
         '/album/:id',
         ItemKind.album,

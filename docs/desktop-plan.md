@@ -315,3 +315,15 @@ Run it with `flutter run -d linux`; `--dart-define=RONDO_START=/gallery` opens t
   shared playback code.
 - Fixed: the player bar's heart now follows likes made elsewhere (album pages, the selection bar).
 - Screenshots ran against the test server with a PulseAudio null sink, so playback runs for real.
+
+## Milestone 5: search and catalogue (2026-12-13)
+
+- Search drop-down under the field (⌘/Ctrl+K): the quick filters (Downloaded, Lossless, Favourites,
+  Genre), recent searches and recently opened items, with arrow keys, Enter and Escape.
+- Results page: type counts on the left, the Show only switches, genre and release-date chips, and
+  Reset filters. Under them come albums beside artists, then songs (numbered by place, with the
+  codec badge), playlists, and the "Mix" card built from the phone's sound search.
+- "Artists you don't track" and the catalogue artist and album pages, with previews and the Add to
+  Lidarr dialog. They use the phone's catalogue and Lidarr providers, so the app makes no new kinds
+  of network call.
+- The search field's clear button replaces the key hint while there is text.
