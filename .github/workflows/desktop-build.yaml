@@ -52,6 +52,14 @@ jobs:
           channel: stable
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
+      # connectivity_plus checks a macOS 26 network flag, which only the
+      # macOS 26 SDK knows; the image's default Xcode is older.
+      - name: Use the newest Xcode
+        run: |
+          xcode=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -n 1)
+          echo "Using $xcode"
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
       - run: flutter pub get
       - name: Build (ad-hoc signed)
         run: |
