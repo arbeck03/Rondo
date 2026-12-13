@@ -1,0 +1,224 @@
+# Rondo desktop: plan
+
+Status: **waiting for approval.** No app code has been written.
+
+Branch `desktop/app`, cut from `fork/1-android-hygiene` (`24a8e0e`, Rondo 1.1.1 build 294).
+
+## 0. Questions
+
+Each has a default, used if you approve without answering it.
+
+| # | Question | Default |
+|---|---|---|
+| Q1 | The boards show **Link** (Settings › Servers, Link devices in Play on, Link a TV, continuity). It was a paid cloud service that you had me remove; only an inert stub is left. | Leave it out. |
+| Q2 | About has **"Opt out of analytics and crash reports"**. Rondo sends neither. | Leave the row out. Add no telemetry. |
+| Q3 | Desktop has **"Check for updates"**, on by default. The mobile app makes no such call. May the app ask `api.github.com/repos/arbeck03/Rondo/releases/latest`? | Yes: once a day, shows the notice from board row 8, opens the download page. No silent install. Flatpak builds hide it. |
+| Q4 | **Support** section: you dropped it on mobile, but the desktop board has it, with placeholders for an e-mail and a Discord link, plus Donate. | Show "Send the app log" (opens the folder or the system share) and "Create a GitHub issue". No e-mail, Discord or Donate unless you give me the addresses. |
+| Q5 | Play on has **"Share what Rondo found?"**, which uploads DLNA device details to the developer. | Leave it out. |
+| Q6 | **Discord** covers need a lookup on `musicbrainz.org` and `coverartarchive.org`. Rich Presence itself is a local socket. The mobile app does not make the cover lookup. | Build it, with "Show album covers on Discord" **off** until you turn it on. It needs a Discord application id of your own; without one the section stays hidden. |
+| Q7 | **macOS and Windows** builds cannot be made or tested on this Linux VM. May I enable GitHub Actions workflows on `arbeck03/Rondo` and push `desktop/app` there? | I ask again at Milestone 1. Without it, only Linux is built and checked. |
+| Q8 | **Signing.** Removing the Gatekeeper and SmartScreen warnings needs an Apple Developer account (99 USD a year) and a Windows certificate. | Ship unsigned (macOS ad-hoc signed) and document the warning. |
+| Q9 | The board **"Smart playlist editor"** is listed in `canvas.json`, but its file `D-SmartEditor.dc.html` is not in the artifact. | Please add it. Until then I will not build that screen from guesswork. If you prefer, I adapt the mobile `ice-P-Editor`, `P-FieldPicker`, `P-RefPicker` and `P-EditorErrors` to the desktop dialog style. |
+
+## 1. Design sources
+
+Saved outside the repo in `/tmp/rondo-design/<slug>/` (desktop 37 boards, mobile now 29, mobile full 170).
+Desktop artifact version `1797148934-b54d`. All desktop boards were rendered at their canvas size with the
+bundled Manrope into `/tmp/rondo-design/shots/`; these are the references for the screenshot comparisons.
+`/tmp` does not survive a reboot, so Milestone 1 copies the desktop boards into `design/desktop/`.
+
+Where the desktop boards differ from the mobile app, the boards win, except for Q1–Q6:
+
+- Default font is **Manrope** (the mobile default setting is Onest).
+- The cover editor offers **Montserrat** again (removed from mobile earlier). It is OFL and will be bundled.
+- Lyrics alignment defaults to **Left** (mobile: centre). Animated covers default to **On unmetered networks**
+  as drawn (mobile: Never). That adds calls to `artwork.m8tec.top` by default, so I keep **Never** unless you
+  say otherwise.
+- fanart.tv: the board says "Using Link with your personal key". Only your own key is used.
+- Stats: the "SAMPLE DATA" badge is mock-up only.
+
+## 2. What the repo has
+
+- **Flutter** (3.47.9), Riverpod, go_router. About 86k lines of hand-written Dart: `presentation` 40k,
+  `domain` 18k, `data` 13k, `core` 12k.
+- **Server client:** `MediaServerClient`, implemented by `data/backend/subsonic/`. Jellyfin and Emby code is
+  still there and is not touched by this work.
+- **Player:** `domain/playback/` with a `PlaybackTarget` interface and local, UPnP/DLNA and Chromecast targets.
+  ReplayGain is applied by the app (`core/audio/normalization_gain.dart`).
+- **Storage:** sqflite databases, shared_preferences, flutter_secure_storage (a Linux keyring adapter exists).
+  Downloads use `background_downloader`, which supports desktop.
+- **Settings:** `AppSetting` + `appSettingsProvider`. **Theme:** `AppPalette` with the nine palettes,
+  `RondoText`, shared components in `presentation/design/`.
+- **Platform code is small:** about a dozen `Platform.isAndroid` branches.
+- **A desktop version existed.** Upstream JellyBox shipped macOS, Windows and Linux; commit `a615c7d` removed
+  it. Its parent commit still has the runners, the mpv audio backend (with a gapless "Play next" fix), MPRIS,
+  SMTC, Discord Rich Presence, window chrome, window placement and close handling, and AppImage, deb, rpm,
+  Flatpak and dmg packaging. It is AGPL-3.0 like the rest, so I restore the platform plumbing from there.
+  The old desktop **UI** is not restored; the screens are new, from your boards. Nothing comes from Feishin.
+
+## 3. Stack
+
+**Flutter desktop, in the same package.** `core`, `data`, `domain`, `providers`, l10n and the palettes are
+shared. Desktop gets its own UI under `lib/src/presentation/desktop/` and its own router; `main.dart` picks it
+by platform. Mobile pages are laid out for a phone and are not reused.
+
+Where a mobile page holds logic in its widget state (for example `artist_page.dart` loading "Appears on"), the
+logic moves into a provider used by both. Each such move keeps the mobile tests passing.
+
+| Concern | Choice | Trade-off or limit |
+|---|---|---|
+| Audio | `just_audio` + vendored `just_audio_media_kit` (libmpv) on **all three** systems | One behaviour everywhere, FLAC and Opus, gapless. Upstream used AVPlayer on macOS; mpv there adds about 30 MB. |
+| Gapless | mpv `prefetch-playlist` and `gapless-audio` | Checked by ear and in the mpv log with two continuous tracks. |
+| ReplayGain | Existing app-side gain | With gapless, a gain set from the app can land late at a track change. If so, the vendored player passes the gain per playlist entry to mpv. |
+| Output device | Extend the vendored player to expose mpv `audio-device-list` and `audio-device` | New code, about small. Used by Play on and Settings › Player. |
+| Chromecast | **New work.** The Google SDK plugin is Android and iOS only. Dart Cast v2 sender (TLS, port 8009) with mDNS discovery (`multicast_dns`), behind the existing `CastPlaybackTarget` | The largest new piece. Same default receiver and same local network traffic as mobile. Cast speaker *groups* made in Google Home appear as devices; grouping from Rondo is DLNA only, as on mobile. |
+| DLNA | Existing `core/upnp` (pure Dart) | None expected. |
+| System media controls | Linux: `audio_service_mpris`. Windows: `smtc_windows`. macOS: `audio_service` Now Playing | `smtc_windows` needs a Rust toolchain on the Windows build machine. |
+| Global media keys | Through the three controls above | No key logger, no accessibility permission. The old `mediakeys_proxy` for macOS comes back only if Apple Music still takes the keys. |
+| Tray / menu bar | `tray_manager` | Linux needs AppIndicator; stock GNOME needs an extension. Without a tray, "close" quits. The macOS menu with cover and transport buttons needs a small Swift menu view. |
+| Windows taskbar buttons | `windows_taskbar` | Windows only. |
+| Title bar | `window_manager`, custom bar; Linux can use the system bar | Windows **Snap layouts** on the maximise button needs a hit-test change in the C++ runner. |
+| Mini player | The main window shrinks into it, optionally always on top | Flutter has one window. The mini player and the full window cannot be open together. |
+| Start at login, notifications, single instance | `launch_at_startup`, `local_notifier`, `windows_single_instance` (or a lock file) | |
+| Packaging | Linux: AppImage and Flatpak. Windows: exe installer (Inno Setup). macOS: universal dmg | Based on the upstream scripts and workflows, renamed to `org.arbeck03.rondo`. |
+| Auto-update | Notice and download link (Q3) | Sparkle and WinSparkle need signing keys and an update feed; not worth it while unsigned. |
+
+Every new package is desktop-only. After each milestone I also check that the Android APK still builds, since
+both share `pubspec.yaml`.
+
+## 4. Design system
+
+Built first (Milestone 1), in `presentation/desktop/design/`, reusing `presentation/design/` where the size and
+behaviour match:
+
+- **Tokens:** `AppPalette` gains `dim`, `selection` and `chip`. Black & Ice takes your values (`#3A4047`,
+  `#14303D`, `#212529`); the other eight are derived and contrast-tested, because only Black & Ice is drawn.
+  A style test fails on any hard-coded colour in desktop code.
+- **Sizes:** title bar 44; sidebar 248; player bar 84, radius 20, 12 from the edges; Now panel 372 including
+  margins; 112 bottom padding under the player bar; search field 520; page title 32/800 at -0.02em; section
+  title 20/800; body 13–15; radii as in your brief. Anything else is measured from the board's inline styles.
+- **Components:** chip, pill button, icon button, cover, card, song row and table, menu (with submenus and
+  right-click), dialog, popover, settings group and row, switch, segmented control, dropdown, slider, key cap,
+  toast, notice, empty state, focus ring, Orbit mark (SVG).
+- **Window sizes:** the boards are 1440×900 only. Minimum window 1120×700; grids reflow, and below 1280 the
+  Now panel floats over the content instead of narrowing it.
+- **Keyboard:** every component is focusable with a visible ring, icon buttons require a label in their
+  constructor, menus and tables work with the arrow keys. The shortcuts of Settings › Desktop, with Ctrl for ⌘
+  on Windows and Linux. "Customise" rebinds them.
+- **Strings** go through `intl_en.arb`.
+
+## 5. Screens
+
+`M` is the milestone that builds it. Mobile boards are `ice-*`; code paths are under `lib/src/presentation/`.
+
+| Desktop board | Mobile boards | Mobile code it replaces | Reused behind it | M |
+|---|---|---|---|---|
+| Title bars per platform | – | – | old `core/window`, window placement store | 1 |
+| Shell (sidebar, player bar; seen on every board) | tab bar, mini player, H-Pins | `pages/main_page`, `widgets/bottom_player`, `pinned_items_button` | pins, now-playing and queue providers | 1 |
+| Sign in | S-SignIn, S-Filled, S-Error, S-Splash | `pages/login_page`, `initial_page` | auth, server probe, account store | 2 |
+| Select library | S-Library, S-LibraryOffline | `pages/library_page` | libraries providers | 2 |
+| Server and library switcher | H-Switcher | `widgets/library_selector_button`, `server_accounts` | accounts provider | 2 |
+| Home · full scroll | H-Full, H-Mix, H-Notices | `pages/home_page` | home sections, resume points, today's playlists, On Repeat | 2 |
+| Browse · Albums, sort and A–Z | B-Albums, B-AlbumRows, B-Sort | `pages/browse_page`, `sort_menu_button`, `letter_ruler` | item list, filter and letter-index providers | 3 |
+| Browse · Artists | B-Artists | same | artist scope | 3 |
+| Browse · Genres | B-Genres, B-Genre, A-GenreMenu | same, `pages/genre_albums_page` | genre albums, `genre_art` | 3 |
+| Browse · Songs, multi-select and menu | B-Songs, A-SongMenu | `song_row_view`, `context_menu` | playback, downloads, favourites | 3 |
+| Browse · Playlists and New menu | B-Playlists, B-NewMenu, A-NewPlaylist | `pages/browse_page`, `create_playlist_form` | user and smart playlist providers | 3 |
+| Album · with album menu | A-Album, A-AlbumMenu, A-AlbumOffline, D-Album | `pages/album/*`, `album_view` | downloads, similar albums, resume | 3 |
+| Artist · full scroll | A-Artist, A-ArtistMenu | `pages/artist_page` | fanart, top songs, biography, instant mix | 3 |
+| Favourites | H-Favourites, H-FavSongs, H-FavEmpty | `pages/favourites_page`, `favourite_songs_page` | favourites provider | 3 |
+| Now panel · Queue | N-Queue, N-QueueMenu, P-SaveAs | `now_playing_queue_view` | queue, infinite play | 4 |
+| Now panel · Lyrics | N-Lyrics, N-LyricsNone | `lyrics_overlay` | lyrics provider, LRCLIB | 4 |
+| Sleep timer and Info panel | N-Sleep, N-Menu | `sleep_timer` | sleep timer provider, song metadata | 4 |
+| Stage view | N-Playing, N-Landscape, N-LandLyrics | `landscape_player`, `player_controls`, `now_playing_glow` | artwork accent, lyrics | 4 |
+| Search · history and quick filters | B-SearchField | `widgets/search/*` | search history and filters | 5 |
+| Search · results with filters | B-Results, B-Category, B-NoResults, B-SearchFiltered | `pages/search_results_page` | search, catalogue, sound mix | 5 |
+| Catalogue artist and album | C-Artist, C-Album, C-Status, C-Add, C-Confirm, C-Looking, C-NotConnected, C-SearchAgain | `pages/catalog/*`, `lidarr_add_sheet` | catalogue, previews, Lidarr | 5 |
+| Playlist | P-Playlist, P-Sort, P-SongMenu, P-SearchIn | `pages/playlist_page`, `playlist_controls` | playlist source, order and filter | 6 |
+| Smart playlist editor (Q9) | P-Smart, P-SmartStale, P-Editor, P-EditorErrors, P-FieldPicker, P-RefPicker | `widgets/smart_playlist/*` | `core/smart_playlists`, rules, preview | 6 |
+| Playlist cover editor | P-Cover | `playlist_cover_editor` | `core/playlist_cover` | 6 |
+| Add to playlist | A-AddToPlaylist | `playlist_picker_sheet` | playlist providers | 6 |
+| Downloads | D-List, D-Progress, D-Empty | `pages/downloads_page` | download service and activity | 7 |
+| Offline mode | H-Offline, H-ManualOffline, B-Offline | `offline_banner`, `manual_offline_banner` | connectivity, manual offline | 7 |
+| Stats | X-Stats | `pages/stats_page` | ListenBrainz stats | 8 |
+| Settings · Servers | T-Servers, T-HomeAddress, T-RemoteAddress | `pages/settings/servers_settings` | accounts, addresses | 8 |
+| Settings · Connection | T-Connection, T-Quality, T-CacheLimit | `connection_settings` | quality, cache, download settings | 8 |
+| Settings · Home | T-Home | `home_settings` | app settings | 8 |
+| Settings · Interface | T-Interface, T-Pickers | `interface_settings` | palettes | 8 |
+| Settings · Player and lyrics | T-Player, T-PlayerPickers | `player_settings` | app settings | 8 |
+| Settings · Integrations | T-Integrations, T-ListenBrainz, T-Lastfm, T-Lidarr, T-Fanart | `integrations_settings`, `*_connect_form` | ListenBrainz, Last.fm, Lidarr, fanart | 8 |
+| Settings · Support and About | T-About, T-Support, H-Changelog, T-QueueCache | `about_settings`, `pages/queue_cache_page` | device log | 8 |
+| Settings · Desktop | – | – | new settings | 8 (the OS parts in 9) |
+| Play on · devices and speaker group | N-PlayOn, N-Group, N-Casting, N-PlayOnStates | `playback_target_picker`, `volume_control` | output controller, speaker groups | 9 |
+| Mini player and system integration | (Android notification) | `core/media_notification` | media item and artwork | 9 |
+| Dialogs, notices and empty states | S-Certificate, B-DeletePlaylist, D-Delete, T-LogoutServer and others | `presentation/design/dialogs`, `states` | – | with each screen |
+
+## 6. Mobile features with no desktop board
+
+| Feature | Desktop pattern |
+|---|---|
+| Instant mix (song, album, artist, genre) | Playlist page layout: header, Play, Shuffle, Save as playlist, song table. |
+| On Repeat, genre mixes (daily playlists) | Same page; the Home cards open it. |
+| Genre page | Albums grid with the genre as title, toolbar as on Albums, genre menu in the header. |
+| Favourite songs ("Show all") | Songs table with the Date liked sort. |
+| "See all" targets | The matching Browse grid or table, pre-sorted. |
+| Taste profile | Settings card list, reached the same way as on mobile. |
+| "Smarter recommendations" switch | A row in Settings › Player, Playback group. |
+| Album artists / all artists scope | Dropdown beside "All genres" on Artists. |
+| Delete playlist, smart playlist, download; empty cache; clear images; log out | Row 8 confirm dialog. |
+| Device name, addresses, service sign-ins | The same dialog with text fields. |
+| Certificate errors | Row 8 "Untrusted certificate". |
+| Monitor-artist notice, Lidarr states | Dialog and the dashed card from Search results. |
+| Swipe artwork to skip, pull to refresh, volume keys | Previous and next buttons, the refresh button, volume slider and shortcuts. |
+| Home-screen widgets | Mini player, tray menu and system media controls. |
+| Palette settings (debug), queue cache | Settings sub-pages. |
+| Changelog | Row 8 dialog with the list bundled in the app. |
+| Landscape player | Stage view. |
+
+## 7. Drawn on desktop but not in the mobile app
+
+These need new logic, not only new screens:
+
+- multi-select in the Songs table with its action bar, and right-click menus everywhere;
+- drag to reorder a playlist (a new Subsonic playlist write on the same server);
+- a Songs-table Genre column, Rate submenu and "Song info" for any song;
+- Info panel: file path and size (the server sends both; the song model must keep them);
+- choosing the download folder, and pausing all downloads;
+- output device choice, mini player, tray, notifications, start at login, rebinding shortcuts;
+- Discord Rich Presence (restored from upstream), update check (Q3).
+
+## 8. Milestones
+
+Each one runs with `flutter run -d linux`, ends with analyze (no new warnings), all tests, an Android build
+check, screenshots at 1440×900 beside the boards (taller boards are compared by scrolling), the visible
+differences fixed, and commits on `desktop/app`. Then I report and you can run it. Nothing goes to `main`.
+
+| # | Milestone | You can |
+|---|---|---|
+| 1 | **App shell.** Build tools on this VM (`libgtk-3-dev`, `libmpv-dev`, `clang`, `cmake`, `ninja`, AppIndicator, libsecret, `xvfb`), runners restored and renamed, tokens, components, title bars, sidebar, player bar, routing, shortcuts. | Move around an empty app in all nine palettes. |
+| 2 | **Sign-in and library.** Also Home and the switcher. | Sign in to your server and see Home. |
+| 3 | **Browse and detail pages.** Albums, Artists, Genres, Songs, Playlists, album, artist, favourites; basic playback. | Browse and play. |
+| 4 | **Player, queue, lyrics.** Gapless, ReplayGain, Now panel, Stage view, sleep timer. | Use it as a player. |
+| 5 | **Search** and catalogue pages. | Search, preview, add to Lidarr. |
+| 6 | **Playlists and editors.** | Edit playlists, covers and smart rules. |
+| 7 | **Downloads and offline mode**, storage folder. | Listen offline. |
+| 8 | **Settings and integrations**, Stats. | Change everything, scrobble. |
+| 9 | **Casting and OS integration.** Chromecast, DLNA, groups, output device, media controls, tray, mini player, notifications, Discord. | Cast and control from the system. |
+| 10 | **Packaging.** AppImage, Flatpak, exe, dmg, update notice. | Install it. |
+
+Playback through the system media controls is wired in Milestone 3 on Linux, so the player is usable early.
+
+## 9. Testing limits and risks
+
+- **Linux only here.** No display (screenshots come from a virtual one) and no sound card, so I check audio
+  through mpv's state and logs; listening tests are yours. macOS and Windows depend on Q7, and even with CI I
+  can check that they build and run tests, not how they look or behave.
+- **Cast devices and DLNA speakers** are not reachable from this VM. Protocol code gets tests against fakes;
+  real-device checks are yours.
+- **Real data only.** Screenshots use your test server, so covers and names differ from the boards. Where the
+  test library cannot show a state, a widget test with fixtures does.
+- **Writes on the server:** playlist tests create and delete their own playlists on the test server, never on
+  your own.
+- **Size.** 37 boards plus casting and three platforms. Milestones 3, 8 and 9 are the big ones.
+- **Old packages.** `smtc_windows` and `media_kit_native_event_loop` come from the pre-removal lock file and
+  may need updating for Flutter 3.47.9.
