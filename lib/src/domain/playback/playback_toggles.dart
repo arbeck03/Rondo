@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
@@ -33,7 +34,9 @@ class PlaybackToggles {
     final state = _ref.read(playbackProvider);
     final index = state.currentMediaIndex;
     final song = index == null ? null : state.songs.elementAtOrNull(index);
-    if (song == null || song.octoExternal || _ref.read(isOfflineProvider)) {
+    if (song == null || _ref.read(isOfflineProvider)) return;
+    if (song.octoExternal) {
+      await _ref.read(barControlsProvider).toggleFavourite(song);
       return;
     }
     final favourite = !song.userData.isFavorite;

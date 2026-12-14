@@ -372,6 +372,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    _externalMark(),
                   ],
                 ),
               ),
@@ -515,6 +516,9 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
           child: isEmpty
               ? const SizedBox(width: double.infinity)
               : MiniPlayer(
+                  mark: ref.watch(barSongProvider)?.octoExternal ?? false
+                      ? const NotInLibraryBadge(fontSize: 9)
+                      : null,
                   title: currentSong?.title ?? '',
                   subtitle: device != null
                       ? device.name
@@ -735,11 +739,19 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     },
   );
 
+  Widget _externalMark() => Consumer(
+    builder: (context, ref, _) =>
+        ref.watch(barSongProvider)?.octoExternal ?? false
+        ? const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: NotInLibraryBadge(),
+          )
+        : const SizedBox.shrink(),
+  );
+
   Widget _likeTrackButton() => Consumer(
     builder: (context, ref, _) {
       final song = ref.watch(barSongProvider);
-      // Nothing to like it in: the badge takes the heart's place.
-      if (song?.octoExternal ?? false) return const NotInLibraryBadge();
       final liked = song?.userData.isFavorite ?? false;
       final palette = AppPalette.from(context);
       final s = S.of(context);

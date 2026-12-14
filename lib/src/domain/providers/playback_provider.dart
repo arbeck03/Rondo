@@ -1592,14 +1592,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
       on: _target,
     );
     if (resolved.tracks.isEmpty) return false;
-    for (final song in resolved.songs) {
-      _playSessionIds[song.id] = resolved.sessionIds[song.id]!;
-      if (resolved.localIds.contains(song.id)) {
-        _localSongIds.add(song.id);
-      } else {
-        _localSongIds.remove(song.id);
-      }
-    }
+    _adopt(resolved);
 
     final current = state.currentMediaIndex;
     final index = playNext
@@ -1619,6 +1612,102 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
       () => _target.insertAll(index, resolved.tracks, playNext: playNext),
     );
     return true;
+  }
+
+  void _adopt(
+    ({
+      List<LibraryItem> songs,
+      List<TargetTrack> tracks,
+      Map<String, String> sessionIds,
+      Set<String> localIds,
+    })
+    resolved,
+  ) {
+    for (final song in resolved.songs) {
+      _playSessionIds[song.id] = resolved.sessionIds[song.id]!;
+      if (resolved.localIds.contains(song.id)) {
+        _localSongIds.add(song.id);
+      } else {
+        _localSongIds.remove(song.id);
+      }
+    }
+  }
+
+  /// Changes whenever another queue is started.
+  int get queueGeneration => _queueGeneration;
+
+  /// Fills in the rest of a set around [anchor], the track that was started on
+  /// its own so as not to wait. Does nothing once another queue has started.
+  Future<void> completeQueue(
+    LibraryItem anchor, {
+    required int generation,
+    List<LibraryItem> before = const [],
+    List<LibraryItem> after = const [],
+  }) async {
+    final album = state.album;
+    if (album == null || generation != _queueGeneration) return;
+    var first = [...before];
+    var last = [...after];
+    if (state.shuffleEnabled) {
+      _unshuffledOrder = [
+        for (final song in [...before, anchor, ...after]) song.id,
+      ];
+      first = [];
+      last = [...before, ...after]..shuffle();
+    }
+    if (first.isEmpty && last.isEmpty) return;
+    final head = await _resolveQueue(first, album, on: _target);
+    final tail = await _resolveQueue(last, album, on: _target);
+
+    Future<void> insert(
+      ({
+        List<LibraryItem> songs,
+        List<TargetTrack> tracks,
+        Map<String, String> sessionIds,
+        Set<String> localIds,
+      })
+      resolved, {
+      required bool ahead,
+    }) async {
+      if (generation != _queueGeneration || resolved.tracks.isEmpty) return;
+      final at = state.songs.indexWhere((song) => song.id == anchor.id);
+      if (at < 0) return;
+      // Whatever was queued by hand meanwhile stays next to the anchor.
+      final index = ahead ? at : state.songs.length;
+      _adopt(resolved);
+      final current = state.currentMediaIndex;
+      final shift = resolved.tracks.length;
+      final reported = _reportedIndex;
+      if (reported != null && index <= reported) {
+        _reportedIndex = reported + shift;
+      }
+      _setSongIds = {
+        ...?_setSongIds,
+        for (final song in resolved.songs) song.id,
+      };
+      _tracks.insertAll(index.clamp(0, _tracks.length), resolved.tracks);
+      state = state.copyWith(
+        songs: [...state.songs]..insertAll(index, resolved.songs),
+        deliveredQualities: _deliveredQualities(),
+        currentMediaIndex: current != null && index <= current
+            ? current + shift
+            : current,
+      );
+      await _editQueue(() => _target.insertAll(index, resolved.tracks));
+    }
+
+    await insert(head, ahead: true);
+    await insert(tail, ahead: false);
+
+    final index = state.currentMediaIndex;
+    final playing = index == null ? null : state.songs.elementAtOrNull(index);
+    if (generation != _queueGeneration || playing == null) return;
+    await _saveToStorage(
+      songId: playing.id,
+      positionMs: state.position.inMilliseconds,
+      songs: state.songs,
+      album: album,
+    );
   }
 
   Future<void> removeFromQueue(int index) async {

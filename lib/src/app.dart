@@ -387,8 +387,17 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       ..listen(octoNoticeProvider, (previous, next) {
         if (next == null) return;
         ref.read(octoNoticeProvider.notifier).state = null;
+        final retry = next.retry;
         _scaffoldMessengerKey.currentState?.showSnackBar(
-          SnackBar(content: Text(next.message)),
+          SnackBar(
+            content: Text(next.message),
+            // With an action it would otherwise stay until dismissed.
+            persist: false,
+            duration: Duration(seconds: retry == null ? 4 : 8),
+            action: retry == null
+                ? null
+                : SnackBarAction(label: 'Retry', onPressed: retry),
+          ),
         );
         final context = _rootNavigatorKey.currentContext;
         if (next.message == octoPasswordMessage && context != null) {

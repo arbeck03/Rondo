@@ -62,6 +62,8 @@ class OctoIdCache {
 
   void miss(String key) => _misses[key] = _now();
 
+  void forgetMisses() => _misses.clear();
+
   Future<void> _save(Map<String, String> found) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -87,25 +89,33 @@ class OctoResolver {
   Future<void> _turn = Future<void>.value();
 
   /// The ID for each query of [tracks] that could be found, by query key.
-  /// [album] and [albumArtist] name the album they are on.
+  /// [album] and [albumArtist] name the album they are on. Only the keys in
+  /// [search] are looked for one by one when the album listing lacks them;
+  /// all of them when it is null.
   Future<Map<String, String>> resolveAlbum({
     required String album,
     required String albumArtist,
     required List<TrackQuery> tracks,
-  }) => _inTurn(() async {
+    Set<String>? search,
+  }) async {
     final ids = <String, String>{};
     final missing = <TrackQuery>[];
-    for (final track in tracks) {
-      if (await _cache.read(track.key) case final id?) {
-        ids[track.key] = id;
-      } else if (!_cache.missed(track.key)) {
-        missing.add(track);
+    await _inTurn(() async {
+      for (final track in tracks) {
+        if (await _cache.read(track.key) case final id?) {
+          ids[track.key] = id;
+        } else if (!_cache.missed(track.key)) {
+          missing.add(track);
+        }
       }
-    }
-    if (missing.isEmpty) return ids;
-
-    final found = await _findAlbum(album, albumArtist, tracks.length);
-    if (found != null) {
+      // Nothing that is wanted now is unknown.
+      if (!missing.any((track) => search?.contains(track.key) ?? true) &&
+          (search?.isNotEmpty ?? false)) {
+        return;
+      }
+      if (missing.isEmpty) return;
+      final found = await _findAlbum(album, albumArtist, tracks.length);
+      if (found == null) return;
       final candidates = [
         for (final song in found.songs) _candidate(song, album: found),
       ];
@@ -116,12 +126,23 @@ class OctoResolver {
         await _cache.write(track.key, match.value);
         missing.remove(track);
       }
-    }
+    });
+    // A turn each, so that a track someone just tapped need not wait for the
+    // whole album.
     for (final track in missing) {
-      if (await _searchTrack(track) case final id?) ids[track.key] = id;
+      if (!(search?.contains(track.key) ?? true)) continue;
+      try {
+        final id = await _inTurn(
+          () async => await _cache.read(track.key) ?? await _searchTrack(track),
+        );
+        if (id != null) ids[track.key] = id;
+      } on OctoException catch (error) {
+        // Filling a whole album carries on without the one that failed.
+        if (search != null || error.error == OctoError.auth) rethrow;
+      }
     }
     return ids;
-  });
+  }
 
   /// Looks [track] up again, after the server called its ID stale.
   Future<String?> refresh(TrackQuery track) => _inTurn(() async {
@@ -131,6 +152,9 @@ class OctoResolver {
   });
 
   Future<String?> cached(TrackQuery track) => _cache.read(track.key);
+
+  /// Lets a retry look again for what was just not found.
+  void forgetMisses() => _cache.forgetMisses();
 
   Future<String?> _searchTrack(TrackQuery track) async {
     for (final query in [

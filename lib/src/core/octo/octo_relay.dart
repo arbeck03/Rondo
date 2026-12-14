@@ -68,6 +68,15 @@ class OctoRelay {
     );
   }
 
+  /// Forgets that the stream of [itemId] failed, so that a retry asks again.
+  void forgive(String itemId) {
+    final stream = _streams[base64Url.encode(utf8.encode(itemId))];
+    stream
+      ?..failed = null
+      ..failedAt = null
+      ..breaks = 0;
+  }
+
   Future<void> close() async {
     _closed = true;
     _client?.close(force: true);

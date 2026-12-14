@@ -135,9 +135,10 @@ class _CatalogAlbumPageState extends ConsumerState<CatalogAlbumPage> {
     final previews = ref.watch(settingProvider(AppSetting.catalogPreviews));
     final octo = ref.watch(octoProvider).isReady;
     final lookingUp = ref.watch(externalPlaybackProvider);
-    final owned = octo
+    final library = octo
         ? ref.watch(ownedTracksProvider(album.key)).valueOrNull
         : null;
+    if (octo) ref.watch(preparedAlbumProvider(album.key));
     final sections = _discSections(tracks);
     return [
       for (final section in sections) ...[
@@ -157,8 +158,11 @@ class _CatalogAlbumPageState extends ConsumerState<CatalogAlbumPage> {
             return _TrackRow(
               track: track,
               position: track.trackNumber ?? index + 1,
-              external: owned != null && !owned.containsKey(track.key),
+              external: library != null && library.isExternal(track.key),
               preview: !octo,
+              queueActions: octo
+                  ? _queueActions(ref, detail.requireValue!, track)
+                  : null,
               status: lookingUp == track.key
                   ? _PreviewStatus.loading
                   : !active
@@ -300,7 +304,7 @@ class _AlbumMark extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final owned = ref.watch(ownedTracksProvider(album.key)).valueOrNull;
+    final owned = ref.watch(ownedTracksProvider(album.key)).valueOrNull?.owned;
     final complete =
         owned != null &&
         tracks.isNotEmpty &&
@@ -365,6 +369,7 @@ class _TrackRow extends StatefulWidget {
     this.dimmed = false,
     this.external = false,
     this.preview = true,
+    this.queueActions,
     this.onTap,
   });
 
@@ -384,6 +389,9 @@ class _TrackRow extends StatefulWidget {
 
   /// Tapping plays the short preview, not the whole track.
   final bool preview;
+
+  /// The row's menu when tapping plays the whole track.
+  final List<ContextMenuAction>? queueActions;
   final VoidCallback? onTap;
 
   @override
@@ -403,12 +411,18 @@ class _TrackRowState extends State<_TrackRow> {
     final onPrimary = theme.colorScheme.onSurface;
     final secondary = onPrimary.withValues(alpha: 0.6);
     final artist = widget.track.artistName;
+    final queue = widget.queueActions;
+    final actions = queue != null
+        ? (BuildContext context) => queue
+        : previewable
+        ? _actions
+        : null;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: CatalogContextMenuRegion(
-        actionsBuilder: previewable ? _actions : null,
+        actionsBuilder: actions,
         child: SimpleListTile(
           onTap: widget.onTap,
           hoverColor: onPrimary.withValues(alpha: 0.06),
@@ -481,7 +495,7 @@ class _TrackRowState extends State<_TrackRow> {
                   color: secondary,
                 ),
               ),
-              if (previewable) ContextMenuButton(actionsBuilder: _actions),
+              if (actions != null) ContextMenuButton(actionsBuilder: actions),
             ],
           ),
         ),
@@ -742,9 +756,10 @@ class _MobileCatalogAlbum extends ConsumerWidget {
     final preview = ref.watch(catalogPreviewProvider);
     final octo = ref.watch(octoProvider).isReady;
     final lookingUp = ref.watch(externalPlaybackProvider);
-    final owned = octo
+    final library = octo
         ? ref.watch(ownedTracksProvider(album.key)).valueOrNull
         : null;
+    if (octo) ref.watch(preparedAlbumProvider(album.key));
     final discs = _CatalogAlbumPageState._discSections(tracks);
     return [
       for (final disc in discs) ...[
@@ -766,11 +781,14 @@ class _MobileCatalogAlbum extends ConsumerWidget {
               position: track.trackNumber ?? index + 1,
               active: active,
               loading: (active && preview.loading) || lookingUp == track.key,
-              external: owned != null && !owned.containsKey(track.key),
+              external: library != null && library.isExternal(track.key),
               canPreview: !octo && previews && track.hasPreview,
               onPreview: () => unawaited(
                 ref.read(catalogPreviewProvider.notifier).toggle(track),
               ),
+              queueActions: octo
+                  ? _queueActions(ref, detail.requireValue!, track)
+                  : null,
               onPlay: octo
                   ? () => unawaited(
                       ref
@@ -797,6 +815,7 @@ class _MobileTrackRow extends StatelessWidget {
     required this.canPreview,
     required this.onPreview,
     this.external = false,
+    this.queueActions,
     this.onPlay,
   });
 
@@ -810,13 +829,18 @@ class _MobileTrackRow extends StatelessWidget {
 
   /// Plays the whole track; replaces the preview when set.
   final VoidCallback? onPlay;
+  final List<ContextMenuAction>? queueActions;
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
     final highlight = active ? p.accent : null;
+    final queue = queueActions;
     return InkWell(
       onTap: onPlay ?? (canPreview ? onPreview : null),
+      onLongPress: queue == null
+          ? null
+          : () => showLongPressContextMenuSheet(context, actions: queue),
       child: SizedBox(
         height: 54,
         child: Padding(
@@ -894,6 +918,8 @@ class _MobileTrackRow extends StatelessWidget {
                     ),
                   ),
                 )
+              else if (queue != null)
+                ContextMenuButton(actionsBuilder: (context) => queue)
               else
                 const SizedBox(width: 12),
             ],
@@ -908,4 +934,40 @@ class _MobileTrackRow extends StatelessWidget {
     final seconds = value.inSeconds.remainder(60).toString().padLeft(2, '0');
     return '$minutes:$seconds';
   }
+}
+
+/// Queueing for a track that plays in full.
+List<ContextMenuAction> _queueActions(
+  WidgetRef ref,
+  CatalogAlbumDetail detail,
+  CatalogTrack track,
+) {
+  ContextMenuAction action(
+    ContextMenuEntry entry,
+    IconData icon,
+    String label, {
+    required bool playNext,
+  }) => ContextMenuAction(
+    entry: entry,
+    icon: Icon(icon),
+    label: Text(label),
+    run: () => ref
+        .read(externalPlaybackProvider.notifier)
+        .enqueue(detail, track, playNext: playNext),
+  );
+
+  return [
+    action(
+      ContextMenuEntry.playNext,
+      Icons.playlist_play,
+      'Play next',
+      playNext: true,
+    ),
+    action(
+      ContextMenuEntry.addToQueue,
+      Icons.playlist_add,
+      'Add to queue',
+      playNext: false,
+    ),
+  ];
 }

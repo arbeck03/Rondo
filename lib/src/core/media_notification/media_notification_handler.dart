@@ -96,7 +96,7 @@ class MediaNotificationHandler {
         },
         name: repeatAction,
       ),
-      if (song != null && !song.octoExternal)
+      if (song != null)
         MediaControl.custom(
           androidIcon: liked
               ? 'drawable/ic_auto_favourite'

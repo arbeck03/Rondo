@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +26,7 @@ import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
+import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/providers/current_server_type_provider.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:path/path.dart' hide equals;
@@ -36,6 +38,9 @@ import '../../core/octo/fake_octo.dart';
 class _RecordingTarget implements PlaybackTarget {
   final _controller = StreamController<TargetPlaybackState>.broadcast();
   var tracks = <TargetTrack>[];
+
+  /// The size of each queue as it was loaded.
+  final loads = <int>[];
   TargetPlaybackState _state = TargetPlaybackState.idle;
 
   @override
@@ -67,7 +72,8 @@ class _RecordingTarget implements PlaybackTarget {
     required Duration initialPosition,
     required bool autoPlay,
   }) async {
-    this.tracks = tracks;
+    this.tracks = [...tracks];
+    loads.add(tracks.length);
     _state = TargetPlaybackState(
       status: autoPlay ? PlaybackStatus.playing : PlaybackStatus.paused,
       position: initialPosition,
@@ -75,6 +81,26 @@ class _RecordingTarget implements PlaybackTarget {
     );
     _controller.add(_state);
   }
+
+  @override
+  Future<void> insertAll(
+    int index,
+    List<TargetTrack> tracks, {
+    bool playNext = false,
+  }) async {
+    final current = _state.currentIndex;
+    this.tracks.insertAll(index, tracks);
+    if (current != null && index <= current) {
+      _state = TargetPlaybackState(
+        status: _state.status,
+        position: _state.position,
+        currentIndex: current + tracks.length,
+      );
+    }
+  }
+
+  @override
+  Future<void> skipTo(int index, {bool autoPlay = false}) async {}
 
   @override
   Future<void> stop() async {}
@@ -134,6 +160,8 @@ void main() {
   late FakeOcto octo;
   late _RecordingTarget target;
   late _MockMediaServerClient client;
+  late List<LibraryItem> library;
+  var libraryDown = false;
 
   setUpAll(() async {
     final dbDir = await Directory.systemTemp.createTemp('octo_playback_db');
@@ -161,14 +189,19 @@ void main() {
     ];
     target = _RecordingTarget();
     client = _MockMediaServerClient();
+    libraryDown = false;
+    library = [
+      _owned.copyWith(
+        artists: const [ArtistRef(id: 'ar', name: 'Harbor Static')],
+      ),
+    ];
     when(() => client.searchSongs(any())).thenAnswer((call) async {
-      final query = call.positionalArguments.single as SearchQuery;
+      if (libraryDown) throw const SocketException('down');
+      final term = (call.positionalArguments.single as SearchQuery).term;
       return LibraryPage(
         items: [
-          if (query.term.startsWith('Signal Path'))
-            _owned.copyWith(
-              artists: const [ArtistRef(id: 'ar', name: 'Harbor Static')],
-            ),
+          for (final song in library)
+            if (term.startsWith(song.name) || term == song.albumName) song,
         ],
       );
     });
@@ -313,7 +346,6 @@ void main() {
     expect(sources.map((s) => (s as LibraryItem).id), ['navidrome-1']);
     final external = queue.songs.last;
     final controls = app.read(barControlsProvider);
-    expect(await controls.toggleFavourite(external), isFalse);
     expect(await controls.rate(external, 5), isFalse);
     verifyNever(() => client.reportPlaybackStarted(any()));
     verifyNever(
@@ -357,6 +389,172 @@ void main() {
       'This track is not available for streaming',
     );
     expect(target.tracks, isEmpty);
+  });
+
+  test('- the tapped track starts alone, the album follows', () async {
+    final app = container();
+    await enable(app);
+
+    await app
+        .read(externalPlaybackProvider.notifier)
+        .play(_detail, _detail.tracks.last);
+
+    expect(target.loads, [1]);
+    expect(app.read(playbackProvider).songs, hasLength(2));
+    expect(app.read(playbackProvider).currentMediaIndex, 1);
+    expect(target.tracks, hasLength(2));
+  });
+
+  test('- a library song Octo answers with plays from the server', () async {
+    // Titled differently in the library, so only the ID gives it away.
+    library.add(
+      const LibraryItem(
+        id: 'navidrome-2',
+        name: 'Grounding',
+        kind: ItemKind.song,
+        albumName: 'Wireframe',
+      ),
+    );
+    octo.songSearches['Harbor Static Ground Loop'] = [
+      octoSong('navidrome-2', 'Ground Loop'),
+    ];
+    final app = container();
+    await enable(app);
+
+    await app
+        .read(externalPlaybackProvider.notifier)
+        .play(_detail, _detail.tracks.last);
+
+    final song = app.read(playbackProvider).songs.last;
+    expect(song.id, 'navidrome-2');
+    expect(song.octoExternal, isFalse);
+    expect(target.tracks.last.uri.host, 'server');
+  });
+
+  test('- nothing is streamed when the library cannot be asked', () async {
+    libraryDown = true;
+    final app = container();
+    await enable(app);
+
+    await app
+        .read(externalPlaybackProvider.notifier)
+        .play(_detail, _detail.tracks.last);
+
+    expect(app.read(octoNoticeProvider)?.message, libraryCheckFailedMessage);
+    expect(app.read(octoNoticeProvider)?.retry, isNotNull);
+    expect(target.tracks, isEmpty);
+  });
+
+  test('- retry looks again for a track that was not found', () async {
+    octo.songSearches.clear();
+    final app = container();
+    await enable(app);
+    await app
+        .read(externalPlaybackProvider.notifier)
+        .play(_detail, _detail.tracks.last);
+    octo.songSearches['Harbor Static Ground Loop'] = [
+      octoSong('octo-2', 'Ground Loop'),
+    ];
+
+    app.read(octoNoticeProvider)!.retry!();
+    for (var i = 0; i < 100 && target.tracks.length < 2; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+
+    expect(app.read(playbackProvider).songs.last.id, 'octo-2');
+  });
+
+  test('- a track can be queued next without playing it', () async {
+    final app = container();
+    await enable(app);
+    final external = app.read(externalPlaybackProvider.notifier);
+    await external.play(_detail, _detail.tracks.first);
+    final before = app.read(playbackProvider).songs.length;
+
+    await external.enqueue(_detail, _detail.tracks.last, playNext: true);
+
+    final queue = app.read(playbackProvider);
+    expect(queue.songs, hasLength(before + 1));
+    expect(queue.songs[queue.currentMediaIndex! + 1].id, 'octo-2');
+  });
+
+  test('- the favourite of an external track is a star on Octo', () async {
+    final app = container();
+    await enable(app);
+    await app
+        .read(externalPlaybackProvider.notifier)
+        .play(_detail, _detail.tracks.last);
+    final controls = app.read(barControlsProvider);
+
+    expect(
+      await controls.toggleFavourite(app.read(playbackProvider).songs.last),
+      isTrue,
+    );
+
+    expect(octo.count('star'), 1);
+    expect(
+      app.read(playbackProvider).songs.last.userData.isFavorite,
+      isTrue,
+    );
+    verifyNever(
+      () => client.setFavorite(any(), favorite: any(named: 'favorite')),
+    );
+  });
+
+  test('- opening an album looks it up once, not track by track', () async {
+    library.clear();
+    final app = container();
+    await enable(app);
+    octo.calls.clear();
+
+    final open = app.listen(
+      preparedAlbumProvider((source: 'catalog', id: '7')),
+      (_, _) {},
+    );
+    await app.read(
+      preparedAlbumProvider((source: 'catalog', id: '7')).future,
+    );
+    open.close();
+
+    expect(octo.calls, ['search3']);
+  });
+
+  testWidgets('- an external track offers queueing and favourite only', (
+    tester,
+  ) async {
+    late List<ContextMenuEntry> entries;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Consumer(
+            builder: (context, ref, _) {
+              entries = [
+                for (final action in contextMenuActions(
+                  context,
+                  ref,
+                  const LibraryItem(
+                    id: 'octo-2',
+                    name: 'Ground Loop',
+                    kind: ItemKind.song,
+                    octoExternal: true,
+                  ),
+                  scope: ContextMenuScope.browse,
+                  onLike: (_) async {},
+                ))
+                  action.entry,
+              ];
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(entries, [
+      ContextMenuEntry.playNext,
+      ContextMenuEntry.addToQueue,
+      ContextMenuEntry.like,
+    ]);
   });
 
   test('- credentials are blanked in the device log', () {

@@ -169,10 +169,7 @@ const contextMenuLayout =
 List<ContextMenuEntry> contextMenuEntries(
   LibraryItem item,
   ContextMenuScope scope,
-) => item.octoExternal
-    // Every entry asks the media server about the item, or saves its ID there.
-    ? const []
-    : contextMenuLayout[item.kind]?[scope] ?? const [];
+) => contextMenuLayout[item.kind]?[scope] ?? const [];
 
 class ContextMenuAction {
   const ContextMenuAction({
@@ -435,6 +432,14 @@ class _MenuColumn extends StatelessWidget {
 bool hasContextMenu(LibraryItem item, ContextMenuScope scope) =>
     contextMenuEntries(item, scope).isNotEmpty;
 
+/// What can be done with a track that is not in the library: queue it, or
+/// star it on Octo.
+const _externalEntries = {
+  ContextMenuEntry.playNext,
+  ContextMenuEntry.addToQueue,
+  ContextMenuEntry.like,
+};
+
 List<ContextMenuAction> contextMenuActions(
   BuildContext context,
   WidgetRef ref,
@@ -450,63 +455,66 @@ List<ContextMenuAction> contextMenuActions(
 
   return [
     for (final entry in contextMenuEntries(item, scope))
-      switch (entry) {
-        ContextMenuEntry.play => actions.play(),
-        ContextMenuEntry.resume => switch (ref.read(
-          resumeOfferProvider(item.id),
-        )) {
-          final point? => actions.resume(point),
-          null => null,
+      // Anything else asks the media server about the item, or saves its ID
+      // there.
+      if (!item.octoExternal || _externalEntries.contains(entry))
+        switch (entry) {
+          ContextMenuEntry.play => actions.play(),
+          ContextMenuEntry.resume => switch (ref.read(
+            resumeOfferProvider(item.id),
+          )) {
+            final point? => actions.resume(point),
+            null => null,
+          },
+          ContextMenuEntry.addToPlaylist => actions.addToPlaylist(),
+          ContextMenuEntry.playNext => actions.playNext(),
+          ContextMenuEntry.addToQueue => actions.addToQueue(),
+          ContextMenuEntry.instantMix => actions.instantMix(),
+          ContextMenuEntry.genreMix => actions.genreMix(),
+          ContextMenuEntry.download =>
+            item.isRadioStream ||
+                    (ref.read(smartPlaylistProvider(item.id))?.downloadable ==
+                            false &&
+                        ref.read(downloadBadgeProvider((item.kind, item.id))) ==
+                            null)
+                ? null
+                : actions.download(),
+          ContextMenuEntry.like =>
+            onLike != null && canLike ? actions.like(onLike) : null,
+          ContextMenuEntry.goToArtist =>
+            item.effectiveArtists.isNotEmpty ? actions.goToArtist() : null,
+          ContextMenuEntry.goToAlbum =>
+            item.albumId != null ? actions.goToAlbum() : null,
+          ContextMenuEntry.metadataLinks => actions.metadataLinks(),
+          ContextMenuEntry.pin =>
+            ref.read(settingProvider(AppSetting.pinsEnabled)) &&
+                    PinsNotifier.canPin(item)
+                ? actions.pin()
+                : null,
+          ContextMenuEntry.removeMix =>
+            isInstantMixId(item.id) ? actions.removeMix() : null,
+          ContextMenuEntry.editCover =>
+            PlaylistCoversNotifier.canCustomize(item.id)
+                ? actions.editCover()
+                : null,
+          ContextMenuEntry.editSmartRules =>
+            EphemeralPlaylistId.isSmart(item.id)
+                ? actions.editSmartRules()
+                : null,
+          ContextMenuEntry.saveSmartAsPlaylist =>
+            EphemeralPlaylistId.isSmart(item.id)
+                ? actions.saveSmartAsPlaylist()
+                : null,
+          ContextMenuEntry.deleteSmartPlaylist =>
+            EphemeralPlaylistId.isSmart(item.id)
+                ? actions.deleteSmartPlaylist()
+                : null,
+          ContextMenuEntry.removeFromQueue ||
+          ContextMenuEntry.removeFromPlaylist ||
+          ContextMenuEntry.deletePlaylist ||
+          ContextMenuEntry.addToLidarr ||
+          ContextMenuEntry.preview => null,
         },
-        ContextMenuEntry.addToPlaylist => actions.addToPlaylist(),
-        ContextMenuEntry.playNext => actions.playNext(),
-        ContextMenuEntry.addToQueue => actions.addToQueue(),
-        ContextMenuEntry.instantMix => actions.instantMix(),
-        ContextMenuEntry.genreMix => actions.genreMix(),
-        ContextMenuEntry.download =>
-          item.isRadioStream ||
-                  (ref.read(smartPlaylistProvider(item.id))?.downloadable ==
-                          false &&
-                      ref.read(downloadBadgeProvider((item.kind, item.id))) ==
-                          null)
-              ? null
-              : actions.download(),
-        ContextMenuEntry.like =>
-          onLike != null && canLike ? actions.like(onLike) : null,
-        ContextMenuEntry.goToArtist =>
-          item.effectiveArtists.isNotEmpty ? actions.goToArtist() : null,
-        ContextMenuEntry.goToAlbum =>
-          item.albumId != null ? actions.goToAlbum() : null,
-        ContextMenuEntry.metadataLinks => actions.metadataLinks(),
-        ContextMenuEntry.pin =>
-          ref.read(settingProvider(AppSetting.pinsEnabled)) &&
-                  PinsNotifier.canPin(item)
-              ? actions.pin()
-              : null,
-        ContextMenuEntry.removeMix =>
-          isInstantMixId(item.id) ? actions.removeMix() : null,
-        ContextMenuEntry.editCover =>
-          PlaylistCoversNotifier.canCustomize(item.id)
-              ? actions.editCover()
-              : null,
-        ContextMenuEntry.editSmartRules =>
-          EphemeralPlaylistId.isSmart(item.id)
-              ? actions.editSmartRules()
-              : null,
-        ContextMenuEntry.saveSmartAsPlaylist =>
-          EphemeralPlaylistId.isSmart(item.id)
-              ? actions.saveSmartAsPlaylist()
-              : null,
-        ContextMenuEntry.deleteSmartPlaylist =>
-          EphemeralPlaylistId.isSmart(item.id)
-              ? actions.deleteSmartPlaylist()
-              : null,
-        ContextMenuEntry.removeFromQueue ||
-        ContextMenuEntry.removeFromPlaylist ||
-        ContextMenuEntry.deletePlaylist ||
-        ContextMenuEntry.addToLidarr ||
-        ContextMenuEntry.preview => null,
-      },
   ].nonNulls.toList();
 }
 

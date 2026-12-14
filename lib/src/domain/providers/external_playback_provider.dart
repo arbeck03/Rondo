@@ -14,6 +14,7 @@ import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 const _lookupsAtOnce = 4;
+const libraryCheckFailedMessage = 'Could not check your library';
 
 TrackQuery _queryOf(CatalogAlbum album, CatalogTrack track, int position) =>
     TrackQuery(
@@ -25,58 +26,129 @@ TrackQuery _queryOf(CatalogAlbum album, CatalogTrack track, int position) =>
       duration: track.duration,
     );
 
-/// The tracks of an external album that the library has after all, by track
-/// key. They play from the media server and carry no "Not in library" mark.
-final AutoDisposeFutureProviderFamily<Map<CatalogKey, LibraryItem>, CatalogKey>
-ownedTracksProvider = FutureProvider.autoDispose
-    .family<Map<CatalogKey, LibraryItem>, CatalogKey>((ref, key) async {
-      if (ref.watch(isOfflineProvider)) return const {};
-      if (ref.watch(currentUserProvider) == null) return const {};
-      final detail = await ref.watch(catalogAlbumProvider(key).future);
-      if (detail == null) return const {};
-      final client = ref.watch(mediaServerClientProvider);
-      final owned = <CatalogKey, LibraryItem>{};
-      final tracks = detail.tracks;
+/// What the library has of an external album.
+class LibraryCheck {
+  const LibraryCheck({
+    this.owned = const {},
+    this.songs = const {},
+    this.unchecked = const {},
+  });
 
-      Future<void> find(int index) async {
-        final track = tracks[index];
-        final query = _queryOf(detail.album, track, index + 1);
-        try {
-          final page = await client.searchSongs(
-            SearchQuery(
-              term: '${query.title} ${query.artist}'.trim(),
-              limit: 50,
-            ),
-          );
-          final match = matchTrack<LibraryItem>(query, [
-            for (final song in page.items)
-              (
-                value: song,
-                title: song.name,
-                artist: song.artistLabel,
-                album: song.albumName ?? '',
-                discNumber: song.discNumber ?? 1,
-                trackNumber: song.indexNumber,
-                duration: song.duration,
-              ),
-          ]);
-          if (match != null) owned[track.key] = match.value;
-        } on Object catch (error) {
-          debugPrint('[Octo] library lookup failed: ${error.runtimeType}');
+  /// The tracks the library has, by track key.
+  final Map<CatalogKey, LibraryItem> owned;
+
+  /// Every library song the lookups returned, by ID. Octo's search includes
+  /// the library's own results, so an ID it answers with that is in here is
+  /// played from the media server.
+  final Map<String, LibraryItem> songs;
+
+  /// Tracks the library could not be asked about. They are not streamed from
+  /// Octo, as the library might have them.
+  final Set<CatalogKey> unchecked;
+
+  bool isExternal(CatalogKey track) =>
+      !owned.containsKey(track) && !unchecked.contains(track);
+}
+
+/// Looks up the tracks at [indexes] of [detail] in the library, with the same
+/// words Octo is searched with.
+Future<LibraryCheck> _checkLibrary(
+  Ref ref,
+  CatalogAlbumDetail detail,
+  List<int> indexes,
+) async {
+  final client = ref.read(mediaServerClientProvider);
+  final songs = <String, LibraryItem>{};
+  final owned = <CatalogKey, LibraryItem>{};
+  final unchecked = <CatalogKey>{};
+
+  Future<List<LibraryItem>?> search(String term, int limit) async {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final page = await client.searchSongs(
+          SearchQuery(term: term.trim(), limit: limit),
+        );
+        for (final song in page.items) {
+          songs[song.id] = song;
         }
+        return page.items;
+      } on Object catch (error) {
+        debugPrint('[Octo] library lookup failed: ${error.runtimeType}');
       }
+    }
+    return null;
+  }
 
-      for (var start = 0; start < tracks.length; start += _lookupsAtOnce) {
-        await Future.wait([
-          for (
-            var index = start;
-            index < start + _lookupsAtOnce && index < tracks.length;
-            index++
-          )
-            find(index),
-        ]);
+  final onAlbum = search(detail.album.title, 100);
+
+  Future<void> find(int index) async {
+    final track = detail.tracks[index];
+    final query = _queryOf(detail.album, track, index + 1);
+    final named = await search('${query.title} ${query.artist}', 50);
+    final album = await onAlbum;
+    if (named == null || album == null) {
+      unchecked.add(track.key);
+      return;
+    }
+    final match = matchTrack<LibraryItem>(query, [
+      for (final song in [...named, ...album])
+        (
+          value: song,
+          title: song.name,
+          artist: song.artistLabel,
+          album: song.albumName ?? '',
+          discNumber: song.discNumber ?? 1,
+          trackNumber: song.indexNumber,
+          duration: song.duration,
+        ),
+    ]);
+    if (match != null) owned[track.key] = match.value;
+  }
+
+  for (var start = 0; start < indexes.length; start += _lookupsAtOnce) {
+    await Future.wait(indexes.skip(start).take(_lookupsAtOnce).map(find));
+  }
+  return LibraryCheck(owned: owned, songs: songs, unchecked: unchecked);
+}
+
+/// The library check of a whole external album.
+final AutoDisposeFutureProviderFamily<LibraryCheck, CatalogKey>
+ownedTracksProvider = FutureProvider.autoDispose
+    .family<LibraryCheck, CatalogKey>((ref, key) async {
+      if (ref.watch(isOfflineProvider)) return const LibraryCheck();
+      if (ref.watch(currentUserProvider) == null) return const LibraryCheck();
+      final detail = await ref.watch(catalogAlbumProvider(key).future);
+      if (detail == null) return const LibraryCheck();
+      ref.watch(mediaServerClientProvider);
+      return _checkLibrary(ref, detail, [
+        for (var i = 0; i < detail.tracks.length; i++) i,
+      ]);
+    });
+
+/// Finds an external album on Octo while its page is open, so that a tap on a
+/// track need not wait for it. Watched by the page; only the album is looked
+/// up, not track by track.
+final AutoDisposeFutureProviderFamily<void, CatalogKey> preparedAlbumProvider =
+    FutureProvider.autoDispose.family<void, CatalogKey>((ref, key) async {
+      if (!ref.watch(octoProvider.select((octo) => octo.isReady))) return;
+      final detail = await ref.watch(catalogAlbumProvider(key).future);
+      final session = ref.read(octoProvider.notifier).session;
+      if (detail == null || session == null) return;
+      final album = detail.album;
+      try {
+        await session.resolver.resolveAlbum(
+          album: album.title,
+          albumArtist: album.artistName ?? '',
+          tracks: [
+            for (final (index, track) in detail.tracks.indexed)
+              _queryOf(album, track, index + 1),
+          ],
+          search: const {},
+        );
+      } on Object catch (error) {
+        // The tap will try again, and say so if it fails too.
+        debugPrint('[Octo] preparing an album failed: ${error.runtimeType}');
       }
-      return owned;
     });
 
 /// Plays tracks of an external album through the main player. The state is
@@ -87,76 +159,189 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
   final Ref _ref;
   var _request = 0;
 
-  Future<void> play(
-    CatalogAlbumDetail detail,
-    CatalogTrack pressed,
-  ) async {
+  /// Starts [pressed] as soon as it is found, then fills in the rest of the
+  /// album around it.
+  Future<void> play(CatalogAlbumDetail detail, CatalogTrack pressed) async {
     final session = _ref.read(octoProvider.notifier).session;
     if (session == null) return;
     final request = ++_request;
     state = pressed.key;
+    void retry() => _retry(detail, () => play(detail, pressed));
+    final int generation;
+    final LibraryItem first;
     try {
-      final album = detail.album;
-      final tracks = detail.tracks;
-      final owned = await _ref.read(ownedTracksProvider(album.key).future);
-      if (request != _request) return;
-
-      final queries = {
-        for (final (index, track) in tracks.indexed)
-          if (!owned.containsKey(track.key))
-            track.key: _queryOf(album, track, index + 1),
-      };
-      final ids = queries.isEmpty
-          ? const <String, String>{}
-          : await session.resolver.resolveAlbum(
-              album: album.title,
-              albumArtist: album.artistName ?? '',
-              tracks: [...queries.values],
-            );
-      if (request != _request) return;
-
-      final songs = <LibraryItem>[];
-      LibraryItem? start;
-      for (final track in tracks) {
-        final query = queries[track.key];
-        final song =
-            owned[track.key] ??
-            switch (ids[query?.key]) {
-              final id? => _externalSong(id, album, query!),
-              null => null,
-            };
-        if (song == null) continue;
-        songs.add(song);
-        if (track.key == pressed.key) start = song;
-      }
-      if (start == null) {
-        _say(notStreamableMessage);
-        return;
-      }
-      await _ref
-          .read(playbackProvider.notifier)
-          .play(start, songs, _externalAlbum(album));
-    } on OctoException catch (error) {
-      if (request != _request) return;
-      if (error.error == OctoError.auth) {
-        _ref.read(octoProvider.notifier).rejected();
-      } else {
-        _say(
-          error.error == OctoError.notFound
-              ? notStreamableMessage
-              : octoUnavailableMessage,
-        );
-      }
+      final song = await _find(session, detail, pressed, retry);
+      if (song == null || request != _request) return;
+      first = song;
+      final playback = _ref.read(playbackProvider.notifier);
+      final started = playback.play(first, [first], _externalAlbum(detail));
+      generation = playback.queueGeneration;
+      await started;
     } on Object catch (error) {
-      debugPrint('[Octo] starting playback failed: ${error.runtimeType}');
-      if (request == _request) _say(octoUnavailableMessage);
+      if (request == _request) _failed(error, retry);
+      return;
     } finally {
       if (request == _request && mounted) state = null;
     }
+    await _fill(session, detail, pressed, first, generation);
   }
 
-  void _say(String message) =>
-      _ref.read(octoNoticeProvider.notifier).state = OctoNotice(message);
+  /// Puts [track] next in the queue, or at its end.
+  Future<void> enqueue(
+    CatalogAlbumDetail detail,
+    CatalogTrack track, {
+    required bool playNext,
+  }) async {
+    final session = _ref.read(octoProvider.notifier).session;
+    if (session == null) return;
+    void retry() => _retry(
+      detail,
+      () => enqueue(detail, track, playNext: playNext),
+    );
+    try {
+      final song = await _find(session, detail, track, retry);
+      if (song == null) return;
+      final playback = _ref.read(playbackProvider.notifier);
+      final set = _externalAlbum(detail);
+      await (playNext
+          ? playback.playNextAll([song], set: set)
+          : playback.addAllToQueue([song], set: set));
+    } on Object catch (error) {
+      _failed(error, retry);
+    }
+  }
+
+  /// The queue item for one track, saying why when there is none.
+  Future<LibraryItem?> _find(
+    OctoSession session,
+    CatalogAlbumDetail detail,
+    CatalogTrack wanted,
+    void Function() retry,
+  ) async {
+    final album = detail.album;
+    final index = detail.tracks.indexWhere((t) => t.key == wanted.key);
+    if (index < 0) return null;
+    var library = _ref.read(ownedTracksProvider(album.key)).valueOrNull;
+    if (library == null || library.unchecked.contains(wanted.key)) {
+      library = await _checkLibrary(_ref, detail, [index]);
+    }
+    if (library.unchecked.contains(wanted.key)) {
+      _say(libraryCheckFailedMessage, retry);
+      return null;
+    }
+    if (library.owned[wanted.key] case final owned?) return owned;
+    final queries = _queries(detail);
+    final query = queries[index];
+    final ids = await session.resolver.resolveAlbum(
+      album: album.title,
+      albumArtist: album.artistName ?? '',
+      tracks: queries,
+      search: {query.key},
+    );
+    final id = ids[query.key];
+    if (id == null) {
+      _say(notStreamableMessage, retry);
+      return null;
+    }
+    return library.songs[id] ?? _externalSong(id, album, query);
+  }
+
+  Future<void> _fill(
+    OctoSession session,
+    CatalogAlbumDetail detail,
+    CatalogTrack pressed,
+    LibraryItem anchor,
+    int generation,
+  ) async {
+    bool stale() =>
+        !mounted ||
+        _ref.read(playbackProvider.notifier).queueGeneration != generation;
+    try {
+      final album = detail.album;
+      var library = _ref.read(ownedTracksProvider(album.key)).valueOrNull;
+      library ??= await _checkLibrary(_ref, detail, [
+        for (var i = 0; i < detail.tracks.length; i++) i,
+      ]);
+      if (stale()) return;
+      final queries = _queries(detail);
+      final ids = await session.resolver.resolveAlbum(
+        album: album.title,
+        albumArtist: album.artistName ?? '',
+        tracks: [
+          for (final (index, track) in detail.tracks.indexed)
+            if (library.isExternal(track.key)) queries[index],
+        ],
+      );
+      if (stale()) return;
+
+      final before = <LibraryItem>[];
+      final after = <LibraryItem>[];
+      final queued = {anchor.id};
+      var passed = false;
+      for (final (index, track) in detail.tracks.indexed) {
+        if (track.key == pressed.key) {
+          passed = true;
+          continue;
+        }
+        final query = queries[index];
+        final id = library.isExternal(track.key) ? ids[query.key] : null;
+        final song =
+            library.owned[track.key] ??
+            (id == null
+                ? null
+                : library.songs[id] ?? _externalSong(id, album, query));
+        if (song == null || !queued.add(song.id)) continue;
+        (passed ? after : before).add(song);
+      }
+      await _ref
+          .read(playbackProvider.notifier)
+          .completeQueue(
+            anchor,
+            generation: generation,
+            before: before,
+            after: after,
+          );
+    } on Object catch (error) {
+      // The tapped track is playing; a refused login is still worth saying.
+      if (error is OctoException && error.error == OctoError.auth) {
+        _ref.read(octoProvider.notifier).rejected();
+      }
+      debugPrint('[Octo] filling the queue failed: ${error.runtimeType}');
+    }
+  }
+
+  void _retry(CatalogAlbumDetail detail, Future<void> Function() again) {
+    if (!mounted) return;
+    _ref.read(octoProvider.notifier).session?.resolver.forgetMisses();
+    _ref.invalidate(ownedTracksProvider(detail.album.key));
+    unawaited(again());
+  }
+
+  void _failed(Object error, void Function() retry) {
+    final octo = error is OctoException ? error.error : null;
+    if (octo == OctoError.auth) {
+      _ref.read(octoProvider.notifier).rejected();
+      return;
+    }
+    debugPrint('[Octo] starting playback failed: ${error.runtimeType}');
+    _say(
+      octo == OctoError.notFound
+          ? notStreamableMessage
+          : octoUnavailableMessage,
+      retry,
+    );
+  }
+
+  void _say(String message, void Function() retry) =>
+      _ref.read(octoNoticeProvider.notifier).state = OctoNotice(
+        message,
+        retry: retry,
+      );
+
+  static List<TrackQuery> _queries(CatalogAlbumDetail detail) => [
+    for (final (index, track) in detail.tracks.indexed)
+      _queryOf(detail.album, track, index + 1),
+  ];
 
   static LibraryItem _externalSong(
     String id,
@@ -180,12 +365,12 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
 
   /// The set an external queue plays from. Its ID is Rondo's own and goes to
   /// no server.
-  static LibraryItem _externalAlbum(CatalogAlbum album) => LibraryItem(
-    id: 'external-album:${album.source}:${album.id}',
-    name: album.title,
+  static LibraryItem _externalAlbum(CatalogAlbumDetail detail) => LibraryItem(
+    id: 'external-album:${detail.album.source}:${detail.album.id}',
+    name: detail.album.title,
     kind: ItemKind.album,
-    albumArtist: album.artistName,
-    externalCoverUrl: album.coverUrl,
+    albumArtist: detail.album.artistName,
+    externalCoverUrl: detail.album.coverUrl,
     octoExternal: true,
   );
 }

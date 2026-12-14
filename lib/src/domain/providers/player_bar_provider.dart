@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/core/octo/octo_client.dart';
+import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
@@ -188,7 +190,8 @@ class BarControls {
       : _ref.read(playerProvider).setLoopMode(mode);
 
   Future<bool> toggleFavourite(LibraryItem song) async {
-    if (song.octoExternal || _ref.read(isOfflineProvider)) return false;
+    if (_ref.read(isOfflineProvider)) return false;
+    if (song.octoExternal) return _star(song);
     final favorite = !song.userData.isFavorite;
     try {
       await _ref
@@ -203,6 +206,31 @@ class BarControls {
     _local.updateSong(
       song.copyWith(userData: song.userData.copyWith(isFavorite: favorite)),
     );
+    return true;
+  }
+
+  /// An external track is starred through Octo, which also copies it into
+  /// the library.
+  Future<bool> _star(LibraryItem song) async {
+    final session = _ref.read(octoProvider.notifier).session;
+    if (session == null) return false;
+    final favorite = !song.userData.isFavorite;
+    try {
+      await session.client.star(song.id, starred: favorite);
+    } on OctoException catch (error) {
+      if (error.error == OctoError.auth) {
+        _ref.read(octoProvider.notifier).rejected();
+      }
+      return false;
+    }
+    _local.updateSong(
+      song.copyWith(userData: song.userData.copyWith(isFavorite: favorite)),
+    );
+    if (favorite) {
+      _ref.read(octoNoticeProvider.notifier).state = const OctoNotice(
+        'Saved; it will appear in your library shortly',
+      );
+    }
     return true;
   }
 

@@ -304,6 +304,18 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
               color: palette.muted,
             ),
           ),
+          Consumer(
+            builder: (context, ref, _) =>
+                ref.watch(barSongProvider)?.octoExternal ?? false
+                ? const Padding(
+                    padding: EdgeInsets.only(top: 4),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: NotInLibraryBadge(),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
           const SizedBox(height: 12),
           PlayerSeek(extras: song?.extras),
           const SizedBox(height: 12),
@@ -375,7 +387,6 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
     builder: (context, ref, _) {
       final song = ref.watch(barSongProvider);
       if (song == null) return const SizedBox.shrink();
-      if (song.octoExternal) return const NotInLibraryBadge();
       final isOffline = ref.watch(isOfflineProvider);
       final liked = song.userData.isFavorite;
       final palette = AppPalette.from(context);

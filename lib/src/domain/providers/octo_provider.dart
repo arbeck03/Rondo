@@ -15,6 +15,7 @@ import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/storages/keychain_access.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
+import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:jplayer/src/providers/current_server_type_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,9 +30,12 @@ const notStreamableMessage = 'This track is not available for streaming';
 
 /// Something to tell the listener about Octo, shown once.
 class OctoNotice {
-  const OctoNotice(this.message);
+  const OctoNotice(this.message, {this.retry});
 
   final String message;
+
+  /// Offered as "Retry" beside the message.
+  final void Function()? retry;
 }
 
 final octoNoticeProvider = StateProvider<OctoNotice?>((ref) => null);
@@ -405,6 +409,23 @@ class OctoNotifier extends StateNotifier<OctoState> {
       error == OctoError.notFound
           ? notStreamableMessage
           : 'Could not stream "${item.name}". Skipping.',
+      retry: () => _retry(item),
+    );
+  }
+
+  /// Goes back to a track that was skipped and tries its stream again.
+  void _retry(LibraryItem item) {
+    final session = this.session;
+    if (session == null) return;
+    session.resolver.forgetMisses();
+    session.relay.forgive(item.id);
+    final index = _ref
+        .read(playbackProvider)
+        .songs
+        .indexWhere((song) => song.id == item.id);
+    if (index < 0) return;
+    unawaited(
+      _ref.read(playbackProvider.notifier).skipTo(index, autoPlay: true),
     );
   }
 

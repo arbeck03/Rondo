@@ -257,6 +257,17 @@ class OctoClient {
     });
   }
 
+  /// Stars or unstars a track. Starring one that is not in the library yet
+  /// has the server copy it there.
+  Future<void> star(String id, {required bool starred}) async {
+    try {
+      await call(starred ? 'star' : 'unstar', {'id': id});
+    } on OctoException catch (error) {
+      // Nothing to unstar yet.
+      if (starred || error.error != OctoError.notFound) rethrow;
+    }
+  }
+
   static T _parse<T>(T Function() parse) {
     try {
       return parse();

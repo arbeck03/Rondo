@@ -316,21 +316,20 @@ class _QueueRowState extends ConsumerState<_QueueRow> {
                 ),
               ),
               const SizedBox(width: 10),
-              if (!song.octoExternal)
-                IconButton(
-                  onPressed: widget.onLikePressed,
-                  tooltip: liked ? s.removeFavourite : s.addFavourite,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 44,
-                    height: 44,
-                  ),
-                  icon: RondoIcon(
-                    liked ? RondoIcons.heartFilled : RondoIcons.heart,
-                    size: 20,
-                    color: liked ? palette.favourite : palette.muted,
-                  ),
+              IconButton(
+                onPressed: widget.onLikePressed,
+                tooltip: liked ? s.removeFavourite : s.addFavourite,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 44,
+                  height: 44,
                 ),
+                icon: RondoIcon(
+                  liked ? RondoIcons.heartFilled : RondoIcons.heart,
+                  size: 20,
+                  color: liked ? palette.favourite : palette.muted,
+                ),
+              ),
               _optionsButton(),
             ],
           ),

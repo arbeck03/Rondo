@@ -131,6 +131,7 @@ class MiniPlayer extends StatelessWidget {
     required this.onNext,
     this.cover,
     this.subtitleColor,
+    this.mark,
     super.key,
   });
 
@@ -139,6 +140,9 @@ class MiniPlayer extends StatelessWidget {
   /// The artist, or "Playing on …" while casting.
   final String subtitle;
   final Color? subtitleColor;
+
+  /// A chip after the subtitle.
+  final Widget? mark;
 
   /// 0–1.
   final double progress;
@@ -189,14 +193,24 @@ class MiniPlayer extends StatelessWidget {
                               height: 1.35,
                             ),
                           ),
-                          Text(
-                            subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: RondoText.caption.copyWith(
-                              color: subtitleColor ?? p.muted,
-                              height: 1.35,
-                            ),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: RondoText.caption.copyWith(
+                                    color: subtitleColor ?? p.muted,
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ),
+                              if (mark != null) ...[
+                                const SizedBox(width: 6),
+                                mark!,
+                              ],
+                            ],
                           ),
                         ],
                       ),
