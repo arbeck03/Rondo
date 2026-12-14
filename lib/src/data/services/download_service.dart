@@ -140,6 +140,8 @@ class DownloadService {
   }
 
   Future<void> _fetchExternal(DownloadTask task, Uri uri) async {
+    // Unknown until the response says how long the track is.
+    task.progress.value = null;
     task.status.value = DownloadStatus.downloading;
     _directCancelled.remove(task.id);
     final partial = File('${task.destination}.part');

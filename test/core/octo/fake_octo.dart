@@ -19,6 +19,12 @@ class FakeOcto {
   ];
   var rejectLogin = false;
 
+  /// This many searches find nothing first, as a throttled server does.
+  var emptyAnswers = 0;
+
+  /// Statuses the next searches answer with instead, in order.
+  final searchStatuses = <int>[];
+
   /// `search3` results by the query text; anything else finds nothing.
   final songSearches = <String, List<Map<String, Object>>>{};
   final albumSearches = <String, List<Map<String, Object>>>{};
@@ -80,6 +86,9 @@ class FakeOcto {
     } else if (method == 'stream' || method == 'download') {
       final answer = streams.length > 1 ? streams.removeAt(0) : streams.first;
       await answer(response);
+    } else if (method == 'search3' && searchStatuses.isNotEmpty) {
+      response.statusCode = searchStatuses.removeAt(0);
+      response.headers.set('retry-after', '0');
     } else if (method == 'getAlbum' && !albums.containsKey(params['id'])) {
       await error(70)(response);
     } else {
@@ -87,7 +96,9 @@ class FakeOcto {
         'status': 'ok',
         if (method == 'getOpenSubsonicExtensions')
           'openSubsonicExtensions': extensions,
-        if (method == 'search3')
+        if (method == 'search3' && emptyAnswers-- > 0)
+          'searchResult3': const <String, Object>{}
+        else if (method == 'search3')
           'searchResult3': {
             'song': songSearches[params['query']] ?? const <Object>[],
             'album': albumSearches[params['query']] ?? const <Object>[],

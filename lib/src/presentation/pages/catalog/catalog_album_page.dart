@@ -4,6 +4,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/presentation/widgets/song_download_mark.dart';
+import 'package:jplayer/src/domain/providers/catalog_downloads_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/resources/resources.dart';
@@ -141,6 +143,9 @@ class _CatalogAlbumPageState extends ConsumerState<CatalogAlbumPage> {
         ? ref.watch(ownedTracksProvider(album.key)).valueOrNull
         : null;
     if (octo) ref.watch(preparedAlbumProvider(album.key));
+    final ids = octo
+        ? ref.watch(catalogTrackIdsProvider(album.key)).valueOrNull
+        : null;
     final sections = _discSections(tracks);
     return [
       for (final section in sections) ...[
@@ -159,6 +164,7 @@ class _CatalogAlbumPageState extends ConsumerState<CatalogAlbumPage> {
             final active = preview.track == track.key;
             return _TrackRow(
               track: track,
+              songId: ids?[track.key],
               position: track.trackNumber ?? index + 1,
               external: library != null && library.isExternal(track.key),
               preview: !octo,
@@ -381,6 +387,7 @@ class _TrackRow extends StatefulWidget {
     this.external = false,
     this.preview = true,
     this.onMenu,
+    this.songId,
     this.onTap,
   });
 
@@ -403,6 +410,9 @@ class _TrackRow extends StatefulWidget {
 
   /// Opens the menu of a track that plays in full.
   final VoidCallback? onMenu;
+
+  /// The item the track is downloaded as, when known.
+  final String? songId;
   final VoidCallback? onTap;
 
   @override
@@ -507,6 +517,8 @@ class _TrackRowState extends State<_TrackRow> {
                     color: secondary,
                   ),
                 ),
+                if (widget.songId case final id?)
+                  SongDownloadMark(songId: id, size: isTablet ? 16 : 14),
                 if (actions != null) ContextMenuButton(actionsBuilder: actions),
                 if (menu != null)
                   IconButton(
@@ -787,6 +799,9 @@ class _MobileCatalogAlbum extends ConsumerWidget {
         ? ref.watch(ownedTracksProvider(album.key)).valueOrNull
         : null;
     if (octo) ref.watch(preparedAlbumProvider(album.key));
+    final ids = octo
+        ? ref.watch(catalogTrackIdsProvider(album.key)).valueOrNull
+        : null;
     final discs = _CatalogAlbumPageState._discSections(tracks);
     return [
       for (final disc in discs) ...[
@@ -805,6 +820,7 @@ class _MobileCatalogAlbum extends ConsumerWidget {
             final active = preview.track == track.key;
             return _MobileTrackRow(
               track: track,
+              songId: ids?[track.key],
               position: track.trackNumber ?? index + 1,
               active: active,
               loading: (active && preview.loading) || lookingUp == track.key,
@@ -850,6 +866,7 @@ class _MobileTrackRow extends StatelessWidget {
     required this.onPreview,
     this.external = false,
     this.onMenu,
+    this.songId,
     this.onPlay,
   });
 
@@ -864,6 +881,7 @@ class _MobileTrackRow extends StatelessWidget {
   /// Plays the whole track; replaces the preview when set.
   final VoidCallback? onPlay;
   final VoidCallback? onMenu;
+  final String? songId;
 
   @override
   Widget build(BuildContext context) {
@@ -917,6 +935,7 @@ class _MobileTrackRow extends StatelessWidget {
                   ],
                 ),
               ),
+              if (songId case final id?) SongDownloadMark(songId: id),
               if (canPreview)
                 SizedBox.square(
                   dimension: 44,

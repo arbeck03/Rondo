@@ -248,5 +248,11 @@ Candidate<T>? _oneOf<T>(TrackQuery query, List<Candidate<T>> tier) {
       return null;
     }
   }
-  return fitting.first;
+  // Of equals, the one at the same place on its disc.
+  return fitting.firstWhere(
+    (candidate) =>
+        candidate.discNumber == query.discNumber &&
+        candidate.trackNumber == query.trackNumber,
+    orElse: () => fitting.first,
+  );
 }

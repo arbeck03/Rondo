@@ -9,9 +9,19 @@ import 'package:jplayer/src/domain/models/models.dart';
 enum OctoError { auth, notFound, unavailable }
 
 class OctoException implements Exception {
-  const OctoException(this.error);
+  const OctoException(
+    this.error, {
+    this.throttled = false,
+    this.retryAfter,
+  });
 
   final OctoError error;
+
+  /// The server answered `429` or `502`: worth asking again after a wait.
+  final bool throttled;
+
+  /// The wait the server named, if it did.
+  final Duration? retryAfter;
 
   @override
   String toString() => 'OctoException(${error.name})';
@@ -151,6 +161,16 @@ class OctoClient {
       throw const OctoException(OctoError.unavailable);
     }
     if (response.statusCode == 401) throw const OctoException(OctoError.auth);
+    if (response.statusCode == 429 || response.statusCode == 502) {
+      final seconds = int.tryParse(
+        response.headers.value('retry-after')?.trim() ?? '',
+      );
+      throw OctoException(
+        OctoError.unavailable,
+        throttled: true,
+        retryAfter: seconds == null ? null : Duration(seconds: seconds),
+      );
+    }
     final body = subsonicBody(response.data);
     if (response.statusCode != 200 || body == null) {
       throw const OctoException(OctoError.unavailable);

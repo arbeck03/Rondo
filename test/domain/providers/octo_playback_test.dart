@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/main.dart';
+import 'package:jplayer/src/domain/providers/catalog_downloads_provider.dart';
 import 'package:jplayer/src/domain/providers/external_library_provider.dart';
 import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
 import 'package:jplayer/src/core/downloads/download_paths.dart';
@@ -241,6 +242,9 @@ void main() {
         currentServerIdProvider.overrideWith((_) => 'server'),
         currentServerTypeProvider.overrideWith((_) => ServerType.subsonic),
         secureStorageProvider.overrideWithValue(const FlutterSecureStorage()),
+        octoPacingProvider.overrideWithValue(
+          (gap: Duration.zero, retryWait: Duration.zero),
+        ),
         octoClientFactoryProvider.overrideWithValue(
           (url, credentials) =>
               OctoClient(baseUrl: octo.base, credentials: credentials),
@@ -256,6 +260,22 @@ void main() {
       container.dispose();
     });
     return container;
+  }
+
+  /// The album as Octo lists it, holding the one track the library lacks.
+  void serveAlbum() {
+    const listing = {
+      'id': 'al-1',
+      'name': 'Wireframe',
+      'artist': 'Harbor Static',
+    };
+    octo.albumSearches['Harbor Static Wireframe'] = [
+      {...listing, 'songCount': 2},
+    ];
+    octo.albums['al-1'] = {
+      ...listing,
+      'song': [octoSong('octo-2', 'Ground Loop', track: 2)],
+    };
   }
 
   Future<bool> enable(ProviderContainer container, {String? password}) async {
@@ -506,6 +526,7 @@ void main() {
 
   test('- opening an album looks it up once, not track by track', () async {
     library.clear();
+    serveAlbum();
     final app = container();
     await enable(app);
     octo.calls.clear();
@@ -519,7 +540,7 @@ void main() {
     );
     open.close();
 
-    expect(octo.calls, ['search3']);
+    expect(octo.calls, ['search3', 'getAlbum']);
   });
 
   testWidgets('- an external track offers what a library track does', (
@@ -604,7 +625,37 @@ void main() {
     );
   });
 
+  test('- an album page knows what each track is downloaded as', () async {
+    final app = container();
+    await enable(app);
+    await app
+        .read(externalPlaybackProvider.notifier)
+        .itemFor(_detail, _detail.tracks.last);
+    const key = (source: 'catalog', id: '7');
+    final open = app.listen(catalogTrackIdsProvider(key), (_, _) {});
+    await app.read(ownedTracksProvider(key).future);
+
+    final ids = await app.read(catalogTrackIdsProvider(key).future);
+    open.close();
+
+    expect(ids.values, ['navidrome-1', 'octo-2']);
+  });
+
+  test('- a track the library has costs Octo nothing', () async {
+    final app = container();
+    await enable(app);
+    octo.calls.clear();
+
+    final song = await app
+        .read(externalPlaybackProvider.notifier)
+        .itemFor(_detail, _detail.tracks.first);
+
+    expect(song!.id, 'navidrome-1');
+    expect(octo.calls, isEmpty);
+  });
+
   test('- an album is copied to the library through Octo', () async {
+    serveAlbum();
     final app = container();
     await enable(app);
     final external = app.read(externalPlaybackProvider.notifier);
@@ -616,7 +667,7 @@ void main() {
     expect(await library.addToPlaylist('list-1', songs.last), isTrue);
 
     final star = octo.queries.lastWhere((u) => u.path.endsWith('star'));
-    expect(star.queryParameters['id'], 'octo-2');
+    expect(star.queryParameters['albumId'], 'al-1');
     final update = octo.queries.last.queryParameters;
     expect(update['playlistId'], 'list-1');
     expect(update['songIdToAdd'], 'octo-2');

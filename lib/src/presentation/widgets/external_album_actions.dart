@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/domain/providers/catalog_downloads_provider.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -140,8 +141,11 @@ List<ContextMenuAction> externalAlbumActions(
       () => withTracks((detail, songs) async {
         say('Downloading ${songs.length} songs');
         // One at a time: each external one is a fetch from Octo.
+        final queued = container.read(queuedDownloadsProvider.notifier)
+          ..update((ids) => {...ids, for (final song in songs) song.id});
         for (final song in songs) {
           await downloads.downloadSong(song);
+          queued.update((ids) => {...ids}..remove(song.id));
         }
       }),
     ),

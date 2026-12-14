@@ -48,6 +48,15 @@ final octoClientFactoryProvider = Provider<OctoClientFactory>(
       (url, credentials) => OctoClient(baseUrl: url, credentials: credentials),
 );
 
+/// How the resolver spaces its requests: between one and the next, and before
+/// the one retry.
+final octoPacingProvider = Provider<({Duration gap, Duration retryWait})>(
+  (ref) => (
+    gap: const Duration(milliseconds: 350),
+    retryWait: const Duration(seconds: 2),
+  ),
+);
+
 enum OctoStatus {
   loading,
 
@@ -390,13 +399,19 @@ class OctoNotifier extends StateNotifier<OctoState> {
     final resolver = OctoResolver(
       client: client,
       cache: OctoIdCache(scope: '$serverId|$userId'),
+      gap: _ref.read(octoPacingProvider).gap,
+      retryWait: _ref.read(octoPacingProvider).retryWait,
     );
     _session = OctoSession(
       client: client,
       resolver: resolver,
       relay: OctoRelay(
         streamUri: client.streamUri,
-        findAgain: (item) => resolver.refresh(TrackQuery.ofItem(item)),
+        findAgain: (item, failed) => resolver.refresh(
+          TrackQuery.ofItem(item),
+          failed: failed,
+          albumArtist: item.albumArtist,
+        ),
         onFailure: _onStreamFailure,
       ),
     );
@@ -417,7 +432,6 @@ class OctoNotifier extends StateNotifier<OctoState> {
   void _retry(LibraryItem item) {
     final session = this.session;
     if (session == null) return;
-    session.resolver.forgetMisses();
     session.relay.forgive(item.id);
     final index = _ref
         .read(playbackProvider)

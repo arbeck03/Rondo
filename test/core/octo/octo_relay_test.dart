@@ -27,7 +27,7 @@ void main() {
     octo = await FakeOcto.start();
     relay = OctoRelay(
       streamUri: (id) => Uri.parse('${octo.base}/rest/stream?id=$id&t=secret'),
-      findAgain: (_) async {
+      findAgain: (_, _) async {
         lookups++;
         return 'so-2';
       },
@@ -89,14 +89,16 @@ void main() {
     expect(octo.count('stream'), 2);
   });
 
-  test('a lasting 502 is given up, also when the player asks again', () async {
+  test('a second 502 looks the track up once more, then gives up', () async {
     octo.streams.add(FakeOcto.status(502));
 
     final uri = await relay.register(item);
     expect((await fetch(uri)).$1, 502);
     expect((await fetch(uri)).$1, 502);
 
-    expect(octo.count('stream'), 2);
+    expect(lookups, 1);
+    expect(octo.count('stream'), 3);
+    expect(octo.queries.last.queryParameters['id'], 'so-2');
     expect(failures, [OctoError.unavailable]);
   });
 

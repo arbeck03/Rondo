@@ -26,7 +26,7 @@ class _Stream {
 class OctoRelay {
   OctoRelay({
     required Uri Function(String octoId) streamUri,
-    Future<String?> Function(LibraryItem item)? findAgain,
+    Future<String?> Function(LibraryItem item, String failed)? findAgain,
     OctoStreamFailure? onFailure,
     HttpClient Function()? httpClient,
     this.retryDelay = const Duration(seconds: 1),
@@ -38,7 +38,7 @@ class OctoRelay {
        _httpClient = httpClient ?? HttpClient.new;
 
   final Uri Function(String octoId) _streamUri;
-  final Future<String?> Function(LibraryItem item)? _findAgain;
+  final Future<String?> Function(LibraryItem item, String failed)? _findAgain;
   final OctoStreamFailure? _onFailure;
   final HttpClient Function() _httpClient;
   final Duration retryDelay;
@@ -149,10 +149,19 @@ class OctoRelay {
       final status = response?.statusCode;
       if (status == null || status == HttpStatus.badGateway) {
         unawaited(_discard(response));
-        if (retried) throw const OctoException(OctoError.unavailable);
-        retried = true;
-        debugPrint('[Octo] stream failed (${status ?? 'network'}); retrying');
-        await Future<void>.delayed(retryDelay);
+        if (!retried) {
+          retried = true;
+          debugPrint('[Octo] stream failed (${status ?? 'network'}); retrying');
+          await Future<void>.delayed(retryDelay);
+          continue;
+        }
+        // Twice for the same ID: it may have gone stale. A broken network
+        // says nothing about the ID.
+        if (status == null || lookedUp) {
+          throw const OctoException(OctoError.unavailable);
+        }
+        lookedUp = true;
+        await _replace(stream);
         continue;
       }
       final type = response!.headers.contentType?.mimeType.toLowerCase();
@@ -177,14 +186,20 @@ class OctoRelay {
       }
       if (status < 300 && error == OctoError.notFound && !lookedUp) {
         lookedUp = true;
-        final again = await _findAgain?.call(stream.item);
-        if (again != null) {
-          stream.octoId = again;
-          continue;
-        }
+        await _replace(stream);
+        continue;
       }
       throw OctoException(error);
     }
+  }
+
+  /// Gives [stream] a new ID, or ends it as not available when there is none.
+  Future<void> _replace(_Stream stream) async {
+    final again = await _findAgain?.call(stream.item, stream.octoId);
+    if (again == null || again == stream.octoId) {
+      throw const OctoException(OctoError.notFound);
+    }
+    stream.octoId = again;
   }
 
   /// Copies [upstream] to the player, chunked when its length is unknown. A

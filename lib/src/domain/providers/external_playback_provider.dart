@@ -134,16 +134,14 @@ final AutoDisposeFutureProviderFamily<void, CatalogKey> preparedAlbumProvider =
       final detail = await ref.watch(catalogAlbumProvider(key).future);
       final session = ref.read(octoProvider.notifier).session;
       if (detail == null || session == null) return;
+      final library = await ref.watch(ownedTracksProvider(key).future);
+      if (!detail.tracks.any((track) => library.isExternal(track.key))) return;
       final album = detail.album;
       try {
-        await session.resolver.resolveAlbum(
+        await session.resolver.prepare(
           album: album.title,
           albumArtist: album.artistName ?? '',
-          tracks: [
-            for (final (index, track) in detail.tracks.indexed)
-              _queryOf(album, track, index + 1),
-          ],
-          search: const {},
+          tracks: ExternalPlaybackNotifier.queriesOf(detail),
         );
       } on Object catch (error) {
         // The tap will try again, and say so if it fails too.
@@ -241,14 +239,15 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
           for (var i = 0; i < detail.tracks.length; i++) i,
         ]);
       }
-      final queries = _queries(detail);
+      final queries = queriesOf(detail);
       final ids = await session.resolver.resolveAlbum(
         album: album.title,
         albumArtist: album.artistName ?? '',
-        tracks: [
+        tracks: queries,
+        fill: {
           for (final (index, track) in detail.tracks.indexed)
-            if (library.isExternal(track.key)) queries[index],
-        ],
+            if (library.isExternal(track.key)) queries[index].key,
+        },
       );
       final items = <String, LibraryItem>{};
       for (final (index, track) in detail.tracks.indexed) {
@@ -261,7 +260,15 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
                 : library.songs[id] ?? _externalSong(id, album, query));
         if (song != null) items[song.id] = song;
       }
-      if (items.isEmpty) _say(notStreamableMessage, retry);
+      final external = [
+        for (final (index, track) in detail.tracks.indexed)
+          if (library.isExternal(track.key)) queries[index].key,
+      ];
+      // Nothing at all, or nothing beyond what the library has: say so.
+      if (items.isEmpty ||
+          (external.isNotEmpty && !external.any(ids.containsKey))) {
+        _say(notStreamableMessage, retry);
+      }
       return [...items.values];
     } on Object catch (error) {
       _failed(error, retry);
@@ -291,13 +298,13 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
       return null;
     }
     if (library.owned[wanted.key] case final owned?) return owned;
-    final queries = _queries(detail);
+    final queries = queriesOf(detail);
     final query = queries[index];
     final ids = await session.resolver.resolveAlbum(
       album: album.title,
       albumArtist: album.artistName ?? '',
       tracks: queries,
-      search: {query.key},
+      pressed: query.key,
     );
     final id = ids[query.key];
     if (id == null) {
@@ -324,15 +331,28 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
         for (var i = 0; i < detail.tracks.length; i++) i,
       ]);
       if (stale()) return;
-      final queries = _queries(detail);
-      final ids = await session.resolver.resolveAlbum(
-        album: album.title,
-        albumArtist: album.artistName ?? '',
-        tracks: [
-          for (final (index, track) in detail.tracks.indexed)
-            if (library.isExternal(track.key)) queries[index],
-        ],
-      );
+      final queries = queriesOf(detail);
+      // An external track that was found without finding its album: the
+      // lookup has just failed, so only what is known is queued.
+      final lost =
+          anchor.octoExternal &&
+          await session.resolver.albumId(
+                album.title,
+                album.artistName ?? '',
+              ) ==
+              null;
+      final ids = lost
+          ? await session.resolver.known(queries)
+          : await session.resolver.resolveAlbum(
+              album: album.title,
+              albumArtist: album.artistName ?? '',
+              tracks: queries,
+              fill: {
+                for (final (index, track) in detail.tracks.indexed)
+                  if (track.key != pressed.key && library.isExternal(track.key))
+                    queries[index].key,
+              },
+            );
       if (stale()) return;
 
       final before = <LibraryItem>[];
@@ -373,7 +393,6 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
 
   void _retry(CatalogAlbumDetail detail, Future<void> Function() again) {
     if (!mounted) return;
-    _ref.read(octoProvider.notifier).session?.resolver.forgetMisses();
     _ref.invalidate(ownedTracksProvider(detail.album.key));
     unawaited(again());
   }
@@ -399,7 +418,8 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
         retry: retry,
       );
 
-  static List<TrackQuery> _queries(CatalogAlbumDetail detail) => [
+  /// What each track of [detail] is looked up by.
+  static List<TrackQuery> queriesOf(CatalogAlbumDetail detail) => [
     for (final (index, track) in detail.tracks.indexed)
       _queryOf(detail.album, track, index + 1),
   ];

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/src/presentation/widgets/top_messenger.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
@@ -411,7 +412,6 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       });
 
     return MaterialApp.router(
-      scaffoldMessengerKey: _scaffoldMessengerKey,
       theme: Themes.of(
         ref.watch(colorThemeProvider),
         font: ref.watch(appFontProvider),
@@ -438,12 +438,16 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
         final body = supportsLandscapePlayer
             ? LandscapePlayerScope(child: child!)
             : child!;
-        if (!ref.watch(usesSystemVolumeProvider) && !kDebugMode) return body;
-        return Stack(
-          children: [
-            Positioned.fill(child: body),
-            const Positioned.fill(child: VolumeHud()),
-          ],
+        return TopMessenger(
+          key: _scaffoldMessengerKey,
+          child: !ref.watch(usesSystemVolumeProvider) && !kDebugMode
+              ? body
+              : Stack(
+                  children: [
+                    Positioned.fill(child: body),
+                    const Positioned.fill(child: VolumeHud()),
+                  ],
+                ),
         );
       },
     );
