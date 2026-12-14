@@ -458,3 +458,37 @@ Run it with `flutter run -d linux`; `--dart-define=RONDO_START=/gallery` opens t
   version is out. Dismissing it hides that version until the next one.
 - **Left out**: the board's "Share what Rondo found?" DLNA prompt, which
   would send device data somewhere new (Q5).
+
+## Milestone 10: packaging (2026-12-14)
+
+Every push to a `desktop/**` branch builds these as workflow artifacts
+(`.github/workflows/desktop-build.yaml`):
+
+| System | Files | Notes |
+|---|---|---|
+| Linux | `Rondo-x86_64.AppImage`, `rondo-linux-x64.tar.gz` | Libraries bundled by `linux/packaging/bundle-libs.sh`; built on Ubuntu 24.04, so it needs glibc 2.39 or newer. |
+| Linux | `Rondo.flatpak` | freedesktop 25.08 runtime; covers older distributions. No update check (Flatpak updates itself). |
+| Windows | `Rondo-Setup-x64.exe`, portable zip | Inno Setup (`windows/installer/rondo.iss`): per-user install, no UAC prompt, removes the launch-at-login value when uninstalled. |
+| macOS | `Rondo-macOS.dmg` | Ad-hoc signature (Q8): the first start needs right-click › Open. |
+
+**Releasing a version**
+
+1. Set `version:` in pubspec.yaml.
+2. Push a tag named `desktop-v<version>`, e.g. `git tag desktop-v1.2.0 && git push rondo desktop-v1.2.0`.
+3. CI builds everything and creates a **draft** GitHub release with the
+   five files.
+4. Publish the draft. Only then do installed apps see the new version
+   (Settings › Desktop and the Home banner).
+
+**Install notes**
+
+- AppImage: `chmod +x Rondo-x86_64.AppImage` and run it.
+- Flatpak: `flatpak install --user Rondo.flatpak` (needs the freedesktop
+  25.08 runtime from Flathub).
+- Windows: SmartScreen warns about the unsigned installer: More info ›
+  Run anyway.
+- macOS: drag Rondo to Applications, then right-click › Open the first
+  time.
+
+Not done: an AppImage built on this VM (the build tool is downloaded and
+run in CI only), Flathub submission, and Windows/Apple code signing (Q8).

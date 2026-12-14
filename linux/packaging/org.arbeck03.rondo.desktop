@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Rondo
+GenericName=Music player
+Comment=Music player for Navidrome and other Subsonic servers
+Exec=rondo
+Icon=org.arbeck03.rondo
+Categories=AudioVideo;Audio;Player;Music;
+Keywords=music;navidrome;subsonic;opensubsonic;player;
+Terminal=false
+StartupWMClass=rondo
+X-AppImage-Version=@VERSION@

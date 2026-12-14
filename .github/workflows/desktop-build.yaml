@@ -1,11 +1,17 @@
 name: Desktop build
 
-# Builds the desktop app on each push to a desktop branch and keeps the
-# unsigned builds as workflow artifacts for 14 days. Nothing is released.
+# Builds and packages the desktop app on each push to a desktop branch:
+# AppImage and Flatpak, a Windows installer, and an ad-hoc signed dmg. They
+# are kept as workflow artifacts for 14 days.
+#
+# A tag named desktop-v<version> (e.g. desktop-v1.2.0) also puts them in a
+# DRAFT GitHub release. Drafts are not "latest", so the apps' update check
+# only sees the version once the draft is published by hand.
 
 on:
   push:
     branches: ['desktop/**']
+    tags: ['desktop-v*']
   workflow_dispatch:
 
 permissions:
@@ -19,7 +25,25 @@ env:
   FLUTTER_VERSION: 3.47.9
 
 jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        # The tag's version for a release, otherwise pubspec's (without the
+        # build number).
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/desktop-v* ]]; then
+            version="${GITHUB_REF#refs/tags/desktop-v}"
+          else
+            version=$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml)
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   linux:
+    needs: version
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +55,7 @@ jobs:
             if sudo apt-get update -qq > apt.log 2>&1 &&
               sudo apt-get install -y -qq clang cmake ninja-build pkg-config \
                 libgtk-3-dev libmpv-dev libayatana-appindicator3-dev \
-                libsecret-1-dev libnotify-dev >> apt.log 2>&1; then
+                libsecret-1-dev libnotify-dev patchelf >> apt.log 2>&1; then
               exit 0
             fi
             sleep 20
@@ -47,14 +71,52 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter test test/presentation/desktop test/presentation/themes
-      - run: flutter build linux --release
+      - run: flutter build linux --release --build-name=${{ needs.version.outputs.version }}
+      - name: Bundle libraries
+        run: linux/packaging/bundle-libs.sh build/linux/x64/release/bundle
+      - name: AppImage
+        run: |
+          linux/packaging/make-appimage.sh build/linux/x64/release/bundle \
+            "$PWD/Rondo-x86_64.AppImage" "${{ needs.version.outputs.version }}"
+      - name: Bundle archive
+        run: tar -C build/linux/x64/release -czf rondo-linux-x64.tar.gz bundle
       - uses: actions/upload-artifact@v4
         with:
           name: rondo-linux-x64
-          path: build/linux/x64/release/bundle
+          path: |
+            Rondo-x86_64.AppImage
+            rondo-linux-x64.tar.gz
+          retention-days: 14
+
+  flatpak:
+    needs: [version, linux]
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-25.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: rondo-linux-x64
+      - name: Stage
+        run: |
+          tar -xzf rondo-linux-x64.tar.gz
+          linux/packaging/flatpak/stage.sh bundle "${{ needs.version.outputs.version }}"
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: Rondo.flatpak
+          manifest-path: linux/packaging/flatpak/org.arbeck03.rondo.yml
+          cache: false
+          upload-artifact: false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rondo-flatpak
+          path: Rondo.flatpak
           retention-days: 14
 
   macos:
+    needs: version
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -75,7 +137,7 @@ jobs:
       - name: Build (ad-hoc signed)
         run: |
           set -o pipefail
-          flutter build macos --release 2>&1 | tee build.log
+          flutter build macos --release --build-name=${{ needs.version.outputs.version }} 2>&1 | tee build.log
       - name: Report build errors
         if: failure()
         # Annotations can be read without signing in, unlike job logs. A step
@@ -88,17 +150,24 @@ jobs:
           echo "::error title=Build errors::${errors}"
           last=$(grep -vE "^ *#[0-9]|asynchronous suspension| = " build.log | tail -n 30 | join)
           echo "::warning title=End of the build log::${last}"
-      - name: Zip
+      - name: Disk image
+        # Unsigned by Apple (Q8): sealed with an ad-hoc signature, so the
+        # first start needs right-click › Open.
         run: |
-          cd build/macos/Build/Products/Release
-          ditto -c -k --keepParent Rondo.app "$GITHUB_WORKSPACE/rondo-macos.zip"
+          app=build/macos/Build/Products/Release/Rondo.app
+          codesign --force --deep --sign - "$app"
+          mkdir dmg
+          cp -R "$app" dmg/
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname Rondo -srcfolder dmg -ov -format UDZO Rondo-macOS.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: rondo-macos
-          path: rondo-macos.zip
+          path: Rondo-macOS.dmg
           retention-days: 14
 
   windows:
+    needs: version
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -115,7 +184,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          flutter build windows --release 2>&1 | tee build.log
+          flutter build windows --release --build-name=${{ needs.version.outputs.version }} 2>&1 | tee build.log
       - name: Report build errors
         if: failure()
         shell: bash
@@ -124,8 +193,43 @@ jobs:
           join() { awk '{ gsub(/%/, "%25"); printf "%s%%0A", substr($0, 1, 400) }'; }
           errors=$(grep -E "error|Error|failed" build.log | tail -n 60 | join)
           echo "::error title=Build errors::${errors}"
+      - name: Installer
+        shell: pwsh
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            choco install innosetup -y --no-progress
+            "C:\Program Files (x86)\Inno Setup 6" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+            $env:PATH += ";C:\Program Files (x86)\Inno Setup 6"
+          }
+          iscc /DMyAppVersion=${{ needs.version.outputs.version }} windows\installer\rondo.iss
+      - name: Portable zip
+        shell: pwsh
+        run: Compress-Archive -Path build\windows\x64\runner\Release\* -DestinationPath Rondo-Windows-x64-portable.zip
       - uses: actions/upload-artifact@v4
         with:
           name: rondo-windows-x64
-          path: build/windows/x64/runner/Release
+          path: |
+            build/windows/installer/Rondo-Setup-x64.exe
+            Rondo-Windows-x64-portable.zip
           retention-days: 14
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    needs: [version, linux, flatpak, macos, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft \
+            --title "Rondo desktop ${{ needs.version.outputs.version }}" \
+            --notes "Unsigned builds. macOS: right-click Rondo › Open the first time. Windows: SmartScreen › More info › Run anyway." \
+            out/Rondo-x86_64.AppImage out/Rondo.flatpak out/Rondo-macOS.dmg \
+            out/Rondo-Setup-x64.exe out/Rondo-Windows-x64-portable.zip

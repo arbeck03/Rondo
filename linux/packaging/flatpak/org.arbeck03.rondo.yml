@@ -1,0 +1,48 @@
+app-id: org.arbeck03.rondo
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+command: rondo
+
+# The bundle already carries every library it needs (bundle-libs.sh), with
+# rpaths rewritten to $ORIGIN; the runtime only supplies glibc, GL and
+# Wayland. eu-strip must not touch those bundled objects.
+build-options:
+  no-debuginfo: true
+
+finish-args:
+  - --share=ipc
+  # The music server, Chromecast and DLNA speakers (mDNS and SSDP).
+  - --share=network
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --device=dri
+  # flutter_secure_storage keeps the server password in the keyring.
+  - --talk-name=org.freedesktop.secrets
+  # connectivity_plus watches the network through NetworkManager.
+  - --system-talk-name=org.freedesktop.NetworkManager
+  # System media controls: audio_service_mpris registers
+  # org.mpris.MediaPlayer2.rondo.instance<pid>.
+  - --own-name=org.mpris.MediaPlayer2.rondo.*
+  # The tray icon and song notifications.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.freedesktop.Notifications
+  # Downloads can go to the Music folder (Settings › Connection).
+  - --filesystem=xdg-music
+
+modules:
+  - name: rondo
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib/rondo
+      - cp -a bundle/. /app/lib/rondo/
+      - install -Dm755 rondo /app/bin/rondo
+      - install -Dm644 org.arbeck03.rondo.desktop -t /app/share/applications
+      - install -Dm644 org.arbeck03.rondo.png -t /app/share/icons/hicolor/256x256/apps
+      - install -Dm644 org.arbeck03.rondo.svg -t /app/share/icons/hicolor/scalable/apps
+      - install -Dm644 org.arbeck03.rondo.metainfo.xml -t /app/share/metainfo
+    sources:
+      # Filled by stage.sh from a finished `flutter build linux` bundle.
+      - type: dir
+        path: stage

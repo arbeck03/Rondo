@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.arbeck03.rondo</id>
+  <name>Rondo</name>
+  <summary>Music player for Navidrome and other Subsonic servers</summary>
+  <developer id="io.github.arbeck03">
+    <name>arbeck03</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <description>
+    <p>
+      Rondo plays the music on your own Navidrome, Subsonic or OpenSubsonic
+      server. Browse your library, build playlists, download albums for
+      offline listening, see your listening stats, and play on Chromecast and
+      DLNA speakers. Media keys and the desktop's media controls work too.
+    </p>
+    <p>Rondo is a fork of JellyBox Player.</p>
+  </description>
+  <launchable type="desktop-id">org.arbeck03.rondo.desktop</launchable>
+  <url type="homepage">https://github.com/arbeck03/Rondo</url>
+  <url type="bugtracker">https://github.com/arbeck03/Rondo/issues</url>
+  <url type="vcs-browser">https://github.com/arbeck03/Rondo</url>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+    <category>Player</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>
