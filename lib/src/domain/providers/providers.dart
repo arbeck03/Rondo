@@ -12,6 +12,7 @@ export 'download_activity_provider.dart';
 export 'download_badge_provider.dart';
 export 'download_manager_provider.dart';
 export 'download_sync_provider.dart';
+export 'external_library_provider.dart';
 export 'external_playback_provider.dart';
 export 'downloaded_albums_provider.dart';
 export 'downloaded_playlists_provider.dart';

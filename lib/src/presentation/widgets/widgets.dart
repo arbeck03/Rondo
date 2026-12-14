@@ -16,6 +16,7 @@ export 'bottom_player.dart';
 export 'catalog_actions.dart';
 export 'catalog_album_card.dart';
 export 'catalog_source_badge.dart';
+export 'external_album_actions.dart';
 export 'certificate_trust_dialog.dart';
 export 'circle_play_button.dart';
 export 'clickable_widget.dart';

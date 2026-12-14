@@ -153,6 +153,10 @@ class OctoResolver {
 
   Future<String?> cached(TrackQuery track) => _cache.read(track.key);
 
+  /// The Octo ID of the album, when one was found for it.
+  Future<String?> albumId(String album, String artist) =>
+      _cache.read(_albumKey(album, artist));
+
   /// Lets a retry look again for what was just not found.
   void forgetMisses() => _cache.forgetMisses();
 

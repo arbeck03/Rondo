@@ -211,6 +211,67 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
     }
   }
 
+  /// The item behind one track of a browsed album: the library's song when it
+  /// has it, else the external one. Null, having said why, when there is none.
+  Future<LibraryItem?> itemFor(
+    CatalogAlbumDetail detail,
+    CatalogTrack track,
+  ) async {
+    final session = _ref.read(octoProvider.notifier).session;
+    if (session == null) return null;
+    void retry() => _retry(detail, () => itemFor(detail, track));
+    try {
+      return await _find(session, detail, track, retry);
+    } on Object catch (error) {
+      _failed(error, retry);
+      return null;
+    }
+  }
+
+  /// Every track of [detail] that can be played, in album order.
+  Future<List<LibraryItem>> albumItems(CatalogAlbumDetail detail) async {
+    final session = _ref.read(octoProvider.notifier).session;
+    if (session == null) return const [];
+    void retry() => _retry(detail, () => albumItems(detail));
+    try {
+      final album = detail.album;
+      var library = _ref.read(ownedTracksProvider(album.key)).valueOrNull;
+      if (library == null || library.unchecked.isNotEmpty) {
+        library = await _checkLibrary(_ref, detail, [
+          for (var i = 0; i < detail.tracks.length; i++) i,
+        ]);
+      }
+      final queries = _queries(detail);
+      final ids = await session.resolver.resolveAlbum(
+        album: album.title,
+        albumArtist: album.artistName ?? '',
+        tracks: [
+          for (final (index, track) in detail.tracks.indexed)
+            if (library.isExternal(track.key)) queries[index],
+        ],
+      );
+      final items = <String, LibraryItem>{};
+      for (final (index, track) in detail.tracks.indexed) {
+        final query = queries[index];
+        final id = library.isExternal(track.key) ? ids[query.key] : null;
+        final song =
+            library.owned[track.key] ??
+            (id == null
+                ? null
+                : library.songs[id] ?? _externalSong(id, album, query));
+        if (song != null) items[song.id] = song;
+      }
+      if (items.isEmpty) _say(notStreamableMessage, retry);
+      return [...items.values];
+    } on Object catch (error) {
+      _failed(error, retry);
+      return const [];
+    }
+  }
+
+  /// The set item standing for a browsed album.
+  LibraryItem setItemOf(CatalogAlbumDetail detail) => _externalAlbum(detail);
+
   /// The queue item for one track, saying why when there is none.
   Future<LibraryItem?> _find(
     OctoSession session,
@@ -360,6 +421,7 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
       if (query.artist.isNotEmpty) ArtistRef(id: '', name: query.artist),
     ],
     externalCoverUrl: album.coverUrl,
+    externalAlbum: album.toJson(),
     octoExternal: true,
   );
 
@@ -371,6 +433,7 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
     kind: ItemKind.album,
     albumArtist: detail.album.artistName,
     externalCoverUrl: detail.album.coverUrl,
+    externalAlbum: detail.album.toJson(),
     octoExternal: true,
   );
 }

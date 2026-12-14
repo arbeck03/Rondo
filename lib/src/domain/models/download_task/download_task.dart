@@ -13,7 +13,9 @@ class DownloadTask {
   final String id;
   final String name;
   final String url;
-  final String destination;
+
+  /// Changes once, when a download's type is only known from its response.
+  String destination;
 
   final ValueNotifier<DownloadStatus> status = ValueNotifier(
     DownloadStatus.pending,

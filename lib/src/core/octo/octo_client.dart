@@ -129,15 +129,20 @@ class OctoClient {
 
   Uri streamUri(String id) => uri('stream', {'id': id});
 
+  /// The whole of a track, for saving. Carries the credentials.
+  Uri downloadUri(String id) => uri('download', {'id': id});
+
   Future<Map<String, dynamic>> call(
     String method, [
     Map<String, String> params = const {},
+    Duration? timeout,
   ]) async {
     final Response<String> response;
     try {
       response = await _dio.getUri<String>(
         uri(method, params),
         options: Options(
+          receiveTimeout: timeout,
           responseType: ResponseType.plain,
           validateStatus: (_) => true,
         ),
@@ -267,6 +272,17 @@ class OctoClient {
       if (starred || error.error != OctoError.notFound) rethrow;
     }
   }
+
+  /// Stars a whole album, which has the server copy it into the library.
+  Future<void> starAlbum(String albumId) => call('star', {'albumId': albumId});
+
+  /// Adds a track to one of the library's playlists. The server copies the
+  /// track into the library first, which can take a while.
+  Future<void> addToPlaylist(String playlistId, String songId) => call(
+    'updatePlaylist',
+    {'playlistId': playlistId, 'songIdToAdd': songId},
+    const Duration(minutes: 2),
+  );
 
   static T _parse<T>(T Function() parse) {
     try {

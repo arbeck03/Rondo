@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +35,7 @@ class DownloadManager {
     bool Function()? blocked,
     StreamPreference Function()? preference,
     List<LyricsSource> Function()? lyricsSources,
+    Future<Uri?> Function(LibraryItem song)? externalUrl,
     void Function(String message)? onProblem,
   }) : _onProblem = onProblem ?? _ignore,
        _service = service,
@@ -43,11 +45,14 @@ class DownloadManager {
        _client = client,
        _blocked = blocked ?? _never,
        _preference = preference ?? _original,
-       _lyricsSources = lyricsSources ?? _noLyrics;
+       _lyricsSources = lyricsSources ?? _noLyrics,
+       _externalUrl = externalUrl ?? _noUrl;
 
   static bool _never() => false;
 
   static void _ignore(String _) {}
+
+  static Future<Uri?> _noUrl(LibraryItem _) async => null;
 
   static StreamPreference _original() => StreamPreference.original;
 
@@ -61,6 +66,9 @@ class DownloadManager {
   final bool Function() _blocked;
   final StreamPreference Function() _preference;
   final List<LyricsSource> Function() _lyricsSources;
+
+  /// Where an external track is downloaded from, when Octo can be asked.
+  final Future<Uri?> Function(LibraryItem song) _externalUrl;
   final void Function(String message) _onProblem;
   final _active = <String>{};
   final _cancelled = <String>{};
@@ -80,7 +88,7 @@ class DownloadManager {
 
   Future<void> downloadSong(LibraryItem song) =>
       _attempt('downloadSong', () async {
-        if (song.isRadioStream || song.octoExternal || _blocked()) return;
+        if (song.isRadioStream || _blocked()) return;
         final client = _client();
         final fetched = await _downloadSongFile(song, client);
         if (fetched == null) {
@@ -95,7 +103,7 @@ class DownloadManager {
           lyrics: fetched.lyrics,
         );
         final albumId = song.albumId;
-        if (albumId != null) {
+        if (albumId != null && !song.octoExternal) {
           await _service.downloadAlbumCover(
             albumId,
             client.imageUri(song, kind: ImageKind.album),
@@ -353,12 +361,22 @@ class DownloadManager {
     void Function(double progress)? onProgress,
     bool Function()? isCancelled,
   }) async {
-    final task = await _service.downloadSong(
-      song,
-      client,
-      deviceId: deviceId,
-      preference: _preference(),
-    );
+    final DownloadTask task;
+    if (song.octoExternal) {
+      final url = await _externalUrl(song);
+      if (url == null) {
+        _failures[song.id] = 'Octo endpoint unavailable';
+        return null;
+      }
+      task = await _service.downloadExternal(song, url);
+    } else {
+      task = await _service.downloadSong(
+        song,
+        client,
+        deviceId: deviceId,
+        preference: _preference(),
+      );
+    }
     _activity
       ..pruneSettled()
       ..trackSong(task);
@@ -394,7 +412,8 @@ class DownloadManager {
     return (
       file: file,
       song: delivered == null ? song : song.copyWith(audioSources: [delivered]),
-      lyrics: await _lookupLyrics(song),
+      // Lyrics services are asked about library tracks only.
+      lyrics: song.octoExternal ? null : await _lookupLyrics(song),
     );
   }
 
@@ -438,6 +457,11 @@ final downloadManagerProvider = Provider<DownloadManager>((ref) {
   final manager = DownloadManager(
     service: ref.watch(downloadServiceProvider),
     database: ref.watch(downloadDatabaseProvider),
+    externalUrl: (song) async {
+      final octo = ref.read(octoProvider.notifier);
+      await octo.ready;
+      return octo.session?.client.downloadUri(song.id);
+    },
     activity: ref.watch(downloadActivityProvider.notifier),
     revision: ref.watch(downloadsRevisionProvider.notifier),
     client: () => ref.read(mediaServerClientProvider),

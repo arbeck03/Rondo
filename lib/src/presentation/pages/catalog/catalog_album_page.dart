@@ -4,6 +4,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/providers/image_service_provider.dart';
+import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_preview_provider.dart';
@@ -160,8 +162,15 @@ class _CatalogAlbumPageState extends ConsumerState<CatalogAlbumPage> {
               position: track.trackNumber ?? index + 1,
               external: library != null && library.isExternal(track.key),
               preview: !octo,
-              queueActions: octo
-                  ? _queueActions(ref, detail.requireValue!, track)
+              onMenu: octo
+                  ? () => unawaited(
+                      _openTrackMenu(
+                        context,
+                        ref,
+                        detail.requireValue!,
+                        track,
+                      ),
+                    )
                   : null,
               status: lookingUp == track.key
                   ? _PreviewStatus.loading
@@ -280,6 +289,8 @@ class _DesktopHeader extends ConsumerWidget {
                       if (ref.watch(octoProvider).isReady)
                         _AlbumMark(album: album, tracks: tracks),
                       AddToLidarrButton(target: LidarrAlbumTarget(album)),
+                      if (ref.watch(octoProvider).isReady)
+                        _AlbumMenuButton(album: album),
                     ],
                   ),
                   const SizedBox(height: 10),
@@ -369,7 +380,7 @@ class _TrackRow extends StatefulWidget {
     this.dimmed = false,
     this.external = false,
     this.preview = true,
-    this.queueActions,
+    this.onMenu,
     this.onTap,
   });
 
@@ -390,8 +401,8 @@ class _TrackRow extends StatefulWidget {
   /// Tapping plays the short preview, not the whole track.
   final bool preview;
 
-  /// The row's menu when tapping plays the whole track.
-  final List<ContextMenuAction>? queueActions;
+  /// Opens the menu of a track that plays in full.
+  final VoidCallback? onMenu;
   final VoidCallback? onTap;
 
   @override
@@ -411,92 +422,100 @@ class _TrackRowState extends State<_TrackRow> {
     final onPrimary = theme.colorScheme.onSurface;
     final secondary = onPrimary.withValues(alpha: 0.6);
     final artist = widget.track.artistName;
-    final queue = widget.queueActions;
-    final actions = queue != null
-        ? (BuildContext context) => queue
-        : previewable
-        ? _actions
-        : null;
+    final menu = widget.onMenu;
+    final actions = previewable ? _actions : null;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: CatalogContextMenuRegion(
         actionsBuilder: actions,
-        child: SimpleListTile(
-          onTap: widget.onTap,
-          hoverColor: onPrimary.withValues(alpha: 0.06),
-          backgroundColor: active
-              ? theme.bottomSheetTheme.backgroundColor?.withValues(alpha: 0.75)
-              : Colors.transparent,
-          padding: EdgeInsets.fromLTRB(widget.edgePadding, 8, 4, 8),
-          leading: Padding(
-            padding: const EdgeInsets.only(right: 10),
-            child: SizedBox(width: 22, child: _leading(secondary, playable)),
-          ),
-          leadingToTitle: widget.device.isMobile ? 12 : 16,
-          title: Text(
-            widget.track.title,
-            maxLines: 1,
-            style: TextStyle(
-              fontSize: isTablet ? 18 : 14,
-              fontWeight: FontWeight.w600,
-              height: 1.2,
-              overflow: TextOverflow.ellipsis,
-              color: widget.dimmed
-                  ? onPrimary.withValues(alpha: 0.45)
-                  : onPrimary,
+        child: GestureDetector(
+          onLongPress: menu,
+          onSecondaryTap: menu,
+          child: SimpleListTile(
+            onTap: widget.onTap,
+            hoverColor: onPrimary.withValues(alpha: 0.06),
+            backgroundColor: active
+                ? theme.bottomSheetTheme.backgroundColor?.withValues(
+                    alpha: 0.75,
+                  )
+                : Colors.transparent,
+            padding: EdgeInsets.fromLTRB(widget.edgePadding, 8, 4, 8),
+            leading: Padding(
+              padding: const EdgeInsets.only(right: 10),
+              child: SizedBox(width: 22, child: _leading(secondary, playable)),
             ),
-          ),
-          subtitle: artist == null && !previewable && !widget.external
-              ? null
-              : Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    if (artist != null)
-                      Flexible(
-                        child: Text(
-                          artist,
-                          maxLines: 1,
-                          style: TextStyle(
-                            fontSize: isTablet ? 16 : 12,
-                            fontWeight: FontWeight.w400,
-                            height: 1.2,
-                            color: secondary,
-                            overflow: TextOverflow.ellipsis,
+            leadingToTitle: widget.device.isMobile ? 12 : 16,
+            title: Text(
+              widget.track.title,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: isTablet ? 18 : 14,
+                fontWeight: FontWeight.w600,
+                height: 1.2,
+                overflow: TextOverflow.ellipsis,
+                color: widget.dimmed
+                    ? onPrimary.withValues(alpha: 0.45)
+                    : onPrimary,
+              ),
+            ),
+            subtitle: artist == null && !previewable && !widget.external
+                ? null
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      if (artist != null)
+                        Flexible(
+                          child: Text(
+                            artist,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: isTablet ? 16 : 12,
+                              fontWeight: FontWeight.w400,
+                              height: 1.2,
+                              color: secondary,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ),
-                      ),
-                    if (widget.external) ...[
-                      if (artist != null) const SizedBox(width: 6),
-                      NotInLibraryBadge(fontSize: isTablet ? 11 : 9),
+                      if (widget.external) ...[
+                        if (artist != null) const SizedBox(width: 6),
+                        NotInLibraryBadge(fontSize: isTablet ? 11 : 9),
+                      ],
+                      if (previewable) ...[
+                        if (artist != null || widget.external)
+                          const SizedBox(width: 6),
+                        AudioQualityBadge(
+                          label: 'Preview',
+                          fontSize: isTablet ? 11 : 9,
+                          textColor: onPrimary.withValues(alpha: 0.7),
+                        ),
+                      ],
                     ],
-                    if (previewable) ...[
-                      if (artist != null || widget.external)
-                        const SizedBox(width: 6),
-                      AudioQualityBadge(
-                        label: 'Preview',
-                        fontSize: isTablet ? 11 : 9,
-                        textColor: onPrimary.withValues(alpha: 0.7),
-                      ),
-                    ],
-                  ],
+                  ),
+            trailing: Wrap(
+              spacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  _duration(widget.track.duration),
+                  style: TextStyle(
+                    fontSize: isTablet ? 14 : 12,
+                    color: secondary,
+                  ),
                 ),
-          trailing: Wrap(
-            spacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                _duration(widget.track.duration),
-                style: TextStyle(
-                  fontSize: isTablet ? 14 : 12,
-                  color: secondary,
-                ),
-              ),
-              if (actions != null) ContextMenuButton(actionsBuilder: actions),
-            ],
+                if (actions != null) ContextMenuButton(actionsBuilder: actions),
+                if (menu != null)
+                  IconButton(
+                    tooltip: 'Track options',
+                    icon: const Icon(Icons.more_vert, size: 20),
+                    onPressed: menu,
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -698,9 +717,17 @@ class _MobileCatalogAlbum extends ConsumerWidget {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-              child: AddToLidarrButton(
-                target: LidarrAlbumTarget(album),
-                fullWidth: true,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: AddToLidarrButton(
+                      target: LidarrAlbumTarget(album),
+                      fullWidth: true,
+                    ),
+                  ),
+                  if (ref.watch(octoProvider).isReady)
+                    _AlbumMenuButton(album: album),
+                ],
               ),
             ),
           ),
@@ -786,8 +813,15 @@ class _MobileCatalogAlbum extends ConsumerWidget {
               onPreview: () => unawaited(
                 ref.read(catalogPreviewProvider.notifier).toggle(track),
               ),
-              queueActions: octo
-                  ? _queueActions(ref, detail.requireValue!, track)
+              onMenu: octo
+                  ? () => unawaited(
+                      _openTrackMenu(
+                        context,
+                        ref,
+                        detail.requireValue!,
+                        track,
+                      ),
+                    )
                   : null,
               onPlay: octo
                   ? () => unawaited(
@@ -815,7 +849,7 @@ class _MobileTrackRow extends StatelessWidget {
     required this.canPreview,
     required this.onPreview,
     this.external = false,
-    this.queueActions,
+    this.onMenu,
     this.onPlay,
   });
 
@@ -829,18 +863,16 @@ class _MobileTrackRow extends StatelessWidget {
 
   /// Plays the whole track; replaces the preview when set.
   final VoidCallback? onPlay;
-  final List<ContextMenuAction>? queueActions;
+  final VoidCallback? onMenu;
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
     final highlight = active ? p.accent : null;
-    final queue = queueActions;
+    final menu = onMenu;
     return InkWell(
       onTap: onPlay ?? (canPreview ? onPreview : null),
-      onLongPress: queue == null
-          ? null
-          : () => showLongPressContextMenuSheet(context, actions: queue),
+      onLongPress: menu,
       child: SizedBox(
         height: 54,
         child: Padding(
@@ -918,8 +950,12 @@ class _MobileTrackRow extends StatelessWidget {
                     ),
                   ),
                 )
-              else if (queue != null)
-                ContextMenuButton(actionsBuilder: (context) => queue)
+              else if (menu != null)
+                IconButton(
+                  tooltip: 'Track options',
+                  icon: const Icon(Icons.more_vert, size: 20),
+                  onPressed: menu,
+                )
               else
                 const SizedBox(width: 12),
             ],
@@ -936,38 +972,56 @@ class _MobileTrackRow extends StatelessWidget {
   }
 }
 
-/// Queueing for a track that plays in full.
-List<ContextMenuAction> _queueActions(
+/// Opens the menu a library song has, for one track of a browsed album. The
+/// track is looked up first, so an owned one gets the whole library menu.
+Future<void> _openTrackMenu(
+  BuildContext context,
   WidgetRef ref,
   CatalogAlbumDetail detail,
   CatalogTrack track,
-) {
-  ContextMenuAction action(
-    ContextMenuEntry entry,
-    IconData icon,
-    String label, {
-    required bool playNext,
-  }) => ContextMenuAction(
-    entry: entry,
-    icon: Icon(icon),
-    label: Text(label),
-    run: () => ref
-        .read(externalPlaybackProvider.notifier)
-        .enqueue(detail, track, playNext: playNext),
+) async {
+  final item = await ref
+      .read(externalPlaybackProvider.notifier)
+      .itemFor(detail, track);
+  if (item == null || !context.mounted) return;
+  await showContextMenuSheet(
+    context,
+    actions: contextMenuActions(
+      context,
+      ref,
+      item,
+      scope: ContextMenuScope.albumPage,
+      onLike: (song) async {
+        await ref.read(barControlsProvider).toggleFavourite(song);
+      },
+    ),
+    header: ContextMenuHeader(
+      title: item.name,
+      subtitle: item.artistLabel,
+      image: ref.read(imageServiceProvider).itemImage(item),
+    ),
   );
+}
 
-  return [
-    action(
-      ContextMenuEntry.playNext,
-      Icons.playlist_play,
-      'Play next',
-      playNext: true,
+/// The browsed album's own menu, beside its Lidarr button.
+class _AlbumMenuButton extends ConsumerWidget {
+  const _AlbumMenuButton({required this.album});
+
+  final CatalogAlbum album;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => IconButton(
+    tooltip: 'Album options',
+    icon: const Icon(Icons.more_vert),
+    onPressed: () => unawaited(
+      showContextMenuSheet(
+        context,
+        actions: externalAlbumActions(context, ref, album),
+        header: ContextMenuHeader(
+          title: album.title,
+          subtitle: album.artistName,
+        ),
+      ),
     ),
-    action(
-      ContextMenuEntry.addToQueue,
-      Icons.playlist_add,
-      'Add to queue',
-      playNext: false,
-    ),
-  ];
+  );
 }

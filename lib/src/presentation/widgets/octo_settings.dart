@@ -69,7 +69,7 @@ class _OctoSettingsState extends ConsumerState<OctoSettings> {
         AppCheckbox(
           padding: const EdgeInsets.fromLTRB(9, 8, 12, 8),
           value: ticked,
-          label: const Text('Octo plugin enabled on this server'),
+          label: const Text('Enable Octo'),
           onChanged: _tick,
         ),
         if (ticked)

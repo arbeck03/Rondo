@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:jplayer/src/presentation/widgets/external_album_actions.dart';
+import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
@@ -43,10 +45,20 @@ class CatalogContextMenuRegion extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final target = this.target;
+    final lidarr = target != null && ref.watch(lidarrAddVisibleProvider);
+    // An album that can be streamed has a library album's menu too.
+    final album =
+        target is LidarrAlbumTarget &&
+            ref.watch(octoProvider.select((octo) => octo.isReady))
+        ? target.album
+        : null;
     final actions =
         actionsBuilder ??
-        (target != null && ref.watch(lidarrAddVisibleProvider)
-            ? (context) => catalogItemActions(context, target)
+        (lidarr || album != null
+            ? (BuildContext context) => [
+                if (album != null) ...externalAlbumActions(context, ref, album),
+                if (lidarr) ...catalogItemActions(context, target),
+              ]
             : null);
     return GestureDetector(
       onTap: onTap,

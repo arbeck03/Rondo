@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:jplayer/src/domain/providers/external_library_provider.dart';
+import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -58,6 +60,7 @@ enum ContextMenuEntry {
   editSmartRules,
   saveSmartAsPlaylist,
   deleteSmartPlaylist,
+  addToLibrary,
 }
 
 const contextMenuLayout =
@@ -209,6 +212,7 @@ class ContextMenuAction {
     ContextMenuEntry.playNext ||
     ContextMenuEntry.preview => RondoIcons.playOutline,
     ContextMenuEntry.addToQueue ||
+    ContextMenuEntry.addToLibrary ||
     ContextMenuEntry.addToLidarr => RondoIcons.plus,
     ContextMenuEntry.instantMix || ContextMenuEntry.genreMix => RondoIcons.mix,
     ContextMenuEntry.download => RondoIcons.download,
@@ -432,12 +436,16 @@ class _MenuColumn extends StatelessWidget {
 bool hasContextMenu(LibraryItem item, ContextMenuScope scope) =>
     contextMenuEntries(item, scope).isNotEmpty;
 
-/// What can be done with a track that is not in the library: queue it, or
-/// star it on Octo.
+/// What a track that is not in the library shares with one that is. The rest
+/// (mixes, pins, external links) need the media server to know the track.
 const _externalEntries = {
+  ContextMenuEntry.addToPlaylist,
   ContextMenuEntry.playNext,
   ContextMenuEntry.addToQueue,
+  ContextMenuEntry.download,
   ContextMenuEntry.like,
+  ContextMenuEntry.goToArtist,
+  ContextMenuEntry.goToAlbum,
 };
 
 List<ContextMenuAction> contextMenuActions(
@@ -454,9 +462,8 @@ List<ContextMenuAction> contextMenuActions(
   final actions = _ContextMenuActions(context, ref, item, scope);
 
   return [
+    if (item.octoExternal) actions.addToLibrary(),
     for (final entry in contextMenuEntries(item, scope))
-      // Anything else asks the media server about the item, or saves its ID
-      // there.
       if (!item.octoExternal || _externalEntries.contains(entry))
         switch (entry) {
           ContextMenuEntry.play => actions.play(),
@@ -484,7 +491,9 @@ List<ContextMenuAction> contextMenuActions(
           ContextMenuEntry.goToArtist =>
             item.effectiveArtists.isNotEmpty ? actions.goToArtist() : null,
           ContextMenuEntry.goToAlbum =>
-            item.albumId != null ? actions.goToAlbum() : null,
+            item.albumId != null || item.externalAlbum != null
+                ? actions.goToAlbum()
+                : null,
           ContextMenuEntry.metadataLinks => actions.metadataLinks(),
           ContextMenuEntry.pin =>
             ref.read(settingProvider(AppSetting.pinsEnabled)) &&
@@ -512,6 +521,7 @@ List<ContextMenuAction> contextMenuActions(
           ContextMenuEntry.removeFromQueue ||
           ContextMenuEntry.removeFromPlaylist ||
           ContextMenuEntry.deletePlaylist ||
+          ContextMenuEntry.addToLibrary ||
           ContextMenuEntry.addToLidarr ||
           ContextMenuEntry.preview => null,
         },
@@ -846,7 +856,7 @@ class _ContextMenuActions {
     return true;
   }
 
-  void _navigate(Routes route, String key, LibraryItem target) {
+  void _navigate(Routes route, String key, Object target) {
     if (!_mounted) return;
     final extra = {key: target};
     if (_insidePlayer) {
@@ -923,6 +933,25 @@ class _ContextMenuActions {
       try {
         for (final songs in batches) {
           if (songs.isEmpty) continue;
+          if (songs.any((song) => song.octoExternal)) {
+            // One at a time, to keep the order; each may need copying first.
+            _showSnackBar('Copying to your library…');
+            final external = ref.read(externalLibraryProvider);
+            for (final song in songs) {
+              if (song.octoExternal) {
+                if (!await external.addToPlaylist(playlist.id, song)) {
+                  throw StateError('Not added');
+                }
+              } else {
+                await client.addPlaylistItems(
+                  playlistId: playlist.id,
+                  itemIds: [song.id],
+                );
+              }
+              added++;
+            }
+            continue;
+          }
           await client.addPlaylistItems(
             playlistId: playlist.id,
             itemIds: [for (final song in songs) song.id],
@@ -1208,11 +1237,51 @@ class _ContextMenuActions {
   static Widget _pinLabel(bool isPinned) =>
       Text(isPinned ? 'Unpin from home' : 'Pin to home');
 
+  ContextMenuAction addToLibrary() => ContextMenuAction(
+    entry: ContextMenuEntry.addToLibrary,
+    icon: const Icon(Icons.library_add_outlined),
+    label: const Text('Add to library'),
+    run: () async {
+      if (_guardOffline()) return;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      final added = await ref.read(externalLibraryProvider).addSong(item);
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(
+            added ? addedToLibraryMessage : 'Could not add "${item.name}"',
+          ),
+        ),
+      );
+    },
+  );
+
+  /// The library's page of the artist when it has one, else the browsed one.
+  Future<void> _goToExternalArtist() async {
+    final name = item.effectiveArtists.first.name;
+    final source = item.externalAlbum?['source'] as String?;
+    final catalog = source == null
+        ? null
+        : ref.read(catalogSourceProvider(source));
+    final owned = await libraryArtistNamed(
+      ref.read(mediaServerClientProvider),
+      name,
+    );
+    if (owned != null) return _navigate(Routes.artist, 'artist', owned);
+    final wanted = normalizeCatalogName(name);
+    final found = await catalog?.searchArtists(name);
+    final artist = found?.firstWhereOrNull(
+      (artist) => normalizeCatalogName(artist.name) == wanted,
+    );
+    if (artist == null) return _showSnackBar('No page for "$name"');
+    _navigate(Routes.catalogArtist, 'artist', artist);
+  }
+
   ContextMenuAction goToArtist() => ContextMenuAction(
     entry: ContextMenuEntry.goToArtist,
     icon: const Icon(CupertinoIcons.person),
     label: const Text('Go to artist'),
     run: () async {
+      if (item.octoExternal) return _goToExternalArtist();
       final artistId = item.effectiveArtists.first.id;
       final target = await ref
           .read(mediaServerClientProvider)
@@ -1226,6 +1295,11 @@ class _ContextMenuActions {
     icon: const Icon(Icons.album_outlined),
     label: const Text('Go to album'),
     run: () async {
+      final browsed = item.externalAlbum;
+      if (browsed != null) {
+        _navigate(Routes.catalogAlbum, 'album', CatalogAlbum.fromJson(browsed));
+        return;
+      }
       final target = await ref
           .read(mediaServerClientProvider)
           .getItem(item.albumId!, kind: ItemKind.album);

@@ -994,8 +994,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     }
     try {
       return await _ref.read(downloadDatabaseProvider).downloadedPathsFor([
-        for (final song in songs)
-          if (!song.octoExternal) song.id,
+        for (final song in songs) song.id,
       ]);
     } on Object catch (error) {
       debugPrint('[Playback] reading downloaded paths failed: $error');
@@ -1027,7 +1026,6 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     PlaybackTarget? on,
   }) async {
     final target = on ?? _target;
-    if (song.octoExternal) return _resolveExternal(song, album, target);
     final String? downloadedPath;
     if (!target.supportsLocalFiles) {
       downloadedPath = null;
@@ -1040,6 +1038,11 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     }
     final localPath =
         downloadedPath ?? (target.supportsLocalFiles ? cachedPath : null);
+
+    // A downloaded external track plays from its file like any other.
+    if (song.octoExternal && localPath == null) {
+      return _resolveExternal(song, album, target);
+    }
 
     if (localPath == null && _ref.read(manualOfflineProvider)) return null;
     if (localPath == null &&
@@ -1095,7 +1098,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
 
     final extras = <String, dynamic>{
       ...QualityExtras.of(original: audioSource, streamed: quality),
-      if (song.effectiveArtists.isNotEmpty)
+      if (song.effectiveArtists.firstOrNull?.id.isNotEmpty ?? false)
         'artistId': song.effectiveArtists.first.id
       else if (!album.octoExternal && album.albumArtists.isNotEmpty)
         'artistId': album.albumArtists.first.id,

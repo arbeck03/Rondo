@@ -6,6 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/main.dart';
+import 'package:jplayer/src/domain/providers/external_library_provider.dart';
+import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
+import 'package:jplayer/src/core/downloads/download_paths.dart';
 import 'package:jplayer/src/core/audio/stream_target_profile.dart';
 import 'package:jplayer/src/core/diagnostics/device_log.dart';
 import 'package:jplayer/src/core/octo/octo_client.dart';
@@ -519,7 +522,7 @@ void main() {
     expect(octo.calls, ['search3']);
   });
 
-  testWidgets('- an external track offers queueing and favourite only', (
+  testWidgets('- an external track offers what a library track does', (
     tester,
   ) async {
     late List<ContextMenuEntry> entries;
@@ -536,6 +539,8 @@ void main() {
                     id: 'octo-2',
                     name: 'Ground Loop',
                     kind: ItemKind.song,
+                    artists: [ArtistRef(id: '', name: 'Harbor Static')],
+                    externalAlbum: {'source': 'catalog', 'id': '7'},
                     octoExternal: true,
                   ),
                   scope: ContextMenuScope.browse,
@@ -551,10 +556,70 @@ void main() {
     );
 
     expect(entries, [
+      ContextMenuEntry.addToLibrary,
+      ContextMenuEntry.addToPlaylist,
       ContextMenuEntry.playNext,
       ContextMenuEntry.addToQueue,
+      ContextMenuEntry.download,
       ContextMenuEntry.like,
+      ContextMenuEntry.goToArtist,
+      ContextMenuEntry.goToAlbum,
     ]);
+  });
+
+  test('- a downloaded external track plays from its file', () async {
+    final root = await Directory.systemTemp.createTemp('octo_downloads');
+    DownloadPaths.root = root.path;
+    addTearDown(() {
+      DownloadPaths.root = null;
+      return root.delete(recursive: true);
+    });
+    octo.streams.add(FakeOcto.audio([1, 2, 3, 4]));
+    final app = container();
+    await enable(app);
+    final external = app.read(externalPlaybackProvider.notifier);
+    final song = (await external.itemFor(_detail, _detail.tracks.last))!;
+
+    await app.read(downloadManagerProvider).downloadSong(song);
+
+    final stored = await app
+        .read(downloadDatabaseProvider)
+        .getDownloadedSongs();
+    expect(stored.map((s) => s.item.id), ['octo-2']);
+    final path = await app
+        .read(downloadDatabaseProvider)
+        .getDownloadedSongPath('octo-2');
+    expect(path, endsWith('.ogg'));
+    expect(File(path!).readAsBytesSync(), [1, 2, 3, 4]);
+    expect(octo.count('download'), 1);
+
+    await app.read(playbackProvider.notifier).play(song, [song], song);
+    expect(target.tracks.single.uri.scheme, 'file');
+    verifyNever(
+      () => client.resolveStreamSource(
+        any(),
+        playSessionId: any(named: 'playSessionId'),
+        target: any(named: 'target'),
+      ),
+    );
+  });
+
+  test('- an album is copied to the library through Octo', () async {
+    final app = container();
+    await enable(app);
+    final external = app.read(externalPlaybackProvider.notifier);
+    final songs = await external.albumItems(_detail);
+    expect(songs.map((s) => s.id), ['navidrome-1', 'octo-2']);
+    final library = app.read(externalLibraryProvider);
+
+    expect(await library.addAlbum(_detail, songs), isTrue);
+    expect(await library.addToPlaylist('list-1', songs.last), isTrue);
+
+    final star = octo.queries.lastWhere((u) => u.path.endsWith('star'));
+    expect(star.queryParameters['id'], 'octo-2');
+    final update = octo.queries.last.queryParameters;
+    expect(update['playlistId'], 'list-1');
+    expect(update['songIdToAdd'], 'octo-2');
   });
 
   test('- credentials are blanked in the device log', () {

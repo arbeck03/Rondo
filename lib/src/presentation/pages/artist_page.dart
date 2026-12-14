@@ -679,7 +679,7 @@ class _ArtistPageState extends ConsumerState<ArtistPage> {
           itemCount: albums.length,
           itemBuilder: (context, index) => CatalogAlbumCard(
             album: albums[index],
-            muted: true,
+            showSource: true,
             onTap: () => context.pushNamed(
               branchAwareName(context, Routes.catalogAlbum),
               extra: {'album': albums[index]},

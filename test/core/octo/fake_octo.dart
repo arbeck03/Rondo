@@ -77,7 +77,7 @@ class FakeOcto {
         'status': 'failed',
         'error': {'code': 40},
       });
-    } else if (method == 'stream') {
+    } else if (method == 'stream' || method == 'download') {
       final answer = streams.length > 1 ? streams.removeAt(0) : streams.first;
       await answer(response);
     } else if (method == 'getAlbum' && !albums.containsKey(params['id'])) {

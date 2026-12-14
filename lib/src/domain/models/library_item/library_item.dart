@@ -47,6 +47,10 @@ abstract class LibraryItem with _$LibraryItem {
 
     /// Artwork of an [octoExternal] item, which the media server has none of.
     String? externalCoverUrl,
+
+    /// The browsed album an external item came from, as its catalogue JSON,
+    /// for "Go to album".
+    Map<String, dynamic>? externalAlbum,
   }) = _LibraryItem;
 
   const LibraryItem._();
@@ -128,6 +132,7 @@ abstract class LibraryItem with _$LibraryItem {
     readOnly: json['readOnly'] as bool? ?? false,
     octoExternal: json['octoExternal'] as bool? ?? false,
     externalCoverUrl: json['externalCoverUrl'] as String?,
+    externalAlbum: json['externalAlbum'] as Map<String, dynamic>?,
   );
 }
 
@@ -165,5 +170,6 @@ extension LibraryItemJson on LibraryItem {
     'readOnly': readOnly,
     if (octoExternal) 'octoExternal': true,
     'externalCoverUrl': ?externalCoverUrl,
+    'externalAlbum': ?externalAlbum,
   };
 }

@@ -694,7 +694,6 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
       final currentSong = ref.watch(currentSongProvider);
       if (currentSong == null ||
           currentSong.isRadioStream ||
-          currentSong.octoExternal ||
           ref.watch(playingElsewhereProvider)) {
         return _ActionTab(icon: RondoIcons.download, label: s.save);
       }
