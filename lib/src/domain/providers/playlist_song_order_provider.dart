@@ -1,14 +1,32 @@
+import 'dart:async';
+
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/data/providers/shared_preferences_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/providers/current_server_id_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 enum PlaylistSongSort { playlistOrder, title, artist, album, rating }
 
+@immutable
 class PlaylistSongOrder {
   const PlaylistSongOrder({
     this.sort = PlaylistSongSort.playlistOrder,
     this.descending = false,
   });
+
+  /// Reads an order stored by [encode].
+  factory PlaylistSongOrder.decode(String? raw) {
+    final parts = raw?.split(':') ?? const <String>[];
+    final sort = PlaylistSongSort.values.asNameMap()[parts.firstOrNull];
+    if (sort == null) return const PlaylistSongOrder();
+    return PlaylistSongOrder(
+      sort: sort,
+      descending: parts.length > 1 && parts[1] == 'desc',
+    );
+  }
 
   final PlaylistSongSort sort;
   final bool descending;
@@ -48,8 +66,57 @@ class PlaylistSongOrder {
 
   static int _compareText(String a, String b) =>
       a.toLowerCase().compareTo(b.toLowerCase());
+
+  /// How the order is stored, e.g. `title:asc`.
+  String encode() => '${sort.name}:${descending ? 'desc' : 'asc'}';
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlaylistSongOrder &&
+      other.sort == sort &&
+      other.descending == descending;
+
+  @override
+  int get hashCode => Object.hash(sort, descending);
 }
 
-final AutoDisposeStateProviderFamily<PlaylistSongOrder, String>
-playlistSongOrderProvider = StateProvider.autoDispose
-    .family<PlaylistSongOrder, String>((ref, id) => const PlaylistSongOrder());
+/// Remembers each playlist's sort between visits, one entry per playlist.
+class PlaylistSongOrderNotifier extends StateNotifier<PlaylistSongOrder> {
+  PlaylistSongOrderNotifier(this._prefs, this._key)
+    : super(PlaylistSongOrder.decode(_prefs?.getString(_key)));
+
+  final SharedPreferences? _prefs;
+  final String _key;
+
+  @override
+  set state(PlaylistSongOrder value) {
+    super.state = value;
+    final prefs = _prefs;
+    if (prefs == null) return;
+    unawaited(
+      value.isDefault
+          ? prefs.remove(_key)
+          : prefs.setString(_key, value.encode()),
+    );
+  }
+}
+
+String playlistSortKey(String? serverId, String playlistId) =>
+    'playlist_sort.${serverId ?? ''}.$playlistId';
+
+final StateNotifierProviderFamily<
+  PlaylistSongOrderNotifier,
+  PlaylistSongOrder,
+  String
+>
+playlistSongOrderProvider =
+    StateNotifierProvider.family<
+      PlaylistSongOrderNotifier,
+      PlaylistSongOrder,
+      String
+    >(
+      (ref, id) => PlaylistSongOrderNotifier(
+        ref.watch(sharedPreferencesProvider).valueOrNull,
+        playlistSortKey(ref.watch(currentServerIdProvider), id),
+      ),
+    );

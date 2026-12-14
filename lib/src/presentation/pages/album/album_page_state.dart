@@ -437,6 +437,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   Widget downloadAlbumButton() => CollectionDownloadButton(
     item: album,
     songs: () async => songs,
+    songsKey: songs,
     testKeys: switch (testKeys) {
       final keys? => CollectionDownloadButtonKeys(
         download: keys.downloadButton,

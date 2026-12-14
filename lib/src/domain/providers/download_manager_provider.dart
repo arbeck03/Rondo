@@ -158,6 +158,39 @@ class DownloadManager {
     return true;
   }
 
+  /// How many of [songs] a downloaded album or playlist still lacks:
+  /// songs added after it was downloaded, or ones that failed back then.
+  Future<int> missingFrom(
+    LibraryItem collection,
+    List<LibraryItem> songs,
+  ) async {
+    final wanted = [for (final song in _downloadable(songs)) song.id];
+    if (wanted.isEmpty) return 0;
+    final have = collection.kind == ItemKind.album
+        ? await _database.downloadedIds(wanted)
+        : (await _database.getPlaylistSongIds(collection.id)).toSet();
+    return wanted.where((id) => !have.contains(id)).length;
+  }
+
+  /// Downloads only what [missingFrom] counts; songs already on the phone
+  /// are kept, not fetched again.
+  Future<void> downloadRemaining(
+    LibraryItem collection,
+    List<LibraryItem> songs,
+  ) async {
+    if (collection.kind == ItemKind.album) {
+      return downloadAlbum(collection, songs);
+    }
+    return _attempt('downloadRemaining', () async {
+      await syncPlaylist(
+        collection,
+        songs,
+        keepLocalOrder:
+            UserPlaylist.of(collection.id)?.keepsLocalOrder ?? false,
+      );
+    });
+  }
+
   Future<void> deleteSong(String id) => _attempt('deleteSong', () async {
     await _database.deleteDownloadedSong(id);
     _activity.untrackSong(id);

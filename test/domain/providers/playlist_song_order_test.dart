@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 LibraryItem _song(
   String id, {
@@ -78,6 +79,46 @@ void main() {
       final other = twice.select(PlaylistSongSort.album);
       expect(other.sort, PlaylistSongSort.album);
       expect(other.descending, isFalse);
+    });
+  });
+
+  group('stored order', () {
+    test('- survives encode and decode', () {
+      for (final order in [
+        const PlaylistSongOrder(sort: PlaylistSongSort.title),
+        const PlaylistSongOrder(
+          sort: PlaylistSongSort.rating,
+          descending: true,
+        ),
+        const PlaylistSongOrder(descending: true),
+      ]) {
+        expect(PlaylistSongOrder.decode(order.encode()), order);
+      }
+    });
+
+    test('- falls back to playlist order on unknown values', () {
+      expect(PlaylistSongOrder.decode(null), const PlaylistSongOrder());
+      expect(PlaylistSongOrder.decode('bogus:asc'), const PlaylistSongOrder());
+    });
+
+    test('- is remembered per playlist', () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      PlaylistSongOrderNotifier(prefs, playlistSortKey('srv', 'a')).state =
+          const PlaylistSongOrder(sort: PlaylistSongSort.title);
+
+      expect(
+        PlaylistSongOrderNotifier(prefs, playlistSortKey('srv', 'a')).state,
+        const PlaylistSongOrder(sort: PlaylistSongSort.title),
+      );
+      expect(
+        PlaylistSongOrderNotifier(prefs, playlistSortKey('srv', 'b')).state,
+        const PlaylistSongOrder(),
+      );
+
+      PlaylistSongOrderNotifier(prefs, playlistSortKey('srv', 'a')).state =
+          const PlaylistSongOrder();
+      expect(prefs.getKeys(), isEmpty);
     });
   });
 }

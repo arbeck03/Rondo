@@ -36,10 +36,8 @@ class FavouriteSongsPage extends ConsumerStatefulWidget {
 }
 
 class _FavouriteSongsPageState extends ConsumerState<FavouriteSongsPage> {
-  Filter? _chosen;
-
   Filter _filterFor(MediaServerCapabilities capabilities) {
-    final chosen = _chosen;
+    final chosen = ref.watch(likedSongsSortProvider);
     if (chosen == null) return defaultLikedSongsFilter(capabilities);
     if (chosen.orderBy == EntityFilter.dateLiked &&
         !capabilities.likedTimestamp) {
@@ -49,16 +47,14 @@ class _FavouriteSongsPageState extends ConsumerState<FavouriteSongsPage> {
   }
 
   void _applySort(EntityFilter field, Filter current) {
-    setState(() {
-      _chosen = current.orderBy == field
-          ? current.copyWith(desc: !current.desc)
-          : Filter(
-              orderBy: field,
-              desc:
-                  field == EntityFilter.dateCreated ||
-                  field == EntityFilter.dateLiked,
-            );
-    });
+    ref.read(likedSongsSortProvider.notifier).state = current.orderBy == field
+        ? current.copyWith(desc: !current.desc)
+        : Filter(
+            orderBy: field,
+            desc:
+                field == EntityFilter.dateCreated ||
+                field == EntityFilter.dateLiked,
+          );
   }
 
   @override
@@ -69,11 +65,11 @@ class _FavouriteSongsPageState extends ConsumerState<FavouriteSongsPage> {
     final filter = _filterFor(capabilities);
     final isOffline = ref.watch(isOfflineProvider);
     final liked = ref.watch(likedSongsPlaylistProvider);
+    final online = ref.watch(favouriteSongsListProvider(filter));
     final songs = isOffline && liked != null
         ? ref.watch(downloadedPlaylistSongsProvider(liked.id))
-        : ref
-              .watch(favouriteSongsListProvider(filter))
-              .whenData((page) => page.items);
+        : online.whenData((page) => page.items);
+    final loadingRest = !isOffline && !(online.valueOrNull?.complete ?? true);
     final items = songs.valueOrNull ?? const <LibraryItem>[];
     final total = isOffline
         ? null
@@ -157,6 +153,14 @@ class _FavouriteSongsPageState extends ConsumerState<FavouriteSongsPage> {
                     : ref
                           .read(favouriteSongsListProvider(filter).notifier)
                           .updateItem,
+              ),
+            if (list.isNotEmpty && loadingRest)
+              SliverToBoxAdapter(
+                child: SongRowsShimmer(
+                  device: device,
+                  count: 4,
+                  edgePadding: edgePadding,
+                ),
               ),
           ],
           error: (error, stackTrace) => [

@@ -184,4 +184,64 @@ void main() {
       );
     }
   });
+
+  group('favouriteSongsListProvider', () {
+    List<LibraryItem> likedSongs(int count) => [
+      for (var i = 0; i < count; i++)
+        LibraryItem(id: 's$i', name: 'Song $i', kind: ItemKind.song),
+    ];
+
+    void serve(List<LibraryItem> all) {
+      when(() => client.getAllSongs(any())).thenAnswer((invocation) async {
+        final query = invocation.positionalArguments.single as LibraryQuery;
+        final end = (query.startIndex + query.limit).clamp(0, all.length);
+        return LibraryPage(
+          items: all.sublist(query.startIndex.clamp(0, end), end),
+          totalRecordCount: all.length,
+        );
+      });
+    }
+
+    const filter = Filter(orderBy: EntityFilter.sortName);
+
+    test('- shows the first page, then loads the rest by itself', () async {
+      serve(likedSongs(730));
+      final container = containerWith(const MediaServerCapabilities());
+      final sub = container.listen(
+        favouriteSongsListProvider(filter),
+        (_, _) {},
+      );
+
+      final first = await container.read(
+        favouriteSongsListProvider(filter).future,
+      );
+      expect(first.items, hasLength(FavouriteSongsNotifier.firstPageSize));
+      expect(first.complete, isFalse);
+
+      for (var i = 0; i < 20 && !sub.read().requireValue.complete; i++) {
+        await pumpEventQueue();
+      }
+      final last = sub.read().requireValue;
+      expect(last.items, hasLength(730));
+      expect(last.items.map((s) => s.id).toSet(), hasLength(730));
+      expect(last.complete, isTrue);
+    });
+
+    test('- is complete at once when everything fits the first page', () async {
+      serve(likedSongs(40));
+      final container = containerWith(const MediaServerCapabilities());
+      container.listen(favouriteSongsListProvider(filter), (_, _) {});
+
+      final page = await container.read(
+        favouriteSongsListProvider(filter).future,
+      );
+      expect(page.items, hasLength(40));
+      expect(page.complete, isTrue);
+      await pumpEventQueue();
+      final queries = verify(
+        () => client.getAllSongs(captureAny()),
+      ).captured.cast<LibraryQuery>();
+      expect(queries.map((q) => q.startIndex), everyElement(0));
+    });
+  });
 }
