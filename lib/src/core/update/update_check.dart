@@ -28,6 +28,7 @@ class UpdateCheckState {
     this.status = UpdateCheckStatus.idle,
     this.update,
     this.automatic = true,
+    this.dismissed,
   });
 
   final UpdateCheckStatus status;
@@ -36,14 +37,25 @@ class UpdateCheckState {
   /// Whether the app checks by itself once a day.
   final bool automatic;
 
+  /// The version whose notice on Home was closed.
+  final String? dismissed;
+
+  /// Whether Home shows the notice (`D-States`, Home notices).
+  bool get showNotice =>
+      status == UpdateCheckStatus.available &&
+      update != null &&
+      update!.version != dismissed;
+
   UpdateCheckState copyWith({
     UpdateCheckStatus? status,
     AvailableUpdate? update,
     bool? automatic,
+    String? dismissed,
   }) => UpdateCheckState(
     status: status ?? this.status,
     update: update ?? this.update,
     automatic: automatic ?? this.automatic,
+    dismissed: dismissed ?? this.dismissed,
   );
 }
 
@@ -88,6 +100,9 @@ class UpdateCheckNotifier extends StateNotifier<UpdateCheckState> {
 
   static const automaticKey = 'desktop.updateCheck';
   static const checkedAtKey = 'desktop.updateCheckedAt';
+  static const latestKey = 'desktop.updateLatest';
+  static const latestUrlKey = 'desktop.updateLatestUrl';
+  static const dismissedKey = 'desktop.updateDismissed';
   static final Uri latestReleaseUrl = Uri.parse(
     'https://api.github.com/repos/'
     '${AppIdentity.projectUrl.split('github.com/').last}/releases/latest',
@@ -102,7 +117,20 @@ class UpdateCheckNotifier extends StateNotifier<UpdateCheckState> {
     final prefs = await SharedPreferences.getInstance();
     final automatic = prefs.getBool(automaticKey) ?? true;
     if (!mounted) return;
-    state = state.copyWith(automatic: automatic);
+    // A newer version found by an earlier check, until the next one.
+    final latest = prefs.getString(latestKey);
+    final url = prefs.getString(latestUrlKey);
+    state = latest != null && url != null && isNewerVersion(latest, _version)
+        ? UpdateCheckState(
+            status: UpdateCheckStatus.available,
+            update: AvailableUpdate(version: latest, url: Uri.parse(url)),
+            automatic: automatic,
+            dismissed: prefs.getString(dismissedKey),
+          )
+        : state.copyWith(
+            automatic: automatic,
+            dismissed: prefs.getString(dismissedKey),
+          );
     if (!automatic || !updateCheckAvailable) return;
     final last = DateTime.fromMillisecondsSinceEpoch(
       prefs.getInt(checkedAtKey) ?? 0,
@@ -116,6 +144,17 @@ class UpdateCheckNotifier extends StateNotifier<UpdateCheckState> {
     await (await SharedPreferences.getInstance()).setBool(
       automaticKey,
       automatic,
+    );
+  }
+
+  /// Hides Home's notice for this version; a newer one shows it again.
+  Future<void> dismiss() async {
+    final version = state.update?.version;
+    if (version == null) return;
+    state = state.copyWith(dismissed: version);
+    await (await SharedPreferences.getInstance()).setString(
+      dismissedKey,
+      version,
     );
   }
 
@@ -140,21 +179,35 @@ class UpdateCheckNotifier extends StateNotifier<UpdateCheckState> {
           : response.data ?? const {};
       final tag = body['tag_name'] as String? ?? '';
       final page = body['html_url'] as String?;
-      await (await SharedPreferences.getInstance()).setInt(
-        checkedAtKey,
-        DateTime.now().millisecondsSinceEpoch,
-      );
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(checkedAtKey, DateTime.now().millisecondsSinceEpoch);
+      final newer = tag.isNotEmpty && isNewerVersion(tag, _version);
+      final update = newer
+          ? AvailableUpdate(
+              version: tag.replaceFirst(RegExp('^[vV]'), ''),
+              url: Uri.parse(page ?? '${AppIdentity.projectUrl}/releases'),
+            )
+          : null;
+      if (update != null) {
+        await prefs.setString(latestKey, update.version);
+        await prefs.setString(latestUrlKey, update.url.toString());
+      } else {
+        await prefs.remove(latestKey);
+        await prefs.remove(latestUrlKey);
+      }
       if (!mounted) return;
-      state = tag.isNotEmpty && isNewerVersion(tag, _version)
+      state = update != null
           ? UpdateCheckState(
               status: UpdateCheckStatus.available,
               automatic: state.automatic,
-              update: AvailableUpdate(
-                version: tag.replaceFirst(RegExp('^[vV]'), ''),
-                url: Uri.parse(page ?? '${AppIdentity.projectUrl}/releases'),
-              ),
+              update: update,
+              dismissed: state.dismissed,
             )
-          : state.copyWith(status: UpdateCheckStatus.upToDate);
+          : UpdateCheckState(
+              status: UpdateCheckStatus.upToDate,
+              automatic: state.automatic,
+              dismissed: state.dismissed,
+            );
     } on Object catch (error) {
       debugPrint('[Update] check failed: $error');
       if (mounted) state = state.copyWith(status: UpdateCheckStatus.failed);

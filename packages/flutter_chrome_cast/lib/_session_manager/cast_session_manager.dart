@@ -11,10 +11,20 @@ import 'cast_session_manager_platform.dart';
 /// including starting, ending, and monitoring session state. It automatically
 /// selects the appropriate platform-specific implementation based on the current OS.
 class GoogleCastSessionManager {
-  static final GoogleCastSessionManagerPlatformInterface _instance =
+  static GoogleCastSessionManagerPlatformInterface? _override;
+
+  static late final GoogleCastSessionManagerPlatformInterface _platform =
       Platform.isAndroid
           ? GoogleCastSessionManagerAndroidMethodChannel()
           : GoogleCastSessionManagerIOSMethodChannel();
+
+  static GoogleCastSessionManagerPlatformInterface get _instance =>
+      _override ?? _platform;
+
+  /// Uses [implementation] in place of the platform's, e.g. on desktop.
+  static void useInstance(
+    GoogleCastSessionManagerPlatformInterface implementation,
+  ) => _override = implementation;
 
   /// Gets the singleton instance of the session manager.
   ///

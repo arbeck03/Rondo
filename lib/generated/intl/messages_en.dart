@@ -251,9 +251,11 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m103(size) => "${size} used";
 
-  static String m104(version) => "Version ${version}";
+  static String m104(version) => "Version ${version} is available";
 
-  static String m105(time) => "Yesterday, ${time}";
+  static String m105(version) => "Version ${version}";
+
+  static String m106(time) => "Yesterday, ${time}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -819,6 +821,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "newPlaylist": MessageLookupByLibrary.simpleMessage("New playlist"),
     "newestRelease": MessageLookupByLibrary.simpleMessage("Newest release"),
     "nextTrack": MessageLookupByLibrary.simpleMessage("Next track"),
+    "noCastOrDlnaDevices": MessageLookupByLibrary.simpleMessage(
+      "No Cast or DLNA devices found on this network.",
+    ),
     "noDlnaDevices": MessageLookupByLibrary.simpleMessage(
       "No DLNA devices found on this network.",
     ),
@@ -1350,7 +1355,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "usingYourFanartKey": MessageLookupByLibrary.simpleMessage(
       "Using your fanart.tv key",
     ),
-    "versionLabel": m104,
+    "versionIsAvailable": m104,
+    "versionLabel": m105,
     "volume": MessageLookupByLibrary.simpleMessage("Volume"),
     "volumeNormalization": MessageLookupByLibrary.simpleMessage(
       "Volume normalization",
@@ -1371,7 +1377,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "whileCharging": MessageLookupByLibrary.simpleMessage("While charging"),
     "window": MessageLookupByLibrary.simpleMessage("Window"),
     "yesterday": MessageLookupByLibrary.simpleMessage("yesterday"),
-    "yesterdayAt": m105,
+    "yesterdayAt": m106,
     "youAreOffline": MessageLookupByLibrary.simpleMessage("You\'re offline"),
     "youMayAlsoLike": MessageLookupByLibrary.simpleMessage("You may also like"),
   };

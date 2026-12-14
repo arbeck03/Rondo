@@ -417,3 +417,44 @@ Run it with `flutter run -d linux`; `--dart-define=RONDO_START=/gallery` opens t
   layout instead. "SAMPLE DATA" on the board is a design marker and isn't
   drawn. "38 new" under Artists isn't in ListenBrainz's data, so the card
   shows the number of countries instead, as the phone does.
+
+## Milestone 9: casting and OS integration (2026-12-14)
+
+- **Play on** (`D-PlayOn`): a popover from the player bar.
+  - This computer, with its audio output picker (media_kit's device list,
+    remembered by name) and volume.
+  - "On your network": Chromecast receivers, DLNA renderers and speaker
+    groups, with each group's volume and its members' sliders. The bar
+    reads "Playing on …" while sound is away.
+- **Chromecast on desktop**: Google's sender SDK exists only for Android
+  and iOS, so Rondo speaks the Cast v2 protocol itself
+  (`lib/src/core/cast/desktop`).
+  - It finds receivers with mDNS (`_googlecast._tcp`).
+  - It opens TLS to port 8009 and starts the Default Media Receiver
+    (`CC1AD845`), the same receiver the phone uses.
+  - It sends the media namespace's queue commands.
+  - These plug into the vendored flutter_chrome_cast as its discovery,
+    session and media-client implementations. The phone's
+    `CastPlaybackTarget` therefore runs unchanged: queue, gapless
+    hand-off, seek, volume and errors.
+  - No new kind of network call: the phone already finds and talks to the
+    same receivers.
+  - A fake receiver checks it in tests. It hasn't been tried against a
+    real Chromecast: the test VM has none.
+- **Tray / menu bar**: play and pause, previous and next, show the
+  window, mini player, Play on, sleep timer, offline mode and quit. On
+  Linux it needs a StatusNotifier host (most desktops have one; GNOME
+  needs the AppIndicator extension).
+- **Window**: closing hides to the tray or quits (Settings › Desktop),
+  launch at login (Linux autostart file, Windows Run key, macOS
+  LaunchAgent), start minimised, and Rondo or system title bar on Linux.
+- **Mini player** (`D-SystemExtras`, Ctrl/⌘ ⇧ M or the tray): a small window,
+  compact under 220 px tall, optionally always on top.
+- **System media controls**: MPRIS on Linux, SMTC on Windows and Now
+  Playing on the Mac, through audio_service. Media keys go through these,
+  so one switch turns both on or off (applies after a restart). Song
+  change notifications are optional.
+- **Update notice** (`D-States`): Home shows a banner while a newer
+  version is out. Dismissing it hides that version until the next one.
+- **Left out**: the board's "Share what Rondo found?" DLNA prompt, which
+  would send device data somewhere new (Q5).

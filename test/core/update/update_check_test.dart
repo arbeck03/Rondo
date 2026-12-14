@@ -108,4 +108,31 @@ void main() {
     await _checker(adapter);
     expect(adapter.requests, 0);
   });
+
+  test('a closed notice stays closed for that version only', () async {
+    final checker = await _checker(
+      _FakeAdapter(200, '{"tag_name": "1.2.0", "html_url": "https://x/r"}'),
+    );
+    await checker.check();
+    expect(checker.state.showNotice, isTrue);
+    await checker.dismiss();
+    expect(checker.state.showNotice, isFalse);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(UpdateCheckNotifier.dismissedKey), '1.2.0');
+  });
+
+  test('a found update is shown again after a restart', () async {
+    SharedPreferences.setMockInitialValues({
+      UpdateCheckNotifier.automaticKey: false,
+      UpdateCheckNotifier.latestKey: '1.3.0',
+      UpdateCheckNotifier.latestUrlKey: 'https://x/r',
+    });
+    final checker = UpdateCheckNotifier(
+      dio: Dio()..httpClientAdapter = _FakeAdapter(500, '{}'),
+      currentVersion: '1.1.1',
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(checker.state.status, UpdateCheckStatus.available);
+    expect(checker.state.update?.version, '1.3.0');
+  });
 }

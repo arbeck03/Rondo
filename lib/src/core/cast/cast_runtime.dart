@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
 import 'package:jplayer/src/core/cast/cast_media_feed.dart';
+import 'package:jplayer/src/core/cast/desktop/desktop_cast.dart';
 
 var _castReady = false;
 
@@ -10,9 +11,18 @@ const _initTimeout = Duration(seconds: 20);
 
 bool get _castPlatform => Platform.isAndroid || Platform.isIOS;
 
-bool get castSupported => _castPlatform && _castReady;
+bool get castSupported => (_castPlatform || _desktop) && _castReady;
+
+bool get _desktop => Platform.isLinux || Platform.isWindows || Platform.isMacOS;
 
 Future<void> initializeCast() async {
+  if (_desktop) {
+    // No Google sender SDK here: Rondo speaks the Cast protocol itself.
+    DesktopCast.install();
+    castFeedOverride = DesktopCast.client;
+    _castReady = true;
+    return;
+  }
   if (!_castPlatform) return;
   try {
     await GoogleCastContext.instance

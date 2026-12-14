@@ -14,10 +14,20 @@ class GoogleCastRemoteMediaClient {
   /// Private constructor to enforce singleton pattern.
   GoogleCastRemoteMediaClient._();
 
-  static final GoogleCastRemoteMediaClientPlatformInterface _instance =
+  static GoogleCastRemoteMediaClientPlatformInterface? _override;
+
+  static late final GoogleCastRemoteMediaClientPlatformInterface _platform =
       Platform.isAndroid
           ? GoogleCastRemoteMediaClientAndroidMethodChannel()
           : GoogleCastRemoteMediaClientIOSMethodChannel();
+
+  static GoogleCastRemoteMediaClientPlatformInterface get _instance =>
+      _override ?? _platform;
+
+  /// Uses [implementation] in place of the platform's, e.g. on desktop.
+  static void useInstance(
+    GoogleCastRemoteMediaClientPlatformInterface implementation,
+  ) => _override = implementation;
 
   /// Gets the singleton instance of the remote media client.
   ///

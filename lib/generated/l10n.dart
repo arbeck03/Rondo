@@ -6101,6 +6101,26 @@ class S {
       args: [],
     );
   }
+
+  /// `Version {version} is available`
+  String versionIsAvailable(String version) {
+    return Intl.message(
+      'Version $version is available',
+      name: 'versionIsAvailable',
+      desc: '',
+      args: [version],
+    );
+  }
+
+  /// `No Cast or DLNA devices found on this network.`
+  String get noCastOrDlnaDevices {
+    return Intl.message(
+      'No Cast or DLNA devices found on this network.',
+      name: 'noCastOrDlnaDevices',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

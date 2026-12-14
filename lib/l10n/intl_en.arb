@@ -1706,5 +1706,14 @@
   "showInSystemMediaControls": "Show in system media controls",
   "systemMediaControlsHint": "macOS Now Playing, Windows media overlay, Linux MPRIS. Media keys reach Rondo through them. Applies after a restart.",
   "notifySongChanges": "Notify when the song changes",
-  "noTrayHint": "Closing quits Rondo while your desktop shows no tray icons."
+  "noTrayHint": "Closing quits Rondo while your desktop shows no tray icons.",
+  "versionIsAvailable": "Version {version} is available",
+  "@versionIsAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "noCastOrDlnaDevices": "No Cast or DLNA devices found on this network."
 }

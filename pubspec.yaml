@@ -87,6 +87,8 @@ dependencies:
   local_notifier: ^0.1.6
   # Windows media overlay (SMTC) for audio_service; MIT.
   audio_service_win: ^0.1.0
+  # Desktop Chromecast: finds receivers on the network (BSD, Flutter team).
+  multicast_dns: ^0.3.3
 
   audio_service: any
 dev_dependencies:

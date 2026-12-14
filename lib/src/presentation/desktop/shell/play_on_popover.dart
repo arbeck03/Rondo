@@ -5,12 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/upnp/upnp_renderer.dart';
+import 'package:jplayer/src/domain/playback/cast_playback_target.dart';
 import 'package:jplayer/src/domain/playback/control_point_host_provider.dart';
 import 'package:jplayer/src/domain/playback/output_controller.dart';
 import 'package:jplayer/src/domain/playback/playback_target.dart';
 import 'package:jplayer/src/domain/playback/playback_target_provider.dart';
 import 'package:jplayer/src/domain/playback/speaker_clusters.dart';
 import 'package:jplayer/src/domain/playback/upnp_playback_target.dart';
+import 'package:jplayer/src/domain/providers/cast_devices_provider.dart';
 import 'package:jplayer/src/domain/providers/device_volume_provider.dart';
 import 'package:jplayer/src/domain/providers/speaker_groups_provider.dart';
 import 'package:jplayer/src/domain/providers/upnp_renderers_provider.dart';
@@ -21,13 +23,14 @@ import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/system/audio_output.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/playback_target_picker.dart'
+    show visibleRenderers;
 import 'package:optional_features/upnp_quirks.dart';
 
 /// `D-PlayOn`: where the music plays. This computer (and its audio
 /// output), then the DLNA renderers and speaker groups on the network.
 ///
-/// Chromecast needs Google's sender SDK, which has no desktop version, so
-/// the desktop app lists DLNA devices only.
+/// Chromecast goes through Rondo's own Cast sender (core/cast/desktop).
 Future<void> showPlayOnPopover(BuildContext anchor) => showDeskPopover(
   anchor,
   endInset: 60,
@@ -44,6 +47,7 @@ class PlayOnPopover extends ConsumerStatefulWidget {
 
 class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
   SpeakerGroupsNotifier? _household;
+  CastDevicesNotifier? _cast;
 
   /// The target being connected to.
   String? _connecting;
@@ -56,6 +60,9 @@ class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
       final household = ref.read(speakerGroupsProvider.notifier);
       _household = household;
       household.watch();
+      final cast = ref.read(castDevicesProvider.notifier);
+      _cast = cast;
+      cast.start();
       unawaited(ref.read(upnpRenderersProvider.notifier).refresh());
     });
   }
@@ -63,6 +70,7 @@ class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
   @override
   void dispose() {
     _household?.unwatch();
+    _cast?.stop();
     super.dispose();
   }
 
@@ -146,7 +154,15 @@ class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
     final discovery = ref.watch(upnpRenderersProvider);
     final host = ref.watch(controlPointHostProvider);
     final outputs = ref.watch(audioOutputProvider);
-    final renderers = discovery.renderers;
+    final cast = ref.watch(castDevicesProvider);
+    final scanning = discovery.scanning || cast.scanning;
+    // A receiver that speaks both Cast and DLNA is listed once, as Cast.
+    final renderers = visibleRenderers(
+      discovery.renderers,
+      castDevices: cast.devices,
+      host: host,
+      activeId: active.id,
+    );
     final local = active.kind == PlaybackTargetKind.local;
     final seen = <String>{};
     final shared = {
@@ -178,6 +194,21 @@ class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
     );
 
     final network = <Widget>[
+      for (final device in cast.devices) ...[
+        _TargetRow(
+          icon: DeskIcons.playOn,
+          title: device.friendlyName,
+          subtitle: 'Chromecast',
+          selected: active.id == 'cast:${device.deviceID}',
+          busy: _connecting == 'cast:${device.deviceID}',
+          onPressed: _connecting != null
+              ? null
+              : active.id == 'cast:${device.deviceID}'
+              ? _close
+              : () => unawaited(_connectTo(CastPlaybackTarget(device))),
+        ),
+        if (active.id == 'cast:${device.deviceID}') const _VolumeRow(),
+      ],
       for (final cluster in clusters)
         _cluster(
           cluster,
@@ -233,7 +264,7 @@ class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
                         ),
                       ),
                     ),
-                    if (discovery.scanning)
+                    if (scanning)
                       SizedBox.square(
                         dimension: 32,
                         child: Center(
@@ -253,9 +284,12 @@ class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
                         size: 32,
                         iconSize: 16,
                         color: palette.muted,
-                        onPressed: () => unawaited(
-                          ref.read(upnpRenderersProvider.notifier).refresh(),
-                        ),
+                        onPressed: () {
+                          _cast?.refresh();
+                          unawaited(
+                            ref.read(upnpRenderersProvider.notifier).refresh(),
+                          );
+                        },
                       ),
                   ],
                 ),
@@ -299,11 +333,11 @@ class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
                 ),
               ),
               ...network,
-              if (renderers.isEmpty && !discovery.scanning)
+              if (renderers.isEmpty && cast.devices.isEmpty && !scanning)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
                   child: Text(
-                    s.noDlnaDevices,
+                    s.noCastOrDlnaDevices,
                     style: DeskText.caption.copyWith(color: palette.muted),
                   ),
                 ),

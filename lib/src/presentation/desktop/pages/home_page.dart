@@ -19,6 +19,7 @@ import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
 import 'package:jplayer/src/presentation/desktop/pages/offline_banner.dart';
+import 'package:jplayer/src/presentation/desktop/pages/update_banner.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/refresh_home_sections.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
@@ -228,6 +229,7 @@ class _DeskHomePageState extends ConsumerState<DeskHomePage> {
                     const DeskOfflineBanner(),
                     const SizedBox(height: 24),
                   ],
+                  if (!offline) const DeskUpdateBanner(),
                   DeskPageHeader(
                     title: s.tabHome,
                     subtitle: offline

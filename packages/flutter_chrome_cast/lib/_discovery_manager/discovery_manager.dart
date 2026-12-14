@@ -21,6 +21,11 @@ class GoogleCastDiscoveryManager {
         : GoogleCastDiscoveryManagerMethodChannelIOS();
   }
 
+  /// Uses [implementation] in place of the platform's, e.g. on desktop.
+  static void useInstance(
+    GoogleCastDiscoveryManagerPlatformInterface implementation,
+  ) => _instance = implementation;
+
   /// Private constructor to enforce singleton pattern.
   GoogleCastDiscoveryManager._();
 }

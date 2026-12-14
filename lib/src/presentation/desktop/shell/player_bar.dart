@@ -8,6 +8,7 @@ import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
+import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';
 import 'package:jplayer/src/presentation/desktop/shell/play_on_popover.dart';
@@ -38,32 +39,34 @@ class DeskPlayerBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.from(context);
-    return Container(
-      height: DeskMetrics.playerBarHeight,
-      padding: const EdgeInsets.only(left: 12, right: 14),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(DeskRadius.panel),
-        border: Border.all(color: palette.divider),
-        boxShadow: DeskShadow.playerBar,
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // Narrow windows give the seek bar the room of the codec badge and
-          // most of the volume slider.
-          final narrow = constraints.maxWidth < 1000;
-          return Row(
-            spacing: 16,
-            children: [
-              SizedBox(width: narrow ? 200 : 280, child: const _Song()),
-              const Expanded(child: _Transport()),
-              SizedBox(
-                width: narrow ? 300 : 400,
-                child: _Extras(narrow: narrow),
-              ),
-            ],
-          );
-        },
+    return DeskPopoverShelf(
+      child: Container(
+        height: DeskMetrics.playerBarHeight,
+        padding: const EdgeInsets.only(left: 12, right: 14),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(DeskRadius.panel),
+          border: Border.all(color: palette.divider),
+          boxShadow: DeskShadow.playerBar,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Narrow windows give the seek bar the room of the codec badge and
+            // most of the volume slider.
+            final narrow = constraints.maxWidth < 1000;
+            return Row(
+              spacing: 16,
+              children: [
+                SizedBox(width: narrow ? 200 : 280, child: const _Song()),
+                const Expanded(child: _Transport()),
+                SizedBox(
+                  width: narrow ? 300 : 400,
+                  child: _Extras(narrow: narrow),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

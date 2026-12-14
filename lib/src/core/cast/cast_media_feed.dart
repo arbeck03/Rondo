@@ -56,6 +56,9 @@ class CastRequestFailure implements Exception {
   String toString() => '$operation failed ($code: $message)';
 }
 
+/// The feed Cast targets read when none is given; desktop sets its own.
+CastMediaFeed? castFeedOverride;
+
 abstract class CastMediaFeed {
   Stream<CastReceiverStatus> get statuses;
 
@@ -133,35 +136,7 @@ class CastChannelFeed implements CastMediaFeed {
     if (arguments is! String) return;
     final decoded = _decode(arguments);
     if (decoded == null) return;
-
-    final state = '${decoded['playerState']}'.toUpperCase();
-    final idleReason = '${decoded['idleReason']}'.toUpperCase();
-    final media = decoded['media'];
-    final duration = media is Map ? media['duration'] : null;
-
-    _statuses.add(
-      CastReceiverStatus(
-        status: switch (state) {
-          'PLAYING' => PlaybackStatus.playing,
-          'PAUSED' => PlaybackStatus.paused,
-          'BUFFERING' || 'LOADING' => PlaybackStatus.buffering,
-          'IDLE' when idleReason == 'ERROR' => PlaybackStatus.error,
-          'IDLE'
-              when idleReason == 'CANCELLED' || idleReason == 'INTERRUPTED' =>
-            PlaybackStatus.paused,
-          _ => PlaybackStatus.stopped,
-        },
-        mediaSessionId: (decoded['mediaSessionId'] as num?)?.toInt(),
-        itemId: (decoded['currentItemId'] as num?)?.toInt(),
-        contentId: media is Map ? media['contentId'] as String? : null,
-        contentUrl: media is Map ? media['contentUrl'] as String? : null,
-        duration: duration is num
-            ? Duration(milliseconds: (duration * 1000).round())
-            : null,
-        finished: state == 'IDLE' && idleReason == 'FINISHED',
-        failed: state == 'IDLE' && idleReason == 'ERROR',
-      ),
-    );
+    _statuses.add(castStatusFromJson(decoded));
   }
 
   void _onQueue(Object? arguments) {
@@ -281,4 +256,34 @@ class CastChannelFeed implements CastMediaFeed {
       return null;
     }
   }
+}
+
+/// A receiver's MEDIA_STATUS entry (the Cast protocol's JSON, which the
+/// Android SDK passes on as is) as a [CastReceiverStatus].
+CastReceiverStatus castStatusFromJson(Map<String, dynamic> decoded) {
+  final state = '${decoded['playerState']}'.toUpperCase();
+  final idleReason = '${decoded['idleReason']}'.toUpperCase();
+  final media = decoded['media'];
+  final duration = media is Map ? media['duration'] : null;
+
+  return CastReceiverStatus(
+    status: switch (state) {
+      'PLAYING' => PlaybackStatus.playing,
+      'PAUSED' => PlaybackStatus.paused,
+      'BUFFERING' || 'LOADING' => PlaybackStatus.buffering,
+      'IDLE' when idleReason == 'ERROR' => PlaybackStatus.error,
+      'IDLE' when idleReason == 'CANCELLED' || idleReason == 'INTERRUPTED' =>
+        PlaybackStatus.paused,
+      _ => PlaybackStatus.stopped,
+    },
+    mediaSessionId: (decoded['mediaSessionId'] as num?)?.toInt(),
+    itemId: (decoded['currentItemId'] as num?)?.toInt(),
+    contentId: media is Map ? media['contentId'] as String? : null,
+    contentUrl: media is Map ? media['contentUrl'] as String? : null,
+    duration: duration is num
+        ? Duration(milliseconds: (duration * 1000).round())
+        : null,
+    finished: state == 'IDLE' && idleReason == 'FINISHED',
+    failed: state == 'IDLE' && idleReason == 'ERROR',
+  );
 }

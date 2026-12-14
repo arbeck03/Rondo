@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io' show Directory, HttpOverrides, Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/core/cast/cast_runtime.dart';
 import 'package:jplayer/src/core/diagnostics/device_log.dart';
 import 'package:jplayer/src/core/downloads/download_folder.dart';
 import 'package:jplayer/src/core/downloads/download_paths.dart';
@@ -66,6 +68,9 @@ Future<void> desktopMain(PackageInfo appInfo) async {
   final desktop = DesktopSettings.read(prefs);
   showInSystemControls = desktop.systemControls;
   ManagedWindow.systemTitleBar = desktop.systemTitleBar;
+  // Chromecast through Rondo's own Cast sender.
+  unawaited(initializeCast());
+
   final window = await ManagedWindow.open(
     prefs,
     visible: !desktop.startMinimised,

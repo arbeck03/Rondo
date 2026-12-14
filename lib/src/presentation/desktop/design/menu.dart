@@ -93,10 +93,20 @@ Future<void> showDeskPopover(
 }) {
   final box = anchor.findRenderObject()! as RenderBox;
   final rect = box.localToGlobal(Offset.zero) & box.size;
+  // Inside a bar, the popover stands clear of the bar, not the button.
+  final shelf =
+      anchor
+              .findAncestorStateOfType<_DeskPopoverShelfState>()
+              ?.context
+              .findRenderObject()
+          as RenderBox?;
+  final top = shelf == null
+      ? rect.top - gap
+      : shelf.localToGlobal(Offset.zero).dy - DeskPopoverShelf.gap;
   return Navigator.of(anchor, rootNavigator: true).push(
     _DeskPopoverRoute(
       right: rect.right + endInset,
-      bottom: rect.top - gap,
+      bottom: top,
       builder: builder,
       label: label,
       barrierLabel: MaterialLocalizations.of(
@@ -104,6 +114,24 @@ Future<void> showDeskPopover(
       ).modalBarrierDismissLabel,
     ),
   );
+}
+
+/// A bar whose buttons open popovers: they stand [gap] above its top edge,
+/// as on the D-Sleep and D-PlayOn boards.
+class DeskPopoverShelf extends StatefulWidget {
+  const DeskPopoverShelf({required this.child, super.key});
+
+  static const gap = 14.0;
+
+  final Widget child;
+
+  @override
+  State<DeskPopoverShelf> createState() => _DeskPopoverShelfState();
+}
+
+class _DeskPopoverShelfState extends State<DeskPopoverShelf> {
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _DeskPopoverRoute extends PopupRoute<void> {

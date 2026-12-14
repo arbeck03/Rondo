@@ -103,7 +103,8 @@ class CastPlaybackTarget implements PlaybackTarget {
   final GoogleCastDiscoveryManagerPlatformInterface? _discovery;
   final CastMediaFeed? _injectedFeed;
 
-  CastMediaFeed get _feed => _injectedFeed ?? CastChannelFeed.instance;
+  CastMediaFeed get _feed =>
+      _injectedFeed ?? castFeedOverride ?? CastChannelFeed.instance;
 
   GoogleCastRemoteMediaClientPlatformInterface get _client =>
       _injectedClient ?? GoogleCastRemoteMediaClient.instance;
