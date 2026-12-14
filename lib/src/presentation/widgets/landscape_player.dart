@@ -15,6 +15,7 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/keep_screen_awake.dart';
 import 'package:jplayer/src/presentation/widgets/lyrics_overlay.dart';
+import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:jplayer/src/presentation/widgets/now_playing_queue_view.dart';
 import 'package:jplayer/src/presentation/widgets/player_controls.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -374,6 +375,7 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
     builder: (context, ref, _) {
       final song = ref.watch(barSongProvider);
       if (song == null) return const SizedBox.shrink();
+      if (song.octoExternal) return const NotInLibraryBadge();
       final isOffline = ref.watch(isOfflineProvider);
       final liked = song.userData.isFavorite;
       final palette = AppPalette.from(context);

@@ -96,7 +96,7 @@ class MediaNotificationHandler {
         },
         name: repeatAction,
       ),
-      if (song != null)
+      if (song != null && !song.octoExternal)
         MediaControl.custom(
           androidIcon: liked
               ? 'drawable/ic_auto_favourite'
@@ -104,7 +104,10 @@ class MediaNotificationHandler {
           label: liked ? 'Liked' : 'Like',
           name: favouriteAction,
         ),
-      if (song != null && !song.isRadioStream && !_offline)
+      if (song != null &&
+          !song.isRadioStream &&
+          !song.octoExternal &&
+          !_offline)
         MediaControl.custom(
           androidIcon: 'drawable/ic_auto_instant_mix',
           label: 'Instant mix',

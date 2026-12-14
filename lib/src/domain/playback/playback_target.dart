@@ -3,6 +3,9 @@ import 'package:jplayer/src/core/enums/enums.dart';
 
 enum PlaybackTargetKind { local, upnp, cast }
 
+/// Set in the extras of a track that streams from Octo.
+const externalTrackExtra = 'external';
+
 class TargetTrack {
   const TargetTrack({
     required this.itemId,

@@ -5,6 +5,7 @@ import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/widgets/album_view.dart';
 import 'package:jplayer/src/presentation/widgets/catalog_actions.dart';
 import 'package:jplayer/src/presentation/widgets/catalog_source_badge.dart';
+import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:optional_features/catalog.dart';
 
 class CatalogAlbumCard extends StatefulWidget {
@@ -64,7 +65,21 @@ class _CatalogAlbumCardState extends State<CatalogAlbumCard> {
               Flexible(
                 child: AspectRatio(
                   aspectRatio: 1,
-                  child: widget.muted ? _mutedCover() : _cover(),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (widget.muted) _mutedCover() else _cover(),
+                      const Positioned(
+                        left: 6,
+                        right: 6,
+                        bottom: 6,
+                        child: Align(
+                          alignment: Alignment.bottomLeft,
+                          child: CatalogNotInLibraryBadge(onCover: true),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               Column(

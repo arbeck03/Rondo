@@ -53,6 +53,8 @@ export 'library_view.dart';
 export 'lidarr_add_sheet.dart';
 export 'lidarr_connect_form.dart';
 export 'lidarr_settings.dart';
+export 'not_in_library_badge.dart';
+export 'octo_settings.dart';
 export 'link_privacy_sheet.dart';
 export 'listenbrainz_connect_form.dart';
 export 'listenbrainz_settings.dart';

@@ -169,7 +169,10 @@ const contextMenuLayout =
 List<ContextMenuEntry> contextMenuEntries(
   LibraryItem item,
   ContextMenuScope scope,
-) => contextMenuLayout[item.kind]?[scope] ?? const [];
+) => item.octoExternal
+    // Every entry asks the media server about the item, or saves its ID there.
+    ? const []
+    : contextMenuLayout[item.kind]?[scope] ?? const [];
 
 class ContextMenuAction {
   const ContextMenuAction({

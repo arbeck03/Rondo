@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
+import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
@@ -244,16 +245,21 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
             height: 1.2,
           ),
         ),
-        Text(
-          _subtitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: RondoText.caption.copyWith(
-            fontWeight: FontWeight.w600,
-            color: p.muted,
-            height: 1.35,
+        if (_subtitle.isNotEmpty)
+          Text(
+            _subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: RondoText.caption.copyWith(
+              fontWeight: FontWeight.w600,
+              color: p.muted,
+              height: 1.35,
+            ),
           ),
-        ),
+        if (_streamable) ...[
+          const SizedBox(height: 4),
+          const NotInLibraryBadge(),
+        ],
       ],
     );
   }
@@ -277,8 +283,11 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
   String get _subtitle => [
     if (_artist.additionalData['disambiguation'] case final String about) about,
     if (_artist.fans > 0) '${_formatFans(_artist.fans)} fans',
-    'Not in your library',
+    // With Octo the badge says it instead.
+    if (!_streamable) 'Not in your library',
   ].join(' · ');
+
+  bool get _streamable => ref.watch(octoProvider).isReady;
 
   Widget _headerPanel() {
     if (_device.isMobile) return _mobilePanel();
@@ -304,10 +313,17 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
           ],
         ),
         const SizedBox(height: 12),
-        Text(
-          _subtitle,
-          style: TextStyle(fontSize: _device.isMobile ? 14 : 16, color: faded),
-        ),
+        if (_subtitle.isNotEmpty) ...[
+          Text(
+            _subtitle,
+            style: TextStyle(
+              fontSize: _device.isMobile ? 14 : 16,
+              color: faded,
+            ),
+          ),
+          if (_streamable) const SizedBox(height: 6),
+        ],
+        if (_streamable) const NotInLibraryBadge(fontSize: 12),
         const SizedBox(height: 10),
         CatalogAttribution(source: _artist.source, url: _artist.url),
       ],

@@ -75,6 +75,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "noLyrics": MessageLookupByLibrary.simpleMessage(
       "No lyrics for this track",
     ),
+    "notInLibrary": MessageLookupByLibrary.simpleMessage("Not in library"),
+    "notInLibraryHint": MessageLookupByLibrary.simpleMessage(
+      "This item is not hosted in your Navidrome library. It streams on demand.",
+    ),
     "offlineLibraries": MessageLookupByLibrary.simpleMessage(
       "You\'re offline, so your libraries can\'t be loaded.",
     ),

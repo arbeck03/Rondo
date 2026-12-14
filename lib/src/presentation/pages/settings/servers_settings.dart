@@ -5,6 +5,7 @@ import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
+import 'package:jplayer/src/providers/current_server_id_provider.dart';
 
 class ServersSettings extends ConsumerWidget {
   const ServersSettings({super.key});
@@ -17,6 +18,8 @@ class ServersSettings extends ConsumerWidget {
       children: [
         const SettingsGroupHeader('Accounts'),
         const ServerAccountList(),
+        // Keyed by server, so switching accounts starts the fields afresh.
+        OctoSettings(key: ValueKey(ref.watch(currentServerIdProvider))),
         const SettingsGroupHeader('Addresses'),
         const ServerAddressSettings(),
         ...[

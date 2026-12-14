@@ -48,7 +48,7 @@ class SkipDetector {
     final index = state.currentMediaIndex;
     final song = index == null ? null : state.songs.elementAtOrNull(index);
     final key = '${state.album?.id}/${state.sourceId}';
-    if (song == null || song.isRadioStream) {
+    if (song == null || song.isRadioStream || song.octoExternal) {
       reset();
       return null;
     }

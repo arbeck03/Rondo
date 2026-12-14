@@ -40,6 +40,13 @@ abstract class LibraryItem with _$LibraryItem {
     double? gain,
     double? albumGain,
     @Default(false) bool readOnly,
+
+    /// Not in the library: streams from Octo, under an Octo ID in [id]. Such
+    /// an ID must never be sent to the media server.
+    @Default(false) bool octoExternal,
+
+    /// Artwork of an [octoExternal] item, which the media server has none of.
+    String? externalCoverUrl,
   }) = _LibraryItem;
 
   const LibraryItem._();
@@ -119,6 +126,8 @@ abstract class LibraryItem with _$LibraryItem {
     gain: (json['gain'] as num?)?.toDouble(),
     albumGain: (json['albumGain'] as num?)?.toDouble(),
     readOnly: json['readOnly'] as bool? ?? false,
+    octoExternal: json['octoExternal'] as bool? ?? false,
+    externalCoverUrl: json['externalCoverUrl'] as String?,
   );
 }
 
@@ -154,5 +163,7 @@ extension LibraryItemJson on LibraryItem {
     'gain': gain,
     'albumGain': albumGain,
     'readOnly': readOnly,
+    if (octoExternal) 'octoExternal': true,
+    'externalCoverUrl': ?externalCoverUrl,
   };
 }

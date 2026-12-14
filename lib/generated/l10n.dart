@@ -787,6 +787,26 @@ class S {
       args: [],
     );
   }
+
+  /// `Not in library`
+  String get notInLibrary {
+    return Intl.message(
+      'Not in library',
+      name: 'notInLibrary',
+      desc: 'Badge on an item the user\'s library does not hold.',
+      args: [],
+    );
+  }
+
+  /// `This item is not hosted in your Navidrome library. It streams on demand.`
+  String get notInLibraryHint {
+    return Intl.message(
+      'This item is not hosted in your Navidrome library. It streams on demand.',
+      name: 'notInLibraryHint',
+      desc: 'Tooltip of the Not in library badge.',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

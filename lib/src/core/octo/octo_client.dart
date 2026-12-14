@@ -1,0 +1,267 @@
+import 'dart:convert';
+
+import 'package:dio/dio.dart';
+import 'package:jplayer/src/data/backend/subsonic/subsonic_credentials.dart';
+import 'package:jplayer/src/domain/models/models.dart';
+
+/// Why a request to the Octo endpoint failed. Nothing else is kept: request
+/// URLs carry the credentials, so they never reach an error or a log.
+enum OctoError { auth, notFound, unavailable }
+
+class OctoException implements Exception {
+  const OctoException(this.error);
+
+  final OctoError error;
+
+  @override
+  String toString() => 'OctoException(${error.name})';
+}
+
+class OctoSong {
+  const OctoSong({
+    required this.id,
+    required this.title,
+    this.artist = '',
+    this.album = '',
+    this.track = 0,
+    this.discNumber = 1,
+    this.duration = Duration.zero,
+  });
+
+  factory OctoSong.fromJson(Map<String, dynamic> json) => OctoSong(
+    id: json['id'] as String,
+    title: json['title'] as String? ?? '',
+    artist: json['artist'] as String? ?? '',
+    album: json['album'] as String? ?? '',
+    track: (json['track'] as num?)?.toInt() ?? 0,
+    discNumber: (json['discNumber'] as num?)?.toInt() ?? 1,
+    duration: Duration(seconds: (json['duration'] as num?)?.toInt() ?? 0),
+  );
+
+  final String id;
+  final String title;
+  final String artist;
+  final String album;
+  final int track;
+  final int discNumber;
+  final Duration duration;
+}
+
+class OctoAlbum {
+  const OctoAlbum({
+    required this.id,
+    required this.name,
+    this.artist = '',
+    this.songCount = 0,
+    this.songs = const [],
+  });
+
+  factory OctoAlbum.fromJson(Map<String, dynamic> json) => OctoAlbum(
+    id: json['id'] as String,
+    name: (json['name'] ?? json['title'] ?? json['album']) as String? ?? '',
+    artist: json['artist'] as String? ?? '',
+    songCount: (json['songCount'] as num?)?.toInt() ?? 0,
+    songs: [
+      for (final song in json['song'] as List<dynamic>? ?? const [])
+        OctoSong.fromJson(song as Map<String, dynamic>),
+    ],
+  );
+
+  final String id;
+  final String name;
+  final String artist;
+  final int songCount;
+  final List<OctoSong> songs;
+}
+
+typedef OctoSearchResult = ({List<OctoSong> songs, List<OctoAlbum> albums});
+
+/// The Octo endpoint, spoken to in plain Subsonic. It has its own HTTP client:
+/// none of the media server's interceptors may see these requests.
+class OctoClient {
+  OctoClient({required this.baseUrl, required this.credentials, Dio? dio})
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 30),
+              sendTimeout: const Duration(seconds: 10),
+            ),
+          );
+
+  static const apiVersion = '1.16.1';
+  static const clientName = 'rondo';
+  static const requiredExtension = 'octoFiesta';
+
+  final String baseUrl;
+  final SubsonicCredentials credentials;
+  final Dio _dio;
+
+  /// [input] as a base URL with no trailing slash or `/rest`, or null when it
+  /// is not a plain https address.
+  static String? normalizeUrl(String input) {
+    final uri = Uri.tryParse(input.trim());
+    if (uri == null ||
+        !uri.isScheme('https') ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasQuery ||
+        uri.hasFragment) {
+      return null;
+    }
+    final segments = [...uri.pathSegments.where((part) => part.isNotEmpty)];
+    if (segments.lastOrNull == 'rest') segments.removeLast();
+    final path = segments.map(Uri.encodeComponent).join('/');
+    return '${uri.origin}${path.isEmpty ? '' : '/$path'}';
+  }
+
+  Uri uri(String method, [Map<String, String> params = const {}]) =>
+      Uri.parse('$baseUrl/rest/$method').replace(
+        queryParameters: {
+          ...credentials.queryParameters,
+          'v': apiVersion,
+          'c': clientName,
+          'f': 'json',
+          ...params,
+        },
+      );
+
+  Uri streamUri(String id) => uri('stream', {'id': id});
+
+  Future<Map<String, dynamic>> call(
+    String method, [
+    Map<String, String> params = const {},
+  ]) async {
+    final Response<String> response;
+    try {
+      response = await _dio.getUri<String>(
+        uri(method, params),
+        options: Options(
+          responseType: ResponseType.plain,
+          validateStatus: (_) => true,
+        ),
+      );
+    } on Object {
+      throw const OctoException(OctoError.unavailable);
+    }
+    if (response.statusCode == 401) throw const OctoException(OctoError.auth);
+    final body = subsonicBody(response.data);
+    if (response.statusCode != 200 || body == null) {
+      throw const OctoException(OctoError.unavailable);
+    }
+    if (body['status'] != 'ok') {
+      throw OctoException(errorOf(body));
+    }
+    return body;
+  }
+
+  /// The `subsonic-response` object of [data], or null when it is not one.
+  static Map<String, dynamic>? subsonicBody(String? data) {
+    if (data == null) return null;
+    try {
+      final json = jsonDecode(data);
+      if (json is! Map<String, dynamic>) return null;
+      return json['subsonic-response'] as Map<String, dynamic>?;
+    } on Object {
+      return null;
+    }
+  }
+
+  static OctoError errorOf(Map<String, dynamic> body) {
+    final error = body['error'];
+    return switch (error is Map ? error['code'] : null) {
+      40 || 41 => OctoError.auth,
+      70 => OctoError.notFound,
+      _ => OctoError.unavailable,
+    };
+  }
+
+  /// Checks that the endpoint answers for this account and is the expected
+  /// plugin.
+  Future<void> validate() async {
+    await call('ping');
+    final body = await call('getOpenSubsonicExtensions');
+    final extensions = body['openSubsonicExtensions'];
+    final found =
+        extensions is List &&
+        extensions.any(
+          (extension) =>
+              extension is Map &&
+              extension['name'] == requiredExtension &&
+              extension['versions'] is List &&
+              (extension['versions'] as List).contains(1),
+        );
+    if (!found) throw const OctoException(OctoError.unavailable);
+  }
+
+  Future<OctoSearchResult> search(
+    String query, {
+    int songs = 0,
+    int albums = 0,
+  }) async {
+    final body = await call('search3', {
+      'query': query,
+      'songCount': '$songs',
+      'albumCount': '$albums',
+      'artistCount': '0',
+    });
+    return _parse(() {
+      final result = body['searchResult3'] as Map<String, dynamic>? ?? const {};
+      return (
+        songs: [
+          for (final song in result['song'] as List<dynamic>? ?? const [])
+            OctoSong.fromJson(song as Map<String, dynamic>),
+        ],
+        albums: [
+          for (final album in result['album'] as List<dynamic>? ?? const [])
+            OctoAlbum.fromJson(album as Map<String, dynamic>),
+        ],
+      );
+    });
+  }
+
+  Future<OctoAlbum> getAlbum(String id) async {
+    final body = await call('getAlbum', {'id': id});
+    return _parse(
+      () => OctoAlbum.fromJson(body['album'] as Map<String, dynamic>),
+    );
+  }
+
+  Future<Lyrics?> getLyrics(String id) async {
+    final body = await call('getLyricsBySongId', {'id': id});
+    return _parse(() {
+      final list = body['lyricsList'] as Map<String, dynamic>?;
+      final all = list?['structuredLyrics'] as List<dynamic>? ?? const [];
+      final entries = all.cast<Map<String, dynamic>>();
+      final entry =
+          entries.where((entry) => entry['synced'] == true).firstOrNull ??
+          entries.firstOrNull;
+      if (entry == null) return null;
+      final synced = entry['synced'] == true;
+      return Lyrics(
+        isSynced: synced,
+        offset: Duration(
+          milliseconds: (entry['offset'] as num?)?.toInt() ?? 0,
+        ),
+        lines: [
+          for (final line in entry['line'] as List<dynamic>? ?? const [])
+            LyricLine(
+              text: (line as Map<String, dynamic>)['value'] as String? ?? '',
+              start: synced && line['start'] is num
+                  ? Duration(milliseconds: (line['start'] as num).toInt())
+                  : null,
+            ),
+        ],
+      );
+    });
+  }
+
+  static T _parse<T>(T Function() parse) {
+    try {
+      return parse();
+    } on Object {
+      throw const OctoException(OctoError.unavailable);
+    }
+  }
+}

@@ -62,7 +62,7 @@ class DeviceLog {
     _buffer
       ..write(_stamp(_clock()))
       ..write(' ')
-      ..writeln(message);
+      ..writeln(redactCredentials(message));
     if (_draining) return;
     _draining = true;
     _queue = _queue.then((_) => _drain());
@@ -154,6 +154,16 @@ class DeviceLog {
     await file.rename(rotated.path);
     _size = 0;
   }
+
+  static final _credential = RegExp(
+    r'''([?&](?:u|p|t|s|apiKey|apikey|api_key)=)[^&\s"'<>)\]]*''',
+  );
+
+  /// [message] with the credentials of any request URL in it blanked.
+  static String redactCredentials(String message) => message.replaceAllMapped(
+    _credential,
+    (match) => '${match[1]}***',
+  );
 
   static String _stamp(DateTime time) {
     String two(int value) => value.toString().padLeft(2, '0');

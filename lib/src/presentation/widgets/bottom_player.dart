@@ -589,10 +589,10 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     Alignment? alignment,
   }) => Consumer(
     builder: (context, ref, _) {
-      if (!ref.watch(ratingsEnabledProvider)) {
+      final song = ref.watch(barSongProvider);
+      if (!ref.watch(ratingsEnabledProvider) || (song?.octoExternal ?? false)) {
         return const SizedBox.shrink();
       }
-      final song = ref.watch(barSongProvider);
       final isOffline = ref.watch(isOfflineProvider);
       final stars = RatingStars(
         rating: song?.userData.rating ?? 0,
@@ -690,6 +690,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
       final currentSong = ref.watch(currentSongProvider);
       if (currentSong == null ||
           currentSong.isRadioStream ||
+          currentSong.octoExternal ||
           ref.watch(playingElsewhereProvider)) {
         return _ActionTab(icon: RondoIcons.download, label: s.save);
       }
@@ -737,6 +738,8 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
   Widget _likeTrackButton() => Consumer(
     builder: (context, ref, _) {
       final song = ref.watch(barSongProvider);
+      // Nothing to like it in: the badge takes the heart's place.
+      if (song?.octoExternal ?? false) return const NotInLibraryBadge();
       final liked = song?.userData.isFavorite ?? false;
       final palette = AppPalette.from(context);
       final s = S.of(context);

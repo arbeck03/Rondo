@@ -188,7 +188,7 @@ class BarControls {
       : _ref.read(playerProvider).setLoopMode(mode);
 
   Future<bool> toggleFavourite(LibraryItem song) async {
-    if (_ref.read(isOfflineProvider)) return false;
+    if (song.octoExternal || _ref.read(isOfflineProvider)) return false;
     final favorite = !song.userData.isFavorite;
     try {
       await _ref
@@ -207,7 +207,7 @@ class BarControls {
   }
 
   Future<bool> rate(LibraryItem song, int rating) async {
-    if (_ref.read(isOfflineProvider)) return false;
+    if (song.octoExternal || _ref.read(isOfflineProvider)) return false;
     try {
       await _ref.read(mediaServerClientProvider).setRating(song.id, rating);
     } on Object {

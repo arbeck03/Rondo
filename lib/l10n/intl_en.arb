@@ -337,5 +337,13 @@
   "offlineLibraries": "You're offline, so your libraries can't be loaded.",
   "@offlineLibraries": {
     "description": "Offline state on the library picker."
+  },
+  "notInLibrary": "Not in library",
+  "@notInLibrary": {
+    "description": "Badge on an item the user's library does not hold."
+  },
+  "notInLibraryHint": "This item is not hosted in your Navidrome library. It streams on demand.",
+  "@notInLibraryHint": {
+    "description": "Tooltip of the Not in library badge."
   }
 }

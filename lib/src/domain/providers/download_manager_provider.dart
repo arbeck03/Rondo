@@ -80,7 +80,7 @@ class DownloadManager {
 
   Future<void> downloadSong(LibraryItem song) =>
       _attempt('downloadSong', () async {
-        if (song.isRadioStream || _blocked()) return;
+        if (song.isRadioStream || song.octoExternal || _blocked()) return;
         final client = _client();
         final fetched = await _downloadSongFile(song, client);
         if (fetched == null) {
@@ -206,7 +206,7 @@ class DownloadManager {
 
   static List<LibraryItem> _downloadable(List<LibraryItem> songs) => [
     for (final song in songs)
-      if (!song.isRadioStream) song,
+      if (!song.isRadioStream && !song.octoExternal) song,
   ];
 
   Future<void> _downloadCollection(

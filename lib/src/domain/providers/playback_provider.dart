@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/main.dart';
 import 'package:jplayer/src/core/audio/quality_extras.dart';
+import 'package:jplayer/src/core/octo/track_matcher.dart';
 import 'package:jplayer/src/core/audio/stream_preference.dart';
 import 'package:jplayer/src/core/audio/stream_target_profile.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
@@ -23,6 +24,7 @@ import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/cast_failure_provider.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/forward_cache_provider.dart';
+import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/domain/playback/playback_target_provider.dart';
 import 'package:jplayer/src/domain/providers/pending_media_play_provider.dart';
 import 'package:jplayer/src/domain/providers/resume_points_provider.dart';
@@ -662,7 +664,10 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     if (index < 0) return const [];
     final start = (index - reportedQueueReach).clamp(0, songs.length);
     final end = (index + reportedQueueReach + 1).clamp(0, songs.length);
-    return [for (final queued in songs.getRange(start, end)) queued.id];
+    return [
+      for (final queued in songs.getRange(start, end))
+        if (!queued.octoExternal) queued.id,
+    ];
   }
 
   void _reportStarted(
@@ -670,7 +675,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     required int positionMs,
     bool? isPaused,
   }) {
-    if (song.isRadioStream) return;
+    if (song.isRadioStream || song.octoExternal) return;
     _startReported = true;
     _report(
       (client) => client.reportPlaybackStarted(
@@ -768,6 +773,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   }) async {
     final elsewhere = remote;
     if (elsewhere != null &&
+        !songs.any((song) => song.octoExternal) &&
         _localPlays == 0 &&
         autoPlay &&
         (initialPosition == null || resuming)) {
@@ -970,7 +976,8 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     }
     try {
       return await _ref.read(queueCacheDatabaseProvider).pathsFor([
-        for (final song in songs) song.id,
+        for (final song in songs)
+          if (!song.octoExternal) song.id,
       ]);
     } on Object catch (error) {
       debugPrint('[Playback] reading cached paths failed: $error');
@@ -987,7 +994,8 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     }
     try {
       return await _ref.read(downloadDatabaseProvider).downloadedPathsFor([
-        for (final song in songs) song.id,
+        for (final song in songs)
+          if (!song.octoExternal) song.id,
       ]);
     } on Object catch (error) {
       debugPrint('[Playback] reading downloaded paths failed: $error');
@@ -1019,6 +1027,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     PlaybackTarget? on,
   }) async {
     final target = on ?? _target;
+    if (song.octoExternal) return _resolveExternal(song, album, target);
     final String? downloadedPath;
     if (!target.supportsLocalFiles) {
       downloadedPath = null;
@@ -1081,15 +1090,14 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
       uri = location == null
           ? await proxy.resolve(uri)
           : await proxy.forLocation(location);
-      if (artUri != null) artUri = await proxy.resolve(artUri);
-      if (Platform.isAndroid) artUri = androidCoverArtUri(artUri);
+      artUri = await _localArtUri(artUri);
     }
 
     final extras = <String, dynamic>{
       ...QualityExtras.of(original: audioSource, streamed: quality),
       if (song.effectiveArtists.isNotEmpty)
         'artistId': song.effectiveArtists.first.id
-      else if (album.albumArtists.isNotEmpty)
+      else if (!album.octoExternal && album.albumArtists.isNotEmpty)
         'artistId': album.albumArtists.first.id,
       'albumId': ?song.albumId,
     };
@@ -1118,6 +1126,53 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     );
   }
 
+  Future<Uri?> _localArtUri(Uri? uri) async {
+    if (uri == null) return null;
+    final proxied = await _ref.read(streamProxyProvider).resolve(uri);
+    return Platform.isAndroid ? androidCoverArtUri(proxied) : proxied;
+  }
+
+  /// A track that streams from Octo, or null while Octo can't be asked: the
+  /// plugin is off or unchecked, or the app is offline.
+  Future<({LibraryItem song, TargetTrack track})?> _resolveExternal(
+    LibraryItem song,
+    LibraryItem album,
+    PlaybackTarget target,
+  ) async {
+    if (_ref.read(manualOfflineProvider) || _ref.read(isOfflineProvider)) {
+      return null;
+    }
+    final octo = _ref.read(octoProvider.notifier);
+    await octo.ready;
+    final session = octo.session;
+    if (session == null) return null;
+
+    final local = target.kind == PlaybackTargetKind.local;
+    final found = await session.resolver.cached(TrackQuery.ofItem(song));
+    var artUri = _artUri(song, album);
+    if (local) artUri = await _localArtUri(artUri);
+    return (
+      song: song,
+      track: TargetTrack(
+        itemId: song.id,
+        // Other devices fetch for themselves, so they get Octo's own address.
+        uri: local
+            ? await session.relay.register(song, octoId: found)
+            : session.client.streamUri(found ?? song.id),
+        // The player goes by the response's Content-Type. A renderer must be
+        // told something before there is a response.
+        mimeType: local ? 'application/octet-stream' : 'audio/mpeg',
+        isHls: false,
+        title: song.name,
+        duration: song.duration,
+        artist: song.artistLabel,
+        album: song.albumName,
+        artUri: artUri,
+        extras: const {externalTrackExtra: true},
+      ),
+    );
+  }
+
   Uri? _artUri(LibraryItem song, LibraryItem album) =>
       _ref.read(imageServiceProvider).songArtUri(song, album: album);
 
@@ -1126,6 +1181,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     final index = state.currentMediaIndex;
     final song = index == null ? null : state.songs.elementAtOrNull(index);
     if (position > Duration.zero &&
+        !(song?.octoExternal ?? false) &&
         target is ImpreciseStreams &&
         target.playingImpreciseStream &&
         index != null &&
@@ -1398,6 +1454,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   }) async {
     final elsewhere = remote;
     if (elsewhere != null &&
+        !songs.any((song) => song.octoExternal) &&
         await elsewhere.replaceUpcoming(songs, album, sourceId: sourceId)) {
       return true;
     }
@@ -1514,7 +1571,10 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     LibraryItem? set,
   }) async {
     if (songs.isEmpty) return false;
-    if (await remote?.enqueue(songs, playNext: playNext) ?? false) return true;
+    if (!songs.any((song) => song.octoExternal) &&
+        (await remote?.enqueue(songs, playNext: playNext) ?? false)) {
+      return true;
+    }
 
     if (state.songs.isEmpty) {
       await play(

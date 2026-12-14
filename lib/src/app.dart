@@ -23,11 +23,14 @@ import 'package:jplayer/src/domain/providers/forward_cache_provider.dart';
 import 'package:jplayer/src/domain/providers/infinite_play_provider.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/domain/providers/skip_recorder_provider.dart';
+import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/system_volume_provider.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/landscape_player.dart';
+import 'package:jplayer/src/presentation/widgets/form_modal.dart';
+import 'package:jplayer/src/presentation/widgets/octo_settings.dart';
 import 'package:jplayer/src/presentation/widgets/volume_hud.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:jplayer/src/providers/base_url_provider.dart';
@@ -380,6 +383,22 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
           ),
         );
         ref.read(castFailureProvider.notifier).clear();
+      })
+      ..listen(octoNoticeProvider, (previous, next) {
+        if (next == null) return;
+        ref.read(octoNoticeProvider.notifier).state = null;
+        _scaffoldMessengerKey.currentState?.showSnackBar(
+          SnackBar(content: Text(next.message)),
+        );
+        final context = _rootNavigatorKey.currentContext;
+        if (next.message == octoPasswordMessage && context != null) {
+          unawaited(
+            showFormModal<void>(
+              context,
+              builder: (context) => const OctoPasswordForm(),
+            ),
+          );
+        }
       });
 
     return MaterialApp.router(

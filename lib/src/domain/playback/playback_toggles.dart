@@ -33,7 +33,9 @@ class PlaybackToggles {
     final state = _ref.read(playbackProvider);
     final index = state.currentMediaIndex;
     final song = index == null ? null : state.songs.elementAtOrNull(index);
-    if (song == null || _ref.read(isOfflineProvider)) return;
+    if (song == null || song.octoExternal || _ref.read(isOfflineProvider)) {
+      return;
+    }
     final favourite = !song.userData.isFavorite;
     try {
       await _ref
@@ -57,7 +59,10 @@ class PlaybackToggles {
     final state = _ref.read(playbackProvider);
     final index = state.currentMediaIndex;
     final song = index == null ? null : state.songs.elementAtOrNull(index);
-    if (song == null || song.isRadioStream || _ref.read(isOfflineProvider)) {
+    if (song == null ||
+        song.isRadioStream ||
+        song.octoExternal ||
+        _ref.read(isOfflineProvider)) {
       debugPrint(
         '[InstantMix] skipped: song=${song?.id} '
         'radio=${song?.isRadioStream} offline=${_ref.read(isOfflineProvider)}',

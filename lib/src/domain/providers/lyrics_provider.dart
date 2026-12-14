@@ -4,10 +4,12 @@ import 'package:jplayer/src/core/lyrics/downloaded_lyrics_source.dart';
 import 'package:jplayer/src/core/lyrics/lrclib_client.dart';
 import 'package:jplayer/src/core/lyrics/lrclib_lyrics_source.dart';
 import 'package:jplayer/src/core/lyrics/lyrics_source.dart';
+import 'package:jplayer/src/core/lyrics/octo_lyrics_source.dart';
 import 'package:jplayer/src/core/lyrics/server_lyrics_source.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
+import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
@@ -30,9 +32,18 @@ final lyricsProvider = FutureProviderFamily<Lyrics?, String>((ref, itemId) {
   );
   final sources = ref.watch(isOfflineProvider)
       ? [downloaded]
-      : [...ref.watch(lyricsSourcesProvider), downloaded];
-  final song = ref.read(barSongProvider);
-  final request = song != null && song.id == itemId
+      : [
+          if (ref.watch(octoProvider).isReady)
+            if (ref.read(octoProvider.notifier).session case final session?)
+              OctoLyricsSource(session.client),
+          ...ref.watch(lyricsSourcesProvider),
+          downloaded,
+        ];
+  final current = ref.read(barSongProvider);
+  final song = current != null && current.id == itemId
+      ? current
+      : ref.read(barQueueProvider).where((s) => s.id == itemId).firstOrNull;
+  final request = song != null
       ? LyricsRequest.forSong(song)
       : LyricsRequest(itemId: itemId);
   return resolveLyrics(sources, request);
