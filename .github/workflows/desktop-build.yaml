@@ -135,9 +135,12 @@ jobs:
           xcodebuild -version
       - run: flutter pub get
       - name: Build (ad-hoc signed)
+        # Without the define, the app uses the keychain that needs a
+        # provisioning profile, and saving the login fails.
         run: |
           set -o pipefail
-          flutter build macos --release --build-name=${{ needs.version.outputs.version }} 2>&1 | tee build.log
+          flutter build macos --release --build-name=${{ needs.version.outputs.version }} \
+            --dart-define=JELLYBOX_DIRECT_DOWNLOAD=true 2>&1 | tee build.log
       - name: Report build errors
         if: failure()
         # Annotations can be read without signing in, unlike job logs. A step

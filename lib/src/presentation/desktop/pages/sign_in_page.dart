@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -85,7 +86,22 @@ class _DeskSignInPageState extends ConsumerState<DeskSignInPage> {
     super.dispose();
   }
 
-  Future<void> _signIn({bool askAboutCertificate = true}) async {
+  /// Anything [_attemptSignIn] does not expect, such as a keychain that
+  /// refuses the login, is shown instead of leaving the button busy.
+  Future<void> _signIn() async {
+    try {
+      await _attemptSignIn();
+    } on Object catch (error, stackTrace) {
+      log('Sign-in failed', error: error, stackTrace: stackTrace);
+      if (!mounted) return;
+      setState(() {
+        _error = '$error';
+        _submitting = false;
+      });
+    }
+  }
+
+  Future<void> _attemptSignIn({bool askAboutCertificate = true}) async {
     final s = S.of(context);
     final raw = _url.text.trim();
     final login = _login.text.trim();
@@ -140,7 +156,7 @@ class _DeskSignInPageState extends ConsumerState<DeskSignInPage> {
     }
 
     if (askAboutCertificate && await _trustCertificate(uri.host)) {
-      if (mounted) await _signIn(askAboutCertificate: false);
+      if (mounted) await _attemptSignIn(askAboutCertificate: false);
       return;
     }
     if (!mounted) return;

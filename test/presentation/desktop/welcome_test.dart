@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/generated/l10n.dart';
@@ -158,6 +159,22 @@ void main() {
       expect(credentials.username, 'anna');
       expect(credentials.pw, 'secret');
       expect(find.text('Wrong login or password'), findsOneWidget);
+    });
+
+    testWidgets('stops waiting when saving the login fails', (tester) async {
+      when(() => probe.discover(any())).thenAnswer((_) async => null);
+      when(
+        () => auth.login(any(), serverType: any(named: 'serverType')),
+      ).thenThrow(PlatformException(code: 'keychain', message: 'refused'));
+      await pump(tester, const DeskSignInPage(), overrides());
+
+      await tester.enterText(field('Server URL'), 'music.example.com');
+      await tester.enterText(field('Login'), 'anna');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('refused'), findsOneWidget);
+      expect(find.text('Sign in'), findsOneWidget);
     });
   });
 
