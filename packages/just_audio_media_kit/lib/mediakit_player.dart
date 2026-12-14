@@ -1,4 +1,4 @@
-library just_audio_media_kit;
+library;
 
 import 'dart:async';
 
@@ -8,6 +8,8 @@ import 'package:just_audio_platform_interface/just_audio_platform_interface.dart
 import 'package:logging/logging.dart';
 import 'package:media_kit/media_kit.dart';
 import 'src/set_property.dart';
+
+part 'src/audio_output.dart';
 
 /// An [AudioPlayerPlatform] which wraps `package:media_kit`'s [Player]
 class MediaKitPlayer extends AudioPlayerPlatform {
@@ -61,6 +63,8 @@ class MediaKitPlayer extends AudioPlayerPlatform {
       logLevel: JustAudioMediaKit.mpvLogLevel,
       ready: () => _readyCompleter.complete(),
     ));
+
+    MediaKitAudioOutput._attach(_player);
 
     if (JustAudioMediaKit.prefetchPlaylist) {
       setProperty(_player, 'prefetch-playlist', 'yes');
@@ -393,6 +397,7 @@ class MediaKitPlayer extends AudioPlayerPlatform {
   Future<void> release() async {
     _logger.info('releasing player resources');
     _mediaOpened = false;
+    MediaKitAudioOutput._detach(_player);
     await _player.dispose();
     // cancel all stream subscriptions
     for (final StreamSubscription subscription in _streamSubscriptions) {

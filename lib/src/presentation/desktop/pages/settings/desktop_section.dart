@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,8 @@ import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/shortcuts.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/settings_controls.dart';
+import 'package:jplayer/src/presentation/desktop/system/desktop_settings.dart';
+import 'package:jplayer/src/presentation/desktop/system/launch_at_login.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -75,6 +78,10 @@ class DesktopSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const _WindowGroup(),
+        settingsGroupGap,
+        const _SystemGroup(),
+        settingsGroupGap,
         SettingsLabel(s.keyboardShortcuts),
         _ShortcutGrid(rows: rows),
         Padding(
@@ -218,6 +225,116 @@ class _UpdatesGroup extends ConsumerWidget {
                       ? null
                       : () => unawaited(checker.check()),
                 ),
+        ),
+      ],
+    );
+  }
+}
+
+/// `D-SetDesktop`'s Window group.
+class _WindowGroup extends ConsumerWidget {
+  const _WindowGroup();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    final settings = ref.watch(desktopSettingsProvider);
+    final notifier = ref.read(desktopSettingsProvider.notifier);
+    return DeskSettingsGroup(
+      label: s.window,
+      children: [
+        DeskSettingsRow(
+          title: s.whenICloseTheWindow,
+          trailing: DeskChoice<CloseAction>(
+            label: s.whenICloseTheWindow,
+            value: settings.closeAction,
+            width: 210,
+            options: {
+              CloseAction.tray: s.keepPlayingInTray,
+              CloseAction.quit: s.quitApp,
+            },
+            onChanged: (value) => unawaited(notifier.setCloseAction(value)),
+          ),
+        ),
+        if (LaunchAtLogin.supported)
+          DeskSettingsRow(
+            title: s.openAtLogin,
+            trailing: DeskSwitch(
+              value: settings.launchAtLogin,
+              label: s.openAtLogin,
+              onChanged: (value) =>
+                  unawaited(notifier.setLaunchAtLogin(value: value)),
+            ),
+          ),
+        DeskSettingsRow(
+          title: s.startMinimised,
+          subtitle: s.startMinimisedHint,
+          trailing: DeskSwitch(
+            value: settings.startMinimised,
+            label: s.startMinimised,
+            onChanged: (value) =>
+                unawaited(notifier.setStartMinimised(value: value)),
+          ),
+        ),
+        if (Platform.isLinux)
+          DeskSettingsRow(
+            title: s.titleBar,
+            subtitle: s.titleBarHint,
+            trailing: DeskChoice<LinuxTitleBar>(
+              label: s.titleBar,
+              value: settings.titleBar,
+              options: {
+                LinuxTitleBar.rondo: 'Rondo',
+                LinuxTitleBar.system: s.system,
+              },
+              onChanged: (value) => unawaited(notifier.setTitleBar(value)),
+            ),
+          ),
+        DeskSettingsRow(
+          title: s.keepMiniOnTop,
+          trailing: DeskSwitch(
+            value: settings.miniOnTop,
+            label: s.keepMiniOnTop,
+            onChanged: (value) =>
+                unawaited(notifier.setMiniOnTop(value: value)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// `D-SetDesktop`'s System group. Media keys come through the system media
+/// controls on all three systems, so one switch covers both rows.
+class _SystemGroup extends ConsumerWidget {
+  const _SystemGroup();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    final settings = ref.watch(desktopSettingsProvider);
+    final notifier = ref.read(desktopSettingsProvider.notifier);
+    return DeskSettingsGroup(
+      label: s.system,
+      children: [
+        DeskSettingsRow(
+          title: s.showInSystemMediaControls,
+          subtitle: s.systemMediaControlsHint,
+          trailing: DeskSwitch(
+            value: settings.systemControls,
+            label: s.showInSystemMediaControls,
+            onChanged: (value) =>
+                unawaited(notifier.setSystemControls(value: value)),
+          ),
+        ),
+        DeskSettingsRow(
+          title: s.notifySongChanges,
+          trailing: DeskSwitch(
+            value: settings.notifySongChange,
+            label: s.notifySongChanges,
+            onChanged: (value) =>
+                unawaited(notifier.setNotifySongChange(value: value)),
+          ),
         ),
       ],
     );

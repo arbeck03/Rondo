@@ -3,15 +3,18 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  audio_service_win
   battery_plus
   connectivity_plus
   file_selector_windows
   flutter_secure_storage_windows
   flutter_udid
   flutter_volume_controller
+  local_notifier
   media_kit_libs_windows_audio
   screen_retriever_windows
   share_plus
+  tray_manager
   url_launcher_windows
   window_manager
 )

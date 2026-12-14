@@ -10,8 +10,11 @@ import 'package:jplayer/src/core/network/certificate_trust.dart';
 import 'package:jplayer/src/data/services/download_service.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/presentation/desktop/desktop_app.dart';
+import 'package:jplayer/src/presentation/desktop/system/desktop_settings.dart';
 import 'package:jplayer/src/presentation/desktop/window/desktop_window.dart';
 import 'package:jplayer/src/presentation/desktop/window/managed_window.dart';
+import 'package:jplayer/src/providers/player_provider.dart'
+    show showInSystemControls;
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
@@ -60,13 +63,24 @@ Future<void> desktopMain(PackageInfo appInfo) async {
   JustAudioMediaKit.prefetchPlaylist = true;
   JustAudioMediaKit.ensureInitialized(macOS: true);
 
-  final window = await ManagedWindow.open(prefs);
+  final desktop = DesktopSettings.read(prefs);
+  showInSystemControls = desktop.systemControls;
+  ManagedWindow.systemTitleBar = desktop.systemTitleBar;
+  final window = await ManagedWindow.open(
+    prefs,
+    visible: !desktop.startMinimised,
+  );
 
   runApp(
     ProviderScope(
-      overrides: [desktopWindowProvider.overrideWithValue(window)],
+      overrides: [
+        desktopWindowProvider.overrideWithValue(window),
+        desktopSettingsProvider.overrideWith(
+          (ref) => DesktopSettingsNotifier(prefs),
+        ),
+      ],
       // `--dart-define=RONDO_START=/gallery` opens the component page.
-      child: const DesktopApp(),
+      child: const DesktopApp(system: true),
     ),
   );
 

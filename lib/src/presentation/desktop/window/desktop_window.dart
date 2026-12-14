@@ -26,6 +26,29 @@ abstract class DesktopWindow {
   Future<void> toggleMaximise();
   Future<void> close();
   Future<void> startDragging();
+
+  /// Shows and focuses the window, from the tray or a second launch.
+  Future<void> show() async {}
+
+  /// Hides the window; the tray brings it back.
+  Future<void> hide() async {}
+
+  /// Closes the window for good, past [interceptClose].
+  Future<void> quit() async {}
+
+  /// Calls [onClose] instead of closing when the user closes the window.
+  void interceptClose(Future<void> Function() onClose) {}
+
+  /// The mini player: a small window, optionally above the others.
+  Future<void> enterMini({required bool onTop}) async {}
+
+  /// Back to the size the window had before [enterMini].
+  Future<void> leaveMini() async {}
+
+  Future<void> setAlwaysOnTop({required bool onTop}) async {}
+
+  /// Linux: the desktop draws the title bar (true) or Rondo does.
+  Future<void> useSystemTitleBar({required bool system}) async {}
 }
 
 class _NoWindow extends DesktopWindow {

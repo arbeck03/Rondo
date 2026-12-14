@@ -11,11 +11,14 @@ import 'package:jplayer/src/presentation/desktop/navigation/history.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/shortcuts.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/search/search_dropdown.dart';
+import 'package:jplayer/src/presentation/desktop/shell/mini_player.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';
 import 'package:jplayer/src/presentation/desktop/shell/player_bar.dart';
 import 'package:jplayer/src/presentation/desktop/shell/sidebar.dart';
 import 'package:jplayer/src/presentation/desktop/shell/stage_view.dart';
 import 'package:jplayer/src/presentation/desktop/shell/title_bar.dart';
+import 'package:jplayer/src/presentation/desktop/system/desktop_settings.dart';
+import 'package:jplayer/src/presentation/desktop/system/system_host.dart';
 import 'package:jplayer/src/presentation/desktop/window/desktop_window.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
@@ -209,6 +212,10 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
       DeskAction.settings: () => _go(DeskSettingsSection.servers.path),
       DeskAction.back: _history.back,
       DeskAction.forward: _history.forward,
+      DeskAction.mini: () {
+        final mini = ref.read(miniPlayerProvider.notifier);
+        mini.state = !mini.state;
+      },
     };
   }
 
@@ -216,6 +223,17 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
     final window = ref.watch(desktopWindowProvider);
+    // The Linux title bar setting changes the window's style.
+    ref.watch(desktopSettingsProvider.select((d) => d.systemTitleBar));
+    if (ref.watch(miniPlayerProvider)) {
+      return Scaffold(
+        body: DeskShortcuts(
+          bindings: defaultShortcuts(mac: isMacKeyboard),
+          handlers: _handlers,
+          child: const DeskMiniPlayer(),
+        ),
+      );
+    }
     final tab = ref.watch(nowPanelProvider);
     final stage = ref.watch(stageViewProvider);
     final mac = isMacKeyboard;

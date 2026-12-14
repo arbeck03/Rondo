@@ -5841,6 +5841,266 @@ class S {
       args: [],
     );
   }
+
+  /// `System default`
+  String get systemDefaultOutput {
+    return Intl.message(
+      'System default',
+      name: 'systemDefaultOutput',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This computer`
+  String get thisComputer {
+    return Intl.message(
+      'This computer',
+      name: 'thisComputer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{output} · change output`
+  String outputAndChange(String output) {
+    return Intl.message(
+      '$output · change output',
+      name: 'outputAndChange',
+      desc: '',
+      args: [output],
+    );
+  }
+
+  /// `Change output`
+  String get changeOutput {
+    return Intl.message(
+      'Change output',
+      name: 'changeOutput',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On your network`
+  String get onYourNetwork {
+    return Intl.message(
+      'On your network',
+      name: 'onYourNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Beta`
+  String get beta {
+    return Intl.message('Beta', name: 'beta', desc: '', args: []);
+  }
+
+  /// `No DLNA devices found on this network.`
+  String get noDlnaDevices {
+    return Intl.message(
+      'No DLNA devices found on this network.',
+      name: 'noDlnaDevices',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Add {name} to the group`
+  String addToGroup(String name) {
+    return Intl.message(
+      'Add $name to the group',
+      name: 'addToGroup',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Remove {name} from the group`
+  String removeFromGroup(String name) {
+    return Intl.message(
+      'Remove $name from the group',
+      name: 'removeFromGroup',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `DLNA · speaker group`
+  String get dlnaSpeakerGroup {
+    return Intl.message(
+      'DLNA · speaker group',
+      name: 'dlnaSpeakerGroup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Group volume`
+  String get groupVolume {
+    return Intl.message(
+      'Group volume',
+      name: 'groupVolume',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Playing on {device}`
+  String playingOn(String device) {
+    return Intl.message(
+      'Playing on $device',
+      name: 'playingOn',
+      desc: '',
+      args: [device],
+    );
+  }
+
+  /// `Show Rondo`
+  String get showRondo {
+    return Intl.message('Show Rondo', name: 'showRondo', desc: '', args: []);
+  }
+
+  /// `Quit Rondo`
+  String get quitRondo {
+    return Intl.message('Quit Rondo', name: 'quitRondo', desc: '', args: []);
+  }
+
+  /// `Open Rondo`
+  String get openRondo {
+    return Intl.message('Open Rondo', name: 'openRondo', desc: '', args: []);
+  }
+
+  /// `Keep mini player on top`
+  String get keepMiniOnTop {
+    return Intl.message(
+      'Keep mini player on top',
+      name: 'keepMiniOnTop',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Window`
+  String get window {
+    return Intl.message('Window', name: 'window', desc: '', args: []);
+  }
+
+  /// `When I close the window`
+  String get whenICloseTheWindow {
+    return Intl.message(
+      'When I close the window',
+      name: 'whenICloseTheWindow',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keep playing in tray`
+  String get keepPlayingInTray {
+    return Intl.message(
+      'Keep playing in tray',
+      name: 'keepPlayingInTray',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Quit`
+  String get quitApp {
+    return Intl.message('Quit', name: 'quitApp', desc: '', args: []);
+  }
+
+  /// `Open Rondo when I sign in to this computer`
+  String get openAtLogin {
+    return Intl.message(
+      'Open Rondo when I sign in to this computer',
+      name: 'openAtLogin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start minimised`
+  String get startMinimised {
+    return Intl.message(
+      'Start minimised',
+      name: 'startMinimised',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Opens in the tray, without the window`
+  String get startMinimisedHint {
+    return Intl.message(
+      'Opens in the tray, without the window',
+      name: 'startMinimisedHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Title bar`
+  String get titleBar {
+    return Intl.message('Title bar', name: 'titleBar', desc: '', args: []);
+  }
+
+  /// `Linux only: use your desktop's own title bar`
+  String get titleBarHint {
+    return Intl.message(
+      'Linux only: use your desktop\'s own title bar',
+      name: 'titleBarHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `System`
+  String get system {
+    return Intl.message('System', name: 'system', desc: '', args: []);
+  }
+
+  /// `Show in system media controls`
+  String get showInSystemMediaControls {
+    return Intl.message(
+      'Show in system media controls',
+      name: 'showInSystemMediaControls',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `macOS Now Playing, Windows media overlay, Linux MPRIS. Media keys reach Rondo through them. Applies after a restart.`
+  String get systemMediaControlsHint {
+    return Intl.message(
+      'macOS Now Playing, Windows media overlay, Linux MPRIS. Media keys reach Rondo through them. Applies after a restart.',
+      name: 'systemMediaControlsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Notify when the song changes`
+  String get notifySongChanges {
+    return Intl.message(
+      'Notify when the song changes',
+      name: 'notifySongChanges',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Closing quits Rondo while your desktop shows no tray icons.`
+  String get noTrayHint {
+    return Intl.message(
+      'Closing quits Rondo while your desktop shows no tray icons.',
+      name: 'noTrayHint',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

@@ -10,6 +10,9 @@ import 'package:logging/logging.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:universal_platform/universal_platform.dart';
 
+export 'package:media_kit/media_kit.dart' show AudioDevice;
+export 'mediakit_player.dart' show MediaKitAudioOutput;
+
 class JustAudioMediaKit extends JustAudioPlatform {
   JustAudioMediaKit();
 

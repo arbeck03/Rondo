@@ -13,6 +13,11 @@ import 'package:just_audio_background/just_audio_background.dart';
 
 var _audioServiceInitialized = false;
 
+/// Desktop: whether Rondo appears in the system's media controls (MPRIS,
+/// the Windows media overlay, macOS Now Playing), through which media keys
+/// reach it. `desktopMain` sets it from Settings › Desktop.
+bool showInSystemControls = true;
+
 final playerProvider = Provider<AudioPlayer>((ref) {
   final player = AudioPlayer(
     audioLoadConfiguration: const AudioLoadConfiguration(
@@ -42,7 +47,7 @@ final playerProvider = Provider<AudioPlayer>((ref) {
     JustAudioBackground.playHandler = () => VolumeFade.of(player).play();
     ref.onDispose(() => JustAudioBackground.playHandler = null);
   }
-  if (!isMobile && !_audioServiceInitialized) {
+  if (!isMobile && !_audioServiceInitialized && showInSystemControls) {
     _audioServiceInitialized = true;
     AudioService.init(
       builder: () => RondoAudioHandler(player),

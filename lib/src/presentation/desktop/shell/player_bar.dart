@@ -10,9 +10,13 @@ import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';
+import 'package:jplayer/src/presentation/desktop/shell/play_on_popover.dart';
 import 'package:jplayer/src/presentation/desktop/shell/sleep_timer_popover.dart';
 import 'package:jplayer/src/presentation/desktop/shell/stage_view.dart';
+import 'package:jplayer/src/presentation/desktop/system/system_host.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/playback_target_picker.dart'
+    show activeDeviceProvider;
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:just_audio/just_audio.dart';
 
@@ -76,6 +80,8 @@ class _Song extends ConsumerWidget {
     final song = ref.watch(barSongProvider);
     final images = item == null ? null : ref.watch(imageServiceProvider);
     final favourite = song?.userData.isFavorite ?? false;
+    // Where the music plays when it isn't this computer.
+    final device = ref.watch(activeDeviceProvider);
 
     return Row(
       spacing: 12,
@@ -104,12 +110,35 @@ class _Song extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       style: DeskText.bodyStrong.copyWith(color: palette.text),
                     ),
-                    Text(
-                      item.artist ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DeskText.caption.copyWith(color: palette.muted),
-                    ),
+                    if (device != null)
+                      Row(
+                        spacing: 4,
+                        children: [
+                          DeskIcon(
+                            DeskIcons.playOn,
+                            size: 12,
+                            color: palette.accent,
+                          ),
+                          Flexible(
+                            child: Text(
+                              s.playingOn(device.name),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: DeskText.caption.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: palette.accent,
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    else
+                      Text(
+                        item.artist ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: DeskText.caption.copyWith(color: palette.muted),
+                      ),
                   ],
                 ),
         ),
@@ -290,14 +319,7 @@ class _Extras extends ConsumerWidget {
           ),
         tab(DeskIcons.lyrics, s.lyrics, NowTab.lyrics),
         tab(DeskIcons.queue, s.queue, NowTab.queue),
-        // Play on arrives with casting (Milestone 9); until then it is shown
-        // as unavailable.
-        DeskIconButton(
-          icon: DeskIcons.playOn,
-          label: s.playOn,
-          radius: DeskRadius.button,
-          onPressed: null,
-        ),
+        const _PlayOnButton(),
         const _SleepButton(),
         const SizedBox(width: 4),
         DeskIconButton(
@@ -332,6 +354,35 @@ class _Extras extends ConsumerWidget {
 }
 
 /// The moon: opens the sleep timer, lit while one runs.
+class _PlayOnButton extends ConsumerWidget {
+  const _PlayOnButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    final palette = AppPalette.from(context);
+    final away = ref.watch(activeDeviceProvider) != null;
+    return Consumer(
+      builder: (anchor, ref, _) {
+        ref.listen(systemRequestProvider, (_, request) {
+          if (request != SystemRequest.playOn) return;
+          ref.read(systemRequestProvider.notifier).state = null;
+          unawaited(showPlayOnPopover(anchor));
+        });
+        return DeskIconButton(
+          icon: DeskIcons.playOn,
+          label: s.playOn,
+          radius: DeskRadius.button,
+          toggled: away,
+          color: away ? palette.accent : palette.text,
+          background: away ? palette.raised : null,
+          onPressed: () => unawaited(showPlayOnPopover(anchor)),
+        );
+      },
+    );
+  }
+}
+
 class _SleepButton extends ConsumerWidget {
   const _SleepButton();
 
@@ -341,16 +392,23 @@ class _SleepButton extends ConsumerWidget {
     final palette = AppPalette.from(context);
     final timer = ref.watch(sleepTimerProvider);
     final on = timer != null;
-    return Builder(
-      builder: (anchor) => DeskIconButton(
-        icon: DeskIcons.moon,
-        label: on ? s.sleepTimerOn(sleepTimerState(s, timer)) : s.sleepTimer,
-        radius: DeskRadius.button,
-        toggled: on,
-        color: on ? palette.accent : palette.text,
-        background: on ? palette.raised : null,
-        onPressed: () => unawaited(showSleepTimerPopover(anchor)),
-      ),
+    return Consumer(
+      builder: (anchor, ref, _) {
+        ref.listen(systemRequestProvider, (_, request) {
+          if (request != SystemRequest.sleepTimer) return;
+          ref.read(systemRequestProvider.notifier).state = null;
+          unawaited(showSleepTimerPopover(anchor));
+        });
+        return DeskIconButton(
+          icon: DeskIcons.moon,
+          label: on ? s.sleepTimerOn(sleepTimerState(s, timer)) : s.sleepTimer,
+          radius: DeskRadius.button,
+          toggled: on,
+          color: on ? palette.accent : palette.text,
+          background: on ? palette.raised : null,
+          onPressed: () => unawaited(showSleepTimerPopover(anchor)),
+        );
+      },
     );
   }
 }

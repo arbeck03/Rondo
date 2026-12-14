@@ -1648,5 +1648,63 @@
   },
   "whenYouListen": "When you listen",
   "whereArtistsAreFrom": "Where your artists are from",
-  "youAreOffline": "You're offline"
+  "youAreOffline": "You're offline",
+  "systemDefaultOutput": "System default",
+  "thisComputer": "This computer",
+  "outputAndChange": "{output} · change output",
+  "@outputAndChange": {
+    "placeholders": {
+      "output": {
+        "type": "String"
+      }
+    }
+  },
+  "changeOutput": "Change output",
+  "onYourNetwork": "On your network",
+  "beta": "Beta",
+  "noDlnaDevices": "No DLNA devices found on this network.",
+  "addToGroup": "Add {name} to the group",
+  "@addToGroup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeFromGroup": "Remove {name} from the group",
+  "@removeFromGroup": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dlnaSpeakerGroup": "DLNA · speaker group",
+  "groupVolume": "Group volume",
+  "playingOn": "Playing on {device}",
+  "@playingOn": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "showRondo": "Show Rondo",
+  "quitRondo": "Quit Rondo",
+  "openRondo": "Open Rondo",
+  "keepMiniOnTop": "Keep mini player on top",
+  "window": "Window",
+  "whenICloseTheWindow": "When I close the window",
+  "keepPlayingInTray": "Keep playing in tray",
+  "quitApp": "Quit",
+  "openAtLogin": "Open Rondo when I sign in to this computer",
+  "startMinimised": "Start minimised",
+  "startMinimisedHint": "Opens in the tray, without the window",
+  "titleBar": "Title bar",
+  "titleBarHint": "Linux only: use your desktop's own title bar",
+  "system": "System",
+  "showInSystemMediaControls": "Show in system media controls",
+  "systemMediaControlsHint": "macOS Now Playing, Windows media overlay, Linux MPRIS. Media keys reach Rondo through them. Applies after a restart.",
+  "notifySongChanges": "Notify when the song changes",
+  "noTrayHint": "Closing quits Rondo while your desktop shows no tray icons."
 }

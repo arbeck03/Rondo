@@ -19,6 +19,7 @@ import 'package:jplayer/src/presentation/desktop/navigation/auth_gate.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_router.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/forget_servers.dart';
+import 'package:jplayer/src/presentation/desktop/system/system_host.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 
@@ -36,6 +37,7 @@ class DesktopApp extends ConsumerStatefulWidget {
   const DesktopApp({
     this.start,
     this.backgroundWork = true,
+    this.system = false,
     super.key,
   });
 
@@ -46,6 +48,9 @@ class DesktopApp extends ConsumerStatefulWidget {
   /// Runs the phone's background work (forward cache, downloads sync,
   /// recommendations). Widget tests turn it off.
   final bool backgroundWork;
+
+  /// The tray, window closing and notifications; only in the real app.
+  final bool system;
 
   @override
   ConsumerState<DesktopApp> createState() => _DesktopAppState();
@@ -185,6 +190,8 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
       ],
       supportedLocales: S.delegate.supportedLocales,
       routerConfig: _router,
+      builder: (context, child) =>
+          DeskSystemHost(enabled: widget.system, child: child!),
     );
   }
 }
