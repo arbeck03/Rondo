@@ -13,6 +13,13 @@ class ChangelogRelease {
 
 /// The release notes bundled with the app.
 const changelog = [
+  ChangelogRelease('1.2.0', [
+    'Settings › Servers: enable Octo to play albums and songs that are not in your library',
+    'Songs from Octo can be queued, liked, downloaded, added to playlists and added to your library, one at a time or a whole album',
+    'ListenBrainz listens from Octo include the album name',
+    'Catalogue covers are shown in colour',
+    'Messages appear at the top of the screen',
+  ]),
   ChangelogRelease('1.1.1', [
     'Search shows your recent searches and recently opened albums, artists, playlists and songs when the field is empty',
     'Search results get tabs: All, Playlists, Albums, Artists and Songs',
