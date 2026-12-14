@@ -13,6 +13,11 @@ class ChangelogRelease {
 
 /// The release notes bundled with the app.
 const changelog = [
+  ChangelogRelease('1.2.1', [
+    'A downloaded album or playlist that gained songs shows a download button with the number of new songs; it fetches only those',
+    'Liked songs loads all your songs while you scroll, without stopping every 100',
+    'Each playlist remembers the sort you picked, and so does Liked songs',
+  ]),
   ChangelogRelease('1.2.0', [
     'Settings › Servers: enable Octo to play albums and songs that are not in your library',
     'Songs from Octo can be queued, liked, downloaded, added to playlists and added to your library, one at a time or a whole album',
