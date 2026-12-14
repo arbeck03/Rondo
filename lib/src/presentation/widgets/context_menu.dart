@@ -61,6 +61,7 @@ enum ContextMenuEntry {
   saveSmartAsPlaylist,
   deleteSmartPlaylist,
   addToLibrary,
+  showFullAlbum,
 }
 
 const contextMenuLayout =
@@ -229,6 +230,7 @@ class ContextMenuAction {
     ContextMenuEntry.editCover => RondoIcons.edit,
     ContextMenuEntry.editSmartRules => RondoIcons.sliders,
     ContextMenuEntry.saveSmartAsPlaylist => RondoIcons.playlist,
+    ContextMenuEntry.showFullAlbum => RondoIcons.list,
   };
 
   /// A row of the design's action sheet: 22 px icon, 15 px label.
@@ -523,7 +525,8 @@ List<ContextMenuAction> contextMenuActions(
           ContextMenuEntry.deletePlaylist ||
           ContextMenuEntry.addToLibrary ||
           ContextMenuEntry.addToLidarr ||
-          ContextMenuEntry.preview => null,
+          ContextMenuEntry.preview ||
+          ContextMenuEntry.showFullAlbum => null,
         },
   ].nonNulls.toList();
 }

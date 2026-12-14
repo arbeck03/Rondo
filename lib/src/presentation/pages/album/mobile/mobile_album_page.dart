@@ -102,12 +102,15 @@ class _MobileAlbumPageState extends ConsumerState<MobileAlbumPage>
               onPressed: () => unawaited(
                 showContextMenuSheet(
                   context,
-                  actions: contextMenuActions(
-                    context,
-                    ref,
-                    album,
-                    scope: ContextMenuScope.albumPage,
-                  ),
+                  actions: [
+                    ?fullAlbumAction(),
+                    ...contextMenuActions(
+                      context,
+                      ref,
+                      album,
+                      scope: ContextMenuScope.albumPage,
+                    ),
+                  ],
                 ),
               ),
               constraints: const BoxConstraints.tightFor(width: 44, height: 44),
