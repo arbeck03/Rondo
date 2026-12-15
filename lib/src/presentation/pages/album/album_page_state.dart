@@ -290,7 +290,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 
   /// Every song of the album in the catalogue's order, the ones the library
-  /// lacks faded; songs only the library lists follow.
+  /// lacks among them; songs only the library lists follow.
   List<Widget> _fullAlbumSlivers(CatalogAlbumDetail detail) {
     final rows = fullAlbumRows(detail, songs);
     final missing = rows.where((row) => row.song == null).length;

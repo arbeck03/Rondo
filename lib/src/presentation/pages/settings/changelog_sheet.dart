@@ -13,8 +13,11 @@ class ChangelogRelease {
 
 /// The release notes bundled with the app.
 const changelog = [
+  ChangelogRelease('1.2.3', [
+    'Show full album: the songs you lack look like the rest of the album',
+  ]),
   ChangelogRelease('1.2.2', [
-    'Album menu: "Show full album" lists every song of the album, the ones you lack faded; tap one to play it through Octo',
+    'Album menu: "Show full album" lists every song of the album, the ones you lack too; tap one to play it through Octo',
   ]),
   ChangelogRelease('1.2.1', [
     'A downloaded album or playlist that gained songs shows a download button with the number of new songs; it fetches only those',

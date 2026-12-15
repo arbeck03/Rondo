@@ -453,7 +453,7 @@ void main() {
       },
     );
     testWidgets(
-      '- "Show full album" lists the songs the library lacks, faded',
+      '- "Show full album" lists the songs the library lacks too',
       (widgetTester) async {
         _usePhoneScreen(widgetTester);
         when(() => mockUser.token).thenReturn('token');
