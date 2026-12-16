@@ -32,6 +32,7 @@ import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_picker_sheet.dart';
 import 'package:jplayer/src/presentation/widgets/resume_set_button.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:optional_features/lidarr.dart' show LidarrException;
 import 'package:url_launcher/url_launcher.dart';
 
 enum ContextMenuScope { browse, albumPage, playlistPage, nowPlaying, queue }
@@ -62,6 +63,8 @@ enum ContextMenuEntry {
   deleteSmartPlaylist,
   addToLibrary,
   showFullAlbum,
+  downloadToServer,
+  deleteFromServer,
 }
 
 const contextMenuLayout =
@@ -202,7 +205,8 @@ class ContextMenuAction {
     ContextMenuEntry.removeFromPlaylist ||
     ContextMenuEntry.deletePlaylist ||
     ContextMenuEntry.removeMix ||
-    ContextMenuEntry.deleteSmartPlaylist => true,
+    ContextMenuEntry.deleteSmartPlaylist ||
+    ContextMenuEntry.deleteFromServer => true,
     _ => false,
   };
 
@@ -216,7 +220,8 @@ class ContextMenuAction {
     ContextMenuEntry.addToLibrary ||
     ContextMenuEntry.addToLidarr => RondoIcons.plus,
     ContextMenuEntry.instantMix || ContextMenuEntry.genreMix => RondoIcons.mix,
-    ContextMenuEntry.download => RondoIcons.download,
+    ContextMenuEntry.download ||
+    ContextMenuEntry.downloadToServer => RondoIcons.download,
     ContextMenuEntry.like => active ? RondoIcons.heartFilled : RondoIcons.heart,
     ContextMenuEntry.goToArtist => RondoIcons.speaker,
     ContextMenuEntry.goToAlbum => RondoIcons.disc,
@@ -225,7 +230,8 @@ class ContextMenuAction {
     ContextMenuEntry.removeFromPlaylist ||
     ContextMenuEntry.deletePlaylist ||
     ContextMenuEntry.removeMix ||
-    ContextMenuEntry.deleteSmartPlaylist => RondoIcons.trash,
+    ContextMenuEntry.deleteSmartPlaylist ||
+    ContextMenuEntry.deleteFromServer => RondoIcons.trash,
     ContextMenuEntry.pin => RondoIcons.pin,
     ContextMenuEntry.editCover => RondoIcons.edit,
     ContextMenuEntry.editSmartRules => RondoIcons.sliders,
@@ -462,9 +468,13 @@ List<ContextMenuAction> contextMenuActions(
       ref.read(serverCapabilitiesProvider).playlistFavourites &&
           !EphemeralPlaylistId.isEphemeral(item.id);
   final actions = _ContextMenuActions(context, ref, item, scope);
+  final serverFiles = ref.read(serverFilesVisibleProvider);
 
   return [
-    if (item.octoExternal) actions.addToLibrary(),
+    if (item.octoExternal)
+      serverFiles && item.kind == ItemKind.song
+          ? actions.downloadToServer()
+          : actions.addToLibrary(),
     for (final entry in contextMenuEntries(item, scope))
       if (!item.octoExternal || _externalEntries.contains(entry))
         switch (entry) {
@@ -526,8 +536,17 @@ List<ContextMenuAction> contextMenuActions(
           ContextMenuEntry.addToLibrary ||
           ContextMenuEntry.addToLidarr ||
           ContextMenuEntry.preview ||
-          ContextMenuEntry.showFullAlbum => null,
+          ContextMenuEntry.showFullAlbum ||
+          ContextMenuEntry.downloadToServer ||
+          ContextMenuEntry.deleteFromServer => null,
         },
+    // Last, as the one that can't be undone.
+    if (serverFiles &&
+        !item.octoExternal &&
+        !item.isRadioStream &&
+        (item.kind == ItemKind.song || item.kind == ItemKind.album) &&
+        contextMenuEntries(item, scope).isNotEmpty)
+      actions.deleteFromServer(),
   ].nonNulls.toList();
 }
 
@@ -1257,6 +1276,72 @@ class _ContextMenuActions {
       );
     },
   );
+
+  ContextMenuAction downloadToServer() => ContextMenuAction(
+    entry: ContextMenuEntry.downloadToServer,
+    icon: const Icon(Icons.cloud_download_outlined),
+    label: const Text('Download to server'),
+    run: () async {
+      if (_guardOffline()) return;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      final result = await ref.read(serverFilesProvider).downloadSongs([item]);
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(
+            result.started > 0
+                ? serverDownloadMessage(result.started)
+                : 'Could not download "${item.name}" to the server',
+          ),
+        ),
+      );
+    },
+  );
+
+  ContextMenuAction deleteFromServer() {
+    final album = item.kind == ItemKind.album;
+    return ContextMenuAction(
+      entry: ContextMenuEntry.deleteFromServer,
+      icon: const Icon(Icons.delete_forever_outlined),
+      label: Text(
+        album ? 'Delete files from server' : 'Delete file from server',
+      ),
+      run: () async {
+        if (_guardOffline() || !_mounted) return;
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        final confirmed = await showConfirmDialog(
+          context,
+          title: album
+              ? 'Delete the files of "${item.name}"?'
+              : 'Delete the file of "${item.name}"?',
+          message: album
+              ? 'The songs of this album are deleted from the server. Lidarr '
+                    'keeps the album and its monitoring as they are.'
+              : 'The song is deleted from the server. Lidarr keeps its album '
+                    'and monitoring as they are.',
+          confirmLabel: 'Delete',
+          destructive: true,
+        );
+        if (!confirmed) return;
+        void say(String text) => messenger
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(text)));
+        try {
+          final songs = album
+              ? (await ref.read(mediaServerClientProvider).getSongs(item.id))
+                    .items
+              : [item];
+          if (songs.isEmpty) return say('No songs in "${item.name}"');
+          say(album ? 'Deleting ${songs.length} files…' : 'Deleting…');
+          final result = await ref.read(serverFilesProvider).deleteSongs(songs);
+          say(serverDeleteMessage(result, item.name));
+        } on LidarrException catch (error) {
+          say('Could not delete: ${error.message}');
+        } on Object {
+          say('Could not delete "${item.name}"');
+        }
+      },
+    );
+  }
 
   /// The library's page of the artist when it has one, else the browsed one.
   Future<void> _goToExternalArtist() async {

@@ -60,6 +60,17 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     unawaited(_loadSongs());
     unawaited(_loadDescription());
     playingSongId.value = ref.read(barSongProvider)?.id;
+    // Songs whose files were just deleted leave at once; the server forgets
+    // them at its next scan.
+    ref.listenManual<Set<String>>(deletedServerSongsProvider, (_, deleted) {
+      if (!mounted || !songs.any((song) => deleted.contains(song.id))) return;
+      setState(() {
+        songs = [
+          for (final song in songs)
+            if (!deleted.contains(song.id)) song,
+        ];
+      });
+    });
     ref.listenManual<String?>(barSongProvider.select((song) => song?.id), (
       _,
       songId,
@@ -259,6 +270,63 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
               : libraryAlbumKey(album, songCount: songs.length);
         });
       },
+    );
+  }
+
+  /// "Download missing songs to server": has the server fetch the songs of
+  /// the album the library lacks, for Lidarr to pick up. Only with Lidarr
+  /// connected and Octo set up.
+  ContextMenuAction? downloadMissingAction() {
+    if (!ref.read(serverFilesVisibleProvider) ||
+        !ref.read(octoProvider).isReady ||
+        ref.read(isOfflineProvider) ||
+        ref.read(installedCatalogSourcesProvider).isEmpty) {
+      return null;
+    }
+    return ContextMenuAction(
+      entry: ContextMenuEntry.downloadToServer,
+      icon: const Icon(Icons.cloud_download_outlined),
+      label: const Text('Download missing songs to server'),
+      run: _downloadMissing,
+    );
+  }
+
+  Future<void> _downloadMissing() async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    void say(String text) => messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+    final key = fullAlbumKey ?? libraryAlbumKey(album, songCount: songs.length);
+    say('Looking up the full album…');
+    final watch = ref.listenManual(fullAlbumProvider(key), (_, _) {});
+    final CatalogAlbumDetail? detail;
+    try {
+      detail = await ref.read(fullAlbumProvider(key).future);
+    } on Object {
+      return say('Could not look up "${album.name}"');
+    } finally {
+      watch.close();
+    }
+    if (detail == null) {
+      return say('Could not find this album on MusicBrainz or Deezer');
+    }
+    final items = await ref
+        .read(externalPlaybackProvider.notifier)
+        .albumItems(detail);
+    final missing = [
+      for (final item in items)
+        if (item.octoExternal) item,
+    ];
+    if (missing.isEmpty) {
+      // albumItems has said why when nothing could be found.
+      if (items.isNotEmpty) say('You already have every song of this album');
+      return;
+    }
+    final result = await ref.read(serverFilesProvider).downloadSongs(missing);
+    say(
+      result.started > 0
+          ? serverDownloadMessage(result.started, failed: result.failed)
+          : 'Could not download the missing songs to the server',
     );
   }
 

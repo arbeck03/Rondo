@@ -13,9 +13,14 @@ class OctoException implements Exception {
     this.error, {
     this.throttled = false,
     this.retryAfter,
+    this.code,
   });
 
   final OctoError error;
+
+  /// The Subsonic error code of a refused call, such as `50` for "not
+  /// allowed".
+  final int? code;
 
   /// The server answered `429` or `502`: worth asking again after a wait.
   final bool throttled;
@@ -176,7 +181,12 @@ class OctoClient {
       throw const OctoException(OctoError.unavailable);
     }
     if (body['status'] != 'ok') {
-      throw OctoException(errorOf(body));
+      final error = body['error'];
+      final code = error is Map ? error['code'] : null;
+      throw OctoException(
+        errorOf(body),
+        code: code is num ? code.toInt() : null,
+      );
     }
     return body;
   }
@@ -206,19 +216,45 @@ class OctoClient {
   /// plugin.
   Future<void> validate() async {
     await call('ping');
-    final body = await call('getOpenSubsonicExtensions');
-    final extensions = body['openSubsonicExtensions'];
-    final found =
-        extensions is List &&
-        extensions.any(
-          (extension) =>
-              extension is Map &&
-              extension['name'] == requiredExtension &&
-              extension['versions'] is List &&
-              (extension['versions'] as List).contains(1),
-        );
-    if (!found) throw const OctoException(OctoError.unavailable);
+    final versions = await _pluginVersions();
+    if (!versions.contains(1)) throw const OctoException(OctoError.unavailable);
   }
+
+  Future<Set<int>>? _versions;
+
+  /// The versions of the plugin the endpoint advertises; asked once.
+  Future<Set<int>> _pluginVersions() => _versions ??= () async {
+    try {
+      final body = await call('getOpenSubsonicExtensions');
+      final extensions = body['openSubsonicExtensions'];
+      return {
+        if (extensions is List)
+          for (final extension in extensions)
+            if (extension is Map &&
+                extension['name'] == requiredExtension &&
+                extension['versions'] is List)
+              for (final version in extension['versions'] as List)
+                if (version is num) version.toInt(),
+      };
+    } on Object {
+      _versions = null;
+      rethrow;
+    }
+  }();
+
+  /// Whether the endpoint can delete a downloaded copy (plugin v2).
+  Future<bool> canDeleteLocalSongs() async {
+    try {
+      return (await _pluginVersions()).contains(2);
+    } on OctoException {
+      return false;
+    }
+  }
+
+  /// Deletes the downloaded file of song [id] (and its lyrics sidecar); the
+  /// album, artist and their monitoring stay. A file already gone is fine.
+  Future<void> deleteLocalSong(String id) =>
+      call('deleteLocalSong', {'id': id});
 
   Future<OctoSearchResult> search(
     String query, {

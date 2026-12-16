@@ -98,6 +98,28 @@ void main() {
     await expectLater(client.validate(), throwsA(isA<OctoException>()));
   });
 
+  test('deleting a downloaded copy needs plugin v2, asked once', () async {
+    expect(await client.canDeleteLocalSongs(), isFalse);
+
+    octo.extensions = [
+      {
+        'name': 'octoFiesta',
+        'versions': [1, 2],
+      },
+    ];
+    final fresh = OctoClient(
+      baseUrl: octo.base,
+      credentials: client.credentials,
+    );
+    expect(await fresh.canDeleteLocalSongs(), isTrue);
+    expect(await fresh.canDeleteLocalSongs(), isTrue);
+    await fresh.deleteLocalSong('ext-1 song');
+
+    expect(octo.count('getOpenSubsonicExtensions'), 2);
+    expect(octo.queries.last.queryParameters['id'], 'ext-1 song');
+    expect(octo.calls.last, 'deleteLocalSong');
+  });
+
   test('errors carry no URL or credential', () async {
     await octo.close();
 

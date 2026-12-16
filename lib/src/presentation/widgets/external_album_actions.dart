@@ -9,6 +9,7 @@ import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
 import 'package:jplayer/src/domain/providers/external_library_provider.dart';
 import 'package:jplayer/src/domain/providers/external_playback_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/domain/providers/server_files_provider.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_picker_sheet.dart';
 
@@ -22,6 +23,8 @@ List<ContextMenuAction> externalAlbumActions(
   final source = ref.read(catalogSourceProvider(album.source));
   final external = ref.read(externalPlaybackProvider.notifier);
   final library = ref.read(externalLibraryProvider);
+  final files = ref.read(serverFilesProvider);
+  final serverFiles = ref.read(serverFilesVisibleProvider);
   final playback = ref.read(playbackProvider.notifier);
   final downloads = ref.read(downloadManagerProvider);
   final container = ProviderScope.containerOf(context);
@@ -96,18 +99,36 @@ List<ContextMenuAction> externalAlbumActions(
       'Add to queue',
       () => queue(next: false),
     ),
-    action(
-      ContextMenuEntry.addToLibrary,
-      Icons.library_add_outlined,
-      'Add to library',
-      () => withTracks((detail, songs) async {
-        say(
-          await library.addAlbum(detail, songs)
-              ? addedToLibraryMessage
-              : 'Could not add "${album.title}"',
-        );
-      }),
-    ),
+    if (serverFiles)
+      action(
+        ContextMenuEntry.downloadToServer,
+        Icons.cloud_download_outlined,
+        'Download to server',
+        () => withTracks((detail, songs) async {
+          if (!songs.any((song) => song.octoExternal)) {
+            return say('You already have every song of this album');
+          }
+          final result = await files.downloadSongs(songs);
+          say(
+            result.started > 0
+                ? serverDownloadMessage(result.started, failed: result.failed)
+                : 'Could not download "${album.title}" to the server',
+          );
+        }),
+      )
+    else
+      action(
+        ContextMenuEntry.addToLibrary,
+        Icons.library_add_outlined,
+        'Add to library',
+        () => withTracks((detail, songs) async {
+          say(
+            await library.addAlbum(detail, songs)
+                ? addedToLibraryMessage
+                : 'Could not add "${album.title}"',
+          );
+        }),
+      ),
     action(
       ContextMenuEntry.addToPlaylist,
       Icons.playlist_add_check,
