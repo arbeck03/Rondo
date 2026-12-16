@@ -190,3 +190,89 @@ class _OctoPasswordFormState extends ConsumerState<OctoPasswordForm> {
     );
   }
 }
+
+/// The Octo address as a form of its own, for the desktop settings: saving
+/// turns Octo on and checks the endpoint; it closes once the check passes.
+class OctoEndpointForm extends ConsumerStatefulWidget {
+  const OctoEndpointForm({super.key});
+
+  @override
+  ConsumerState<OctoEndpointForm> createState() => _OctoEndpointFormState();
+}
+
+class _OctoEndpointFormState extends ConsumerState<OctoEndpointForm> {
+  late final _url = TextEditingController(text: ref.read(octoProvider).url);
+  final _password = TextEditingController();
+  var _submitting = false;
+
+  @override
+  void dispose() {
+    _url.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_submitting || _url.text.trim().isEmpty) return;
+    setState(() => _submitting = true);
+    final password = _password.text;
+    _password.clear();
+    final ok = await ref
+        .read(octoProvider.notifier)
+        .save(
+          enabled: true,
+          url: _url.text,
+          password: password.isEmpty ? null : password,
+        );
+    if (!mounted) return;
+    if (ok && ref.read(octoProvider).isReady) {
+      return Navigator.of(context).pop();
+    }
+    setState(() => _submitting = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final octo = ref.watch(octoProvider);
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          const ModalFormHeader('Octo'),
+          LabeledTextField(
+            controller: _url,
+            label: 'Octo endpoint (HTTPS)',
+            placeholder: 'https://media.example.com',
+            keyboardType: TextInputType.url,
+            autofocus: true,
+            textInputAction: TextInputAction.done,
+          ),
+          if (octo.status == OctoStatus.needsPassword)
+            LabeledTextField(
+              controller: _password,
+              label: 'Server password',
+              obscureText: true,
+              textInputAction: TextInputAction.done,
+            ),
+          if (octo.error case final error? when !_submitting)
+            Text(
+              error,
+              style: TextStyle(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+          ModalFormActions(
+            submitLabel: 'Save and test',
+            onSubmit: () => unawaited(_submit()),
+            busy: _submitting,
+          ),
+        ],
+      ),
+    );
+  }
+}

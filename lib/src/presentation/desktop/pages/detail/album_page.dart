@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/catalog_downloads_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
@@ -44,6 +45,10 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
   var _failed = false;
   late bool _favourite = widget.album.userData.isFavorite;
 
+  /// Set while the album is shown whole, with the songs the library lacks
+  /// looked up in MusicBrainz or Deezer.
+  LibraryAlbumKey? _fullKey;
+
   @override
   void initState() {
     super.initState();
@@ -56,6 +61,7 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
     if (oldWidget.album.id != widget.album.id) {
       _album = widget.album;
       _favourite = widget.album.userData.isFavorite;
+      _fullKey = null;
       _songs = const [];
       _loading = true;
       unawaited(_load());
@@ -177,8 +183,33 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
           position: position,
           scope: scope,
           onLike: item.kind == ItemKind.song ? _likeSong : null,
+          extra: [?_fullAlbumEntry(item)],
         ),
       );
+
+  /// "Show full album", or "Show only my songs" while it is shown whole.
+  /// None offline or without a catalogue.
+  DeskMenuItem? _fullAlbumEntry(LibraryItem item) {
+    if (item.kind != ItemKind.album) return null;
+    final showing = _fullKey != null;
+    if (!showing &&
+        (ref.read(isOfflineProvider) ||
+            ref.read(installedCatalogSourcesProvider).isEmpty)) {
+      return null;
+    }
+    return DeskMenuItem(
+      label: showing ? 'Show only my songs' : 'Show full album',
+      icon: DeskIcons.lines,
+      onSelected: () {
+        if (!mounted) return;
+        setState(() {
+          _fullKey = showing
+              ? null
+              : libraryAlbumKey(_album, songCount: _songs.length);
+        });
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -270,7 +301,11 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
           color: _favourite ? palette.favourite : null,
           onPressed: () => unawaited(_like()),
         ),
-        CollectionDownloadIcon(item: album, songs: () async => _songs),
+        CollectionDownloadIcon(
+          item: album,
+          songs: () async => _songs,
+          songsKey: _songs,
+        ),
         Builder(
           builder: (anchor) => HeroIconButton(
             icon: DeskIcons.more,
@@ -365,12 +400,32 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
       }
       return DeskEmptyState(icon: DeskIcons.disc, title: s.noSongsInAlbum);
     }
+    if (_fullKey case final key?) {
+      final full = ref.watch(fullAlbumProvider(key));
+      if (full.valueOrNull case final detail?) return _fullTable(s, detail);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _FullAlbumNotice(
+            loading: full.isLoading,
+            text: full.isLoading
+                ? 'Looking up the full album…'
+                : 'Could not find this album on MusicBrainz or Deezer.',
+          ),
+          _libraryTable(s),
+        ],
+      );
+    }
+    return _libraryTable(s);
+  }
+
+  static const _columns = [SongColumn(label: '', width: 56)];
+
+  Widget _libraryTable(S s) {
     final sections = discSections(_songs);
     final headers = sections.length > 1;
-    final playing = ref.watch(barSongProvider)?.id;
-    const columns = [SongColumn(label: '', width: 56)];
     return SongTableColumns(
-      columns: columns,
+      columns: _columns,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -405,33 +460,216 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
             else
               const SizedBox(height: 6),
             for (final song in section.songs)
-              SongRow(
-                compact: true,
-                playing: song.id == playing,
-                data: SongRowData(
-                  number: '${song.indexNumber == 0 ? '' : song.indexNumber}',
-                  title: song.name,
-                  artist: _otherArtists(song),
-                  duration: formatDuration(song.duration),
-                  values: ['${song.userData.playCount}'],
-                  favourite: song.userData.isFavorite,
-                ),
-                onPressed: () => unawaited(
-                  ref
-                      .read(playbackProvider.notifier)
-                      .play(song, _songs, _album, sourceId: _album.id),
-                ),
-                onFavourite: () => unawaited(_likeSong(song)),
-                onMenu: (position) =>
-                    _menu(song, position, ContextMenuScope.albumPage),
-                favouriteLabel: song.userData.isFavorite
-                    ? s.removeFromFavourites
-                    : s.addToFavourites,
-                menuLabel: s.optionsFor(song.name),
+              _songRow(
+                s,
+                song,
+                '${song.indexNumber == 0 ? '' : song.indexNumber}',
               ),
           ],
         ],
       ),
+    );
+  }
+
+  Widget _songRow(S s, LibraryItem song, String number) {
+    final playing = ref.watch(barSongProvider)?.id;
+    return SongRow(
+      compact: true,
+      playing: song.id == playing,
+      data: SongRowData(
+        number: number,
+        title: song.name,
+        artist: _otherArtists(song),
+        duration: formatDuration(song.duration),
+        values: ['${song.userData.playCount}'],
+        favourite: song.userData.isFavorite,
+      ),
+      onPressed: () => unawaited(
+        ref
+            .read(playbackProvider.notifier)
+            .play(song, _songs, _album, sourceId: _album.id),
+      ),
+      onFavourite: () => unawaited(_likeSong(song)),
+      onMenu: (position) => _menu(song, position, ContextMenuScope.albumPage),
+      favouriteLabel: song.userData.isFavorite
+          ? s.removeFromFavourites
+          : s.addToFavourites,
+      menuLabel: s.optionsFor(song.name),
+    );
+  }
+
+  /// Every song of the album in the catalogue's order, the ones the library
+  /// lacks among them, looking like the rest; songs only the library lists
+  /// follow.
+  Widget _fullTable(S s, CatalogAlbumDetail detail) {
+    final rows = fullAlbumRows(detail, _songs);
+    final missing = rows.where((row) => row.song == null).length;
+    final listed = rows.where((row) => row.track != null).length;
+    final byDisc = <int?, List<FullAlbumRow>>{};
+    final extra = <FullAlbumRow>[];
+    for (final row in rows) {
+      if (row.track case final track?) {
+        byDisc.putIfAbsent(track.discNumber, () => []).add(row);
+      } else {
+        extra.add(row);
+      }
+    }
+    final headers = byDisc.length > 1;
+    final source = detail.album.source == MusicBrainzCatalogSource.sourceId
+        ? 'MusicBrainz'
+        : 'Deezer';
+    final octo = ref.watch(octoProvider.select((octo) => octo.isReady));
+    if (octo) ref.watch(preparedAlbumProvider(detail.album.key));
+    final ids = octo
+        ? ref.watch(catalogTrackIdsProvider(detail.album.key)).valueOrNull
+        : null;
+
+    List<LibraryItem> songsOf(List<FullAlbumRow> rows) => [
+      for (final row in rows) ?row.song,
+    ];
+
+    return SongTableColumns(
+      columns: _columns,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _FullAlbumNotice(
+            text: missing == 0
+                ? 'You have all $listed songs ($source).'
+                : '${listed - missing} of $listed songs in your library '
+                      '($source).',
+          ),
+          SongTableHeader(
+            titleLabel: s.title,
+            columns: [SongColumn(label: s.plays, width: 56)],
+          ),
+          for (final MapEntry(key: disc, value: discRows) in byDisc.entries) ...[
+            if (headers)
+              DiscHeader(
+                title: disc != null ? s.discNumber(disc) : s.otherDisc,
+                playLabel: s.playDisc,
+                onPlay: () {
+                  final songs = songsOf(discRows);
+                  if (songs.isEmpty) return;
+                  unawaited(
+                    ref
+                        .read(playbackProvider.notifier)
+                        .play(songs.first, songs, _album, sourceId: _album.id),
+                  );
+                },
+              )
+            else
+              const SizedBox(height: 6),
+            for (final (index, row) in discRows.indexed)
+              if (row.song case final song?)
+                _songRow(s, song, '${row.track!.trackNumber ?? index + 1}')
+              else
+                _missingRow(
+                  s,
+                  detail,
+                  row.track!,
+                  '${row.track!.trackNumber ?? index + 1}',
+                  songId: ids?[row.track!.key],
+                  octo: octo,
+                ),
+          ],
+          if (extra.isNotEmpty) ...[
+            DiscHeader(
+              title: 'Also in your library',
+              playLabel: s.playDisc,
+              onPlay: () {
+                final songs = songsOf(extra);
+                unawaited(
+                  ref
+                      .read(playbackProvider.notifier)
+                      .play(songs.first, songs, _album, sourceId: _album.id),
+                );
+              },
+            ),
+            for (final (index, row) in extra.indexed)
+              _songRow(s, row.song!, '${index + 1}'),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// A song the library lacks. It plays in full through Octo when that is
+  /// set up, else as a preview when there is one.
+  Widget _missingRow(
+    S s,
+    CatalogAlbumDetail detail,
+    CatalogTrack track,
+    String number, {
+    required String? songId,
+    required bool octo,
+  }) {
+    final previews = ref.watch(settingProvider(AppSetting.catalogPreviews));
+    final preview = ref.watch(catalogPreviewProvider);
+    final lookingUp = ref.watch(externalPlaybackProvider);
+    final playing = octo
+        ? songId != null && ref.watch(barSongProvider)?.id == songId
+        : preview.track == track.key;
+    final external = ref.read(externalPlaybackProvider.notifier);
+    final loading =
+        lookingUp == track.key || (!octo && playing && preview.loading);
+    final row = SongRow(
+      compact: true,
+      playing: playing && !loading,
+      data: SongRowData(
+        number: loading ? '' : number,
+        title: track.title,
+        artist: '',
+        duration: formatDuration(track.duration),
+        values: const [''],
+      ),
+      onPressed: () {
+        if (octo) {
+          unawaited(external.play(detail, track));
+        } else if (previews && track.hasPreview) {
+          unawaited(ref.read(catalogPreviewProvider.notifier).toggle(track));
+        } else {
+          _say(s.catalogueNoPreview);
+        }
+      },
+      onFavourite: () async {
+        if (!octo) return _say(s.notInYourLibrary);
+        final item = await external.itemFor(detail, track);
+        if (item != null) {
+          await ref.read(barControlsProvider).toggleFavourite(item);
+        }
+      },
+      onMenu: (position) {
+        if (!octo) return _say(s.notInYourLibrary);
+        unawaited(
+          showCatalogueTrackMenu(
+            context,
+            ref,
+            detail,
+            track,
+            position: position,
+          ),
+        );
+      },
+      favouriteLabel: s.addToFavourites,
+      menuLabel: s.optionsFor(track.title),
+    );
+    if (!loading) return row;
+    return Stack(
+      children: [
+        row,
+        const Positioned(
+          left: 18,
+          top: 0,
+          bottom: 0,
+          child: Center(
+            child: SizedBox.square(
+              dimension: 14,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -570,6 +808,42 @@ class _Suggested extends ConsumerWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+/// One line above the full album's songs: where they come from, or that the
+/// lookup runs or failed.
+class _FullAlbumNotice extends StatelessWidget {
+  const _FullAlbumNotice({required this.text, this.loading = false});
+
+  final String text;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+      child: Row(
+        spacing: 10,
+        children: [
+          if (loading)
+            SizedBox.square(
+              dimension: 14,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: palette.accent,
+              ),
+            ),
+          Expanded(
+            child: Text(
+              text,
+              style: DeskText.caption.copyWith(color: palette.muted),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

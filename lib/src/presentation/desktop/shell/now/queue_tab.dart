@@ -16,6 +16,7 @@ import 'package:jplayer/src/presentation/desktop/pages/browse/browse_toolbar.dar
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
+import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
 /// What the queue plays from ("Next from …"), apart so tests can set it.
@@ -460,11 +461,22 @@ class _QueueRow extends ConsumerWidget {
                           color: playing ? palette.accent : palette.text,
                         ),
                       ),
-                      Text(
-                        song.artistLabel,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: DeskText.caption.copyWith(color: palette.muted),
+                      Row(
+                        spacing: 6,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              song.artistLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: DeskText.caption.copyWith(
+                                color: palette.muted,
+                              ),
+                            ),
+                          ),
+                          if (song.octoExternal)
+                            const NotInLibraryBadge(fontSize: 9),
+                        ],
                       ),
                     ],
                   ),

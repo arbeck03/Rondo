@@ -150,12 +150,22 @@ class _DashedBorder extends CustomPainter {
 }
 
 /// A short message in a pill at the bottom of the content, above the player
-/// bar, for three seconds.
-void showDeskToast(BuildContext context, String message) {
+/// bar, for three seconds; with an action, for eight, and the action ends it.
+void showDeskToast(
+  BuildContext context,
+  String message, {
+  String? actionLabel,
+  VoidCallback? onAction,
+  bool problem = false,
+}) {
   final overlay = Overlay.maybeOf(context);
   if (overlay == null) return;
   final palette = AppPalette.from(context);
   late final OverlayEntry entry;
+  void close() {
+    if (entry.mounted) entry.remove();
+  }
+
   entry = OverlayEntry(
     builder: (context) => Positioned(
       left: DeskMetrics.sidebarWidth,
@@ -165,7 +175,12 @@ void showDeskToast(BuildContext context, String message) {
         child: Semantics(
           liveRegion: true,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              onAction == null ? 10 : 6,
+              onAction == null ? 16 : 6,
+              onAction == null ? 10 : 6,
+            ),
             decoration: BoxDecoration(
               color: palette.text,
               borderRadius: BorderRadius.circular(20),
@@ -174,14 +189,28 @@ void showDeskToast(BuildContext context, String message) {
               mainAxisSize: MainAxisSize.min,
               spacing: 10,
               children: [
-                DeskIcon(DeskIcons.check, size: 16, color: palette.background),
-                Text(
-                  message,
-                  style: DeskText.chip.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: palette.background,
+                DeskIcon(
+                  problem ? DeskIcons.warning : DeskIcons.check,
+                  size: 16,
+                  color: palette.background,
+                ),
+                Flexible(
+                  child: Text(
+                    message,
+                    style: DeskText.chip.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: palette.background,
+                    ),
                   ),
                 ),
+                if (onAction != null)
+                  _ToastAction(
+                    label: actionLabel ?? 'Retry',
+                    onPressed: () {
+                      close();
+                      onAction();
+                    },
+                  ),
               ],
             ),
           ),
@@ -191,8 +220,36 @@ void showDeskToast(BuildContext context, String message) {
   );
   overlay.insert(entry);
   unawaited(
-    Future<void>.delayed(const Duration(seconds: 3), () {
-      if (entry.mounted) entry.remove();
-    }),
+    Future<void>.delayed(Duration(seconds: onAction == null ? 3 : 8), close),
   );
+}
+
+class _ToastAction extends StatelessWidget {
+  const _ToastAction({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return Material(
+      color: palette.background,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          child: Text(
+            label,
+            style: DeskText.chip.copyWith(
+              fontWeight: FontWeight.w800,
+              color: palette.text,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

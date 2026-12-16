@@ -72,11 +72,15 @@ class DeskMediaCard extends StatelessWidget {
     this.image,
     this.circle = false,
     this.onSecondaryTap,
+    this.mark,
     super.key,
   });
 
   final String title;
   final String? subtitle;
+
+  /// Sits over the bottom left of the cover, such as "Not in library".
+  final Widget? mark;
 
   /// A third line in the accent colour, such as a release date.
   final String? detail;
@@ -108,7 +112,14 @@ class DeskMediaCard extends StatelessWidget {
         children: [
           Opacity(
             opacity: hovered ? 0.85 : 1,
-            child: DeskCover(size: null, image: image, circle: circle),
+            child: mark == null
+                ? DeskCover(size: null, image: image, circle: circle)
+                : Stack(
+                    children: [
+                      DeskCover(size: null, image: image, circle: circle),
+                      Positioned(left: 8, bottom: 8, child: mark!),
+                    ],
+                  ),
           ),
           const SizedBox(height: 10),
           line(title, DeskText.bodyStrong, palette.text),

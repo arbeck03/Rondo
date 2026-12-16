@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
+import 'package:jplayer/src/domain/providers/external_playback_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
+import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
@@ -12,6 +16,7 @@ import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_routes.da
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_widgets.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_hero.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// A catalogue album the library doesn't have, with its previews.
@@ -52,6 +57,7 @@ class DeskCatalogueAlbumPage extends ConsumerWidget {
     final year = album.releaseDate?.year;
     final brand = catalogueSourceName(ref, album.source);
     final addVisible = ref.watch(lidarrAddVisibleProvider);
+    final octo = ref.watch(octoProvider.select((octo) => octo.isReady));
     final url = album.url;
     final cover = album.coverUrl;
     final subtitle = [
@@ -71,10 +77,16 @@ class DeskCatalogueAlbumPage extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            s.notInYourLibrary.toUpperCase(),
-            style: DeskText.overline.copyWith(color: palette.muted),
-          ),
+          if (octo)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: _AlbumMark(album: album, tracks: tracks),
+            )
+          else
+            Text(
+              s.notInYourLibrary.toUpperCase(),
+              style: DeskText.overline.copyWith(color: palette.muted),
+            ),
           const SizedBox(height: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,12 +124,30 @@ class DeskCatalogueAlbumPage extends ConsumerWidget {
                     Row(
                       spacing: 10,
                       children: [
+                        if (octo && detail != null)
+                          PillButton(
+                            label: s.play,
+                            icon: DeskIcons.play,
+                            height: 40,
+                            style: PillStyle.primary,
+                            onPressed: tracks.isEmpty
+                                ? null
+                                : () => unawaited(
+                                    ref
+                                        .read(
+                                          externalPlaybackProvider.notifier,
+                                        )
+                                        .play(detail, tracks.first),
+                                  ),
+                          ),
                         if (addVisible)
                           PillButton(
                             label: s.addToLidarr,
                             icon: DeskIcons.plus,
                             height: 40,
-                            style: PillStyle.primary,
+                            style: octo
+                                ? PillStyle.neutral
+                                : PillStyle.primary,
                             onPressed: () => showCatalogueLidarr(
                               context,
                               LidarrAlbumTarget(album),
@@ -133,6 +163,7 @@ class DeskCatalogueAlbumPage extends ConsumerWidget {
                               mode: LaunchMode.externalApplication,
                             ),
                           ),
+                        if (octo) ExternalAlbumMenuButton(album: album),
                       ],
                     ),
                   ],
@@ -152,10 +183,34 @@ class DeskCatalogueAlbumPage extends ConsumerWidget {
                     padding: EdgeInsets.symmetric(vertical: 40),
                     child: Center(child: CircularProgressIndicator()),
                   )
-                : CatalogueTrackList(tracks: tracks, showArtist: true),
+                : CatalogueTrackList(
+                    tracks: tracks,
+                    detail: detail,
+                    showArtist: true,
+                  ),
           ),
         ],
       ),
     );
+  }
+}
+
+/// "Not in library", gone once every track turns out to be in the library.
+class _AlbumMark extends ConsumerWidget {
+  const _AlbumMark({required this.album, required this.tracks});
+
+  final CatalogAlbum album;
+  final List<CatalogTrack> tracks;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final owned = ref.watch(ownedTracksProvider(album.key)).valueOrNull?.owned;
+    final complete =
+        owned != null &&
+        tracks.isNotEmpty &&
+        tracks.every((track) => owned.containsKey(track.key));
+    return complete
+        ? const SizedBox(height: 18)
+        : const NotInLibraryBadge(fontSize: 11);
   }
 }

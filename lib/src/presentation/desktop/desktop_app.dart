@@ -19,8 +19,10 @@ import 'package:jplayer/src/presentation/desktop/navigation/auth_gate.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_router.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/forget_servers.dart';
+import 'package:jplayer/src/presentation/desktop/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/desktop/system/system_host.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/octo_settings.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 
 /// Manrope until the Interface setting says otherwise.
@@ -133,9 +135,16 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
     super.dispose();
   }
 
-  void _notice(String message) {
+  void _notice(String message, {VoidCallback? retry, bool problem = false}) {
     final overlay = _router.routerDelegate.navigatorKey.currentState?.overlay;
-    if (overlay != null) showDeskToast(overlay.context, message);
+    if (overlay != null) {
+      showDeskToast(
+        overlay.context,
+        message,
+        onAction: retry,
+        problem: problem || retry != null,
+      );
+    }
   }
 
   /// The same background work as on the phone.
@@ -155,6 +164,21 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
       if (next == null) return;
       _notice(next.message);
       ref.read(castFailureProvider.notifier).clear();
+    })
+    // Octo's messages; a refused login asks for the password again.
+    ..listen(octoNoticeProvider, (_, next) {
+      if (next == null) return;
+      ref.read(octoNoticeProvider.notifier).state = null;
+      _notice(next.message, retry: next.retry, problem: true);
+      final context = _router.routerDelegate.navigatorKey.currentContext;
+      if (next.message == octoPasswordMessage && context != null) {
+        unawaited(
+          showDeskForm<void>(
+            context,
+            builder: (_) => const OctoPasswordForm(),
+          ),
+        );
+      }
     })
     // The daily update check (Settings › Desktop) says once when a newer
     // release is out.

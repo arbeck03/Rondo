@@ -353,6 +353,7 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
           item: _playlist,
           canDownload: smart?.downloadable ?? true,
           songs: () async => _songs,
+          songsKey: _songs,
         ),
         if (PlaylistCoversNotifier.canCustomize(_id))
           HeroIconButton(

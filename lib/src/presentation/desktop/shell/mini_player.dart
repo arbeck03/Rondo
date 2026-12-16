@@ -13,6 +13,7 @@ import 'package:jplayer/src/presentation/desktop/system/desktop_settings.dart';
 import 'package:jplayer/src/presentation/desktop/system/system_host.dart';
 import 'package:jplayer/src/presentation/desktop/window/desktop_window.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
 /// `D-SystemExtras`' mini player. The whole window becomes the player:
@@ -213,7 +214,7 @@ class _Cover extends ConsumerWidget {
   }
 }
 
-class _Titles extends StatelessWidget {
+class _Titles extends ConsumerWidget {
   const _Titles({required this.title, this.artist, this.large = false});
 
   final String title;
@@ -221,8 +222,9 @@ class _Titles extends StatelessWidget {
   final bool large;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.from(context);
+    final external = ref.watch(barSongProvider)?.octoExternal ?? false;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -244,6 +246,11 @@ class _Titles extends StatelessWidget {
               fontWeight: FontWeight.w500,
               color: palette.muted,
             ),
+          ),
+        if (external)
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: NotInLibraryBadge(fontSize: 9),
           ),
       ],
     );

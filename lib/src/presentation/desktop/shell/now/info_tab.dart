@@ -17,6 +17,7 @@ import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -142,7 +143,12 @@ class DeskInfoTab extends ConsumerWidget {
                         color: palette.muted,
                       ),
                     ),
-                    if (ref.watch(ratingsEnabledProvider))
+                    if (song.octoExternal)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 6),
+                        child: NotInLibraryBadge(),
+                      )
+                    else if (ref.watch(ratingsEnabledProvider))
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: _Stars(song: song),

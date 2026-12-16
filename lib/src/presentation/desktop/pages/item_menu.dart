@@ -14,6 +14,7 @@ import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/playlist/add_to_playlist_dialog.dart';
 import 'package:jplayer/src/presentation/desktop/pages/playlist/cover_editor_dialog.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
+import 'package:jplayer/src/presentation/widgets/external_album_actions.dart';
 
 /// The phone's actions, opening desktop pages and desktop notices.
 class _DeskHost extends ContextMenuHost {
@@ -240,3 +241,65 @@ bool hasItemAction(
   scope: scope,
   host: _DeskHost(context),
 ).any((action) => action.entry == entry && action.run != null);
+
+/// The menu of a catalogue album that plays through Octo: what a library
+/// album offers, with the desktop's notices and playlist dialog.
+Future<void> showExternalAlbumMenu(
+  BuildContext context,
+  WidgetRef ref,
+  CatalogAlbum album, {
+  required Offset position,
+}) {
+  final actions = externalAlbumActions(
+    context,
+    ref,
+    album,
+    notify: (message) {
+      if (context.mounted) showDeskToast(context, message);
+    },
+    pickPlaylists: (context) => showAddToPlaylistDialog(
+      context,
+      title: S.of(context).addItemToPlaylist(album.title),
+    ),
+  );
+  final entries = <DeskMenuEntry>[
+    for (final action in actions)
+      if (action.label case Text(:final data?))
+        DeskMenuItem(
+          label: data,
+          icon: _iconOf(action.entry, active: false),
+          onSelected: action.run == null ? null : () => unawaited(action.run!()),
+        ),
+  ];
+  return showDeskMenu(
+    context,
+    position: position,
+    entries: entries,
+    width: 248,
+  );
+}
+
+/// The menu of one track of a catalogue album, played through Octo. The track
+/// is looked up first, so one the library holds gets the library's menu.
+Future<void> showCatalogueTrackMenu(
+  BuildContext context,
+  WidgetRef ref,
+  CatalogAlbumDetail detail,
+  CatalogTrack track, {
+  required Offset position,
+}) async {
+  final item = await ref
+      .read(externalPlaybackProvider.notifier)
+      .itemFor(detail, track);
+  if (item == null || !context.mounted) return;
+  await showItemMenu(
+    context,
+    ref,
+    item,
+    position: position,
+    scope: ContextMenuScope.albumPage,
+    onLike: (song) async {
+      await ref.read(barControlsProvider).toggleFavourite(song);
+    },
+  );
+}

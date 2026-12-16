@@ -13,11 +13,16 @@ import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_picker_sheet.dart';
 
 /// What a library album's menu offers, for an album that is only browsed.
+///
+/// [notify] and [pickPlaylists] replace the phone's snack bar and playlist
+/// sheet, as the desktop app's notices and dialog.
 List<ContextMenuAction> externalAlbumActions(
   BuildContext context,
   WidgetRef ref,
-  CatalogAlbum album,
-) {
+  CatalogAlbum album, {
+  void Function(String message)? notify,
+  Future<List<LibraryItem>?> Function(BuildContext context)? pickPlaylists,
+}) {
   // Read now: whatever showed the menu may be gone by the time it is used.
   final source = ref.read(catalogSourceProvider(album.source));
   final external = ref.read(externalPlaybackProvider.notifier);
@@ -25,10 +30,13 @@ List<ContextMenuAction> externalAlbumActions(
   final playback = ref.read(playbackProvider.notifier);
   final downloads = ref.read(downloadManagerProvider);
   final container = ProviderScope.containerOf(context);
-  final messenger = ScaffoldMessenger.maybeOf(context);
-  void say(String message) => messenger
-    ?..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+  final messenger = notify == null ? ScaffoldMessenger.maybeOf(context) : null;
+  void say(String message) {
+    if (notify != null) return notify(message);
+    messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
 
   Future<void> withTracks(
     Future<void> Function(CatalogAlbumDetail detail, List<LibraryItem> songs)
@@ -114,22 +122,32 @@ List<ContextMenuAction> externalAlbumActions(
       'Add to playlist',
       () async {
         if (!context.mounted) return;
-        final playlist = await showPlaylistPicker(context);
-        if (playlist == null) return;
+        final playlists = pickPlaylists != null
+            ? await pickPlaylists(context)
+            : switch (await showPlaylistPicker(context)) {
+                final playlist? => [playlist],
+                null => null,
+              };
+        if (playlists == null || playlists.isEmpty) return;
         await withTracks((detail, songs) async {
           say('Copying to your library…');
-          var added = 0;
-          for (final song in songs) {
-            final ok = song.octoExternal
-                ? await library.addToPlaylist(playlist.id, song)
-                : await _addOwned(container, playlist.id, song);
-            if (!ok) break;
-            added++;
+          for (final playlist in playlists) {
+            var added = 0;
+            for (final song in songs) {
+              final ok = song.octoExternal
+                  ? await library.addToPlaylist(playlist.id, song)
+                  : await _addOwned(container, playlist.id, song);
+              if (!ok) break;
+              added++;
+            }
+            if (added < songs.length) {
+              return say('Added $added of ${songs.length} songs to playlist');
+            }
           }
           say(
-            added == songs.length
-                ? 'Added $added songs to playlist'
-                : 'Added $added of ${songs.length} songs to playlist',
+            playlists.length == 1
+                ? 'Added ${songs.length} songs to playlist'
+                : 'Added to ${playlists.length} playlists',
           );
         });
       },

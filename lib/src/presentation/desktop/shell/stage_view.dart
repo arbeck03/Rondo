@@ -21,6 +21,7 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/keep_screen_awake.dart';
 import 'package:jplayer/src/presentation/widgets/lyrics_overlay.dart';
+import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:just_audio/just_audio.dart';
@@ -406,6 +407,11 @@ class _Controls extends ConsumerWidget {
                         fontWeight: FontWeight.w600,
                         color: palette.heroSoft,
                       ),
+                    ),
+                  if (song?.octoExternal ?? false)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6),
+                      child: NotInLibraryBadge(fontSize: 11, onCover: true),
                     ),
                 ],
               ),

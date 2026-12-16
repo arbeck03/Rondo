@@ -24,6 +24,7 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/search_categories.dart';
 import 'package:jplayer/src/presentation/utils/toggle_favourite.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
+import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
@@ -851,14 +852,15 @@ class _LibraryArtistCard extends ConsumerWidget {
   }
 }
 
-class _CatalogueAlbumCard extends StatelessWidget {
+class _CatalogueAlbumCard extends ConsumerWidget {
   const _CatalogueAlbumCard({required this.album});
 
   final CatalogAlbum album;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final cover = album.coverUrl;
+    final octo = ref.watch(octoProvider.select((octo) => octo.isReady));
     return SizedBox(
       width: 140,
       child: DeskMediaCard(
@@ -866,6 +868,12 @@ class _CatalogueAlbumCard extends StatelessWidget {
         subtitle: album.artistName,
         image: cover == null ? null : CachedNetworkImageProvider(cover),
         onPressed: () => openCatalogueAlbum(context, album),
+        mark: octo ? const NotInLibraryBadge(onCover: true) : null,
+        onSecondaryTap: octo
+            ? (position) => unawaited(
+                showExternalAlbumMenu(context, ref, album, position: position),
+              )
+            : null,
       ),
     );
   }

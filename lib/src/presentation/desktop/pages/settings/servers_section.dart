@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/storages/account_store.dart';
+import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
@@ -13,6 +14,7 @@ import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/desktop/shell/server_switcher.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/octo_settings.dart';
 import 'package:jplayer/src/presentation/widgets/server_accounts.dart';
 import 'package:jplayer/src/presentation/widgets/server_address_settings.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
@@ -56,6 +58,7 @@ class ServersSection extends ConsumerWidget {
             ),
           ],
         ),
+        const _OctoGroup(),
         if (addresses != null) ...[
           settingsGroupGap,
           DeskSettingsGroup(
@@ -194,6 +197,81 @@ class _AccountRow extends ConsumerWidget {
             iconSize: 16,
             color: palette.muted,
             onPressed: () => unawaited(confirmLogOut(context, ref, account)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Octo, as on the phone's Servers page: plays albums and songs the library
+/// lacks. Shown only for accounts that can have the plugin.
+class _OctoGroup extends ConsumerWidget {
+  const _OctoGroup();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final octo = ref.watch(octoProvider);
+    if (!octo.supported || octo.status == OctoStatus.loading) {
+      return const SizedBox.shrink();
+    }
+    final s = S.of(context);
+    final palette = AppPalette.from(context);
+    final notifier = ref.read(octoProvider.notifier);
+
+    void form(Widget child) =>
+        unawaited(showDeskForm<void>(context, builder: (_) => child));
+
+    final subtitle = switch (octo.status) {
+      OctoStatus.checking => 'Checking…',
+      OctoStatus.ready => 'Tracks missing from your library stream on demand'
+          ' · ${octo.url}',
+      _ when octo.enabled && octo.error != null => octo.error!,
+      _ => 'Play albums and songs that are not in your library',
+    };
+    return Padding(
+      padding: const EdgeInsets.only(top: 24),
+      child: DeskSettingsGroup(
+        label: 'Octo',
+        children: [
+          DeskSettingsRow(
+            title: 'Enable Octo',
+            subtitle: subtitle,
+            subtitleColor: octo.enabled && octo.error != null
+                ? palette.error
+                : null,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 12,
+              children: [
+                if (octo.enabled)
+                  DeskRowButton(
+                    label: octo.status == OctoStatus.needsPassword
+                        ? s.signInAgain
+                        : s.change,
+                    onPressed: octo.status == OctoStatus.checking
+                        ? null
+                        : () => form(
+                            octo.status == OctoStatus.needsPassword
+                                ? const OctoPasswordForm()
+                                : const OctoEndpointForm(),
+                          ),
+                  ),
+                DeskSwitch(
+                  value: octo.enabled,
+                  label: 'Enable Octo',
+                  onChanged: (on) {
+                    if (!on) {
+                      unawaited(notifier.save(enabled: false, url: octo.url));
+                    } else if (octo.url.isEmpty) {
+                      form(const OctoEndpointForm());
+                    } else {
+                      unawaited(notifier.save(enabled: true, url: octo.url));
+                    }
+                  },
+                ),
+              ],
+            ),
           ),
         ],
       ),

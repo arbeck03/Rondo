@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
+import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
@@ -12,6 +13,7 @@ import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_widgets.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// `D-Catalogue`: an artist the library doesn't have, their releases and the
@@ -377,11 +379,20 @@ class _ReleaseCard extends StatelessWidget {
               ),
               child: Opacity(
                 opacity: hovered ? 0.85 : 1,
-                child: DeskCover(
-                  size: 168,
-                  image: cover == null
-                      ? null
-                      : CachedNetworkImageProvider(cover),
+                child: Stack(
+                  children: [
+                    DeskCover(
+                      size: 168,
+                      image: cover == null
+                          ? null
+                          : CachedNetworkImageProvider(cover),
+                    ),
+                    const Positioned(
+                      left: 8,
+                      bottom: 8,
+                      child: CatalogNotInLibraryBadge(onCover: true),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -418,6 +429,7 @@ class _AlbumPanel extends ConsumerWidget {
     final detail = ref.watch(catalogAlbumProvider(album.key));
     final tracks = detail.valueOrNull?.tracks ?? const <CatalogTrack>[];
     final addVisible = ref.watch(lidarrAddVisibleProvider);
+    final octo = ref.watch(octoProvider.select((octo) => octo.isReady));
     final year = album.releaseDate?.year;
     final subtitle = [
       ?album.artistName,
@@ -463,19 +475,28 @@ class _AlbumPanel extends ConsumerWidget {
                         style: DeskText.caption.copyWith(color: palette.muted),
                       ),
                     ],
-                    if (addVisible) ...[
+                    if (octo) ...[
+                      const SizedBox(height: 6),
+                      const NotInLibraryBadge(),
+                    ],
+                    if (addVisible || octo) ...[
                       const SizedBox(height: 12),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: PillButton(
-                          label: s.addToLidarr,
-                          icon: DeskIcons.plus,
-                          height: 32,
-                          onPressed: () => showCatalogueLidarr(
-                            context,
-                            LidarrAlbumTarget(album),
-                          ),
-                        ),
+                      Row(
+                        spacing: 8,
+                        children: [
+                          if (addVisible)
+                            PillButton(
+                              label: s.addToLidarr,
+                              icon: DeskIcons.plus,
+                              height: 32,
+                              onPressed: () => showCatalogueLidarr(
+                                context,
+                                LidarrAlbumTarget(album),
+                              ),
+                            ),
+                          if (octo)
+                            ExternalAlbumMenuButton(album: album, size: 32),
+                        ],
                       ),
                     ],
                   ],
@@ -495,7 +516,7 @@ class _AlbumPanel extends ConsumerWidget {
               style: DeskText.menu.copyWith(color: palette.muted),
             )
           else
-            CatalogueTrackList(tracks: tracks),
+            CatalogueTrackList(tracks: tracks, detail: detail.valueOrNull),
         ],
       ),
     );

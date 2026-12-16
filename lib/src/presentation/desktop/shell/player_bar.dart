@@ -16,6 +16,7 @@ import 'package:jplayer/src/presentation/desktop/shell/sleep_timer_popover.dart'
 import 'package:jplayer/src/presentation/desktop/shell/stage_view.dart';
 import 'package:jplayer/src/presentation/desktop/system/system_host.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:jplayer/src/presentation/widgets/playback_target_picker.dart'
     show activeDeviceProvider;
 import 'package:jplayer/src/providers/image_service_provider.dart';
@@ -136,11 +137,22 @@ class _Song extends ConsumerWidget {
                         ],
                       )
                     else
-                      Text(
-                        item.artist ?? '',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: DeskText.caption.copyWith(color: palette.muted),
+                      Row(
+                        spacing: 6,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              item.artist ?? '',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: DeskText.caption.copyWith(
+                                color: palette.muted,
+                              ),
+                            ),
+                          ),
+                          if (song?.octoExternal ?? false)
+                            const NotInLibraryBadge(fontSize: 9),
+                        ],
                       ),
                   ],
                 ),

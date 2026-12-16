@@ -1,6 +1,6 @@
 # Rondo desktop: plan
 
-Status: **approved 2026-12-13.** Milestones 1–4 done; Milestone 5 (search and catalogue) next.
+Status: **approved 2026-12-13.** Milestones 1–10 done; mobile 1.2.3 merged in (2026-12-16).
 
 Branch `desktop/app`, cut from `fork/1-android-hygiene` (`24a8e0e`, Rondo 1.1.1 build 294).
 
@@ -492,3 +492,32 @@ Every push to a `desktop/**` branch builds these as workflow artifacts
 
 Not done: an AppImage built on this VM (the build tool is downloaded and
 run in CI only), Flathub submission, and Windows/Apple code signing (Q8).
+
+## Mobile 1.2.0–1.2.3 on desktop (2026-12-16)
+
+`fork/1-android-hygiene` up to 1.2.3 build 303 (`07b221f`) is merged in. What the phone gained since 1.1.1, on
+desktop:
+
+- **Octo** (1.2.0): Settings › Servers gets an Octo group, shown only for Subsonic accounts. The switch turns it on
+  or off; "Change" edits the HTTPS endpoint (with the server password when Octo refused the stored login) and
+  checks it. When Octo refuses the login later, the password form opens by itself. Octo's messages appear as
+  notices; the ones about a track that could not play offer **Retry**.
+- With Octo ready, **catalogue albums play in full**, both on the catalogue album page and in the catalogue
+  artist page's album panel: tracks the library lacks carry "Not in library", tracks start and fill in the rest
+  of the album as on the phone, and each track has a ⋯ / right-click menu (the library's menu for an owned
+  track; add to library, playlists, queue, download, like, go to artist or album for the rest). The album page
+  gets **Play** and a ⋯ menu (play, play next, add to queue, add to library, add to playlists, download).
+  Catalogue album covers in search and on artist pages show "Not in library"; search's catalogue albums get
+  the same right-click menu. Without Octo everything stays as it was (previews).
+- "Not in library" also marks an Octo track in the player bar, mini player, stage view, queue and Info tab;
+  the Info tab drops the rating stars for one (the server can't rate it).
+- **Download the rest** (1.2.1): a downloaded album or playlist that gained songs shows a second download
+  button with the count; it fetches only those.
+- **Liked songs** (1.2.1) loads every song in the background (a spinner at the foot while it runs) and has a
+  sort menu, remembered between visits like the phone's. Playlist sorts are remembered per playlist.
+- **Show full album** (1.2.2/1.2.3) in the album's ⋯ menu: the album as MusicBrainz or Deezer lists it, the
+  songs the library lacks looking like the rest. They play through Octo when it is ready, else as a preview.
+  "Show only my songs" goes back.
+- Lyrics from Octo, album names in Octo listens and colour catalogue covers come with the shared code.
+
+Not merged: the phone's uncommitted work after build 303 (server file buttons, search ranking).
