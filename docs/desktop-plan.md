@@ -1,6 +1,6 @@
 # Rondo desktop: plan
 
-Status: **approved 2026-12-13.** Milestones 1–10 done; mobile 1.2.3 merged in (2026-12-16).
+Status: **approved 2026-12-13.** Milestones 1–10 done; mobile 1.2.4 merged in (2026-12-16).
 
 Branch `desktop/app`, cut from `fork/1-android-hygiene` (`24a8e0e`, Rondo 1.1.1 build 294).
 
@@ -520,4 +520,9 @@ desktop:
   "Show only my songs" goes back.
 - Lyrics from Octo, album names in Octo listens and colour catalogue covers come with the shared code.
 
-Not merged: the phone's uncommitted work after build 303 (server file buttons, search ranking).
+**Search ranking** (1.2.4, merged the same day): each result list is ordered by word match times liking, and
+opening or playing a result counts as a pick, through the shared providers. The All view orders its blocks by the
+ranker; albums and artists keep sharing one row, placed where the better of the two ranks. The sound-alike mix
+leads only when nothing is named like the words.
+
+Not merged: the phone's server file buttons, still uncommitted on `fork/1-android-hygiene`.
