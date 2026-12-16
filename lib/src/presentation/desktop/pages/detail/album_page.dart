@@ -310,10 +310,11 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
           builder: (anchor) => HeroIconButton(
             icon: DeskIcons.more,
             label: s.moreForAlbum,
+            // The album's whole menu: the album-page scope lists songs only.
             onPressed: () => _menu(
               album,
               menuAnchorBelow(anchor),
-              ContextMenuScope.albumPage,
+              ContextMenuScope.browse,
             ),
           ),
         ),
