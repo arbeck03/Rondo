@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/core/search/search_ranker.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
@@ -116,22 +117,37 @@ class SearchResultsSliver extends ConsumerWidget {
       );
     }
 
+    // The kind of result most likely wanted comes first: for a favourite
+    // artist's name the artist, then their songs; for a song title, songs.
+    final ranker = ref.watch(searchRankerProvider);
+    final ranked = {
+      for (final MapEntry(key: category, value: section) in sections.entries)
+        category: section.valueOrNull?.ranked ?? const <RankedItem>[],
+    };
+    final order = ranker.orderSections(ranked);
+    final bestSection = order.isEmpty
+        ? 0.0
+        : ranker.sectionScore(order.first, ranked[order.first]!);
+    // Songs that sound like the words lead only when nothing is named so.
+    final soundFirst = bestSection < 0.5;
+
     return SliverMainAxisGroup(
       slivers: [
-        ..._soundMixSection(context, ref, device, soundItems),
-        for (final entry in sections.entries) ...[
+        if (soundFirst) ..._soundMixSection(context, ref, device, soundItems),
+        for (final category in order) ...[
           ..._section(
             context: context,
             ref: ref,
             device: device,
-            category: entry.key,
-            items: entry.value.valueOrNull?.shown ?? const [],
+            category: category,
+            items: sections[category]?.valueOrNull?.shown ?? const [],
           ),
-          if (entry.key == ItemList.albums)
+          if (category == ItemList.albums)
             ..._catalogAlbumsSection(context, ref, device, catalogAlbums),
-          if (entry.key == ItemList.artists)
+          if (category == ItemList.artists)
             _catalogArtistsSection(ref, device, catalogArtists),
         ],
+        if (!soundFirst) ..._soundMixSection(context, ref, device, soundItems),
         const SliverToBoxAdapter(child: SearchHiddenNotice()),
       ],
     );

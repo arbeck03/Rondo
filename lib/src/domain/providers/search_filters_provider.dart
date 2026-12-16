@@ -2,10 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/audio/audio_stream_profile.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/core/search/search_ranker.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/download_badge_provider.dart';
 import 'package:jplayer/src/domain/providers/downloaded_songs_provider.dart';
 import 'package:jplayer/src/domain/providers/search_items_providers.dart';
+import 'package:jplayer/src/domain/providers/search_ranking_provider.dart';
 
 /// The type tabs above search results (`B-SearchFiltered`).
 enum SearchScope {
@@ -200,21 +202,32 @@ final searchScopeProvider = StateProvider<SearchScope>(
   (ref) => SearchScope.all,
 );
 
-/// One result list after the filters: what shows, and how many results the
-/// filters hid.
-typedef FilteredSearchItems = ({List<LibraryItem> shown, int hidden});
+/// One result list after the filters, most likely pick first: what shows,
+/// with its scores, and how many results the filters hid.
+typedef FilteredSearchItems = ({
+  List<LibraryItem> shown,
+  List<RankedItem> ranked,
+  int hidden,
+});
 
 final AutoDisposeProviderFamily<AsyncValue<FilteredSearchItems>, ItemList>
 filteredSearchItemsProvider = Provider.autoDispose
     .family<AsyncValue<FilteredSearchItems>, ItemList>((ref, category) {
       final filters = ref.watch(searchFiltersProvider);
       final downloads = ref.watch(downloadedIdsProvider);
+      final ranker = ref.watch(searchRankerProvider);
       return ref.watch(searchItemsProvider(category)).whenData((page) {
-        if (!filters.isActive) return (shown: page.items, hidden: 0);
-        final shown = [
-          for (final item in page.items)
-            if (filters.matches(item, downloads)) item,
-        ];
-        return (shown: shown, hidden: page.items.length - shown.length);
+        final kept = !filters.isActive
+            ? page.items
+            : [
+                for (final item in page.items)
+                  if (filters.matches(item, downloads)) item,
+              ];
+        final ranked = ranker.rank(kept);
+        return (
+          shown: [for (final entry in ranked) entry.item],
+          ranked: ranked,
+          hidden: page.items.length - kept.length,
+        );
       });
     });

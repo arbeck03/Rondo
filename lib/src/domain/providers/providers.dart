@@ -62,3 +62,4 @@ export 'volume_provider.dart';
 export 'animated_cover_provider.dart';
 export 'search_filters_provider.dart';
 export 'search_history_provider.dart';
+export 'search_ranking_provider.dart';

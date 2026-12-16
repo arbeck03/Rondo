@@ -61,14 +61,18 @@ void openSearchResult(
 }
 
 /// Notes a search worth keeping: its words, once something was opened or
-/// played from its results, and that item.
+/// played from its results, and that item. The item is also a pick, which
+/// ranks later results.
 void rememberSearch(WidgetRef ref, {LibraryItem? opened}) {
   final history = ref.read(searchHistoryProvider.notifier);
-  if (ref.read(searchProvider)?.trim() case final query?
-      when query.isNotEmpty) {
-    history.addQuery(query);
+  final query = ref.read(searchProvider)?.trim() ?? '';
+  if (query.isNotEmpty) history.addQuery(query);
+  if (opened != null) {
+    history.addOpened(opened);
+    if (query.isNotEmpty) {
+      ref.read(searchPicksProvider.notifier).add(query, opened);
+    }
   }
-  if (opened != null) history.addOpened(opened);
 }
 
 /// Plays [song] from search, with [queue] after it, as its album would.
