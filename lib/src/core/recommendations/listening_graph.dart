@@ -1,9 +1,11 @@
 import 'package:jplayer/src/core/recommendations/library_index.dart';
+import 'package:jplayer/src/core/recommendations/song_traits.dart';
 import 'package:jplayer/src/core/recommendations/taste_profile.dart';
 
 /// Which songs and artists the user plays close together: songs within a
 /// few plays of each other in one listening session (no gap over
-/// half an hour) are linked. With a small library this is the most personal
+/// half an hour) are linked. Songs are named by [trackKey], so songs from
+/// outside the library link too. With a small library this is the most personal
 /// sense of "similar".
 class ListeningGraph {
   ListeningGraph._(this._songs, this._artists);
@@ -29,21 +31,17 @@ class ListeningGraph {
       ba[a] = (ba[a] ?? 0) + weight;
     }
 
-    final sorted = [
-      for (final play in plays)
-        if (library.byId[play.songId] case final song?)
-          (play: play, song: song),
-    ]..sort((a, b) => a.play.at.compareTo(b.play.at));
+    final sorted = [...plays]..sort((a, b) => a.at.compareTo(b.at));
 
     for (var i = 0; i < sorted.length; i++) {
       for (var j = i + 1; j < sorted.length && j <= i + reach; j++) {
-        if (sorted[j].play.at.difference(sorted[j - 1].play.at) > sessionGap) {
+        if (sorted[j].at.difference(sorted[j - 1].at) > sessionGap) {
           break;
         }
         final weight = 1 / (j - i);
-        link(songs, sorted[i].song.id, sorted[j].song.id, weight);
-        final a = library.mainArtistKey(sorted[i].song);
-        final b = library.mainArtistKey(sorted[j].song);
+        link(songs, sorted[i].key, sorted[j].key, weight);
+        final a = library.artistKeysOfKey(sorted[i].key).firstOrNull;
+        final b = library.artistKeysOfKey(sorted[j].key).firstOrNull;
         if (a != null && b != null) link(artists, a, b, weight);
       }
     }
@@ -66,9 +64,9 @@ class ListeningGraph {
     return weight / (weight + 3);
   }
 
-  /// Songs played close to [id], strongest first.
-  Iterable<String> songNeighbours(String id) {
-    final links = _songs[id];
+  /// Song keys played close to [key], strongest first.
+  Iterable<String> songNeighbours(String key) {
+    final links = _songs[key];
     if (links == null) return const [];
     final entries = links.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));

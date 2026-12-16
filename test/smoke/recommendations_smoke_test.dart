@@ -80,7 +80,9 @@ void main() {
   test('- builds Infinite Play and daily mixes', skip: skip, () async {
     final songs = await fetchAllLibrarySongs(client.getAllSongs);
     final library = LibraryIndex(songs);
-    print('library: ${library.length} songs, ${library.byArtist.length} artists');
+    print(
+      'library: ${library.length} songs, ${library.byArtist.length} artists',
+    );
     final families = <String, int>{};
     for (final song in library.songs) {
       final f = library.familyFor(song)?.name ?? 'none';
@@ -93,7 +95,10 @@ void main() {
     final picked = (library.songs.toList()..shuffle(random)).take(150);
     final plays = <PlayRecord>[
       for (final (i, song) in picked.indexed)
-        (songId: song.id, at: now.subtract(Duration(hours: 6 + i * 3))),
+        (
+          key: library.keyOf(song)!,
+          at: now.subtract(Duration(hours: 6 + i * 3)),
+        ),
     ];
     final recommender = Recommender(
       library: library,
@@ -102,18 +107,24 @@ void main() {
       random: random,
     );
     final sw = Stopwatch()..start();
-    for (final seed in library.songs.toList()..shuffle(random)
-      ..length = 3) {
+    for (final seed
+        in library.songs.toList()
+          ..shuffle(random)
+          ..length = 3) {
       final next = recommender.continueFrom(
         seeds: [seed],
         pool: library.songs,
         count: 10,
       );
-      print('\nafter ${seed.artistLabel} – ${seed.name} '
-          '(${library.familyFor(seed)?.name}):');
+      print(
+        '\nafter ${seed.artistLabel} – ${seed.name} '
+        '(${library.familyFor(seed)?.name}):',
+      );
       for (final song in next) {
-        print('  ${song.artistLabel} – ${song.name} '
-            '(${library.familyFor(song)?.name})${recommender.isNew(song) ? ' new' : ''}');
+        print(
+          '  ${song.artistLabel} – ${song.name} '
+          '(${library.familyFor(song)?.name})${recommender.isNew(song) ? ' new' : ''}',
+        );
       }
     }
     print('\ninfinite play x3: ${sw.elapsedMilliseconds} ms');

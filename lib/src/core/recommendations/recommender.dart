@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:jplayer/src/core/genres/genre_family.dart';
 import 'package:jplayer/src/core/recommendations/library_index.dart';
 import 'package:jplayer/src/core/recommendations/listening_graph.dart';
+import 'package:jplayer/src/core/recommendations/session_feedback.dart';
 import 'package:jplayer/src/core/recommendations/song_traits.dart';
 import 'package:jplayer/src/core/recommendations/taste_profile.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -11,7 +12,52 @@ import 'package:jplayer/src/domain/models/models.dart';
 /// A candidate song with its score; new songs fill the "new" share.
 typedef ScoredSong = ({LibraryItem song, double score, bool isNew});
 
-typedef _Traits = ({List<String> artists, GenreFamily? family, int? decade});
+typedef _Traits = ({
+  List<String> artists,
+  GenreFamily? family,
+  int? decade,
+  String? key,
+});
+
+/// How songs are scored. [v1] is the scoring of Rondo 1.1–1.2, kept to
+/// measure [v2] against (see `replay.dart`).
+enum ScoringModel { v1, v2 }
+
+/// The parts of [Recommender.similarity] under [ScoringModel.v2], each
+/// 0–1, and their weights. Starting points, to be tuned with the replay
+/// test.
+@immutable
+class SimilarityWeights {
+  const SimilarityWeights({
+    this.sameArtist = 0.25,
+    this.colistening = 0.25,
+    this.similarArtist = 0.15,
+    this.server = 0.15,
+    this.style = 0.25,
+    this.era = 0.05,
+  });
+
+  /// Shares an artist.
+  final double sameArtist;
+
+  /// Played close together by the user (songs, else artists).
+  final double colistening;
+
+  /// ListenBrainz calls the artists similar.
+  final double similarArtist;
+
+  /// The media server (Last.fm) calls the song similar to a seed.
+  final double server;
+
+  /// Genre words in common, or at least the genre family.
+  final double style;
+
+  /// Released in the same or the next decade.
+  final double era;
+
+  double get _songPairs =>
+      sameArtist + colistening + similarArtist + style + era;
+}
 
 /// One generated playlist.
 @immutable
@@ -39,6 +85,8 @@ class Recommender {
     required this.profile,
     ListeningGraph? graph,
     this.similarArtists = const SimilarArtists(),
+    this.model = ScoringModel.v2,
+    this.weights = const SimilarityWeights(),
     math.Random? random,
     DateTime Function()? clock,
   }) : graph = graph ?? ListeningGraph.empty,
@@ -55,6 +103,8 @@ class Recommender {
   final TasteProfile profile;
   final ListeningGraph graph;
   final SimilarArtists similarArtists;
+  final ScoringModel model;
+  final SimilarityWeights weights;
   final math.Random _random;
   final DateTime Function() _clock;
 
@@ -68,6 +118,16 @@ class Recommender {
     artists: library.artistKeys(song),
     family: library.familyFor(song),
     decade: decadeOf(song),
+    key: library.keyOf(song),
+  );
+
+  String? keyOf(LibraryItem song) => _of(song).key;
+
+  /// The song's main artist key and genre family name, for session steering.
+  SessionSteer steerFrom(SessionFeedback feedback) => SessionSteer.from(
+    feedback,
+    artistOf: _mainArtist,
+    familyOf: (song) => _of(song).family?.name,
   );
 
   String? _mainArtist(LibraryItem song) => _of(song).artists.firstOrNull;
@@ -78,20 +138,82 @@ class Recommender {
   /// 0.1–1: how much the user likes this song, its artist, its genre family
   /// and its decade. Unknown songs by unknown artists get 0.1.
   double taste(LibraryItem song) {
+    if (model == ScoringModel.v2) return _tasteV2(song);
     final traits = _of(song);
     final artist = traits.artists.fold<double>(
       0,
       (best, key) => math.max(best, profile.artist(key)),
     );
     return 0.1 +
-        0.35 * profile.song(song.id) +
+        0.35 * profile.songByKey(traits.key) +
         0.3 * artist +
         0.17 * profile.family(traits.family) +
         0.08 * profile.decade(traits.decade);
   }
 
+  final Map<String, double> _artistAffinity = {};
+
+  /// 0–1: the artist's own weight (flattened, so a well-liked artist who
+  /// is not the very top one still counts), else a share of the most liked
+  /// artist ListenBrainz calls similar.
+  double artistAffinity(String key) => _artistAffinity[key] ??= () {
+    final own = math.sqrt(profile.artist(key));
+    if (similarArtists.isEmpty) return own;
+    var similar = 0.0;
+    for (final top in _topArtists) {
+      similar = math.max(
+        similar,
+        similarArtists.of(key, top) * math.sqrt(profile.artist(top)),
+      );
+    }
+    return math.max(own, 0.6 * similar);
+  }();
+
+  late final List<String> _topArtists = profile.topArtists(25);
+
+  /// The genre words of what the user plays, weighted like their plays.
+  late final Map<String, double> _userStyle = () {
+    final style = <String, double>{};
+    for (final MapEntry(:key, value: weight) in profile.keyWeights.entries) {
+      final song = library.songOfKey(key);
+      if (song == null) continue;
+      for (final MapEntry(key: token, :value)
+          in library.styleOf(song).entries) {
+        style[token] = (style[token] ?? 0) + weight * value;
+      }
+    }
+    return style;
+  }();
+
+  double _tasteV2(LibraryItem song) {
+    final traits = _of(song);
+    var artist = 0.0;
+    for (final (i, key) in traits.artists.indexed) {
+      artist = math.max(artist, artistAffinity(key) * (i == 0 ? 1 : 0.7));
+    }
+    return 0.12 +
+        0.3 * math.sqrt(profile.songByKey(traits.key)) +
+        0.3 * artist +
+        0.15 * profile.family(traits.family) +
+        0.05 * profile.decade(traits.decade) +
+        0.08 * tokenCosine(_userStyle, library.styleOf(song));
+  }
+
+  /// 0.5–1: lower for an artist heard a lot over the last day or two, so
+  /// a favourite does not fill every list.
+  double rotation(LibraryItem song) {
+    if (model == ScoringModel.v1) return 1;
+    final artist = _mainArtist(song);
+    if (artist == null) return 1;
+    final recent = profile.recentArtistPlays[artist] ?? 0;
+    return math.max(0.5, 1 / (1 + 0.06 * recent));
+  }
+
   DateTime? lastPlayedOf(LibraryItem song) {
-    final local = profile.lastPlayed[song.id];
+    final key = _of(song).key;
+    final local = key == null
+        ? profile.lastPlayed[song.id]
+        : profile.keyLastPlayed[key];
     final server = song.userData.lastPlayed?.toUtc();
     if (local == null) return server;
     if (server == null) return local;
@@ -110,18 +232,28 @@ class Recommender {
       if (since < cooldown) return 0.02;
       factor = 0.35 + 0.65 * math.min(1, since.inMinutes / (72 * 60));
     }
-    final skips = profile.skipWeights[song.id] ?? 0;
+    final key = _of(song).key;
+    final skips =
+        (key == null ? null : profile.keySkipWeights[key]) ??
+        profile.skipWeights[song.id] ??
+        0;
     return factor / (1 + 1.2 * skips);
   }
 
   /// Never played (here, on ListenBrainz or on the server), or not for half
   /// a year.
   bool isNew(LibraryItem song) {
-    if (profile.starred.contains(song.id)) return false;
+    final key = _of(song).key;
+    if (profile.starred.contains(song.id) ||
+        (key != null && profile.starredKeys.contains(key))) {
+      return false;
+    }
     final last = lastPlayedOf(song);
     if (last == null) {
-      return (profile.playCounts[song.id] ?? 0) == 0 &&
-          song.userData.playCount == 0;
+      final plays = key == null
+          ? profile.playCounts[song.id]
+          : profile.keyPlayCounts[key];
+      return (plays ?? 0) == 0 && song.userData.playCount == 0;
     }
     return _clock().toUtc().difference(last) > const Duration(days: 180);
   }
@@ -129,13 +261,17 @@ class Recommender {
   /// 0–1: how well [b] follows [a].
   double similarity(LibraryItem a, LibraryItem b) {
     if (a.id == b.id) return 0;
-    var score = 0.0;
     final aTraits = _of(a);
     final bTraits = _of(b);
+    if (aTraits.key != null && aTraits.key == bTraits.key) return 0;
+    if (model == ScoringModel.v2) return _similarityV2(a, b, aTraits, bTraits);
+    var score = 0.0;
     final aArtists = aTraits.artists;
     final bArtists = bTraits.artists;
     if (aArtists.any(bArtists.contains)) score += 0.55;
-    score += 0.6 * graph.songLink(a.id, b.id);
+    final aKey = aTraits.key;
+    final bKey = bTraits.key;
+    if (aKey != null && bKey != null) score += 0.6 * graph.songLink(aKey, bKey);
     final aMain = aArtists.firstOrNull;
     final bMain = bArtists.firstOrNull;
     if (aMain != null && bMain != null && aMain != bMain) {
@@ -161,18 +297,67 @@ class Recommender {
     return math.min(1, score);
   }
 
+  double _similarityV2(
+    LibraryItem a,
+    LibraryItem b,
+    _Traits aTraits,
+    _Traits bTraits,
+  ) {
+    final w = weights;
+    final aArtists = aTraits.artists;
+    final bArtists = bTraits.artists;
+    final sameArtist = aArtists.any(bArtists.contains) ? 1.0 : 0.0;
+
+    var colistening = 0.0;
+    if (aTraits.key case final aKey?) {
+      if (bTraits.key case final bKey?) {
+        colistening = graph.songLink(aKey, bKey);
+      }
+    }
+    var similarArtist = 0.0;
+    final aMain = aArtists.firstOrNull;
+    final bMain = bArtists.firstOrNull;
+    if (aMain != null && bMain != null && aMain != bMain) {
+      colistening = math.max(colistening, 0.6 * graph.artistLink(aMain, bMain));
+      similarArtist = similarArtists.of(aMain, bMain);
+    }
+
+    var style = tokenCosine(library.styleOf(a), library.styleOf(b));
+    final aFamily = aTraits.family;
+    if (aFamily != null &&
+        aFamily != GenreFamily.other &&
+        aFamily == bTraits.family) {
+      style = math.max(style, 0.6);
+    }
+
+    var era = 0.0;
+    final aDecade = aTraits.decade;
+    final bDecade = bTraits.decade;
+    if (aDecade != null && bDecade != null) {
+      final gap = (aDecade - bDecade).abs();
+      era = gap == 0 ? 1 : (gap == 10 ? 0.5 : 0);
+    }
+
+    return (w.sameArtist * sameArtist +
+            w.colistening * colistening +
+            w.similarArtist * similarArtist +
+            w.style * style +
+            w.era * era) /
+        w._songPairs;
+  }
+
   // -------------------------------------------------------------------------
   // Infinite Play.
 
-  /// Up to [count] songs to follow [seeds] (the songs just played, newest
-  /// first), chosen from [pool]. [serverSimilar] are ids the server called
-  /// similar to the newest seed; they get a bonus.
-  List<LibraryItem> continueFrom({
+  /// Every song of [pool] that could follow [seeds], best first: the
+  /// ranking [continueFrom] draws from. One entry per track key.
+  List<ScoredSong> rank({
     required List<LibraryItem> seeds,
     required Iterable<LibraryItem> pool,
     Set<String> exclude = const {},
+    Set<String> excludeKeys = const {},
     Set<String> serverSimilar = const {},
-    int count = 20,
+    SessionSteer steer = SessionSteer.none,
   }) {
     if (seeds.isEmpty) return const [];
     const seedWeights = [1.0, 0.75, 0.55, 0.4, 0.3];
@@ -181,30 +366,95 @@ class Recommender {
         (seed: seed, weight: seedWeights[i]),
     ];
     final skip = {...exclude, for (final seed in seeds) seed.id};
+    final skipKeys = {
+      ...excludeKeys,
+      for (final seed in seeds) ?_of(seed).key,
+    };
     final scored = <ScoredSong>[];
     final seen = <String>{};
+    final v2 = model == ScoringModel.v2;
+    final serverShare = weights.server;
     for (final song in pool) {
       if (song.kind != ItemKind.song || song.isRadioStream) continue;
       if (skip.contains(song.id) || !seen.add(song.id)) continue;
+      final key = _of(song).key;
+      if (key != null && (skipKeys.contains(key) || !seen.add('k:$key'))) {
+        continue;
+      }
       var fit = 0.0;
       for (final (:seed, :weight) in weighted) {
         fit = math.max(fit, weight * similarity(seed, song));
       }
-      if (serverSimilar.contains(song.id)) fit += 0.35;
-      final score =
-          math.pow(0.05 + fit, 1.5).toDouble() * taste(song) * frequency(song);
+      final double score;
+      if (v2) {
+        if (serverSimilar.contains(song.id)) {
+          fit = (1 - serverShare) * fit + serverShare;
+        } else {
+          fit = (1 - serverShare) * fit;
+        }
+        final traits = _of(song);
+        score =
+            math.pow(0.05 + fit, 1.5).toDouble() *
+            taste(song) *
+            frequency(song) *
+            rotation(song) *
+            steer.of(
+              artist: traits.artists.firstOrNull,
+              family: traits.family?.name,
+            );
+      } else {
+        if (serverSimilar.contains(song.id)) fit += 0.35;
+        score =
+            math.pow(0.05 + fit, 1.5).toDouble() *
+            taste(song) *
+            frequency(song);
+      }
       if (score <= 0) continue;
       scored.add((song: song, score: score, isNew: isNew(song)));
     }
-    return pickDiverse(
-      scored,
-      count: count,
-      newShare: newShare,
-      maxPerArtist: math.max(2, (count * 0.25).floor()),
-      maxRun: 2,
-      lead: [for (final seed in seeds.reversed) ?_mainArtist(seed)],
-    );
+    scored.sort((a, b) => b.score.compareTo(a.score));
+    return scored;
   }
+
+  /// Up to [count] songs to follow [seeds] (the songs just played, newest
+  /// first), chosen from [pool]. [serverSimilar] are ids the server called
+  /// similar to the newest seeds; they get a bonus. [excludeKeys] are
+  /// track keys already queued, so no second copy of a song is added.
+  List<LibraryItem> continueFrom({
+    required List<LibraryItem> seeds,
+    required Iterable<LibraryItem> pool,
+    Set<String> exclude = const {},
+    Set<String> excludeKeys = const {},
+    Set<String> serverSimilar = const {},
+    SessionSteer steer = SessionSteer.none,
+    int count = 20,
+  }) {
+    if (seeds.isEmpty) return const [];
+    final scored = rank(
+      seeds: seeds,
+      pool: pool,
+      exclude: exclude,
+      excludeKeys: excludeKeys,
+      serverSimilar: serverSimilar,
+      steer: steer,
+    );
+    return pickNext(scored, seeds: seeds, count: count);
+  }
+
+  /// Up to [count] of [ranked] (from [rank]) under Infinite Play's
+  /// diversity rules.
+  List<LibraryItem> pickNext(
+    List<ScoredSong> ranked, {
+    required List<LibraryItem> seeds,
+    int count = 20,
+  }) => pickDiverse(
+    ranked,
+    count: count,
+    newShare: newShare,
+    maxPerArtist: math.max(2, (count * 0.25).floor()),
+    maxRun: 2,
+    lead: [for (final seed in seeds.reversed) ?_mainArtist(seed)],
+  );
 
   // -------------------------------------------------------------------------
   // Daily playlists.
@@ -230,7 +480,7 @@ class Recommender {
               score:
                   taste(song) *
                   frequency(song, cooldown: const Duration(hours: 12)),
-              isNew: profile.song(song.id) < 0.05,
+              isNew: profile.songByKey(_of(song).key) < 0.05,
             ),
       ];
       final songs = pickDiverse(
@@ -278,8 +528,8 @@ class Recommender {
 
     final now = _clock().toUtc();
     final faded = <ScoredSong>[];
-    for (final MapEntry(key: id, value: plays) in profile.playCounts.entries) {
-      final song = library.byId[id];
+    for (final MapEntry(:key, value: plays) in profile.keyPlayCounts.entries) {
+      final song = library.songOfKey(key);
       final last = song == null ? null : lastPlayedOf(song);
       if (song == null || last == null || plays < 2) continue;
       if (now.difference(last) <= const Duration(days: 90)) continue;

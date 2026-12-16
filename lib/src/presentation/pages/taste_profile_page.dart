@@ -108,8 +108,10 @@ class _Profile extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
           child: Text(
             '${profile.totalPlays} plays of ${library.length} library songs '
-            'in the last year · ${profile.starred.length} liked · '
-            '${profile.skipWeights.length} songs skipped lately',
+            'in the last year'
+            '${profile.outsidePlays > 0 ? ' and ${profile.outsidePlays} of songs outside it' : ''}'
+            ' · ${profile.starred.length} liked · '
+            '${profile.keySkipWeights.length} songs skipped lately',
             style: RondoText.caption.copyWith(color: p.muted, height: 1.4),
           ),
         ),
