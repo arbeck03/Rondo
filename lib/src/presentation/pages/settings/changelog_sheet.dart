@@ -13,6 +13,11 @@ class ChangelogRelease {
 
 /// The release notes bundled with the app.
 const changelog = [
+  ChangelogRelease('1.2.4', [
+    'Search puts first what you are most likely to pick: of two songs with the same title, the one by the artist or genre you listen to',
+    'Search orders its sections for each search: an artist\'s name shows the artist first, then their songs and albums; a song title shows songs first',
+    'Search learns from what you open, and lists songs from your whole library, not only the server\'s first results',
+  ]),
   ChangelogRelease('1.2.3', [
     'Show full album: the songs you lack look like the rest of the album',
   ]),

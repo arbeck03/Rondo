@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/core/search/search_ranker.dart';
 import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
@@ -123,7 +124,11 @@ void main() {
     ).thenReturn(null);
   });
 
-  Future<void> pump(WidgetTester tester, Widget page) async {
+  Future<void> pump(
+    WidgetTester tester,
+    Widget page, {
+    Map<ItemList, double> scores = const {},
+  }) async {
     tester.view.physicalSize = const Size(1192, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -149,10 +154,17 @@ void main() {
           return AsyncData(
             (
               shown: items,
+              ranked: [
+                for (final item in items)
+                  (item: item, score: scores[category] ?? 1.0),
+              ],
               hidden: category == ItemList.songs && filtering ? 7 : 0,
             ),
           );
         }),
+        searchRankerProvider.overrideWith(
+          (ref) => SearchRanker(query: 'harbor'),
+        ),
       ],
     );
     await tester.pumpWidget(
@@ -183,6 +195,30 @@ void main() {
     expect(find.text('Breakwater'), findsOneWidget);
     expect(find.text('Harbour Lights'), findsOneWidget);
     expect(find.byType(DeskMediaCard), findsNWidgets(4));
+  });
+
+  testWidgets('a search that names a song puts songs above albums', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const DeskSearchPage(query: 'harbor'),
+      scores: const {
+        ItemList.songs: 3,
+        ItemList.albums: 0.2,
+        ItemList.artists: 0.2,
+      },
+    );
+    final song = tester.getTopLeft(find.text('Breakwater')).dy;
+    final album = tester.getTopLeft(find.text('Glass Harbor')).dy;
+    expect(song, lessThan(album));
+  });
+
+  testWidgets('by default albums and artists lead', (tester) async {
+    await pump(tester, const DeskSearchPage(query: 'harbor'));
+    final song = tester.getTopLeft(find.text('Breakwater')).dy;
+    final album = tester.getTopLeft(find.text('Glass Harbor')).dy;
+    expect(album, lessThan(song));
   });
 
   testWidgets('the type rail narrows the page to one list', (tester) async {

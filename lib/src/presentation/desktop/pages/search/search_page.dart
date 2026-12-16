@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/core/search/search_ranker.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
@@ -520,6 +521,19 @@ class _Results extends ConsumerWidget {
     final hidden = songs?.hidden ?? 0;
     final loading = sections.values.any((section) => section.isLoading);
     final failed = sections.values.any((section) => section.hasError);
+    // The kind of result most likely wanted comes first, as on the phone.
+    final ranker = ref.watch(searchRankerProvider);
+    final ranked = {
+      for (final MapEntry(key: category, value: section) in sections.entries)
+        category: section.valueOrNull?.ranked ?? const <RankedItem>[],
+    };
+    final order = ranker.orderSections(ranked);
+    final bestSection = order.isEmpty
+        ? 0.0
+        : ranker.sectionScore(order.first, ranked[order.first]!);
+    // Songs that sound like the words lead only when nothing is named so.
+    final soundFirst = bestSection < 0.5;
+    final mix = soundSongs.isNotEmpty && scope == SearchScope.all;
     final hasAny =
         total > 0 ||
         soundSongs.isNotEmpty ||
@@ -546,18 +560,23 @@ class _Results extends ConsumerWidget {
               ),
               const SizedBox(height: 22),
               if (hasAny) ...[
-                if (soundSongs.isNotEmpty && scope == SearchScope.all) ...[
+                if (mix && soundFirst) ...[
                   _MixCard(query: query, songs: soundSongs),
                   const SizedBox(height: 26),
                 ],
                 if (category == null)
                   _LibrarySections(
                     sections: sections,
+                    order: order,
                     onSeeAll: (next) =>
                         ref.read(searchScopeProvider.notifier).state = next,
                   )
                 else
                   _ScopeSection(category: category, sections: sections),
+                if (mix && !soundFirst) ...[
+                  const SizedBox(height: 26),
+                  _MixCard(query: query, songs: soundSongs),
+                ],
                 if (hidden > 0) ...[
                   const SizedBox(height: 16),
                   _HiddenNotice(
@@ -639,11 +658,17 @@ class _Results extends ConsumerWidget {
   }
 }
 
-/// The All tab: albums beside artists, then songs and playlists.
+/// The All tab: albums beside artists, songs and playlists, the kind of
+/// result most likely wanted first ([order], from the search ranker).
 class _LibrarySections extends StatelessWidget {
-  const _LibrarySections({required this.sections, required this.onSeeAll});
+  const _LibrarySections({
+    required this.sections,
+    required this.order,
+    required this.onSeeAll,
+  });
 
   final Map<ItemList, AsyncValue<FilteredSearchItems>> sections;
+  final List<ItemList> order;
   final ValueChanged<SearchScope> onSeeAll;
 
   @override
@@ -654,51 +679,57 @@ class _LibrarySections extends StatelessWidget {
     final songs = sections[ItemList.songs]?.valueOrNull?.shown ?? const [];
     final playlists =
         sections[ItemList.playlists]?.valueOrNull?.shown ?? const [];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (albums.isNotEmpty || artists.isNotEmpty)
-          Row(
+
+    final albumsSection = albums.isEmpty
+        ? null
+        : _MediaSection(
+            title: s.albums,
+            actionLabel: s.seeAll,
+            onAction: () => onSeeAll(SearchScope.albums),
+            children: [
+              for (final album in albums.take(6))
+                _LibraryAlbumCard(album: album),
+            ],
+          );
+    final artistsSection = artists.isEmpty
+        ? null
+        : _MediaSection(
+            title: s.artists,
+            actionLabel: s.seeAll,
+            onAction: () => onSeeAll(SearchScope.artists),
+            children: [
+              for (final artist in artists.take(3))
+                _LibraryArtistCard(artist: artist),
+            ],
+          );
+    // Albums and artists share a row, as on the board; the row takes the
+    // place of whichever of them ranks higher.
+    final media = albumsSection == null && artistsSection == null
+        ? null
+        : Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (albums.isNotEmpty)
-                Expanded(
-                  flex: 2,
-                  child: _MediaSection(
-                    title: s.albums,
-                    actionLabel: s.seeAll,
-                    onAction: () => onSeeAll(SearchScope.albums),
-                    children: [
-                      for (final album in albums.take(6))
-                        _LibraryAlbumCard(album: album),
-                    ],
-                  ),
-                ),
-              if (albums.isNotEmpty && artists.isNotEmpty)
+              if (albumsSection != null)
+                Expanded(flex: 2, child: albumsSection),
+              if (albumsSection != null && artistsSection != null)
                 const SizedBox(width: 40),
-              if (artists.isNotEmpty)
-                Expanded(
-                  child: _MediaSection(
-                    title: s.artists,
-                    actionLabel: s.seeAll,
-                    onAction: () => onSeeAll(SearchScope.artists),
-                    children: [
-                      for (final artist in artists.take(3))
-                        _LibraryArtistCard(artist: artist),
-                    ],
-                  ),
-                ),
+              if (artistsSection != null) Expanded(child: artistsSection),
             ],
-          ),
-        if (songs.isNotEmpty) ...[
-          const SizedBox(height: 26),
+          );
+    final blocks = <(int, Widget)>[
+      if (media != null)
+        (_place(const [ItemList.albums, ItemList.artists]), media),
+      if (songs.isNotEmpty)
+        (
+          _place(const [ItemList.songs]),
           _SongsSection(
             songs: songs,
             onSeeAll: () => onSeeAll(SearchScope.songs),
           ),
-        ],
-        if (playlists.isNotEmpty) ...[
-          const SizedBox(height: 26),
+        ),
+      if (playlists.isNotEmpty)
+        (
+          _place(const [ItemList.playlists]),
           _MediaSection(
             title: s.playlists,
             actionLabel: s.seeAll,
@@ -708,9 +739,33 @@ class _LibrarySections extends StatelessWidget {
                 _LibraryAlbumCard(album: playlist, subtitle: s.playlist),
             ],
           ),
+        ),
+    ];
+    final sorted = [...blocks.indexed]
+      ..sort((a, b) {
+        final byPlace = a.$2.$1.compareTo(b.$2.$1);
+        return byPlace != 0 ? byPlace : a.$1.compareTo(b.$1);
+      });
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (index, (_, (_, block))) in sorted.indexed) ...[
+          if (index > 0) const SizedBox(height: 26),
+          block,
         ],
       ],
     );
+  }
+
+  /// Where a block goes: the best place of its kinds in [order]; kinds the
+  /// order lacks go last, in the board's order.
+  int _place(List<ItemList> kinds) {
+    var best = order.length;
+    for (final kind in kinds) {
+      final at = order.indexOf(kind);
+      if (at >= 0 && at < best) best = at;
+    }
+    return best;
   }
 }
 

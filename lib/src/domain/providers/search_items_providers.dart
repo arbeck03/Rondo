@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/exceptions/exceptions.dart';
+import 'package:jplayer/src/core/search/search_ranker.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 class SearchItemsNotifier
@@ -38,7 +40,13 @@ class SearchItemsNotifier
         final resp = await _client.searchSongs(
           SearchQuery(term: _searchTerm, libraryId: libraryId),
         );
-        return ItemsPage(items: resp.items);
+        return ItemsPage(
+          items: withLibraryMatches(
+            resp.items,
+            ref.read(librarySongsProvider).valueOrNull,
+            _searchTerm,
+          ),
+        );
       case ItemList.artists:
         final resp = await _client.searchArtists(
           SearchQuery(

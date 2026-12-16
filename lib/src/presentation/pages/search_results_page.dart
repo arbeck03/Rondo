@@ -148,13 +148,13 @@ class _SearchResultsPageState extends ConsumerState<SearchResultsPage> {
           Consumer(
             builder: (context, ref, child) {
               final provider = ref.watch(
-                searchItemsProvider(widget.category),
+                filteredSearchItemsProvider(widget.category),
               );
               return provider.when(
                 data: (list) => switch (widget.category) {
-                  ItemList.songs => SearchSongsSliver(songs: list.items),
-                  ItemList.artists => _artistsGrid(ref, list.items),
-                  _ => _albumsGrid(ref, list.items),
+                  ItemList.songs => SearchSongsSliver(songs: list.shown),
+                  ItemList.artists => _artistsGrid(ref, list.shown),
+                  _ => _albumsGrid(ref, list.shown),
                 },
                 error: (error, stackTrace) => _error(ref, error),
                 loading: () => switch (widget.category) {
