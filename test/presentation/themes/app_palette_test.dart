@@ -38,6 +38,19 @@ void main() {
     expect(AppFont.byName('onest'), AppFont.onest);
   });
 
+  test('the scheme picker lists every scheme once', () {
+    expect(ColorTheme.pickerOrder.toSet(), ColorTheme.values.toSet());
+    expect(ColorTheme.pickerOrder, hasLength(ColorTheme.values.length));
+    expect(ColorTheme.pickerOrder.first, ColorTheme.fallback);
+  });
+
+  test('true-black schemes are black, and Rose keeps errors apart', () {
+    for (final theme in ColorTheme.pickerOrder.take(7)) {
+      expect(AppPalette.of(theme).background, const Color(0xFF000000));
+    }
+    expect(AppPalette.blackRose.error, const Color(0xFFFF5A5F));
+  });
+
   test('the palettes match design/palettes.json', () {
     final json =
         jsonDecode(File('design/palettes.json').readAsStringSync())
