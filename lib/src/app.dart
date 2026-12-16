@@ -166,6 +166,16 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
                       pageBuilder: widget.screenFactory.artistPage,
                     ),
                     GoRoute(
+                      path: Routes.homeArtistPopular.path,
+                      name: Routes.homeArtistPopular.name,
+                      pageBuilder: widget.screenFactory.artistPopularPage,
+                    ),
+                    GoRoute(
+                      path: Routes.homeArtistDiscography.path,
+                      name: Routes.homeArtistDiscography.name,
+                      pageBuilder: widget.screenFactory.artistDiscographyPage,
+                    ),
+                    GoRoute(
                       path: Routes.homeCatalogArtist.path,
                       name: Routes.homeCatalogArtist.name,
                       pageBuilder: widget.screenFactory.catalogArtistPage,
@@ -237,6 +247,16 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
                       path: Routes.artist.path,
                       name: Routes.artist.name,
                       pageBuilder: widget.screenFactory.artistPage,
+                    ),
+                    GoRoute(
+                      path: Routes.artistPopular.path,
+                      name: Routes.artistPopular.name,
+                      pageBuilder: widget.screenFactory.artistPopularPage,
+                    ),
+                    GoRoute(
+                      path: Routes.artistDiscography.path,
+                      name: Routes.artistDiscography.name,
+                      pageBuilder: widget.screenFactory.artistDiscographyPage,
                     ),
                     GoRoute(
                       path: Routes.catalogArtist.path,

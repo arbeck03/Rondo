@@ -1,0 +1,448 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/core/octo/track_matcher.dart';
+import 'package:jplayer/src/data/backend/library_query.dart';
+import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/catalog_provider.dart';
+import 'package:jplayer/src/domain/providers/current_user_provider.dart';
+import 'package:jplayer/src/domain/providers/external_playback_provider.dart';
+import 'package:jplayer/src/domain/providers/octo_provider.dart';
+import 'package:jplayer/src/domain/providers/playback_provider.dart';
+
+/// The most songs read for an artist's numbers and for matching popular
+/// tracks to the library.
+const artistSongsLimit = 2000;
+
+/// How many popular tracks are queued at a time while the queue fills.
+const _fillChunk = 5;
+
+/// The artist's own releases, newest first.
+final AutoDisposeFutureProviderFamily<List<LibraryItem>, String>
+artistAlbumsProvider = FutureProvider.autoDispose
+    .family<List<LibraryItem>, String>((ref, artistId) async {
+      final page = await ref
+          .watch(mediaServerClientProvider)
+          .getAlbums(
+            LibraryQuery(
+              sort: ItemSort.releaseDate,
+              direction: SortDirection.descending,
+              artistIds: [artistId],
+            ),
+          );
+      return page.items;
+    });
+
+/// Other artists' releases the artist appears on, newest first.
+final AutoDisposeFutureProviderFamily<List<LibraryItem>, String>
+artistAppearsOnProvider = FutureProvider.autoDispose
+    .family<List<LibraryItem>, String>((ref, artistId) async {
+      final page = await ref
+          .watch(mediaServerClientProvider)
+          .getAlbums(
+            LibraryQuery(
+              sort: ItemSort.releaseDate,
+              direction: SortDirection.descending,
+              appearsOnArtistId: artistId,
+            ),
+          );
+      return page.items;
+    });
+
+/// Every song of the artist in the library.
+final AutoDisposeFutureProviderFamily<List<LibraryItem>, String>
+artistSongsProvider = FutureProvider.autoDispose
+    .family<List<LibraryItem>, String>((ref, artistId) async {
+      final page = await ref
+          .watch(mediaServerClientProvider)
+          .getSongsOfSet(
+            LibraryQuery(
+              artistIds: [artistId],
+              sort: ItemSort.albumOrder,
+              limit: artistSongsLimit,
+            ),
+          );
+      return page.items;
+    });
+
+/// The artist's Deezer ID: the Deezer link of the MusicBrainz artist, else
+/// the Deezer artist with the same name and the most albums in common.
+final AutoDisposeFutureProviderFamily<String?, LibraryArtistKey>
+deezerArtistIdProvider = FutureProvider.autoDispose
+    .family<String?, LibraryArtistKey>((ref, key) async {
+      final deezer = ref
+          .watch(catalogSourcesProvider)
+          .whereType<DeezerCatalogSource>()
+          .firstOrNull;
+      if (deezer == null) return null;
+      final match = await ref.watch(catalogMatchProvider(key).future);
+      if (match != null) {
+        if (match.source == DeezerCatalogSource.sourceId) return match.id;
+        final artist = await ref.watch(catalogArtistProvider(match).future);
+        if (artist?.additionalData['deezerId'] case final String id) return id;
+      }
+      final titles = await ref.watch(
+        libraryAlbumTitlesProvider(key.artistId).future,
+      );
+      final found = await deezer.findArtist(key.name, albumTitles: titles);
+      return found?.id;
+    });
+
+/// The artist's releases on Deezer, newest first, without compilations
+/// (Deezer lists other artists' compilations the artist is on).
+final AutoDisposeFutureProviderFamily<List<CatalogAlbum>, LibraryArtistKey>
+deezerReleasesProvider = FutureProvider.autoDispose
+    .family<List<CatalogAlbum>, LibraryArtistKey>((ref, key) async {
+      final deezer = ref
+          .watch(catalogSourcesProvider)
+          .whereType<DeezerCatalogSource>()
+          .firstOrNull;
+      if (deezer == null) return const [];
+      final id = await ref.watch(deezerArtistIdProvider(key).future);
+      if (id == null) return const [];
+      final albums = await deezer.albums(id);
+      return [
+        for (final album in albums)
+          if (album.releaseType != CatalogReleaseType.compilation) album,
+      ]..sort(newestCatalogAlbumFirst);
+    });
+
+/// One release on the artist page: the library's, or one only Deezer has.
+typedef ArtistRelease = ({LibraryItem? owned, CatalogAlbum? missing});
+
+/// What a release is known by across editions: "Homework (25th Anniversary
+/// Edition)" and "Homework" are the same release.
+String releaseKeyOf(String title) =>
+    normalizeCatalogName(catalogEditionlessTitle(title));
+
+/// The library's copy of [album], any edition of it.
+LibraryItem? libraryCopyOf(CatalogAlbum album, List<LibraryItem> owned) {
+  final key = releaseKeyOf(album.title);
+  if (key.isEmpty) return null;
+  return owned.where((item) => releaseKeyOf(item.name) == key).firstOrNull;
+}
+
+/// The releases of [deezer] the library has no edition of, each once (the
+/// first edition), newest first.
+List<CatalogAlbum> releasesOutsideLibrary(
+  List<CatalogAlbum> deezer,
+  List<LibraryItem> owned,
+) {
+  final have = {for (final item in owned) releaseKeyOf(item.name)};
+  final first = <String, CatalogAlbum>{};
+  for (final album in deezer) {
+    final key = releaseKeyOf(album.title);
+    if (key.isEmpty || have.contains(key)) continue;
+    final seen = first[key];
+    if (seen == null || _earlier(album, seen)) first[key] = album;
+  }
+  return first.values.toList()..sort(newestCatalogAlbumFirst);
+}
+
+bool _earlier(CatalogAlbum a, CatalogAlbum b) {
+  final left = a.releaseDate;
+  final right = b.releaseDate;
+  if (left == null) return false;
+  return right == null || left.isBefore(right);
+}
+
+/// One popular track: Deezer's record of it with the library's copy, or only
+/// one of the two.
+@immutable
+class PopularTrack {
+  const PopularTrack({this.top, this.song})
+    : assert(top != null || song != null, 'a track needs a source');
+
+  /// Deezer's track and its album; null for the server's own top songs.
+  final CatalogTopTrack? top;
+
+  /// The library's song, when it has it.
+  final LibraryItem? song;
+
+  bool get inLibrary => song != null;
+
+  String get title => song?.name ?? top!.track.title;
+
+  String get albumTitle => song?.albumName ?? top?.album.title ?? '';
+
+  Duration get duration {
+    final own = song?.duration ?? Duration.zero;
+    return own > Duration.zero ? own : top?.track.duration ?? Duration.zero;
+  }
+
+  /// The key a lookup in progress is shown under.
+  String get key => top != null
+      ? '${top!.track.source}:${top!.track.id}'
+      : 'song:${song!.id}';
+}
+
+/// Where the popular tracks came from.
+enum PopularSource { deezer, server }
+
+typedef ArtistPopular = ({List<PopularTrack> tracks, PopularSource source});
+
+/// The artist's popular tracks: Deezer's most played, each matched to the
+/// library's copy; the server's top songs when Deezer can't be asked or
+/// doesn't know the artist.
+final AutoDisposeFutureProviderFamily<ArtistPopular, LibraryArtistKey>
+artistPopularProvider = FutureProvider.autoDispose
+    .family<ArtistPopular, LibraryArtistKey>((ref, key) async {
+      final deezer = ref
+          .watch(catalogSourcesProvider)
+          .whereType<DeezerCatalogSource>()
+          .firstOrNull;
+      if (deezer != null) {
+        try {
+          final id = await ref.watch(deezerArtistIdProvider(key).future);
+          if (id != null) {
+            final top = await deezer.topTracks(id);
+            if (top.isNotEmpty) {
+              final songs = ref.watch(currentUserProvider) == null
+                  ? const <LibraryItem>[]
+                  : await ref.watch(artistSongsProvider(key.artistId).future);
+              return (
+                tracks: popularTracks(top, songs),
+                source: PopularSource.deezer,
+              );
+            }
+          }
+        } on Object catch (error) {
+          debugPrint('[Artist] Deezer top tracks failed: ${error.runtimeType}');
+        }
+      }
+      final songs = await ref
+          .watch(mediaServerClientProvider)
+          .getTopSongs(
+            LibraryItem(
+              id: key.artistId,
+              name: key.name,
+              kind: ItemKind.artist,
+            ),
+            limit: 50,
+          );
+      return (
+        tracks: [for (final song in songs) PopularTrack(song: song)],
+        source: PopularSource.server,
+      );
+    });
+
+/// [top] without repeats of one song (a single and its album cut), each
+/// with the library's copy from [songs] when there is one.
+@visibleForTesting
+List<PopularTrack> popularTracks(
+  List<CatalogTopTrack> top,
+  List<LibraryItem> songs,
+) {
+  final seen = <String>{};
+  final used = <String>{};
+  final tracks = <PopularTrack>[];
+  for (final entry in top) {
+    final base = foldTitle(entry.track.title).base;
+    if (base.isNotEmpty && !seen.add(base)) continue;
+    final song = ownedSongOf(entry.track, songs, exclude: used);
+    if (song != null) used.add(song.id);
+    tracks.add(PopularTrack(top: entry, song: song));
+  }
+  return tracks;
+}
+
+/// The song of [songs] that is [track]: the same title, version notes and
+/// all, and about as long; else the one song with its base title.
+@visibleForTesting
+LibraryItem? ownedSongOf(
+  CatalogTrack track,
+  List<LibraryItem> songs, {
+  Set<String> exclude = const {},
+}) {
+  bool close(LibraryItem song) =>
+      track.duration <= Duration.zero ||
+      song.duration <= Duration.zero ||
+      (song.duration - track.duration).abs() <= const Duration(seconds: 15);
+  final free = [
+    for (final song in songs)
+      if (!exclude.contains(song.id) && close(song)) song,
+  ];
+  final exact = free.where((song) => sameTitle(song.name, track.title));
+  if (exact.isNotEmpty) return exact.first;
+  final base = foldTitle(track.title).base;
+  if (base.isEmpty) return null;
+  final loose = [
+    for (final song in free)
+      if (foldTitle(song.name).base == base) song,
+  ];
+  // The same song on several albums is still the one song.
+  final titles = {for (final song in loose) foldTitle(song.name).key};
+  return titles.length == 1 ? loose.first : null;
+}
+
+/// Plays an artist's popular tracks: the library's copies from the media
+/// server, the rest through Octo. The state is the [PopularTrack.key] being
+/// looked up, if one is.
+class PopularPlaybackNotifier extends StateNotifier<String?> {
+  PopularPlaybackNotifier(this._ref) : super(null);
+
+  final Ref _ref;
+  var _request = 0;
+
+  bool get _octo => _ref.read(octoProvider).isReady;
+
+  /// Whether [track] can be played as a whole song now.
+  bool canPlay(PopularTrack track) => track.inLibrary || _octo;
+
+  /// Starts [tracks] at [index] as soon as that one is found, then fills in
+  /// the others around it in order. Tracks only Deezer has are skipped
+  /// without Octo.
+  Future<void> play(
+    LibraryItem artist,
+    List<PopularTrack> tracks,
+    int index,
+  ) async {
+    final pressed = tracks[index];
+    if (!canPlay(pressed)) return;
+    final request = ++_request;
+    final set = popularSetOf(artist);
+    final playback = _ref.read(playbackProvider.notifier);
+
+    if (!_octo || tracks.every((track) => track.inLibrary)) {
+      final songs = [
+        for (final track in tracks)
+          if (track.song case final song?) song,
+      ];
+      await playback.play(pressed.song!, songs, set);
+      return;
+    }
+
+    state = pressed.key;
+    final LibraryItem first;
+    final int generation;
+    try {
+      final found = await _itemOf(pressed, quiet: false);
+      if (found == null || request != _request) return;
+      first = found;
+      final started = playback.play(first, [first], set);
+      generation = playback.queueGeneration;
+      await started;
+    } finally {
+      if (request == _request && mounted) state = null;
+    }
+    await _fill(tracks, index, first, generation);
+  }
+
+  Future<void> _fill(
+    List<PopularTrack> tracks,
+    int index,
+    LibraryItem anchor,
+    int generation,
+  ) async {
+    final playback = _ref.read(playbackProvider.notifier);
+    bool stale() => !mounted || playback.queueGeneration != generation;
+    final queued = {anchor.id};
+
+    Future<List<LibraryItem>> resolve(Iterable<PopularTrack> part) async {
+      final items = <LibraryItem>[];
+      for (final track in part) {
+        if (stale()) return items;
+        final item = await _itemOf(track, quiet: true);
+        if (item != null && queued.add(item.id)) items.add(item);
+      }
+      return items;
+    }
+
+    try {
+      final after = tracks.skip(index + 1).toList();
+      for (var start = 0; start < after.length; start += _fillChunk) {
+        final chunk = await resolve(after.skip(start).take(_fillChunk));
+        if (stale()) return;
+        await playback.completeQueue(
+          anchor,
+          generation: generation,
+          after: chunk,
+        );
+      }
+      final before = await resolve(tracks.take(index));
+      if (stale()) return;
+      await playback.completeQueue(
+        anchor,
+        generation: generation,
+        before: before,
+      );
+    } on Object catch (error) {
+      debugPrint('[Artist] filling the queue failed: ${error.runtimeType}');
+    }
+  }
+
+  /// The Octo item for a track the library lacks, for its menu; says why
+  /// when there is none.
+  Future<LibraryItem?> externalItemOf(PopularTrack track) async {
+    if (track.song case final song?) return song;
+    final request = ++_request;
+    state = track.key;
+    try {
+      return await _itemOf(track, quiet: false);
+    } finally {
+      if (request == _request && mounted) state = null;
+    }
+  }
+
+  /// The queue item for [track]: the library's song, else the Octo one.
+  Future<LibraryItem?> _itemOf(
+    PopularTrack track, {
+    required bool quiet,
+  }) async {
+    if (track.song case final song?) return song;
+    final top = track.top;
+    if (top == null || !_octo) return null;
+    final external = _ref.read(externalPlaybackProvider.notifier);
+    final (detail, wanted) = await _albumOf(top);
+    return quiet
+        ? external.quietItemFor(detail, wanted)
+        : external.itemFor(detail, wanted);
+  }
+
+  /// [top]'s whole album, for Octo to find it by, with the track as the album
+  /// lists it; the track alone when the album can't be read.
+  Future<(CatalogAlbumDetail, CatalogTrack)> _albumOf(
+    CatalogTopTrack top,
+  ) async {
+    final alone = CatalogAlbumDetail(album: top.album, tracks: [top.track]);
+    final source = _ref.read(
+      installedCatalogSourcesProvider.select(
+        (sources) => sources.where((s) => s.id == top.album.source).firstOrNull,
+      ),
+    );
+    if (source == null) return (alone, top.track);
+    try {
+      final detail = await source.album(top.album.id);
+      if (detail == null) return (alone, top.track);
+      final track =
+          detail.tracks.where((t) => t.id == top.track.id).firstOrNull ??
+          detail.tracks
+              .where(
+                (t) =>
+                    sameTitle(t.title, top.track.title) &&
+                    (t.duration - top.track.duration).abs() <=
+                        const Duration(seconds: 5),
+              )
+              .firstOrNull;
+      return track == null ? (alone, top.track) : (detail, track);
+    } on Object {
+      return (alone, top.track);
+    }
+  }
+
+  /// The set the popular tracks play from. Its ID is Rondo's own and goes to
+  /// no server.
+  static LibraryItem popularSetOf(LibraryItem artist) => LibraryItem(
+    id: 'popular:${artist.id}',
+    name: '${artist.name} · Popular',
+    kind: ItemKind.playlist,
+    octoExternal: true,
+  );
+}
+
+final popularPlaybackProvider =
+    StateNotifierProvider<PopularPlaybackNotifier, String?>(
+      PopularPlaybackNotifier.new,
+    );

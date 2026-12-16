@@ -12,6 +12,7 @@ import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/fanart_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
+import 'package:jplayer/src/presentation/pages/artist/mobile_artist_page.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
@@ -26,15 +27,28 @@ const int _shadeSteps = 12;
 const double _solidTail = 2;
 const _seeMoreHeight = 40.0;
 
-class ArtistPage extends ConsumerStatefulWidget {
+/// An artist's page: the phone layout of `Artist · info and albums` on
+/// phones, the wide one elsewhere.
+class ArtistPage extends StatelessWidget {
   const ArtistPage({required this.artist, super.key});
   final LibraryItem artist;
 
   @override
-  ConsumerState<ArtistPage> createState() => _ArtistPageState();
+  Widget build(BuildContext context) =>
+      DeviceType.fromScreenSize(MediaQuery.sizeOf(context)).isMobile
+      ? MobileArtistPage(artist: artist)
+      : WideArtistPage(artist: artist);
 }
 
-class _ArtistPageState extends ConsumerState<ArtistPage> {
+class WideArtistPage extends ConsumerStatefulWidget {
+  const WideArtistPage({required this.artist, super.key});
+  final LibraryItem artist;
+
+  @override
+  ConsumerState<WideArtistPage> createState() => _WideArtistPageState();
+}
+
+class _WideArtistPageState extends ConsumerState<WideArtistPage> {
   final _scrollController = ScrollController();
   final GlobalKey _titleKey = GlobalKey(debugLabel: 'title');
   late final _titleFade = ScrollTitleFade(

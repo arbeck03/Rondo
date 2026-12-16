@@ -44,6 +44,7 @@ class SimilarArtistsRow extends StatelessWidget {
     this.titleFontSize,
     this.horizontalPadding = 0,
     this.showPlaceholder = false,
+    this.header,
     super.key,
   });
 
@@ -53,6 +54,9 @@ class SimilarArtistsRow extends StatelessWidget {
   final double? titleFontSize;
   final double horizontalPadding;
   final bool showPlaceholder;
+
+  /// Drawn in place of the [title] line.
+  final Widget? header;
 
   double get _avatarSize => ArtistAvatarCard.avatarSize(device);
 
@@ -66,21 +70,22 @@ class SimilarArtistsRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(
-            horizontalPadding,
-            8,
-            horizontalPadding,
-            12,
-          ),
-          child: Text(
-            title,
-            style: TextStyle(
-              fontSize: titleFontSize ?? (device.isMobile ? 20 : 24),
-              fontWeight: FontWeight.w500,
+        header ??
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                horizontalPadding,
+                8,
+                horizontalPadding,
+                12,
+              ),
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: titleFontSize ?? (device.isMobile ? 20 : 24),
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
             ),
-          ),
-        ),
         if (loading)
           ArtistCardsRowShimmer(
             size: _avatarSize,
