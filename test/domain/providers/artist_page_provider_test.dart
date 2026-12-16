@@ -129,4 +129,58 @@ void main() {
       expect(copy?.name, 'Glass Harbor');
     });
   });
+
+  group('covers the server shares between releases', () {
+    LibraryItem album(String id, String name, String art) => LibraryItem(
+      id: id,
+      name: name,
+      kind: ItemKind.album,
+      images: ImageRefs(primary: art),
+    );
+    LibraryItem song(String id, String albumId, String art) => LibraryItem(
+      id: id,
+      name: id,
+      kind: ItemKind.song,
+      albumId: albumId,
+      images: ImageRefs(primary: art, albumPrimary: 'al-$albumId'),
+    );
+    // Linkin Park on a real server: singles without a cover of their own all
+    // show one picture of the artist's folder.
+    final albums = [
+      album('ht', 'Hybrid Theory', 'al-ht_133eed01'),
+      album('pc', 'Papercut', 'al-pc_00634712'),
+      album('tc', 'The Catalyst', 'al-tc_00634712'),
+      album('us', 'Unshatter', 'al-us_00634712'),
+    ];
+
+    test('finds releases showing the same picture', () {
+      expect(releasesWithSharedCover(albums), {'pc', 'tc', 'us'});
+      expect(releasesWithSharedCover(albums.take(2)), isEmpty);
+    });
+
+    test("uses a song's own picture, else Deezer's cover", () {
+      final covers = betterReleaseCovers(
+        albums: albums,
+        songs: [
+          song('1', 'pc', 'mf-1_abc'),
+          song('2', 'tc', 'al-tc_00634712'),
+          song('3', 'ht', 'mf-3_def'),
+        ],
+        deezer: [
+          const CatalogAlbum(
+            source: 'deezer',
+            id: '642966',
+            title: 'The Catalyst',
+            releaseType: CatalogReleaseType.ep,
+            coverUrl: 'https://cdn.example/catalyst.jpg',
+          ),
+        ],
+        songArt: (song) => Uri.parse('https://server/${song.images.primary}'),
+      );
+      expect(covers, {
+        'pc': Uri.parse('https://server/mf-1_abc'),
+        'tc': Uri.parse('https://cdn.example/catalyst.jpg'),
+      });
+    });
+  });
 }

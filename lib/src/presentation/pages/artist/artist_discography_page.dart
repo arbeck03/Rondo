@@ -166,6 +166,9 @@ class _ArtistDiscographyPageState extends ConsumerState<ArtistDiscographyPage> {
     final filter = filters.contains(_filter) ? _filter : null;
     final shown = _arranged([...?(filter == null ? own : byGroup[filter])]);
     final loading = ref.watch(artistAlbumsProvider(id)).isLoading;
+    final covers = ref.watch(
+      artistReleaseCoversProvider(libraryArtistKey(widget.artist)),
+    );
 
     return Scaffold(
       backgroundColor: p.background,
@@ -317,6 +320,7 @@ class _ArtistDiscographyPageState extends ConsumerState<ArtistDiscographyPage> {
                             ? releaseMeta(album, withArtist: true)
                             : releaseMeta(album),
                         onLike: _onLike,
+                        cover: appears ? null : covers[album.id],
                       );
                     },
                   );

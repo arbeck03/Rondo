@@ -11,6 +11,7 @@ import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/external_playback_provider.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/providers/image_service_provider.dart';
 
 /// The most songs read for an artist's numbers and for matching popular
 /// tracks to the library.
@@ -107,6 +108,109 @@ deezerReleasesProvider = FutureProvider.autoDispose
         for (final album in albums)
           if (album.releaseType != CatalogReleaseType.compilation) album,
       ]..sort(newestCatalogAlbumFirst);
+    });
+
+/// What a cover picture is known by: Navidrome names an album's cover
+/// `al-<album id>_<picture version>`, so two albums showing one picture share
+/// the version.
+String? _pictureOf(LibraryItem album) {
+  final id = album.images.primary;
+  if (id == null || id.isEmpty) return null;
+  final cut = id.lastIndexOf('_');
+  return id.startsWith('al-') && cut > 0 ? id.substring(cut + 1) : id;
+}
+
+/// The artist's releases that show the same picture as another of them:
+/// the server's stand-in for a release without a cover of its own (Navidrome
+/// takes an image of the artist's folder for them).
+@visibleForTesting
+Set<String> releasesWithSharedCover(Iterable<LibraryItem> albums) {
+  final byPicture = <String, List<String>>{};
+  for (final album in albums) {
+    final picture = _pictureOf(album);
+    if (picture != null) byPicture.putIfAbsent(picture, () => []).add(album.id);
+  }
+  return {
+    for (final ids in byPicture.values)
+      if (ids.toSet().length > 1) ...ids,
+  };
+}
+
+/// A better cover for each release whose own is shared with another
+/// release: a song's own picture (embedded in the file), else the cover
+/// Deezer has for the release.
+@visibleForTesting
+Map<String, Uri> betterReleaseCovers({
+  required List<LibraryItem> albums,
+  required List<LibraryItem> songs,
+  required List<CatalogAlbum> deezer,
+  required Uri? Function(LibraryItem song) songArt,
+}) {
+  final shared = releasesWithSharedCover(albums);
+  if (shared.isEmpty) return const {};
+  final ownArt = <String, LibraryItem>{};
+  for (final song in songs) {
+    final albumId = song.albumId;
+    final art = song.images.primary;
+    if (albumId == null || !shared.contains(albumId) || art == null) continue;
+    // `al-…` is the album's picture again; anything else is the file's own.
+    if (art.startsWith('al-')) continue;
+    ownArt.putIfAbsent(albumId, () => song);
+  }
+  final exact = <String, String>{};
+  final edition = <String, String>{};
+  for (final album in deezer.reversed) {
+    final url = album.coverUrl;
+    if (url == null || url.isEmpty) continue;
+    exact[normalizeCatalogName(album.title)] = url;
+    edition[releaseKeyOf(album.title)] = url;
+  }
+  return {
+    for (final album in albums)
+      if (shared.contains(album.id))
+        if (_better(album, ownArt, exact, edition, songArt) case final uri?)
+          album.id: uri,
+  };
+}
+
+Uri? _better(
+  LibraryItem album,
+  Map<String, LibraryItem> ownArt,
+  Map<String, String> exact,
+  Map<String, String> edition,
+  Uri? Function(LibraryItem song) songArt,
+) {
+  if (ownArt[album.id] case final song?) {
+    if (songArt(song) case final uri?) return uri;
+  }
+  final url =
+      exact[normalizeCatalogName(album.name)] ??
+      edition[releaseKeyOf(album.name)];
+  return url == null ? null : Uri.tryParse(url);
+}
+
+/// Better covers for the artist's own releases, by album ID: see
+/// [betterReleaseCovers]. Empty until the releases are in.
+final AutoDisposeProviderFamily<Map<String, Uri>, LibraryArtistKey>
+artistReleaseCoversProvider = Provider.autoDispose
+    .family<Map<String, Uri>, LibraryArtistKey>((ref, key) {
+      final albums = ref.watch(artistAlbumsProvider(key.artistId)).valueOrNull;
+      if (albums == null) return const {};
+      if (releasesWithSharedCover(albums).isEmpty) return const {};
+      final songs =
+          ref.watch(artistSongsProvider(key.artistId)).valueOrNull ??
+          const <LibraryItem>[];
+      final deezer = ref.watch(catalogSourcesProvider).isEmpty
+          ? const <CatalogAlbum>[]
+          : ref.watch(deezerReleasesProvider(key)).valueOrNull ??
+                const <CatalogAlbum>[];
+      final images = ref.read(imageServiceProvider);
+      return betterReleaseCovers(
+        albums: albums,
+        songs: songs,
+        deezer: deezer,
+        songArt: images.ownArtUri,
+      );
     });
 
 /// One release on the artist page: the library's, or one only Deezer has.

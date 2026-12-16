@@ -6,11 +6,11 @@ import 'package:jplayer/src/core/audio/stream_target_profile.dart';
 import 'package:jplayer/src/core/downloads/cache_downloader.dart';
 import 'package:jplayer/src/core/downloads/download_paths.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
-import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/data/services/album_cover_store.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/data/storages/queue_cache_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:path/path.dart' as p;
 
 class QueueCacheService {
   QueueCacheService({
@@ -72,7 +72,7 @@ class QueueCacheService {
     try {
       await _covers.ensure(
         albumId,
-        client.imageUri(song, kind: ImageKind.album, size: _coverSize),
+        client.imageUri(song, size: _coverSize),
       );
     } on Object catch (error) {
       debugPrint('[QueueCache] cover for "${song.name}" failed: $error');
@@ -128,6 +128,43 @@ class QueueCacheService {
   }
 
   Future<int> pruneMissing() => _database.pruneMissing();
+
+  static const _ownCoversMarker = '.covers-from-songs';
+
+  /// Covers saved before 1.2.6 came from the album's picture, and Navidrome
+  /// gives an album without a cover of its own a picture of the artist's
+  /// folder, the same for all such albums. Saves each cover again from a
+  /// song's own picture, where a song has one. Once, when it all worked.
+  Future<void> refreshSavedCovers(MediaServerClient client) async {
+    final root = DownloadPaths.root;
+    if (root == null) return;
+    final marker = File(p.join(root, _ownCoversMarker));
+    if (marker.existsSync()) return;
+    try {
+      final songs = [
+        for (final entry in await _database.detailedEntries()) entry.item,
+        for (final song in await _downloads.getDownloadedSongs()) song.item,
+      ];
+      final byAlbum = <String, LibraryItem>{};
+      for (final song in songs) {
+        final albumId = song.albumId;
+        final art = song.images.primary;
+        if (albumId == null || art == null || art.startsWith('al-')) continue;
+        if (DownloadPaths.coverFile(albumId) == null) continue;
+        byAlbum.putIfAbsent(albumId, () => song);
+      }
+      var done = true;
+      for (final MapEntry(key: albumId, value: song) in byAlbum.entries) {
+        final uri = client.imageUri(song, size: _coverSize);
+        if (uri == null) continue;
+        if (!await _covers.replace(albumId, uri)) done = false;
+      }
+      if (done) await marker.writeAsString('');
+      debugPrint('[QueueCache] covers saved again: ${byAlbum.length}');
+    } on Object catch (error) {
+      debugPrint('[QueueCache] refreshing covers failed: $error');
+    }
+  }
 
   Future<void> _deleteOrphanFiles() async {
     try {

@@ -872,7 +872,15 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
             CoverArt(
               size: 88,
               image:
-                  (owned == null ? null : images.itemImageOrNull(owned)) ??
+                  (owned == null
+                      ? null
+                      : releaseImage(
+                          ref,
+                          owned,
+                          ref.watch(
+                            artistReleaseCoversProvider(_key),
+                          )[owned.id],
+                        )) ??
                   (cover == null
                       ? null
                       : images.artworkImageOrNull(Uri.tryParse(cover))),
@@ -951,7 +959,11 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
         p,
         cover: CoverArt(
           size: 88,
-          image: ref.read(imageServiceProvider).itemImageOrNull(album),
+          image: releaseImage(
+            ref,
+            album,
+            ref.watch(artistReleaseCoversProvider(_key))[album.id],
+          ),
         ),
         label: date != null
             ? '${_newness(date)} · ${_day(date)}'
@@ -1065,30 +1077,34 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
     List<ArtistRelease> releases, {
     required double size,
     bool withArtist = false,
-  }) => [
-    SliverToBoxAdapter(
-      child: ArtistSectionTitle(
-        group.label,
-        onOpen: () => _openDiscography(group),
+  }) {
+    final covers = ref.watch(artistReleaseCoversProvider(_key));
+    return [
+      SliverToBoxAdapter(
+        child: ArtistSectionTitle(
+          group.label,
+          onOpen: () => _openDiscography(group),
+        ),
       ),
-    ),
-    SliverToBoxAdapter(
-      child: SizedBox(
-        height: size + 62,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          itemCount: releases.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 14),
-          itemBuilder: (context, index) => ArtistReleaseTile(
-            release: releases[index],
-            size: size,
-            artist: widget.artist,
-            withArtist: withArtist,
-            onLike: _onAlbumLike,
+      SliverToBoxAdapter(
+        child: SizedBox(
+          height: size + 62,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            itemCount: releases.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 14),
+            itemBuilder: (context, index) => ArtistReleaseTile(
+              release: releases[index],
+              size: size,
+              artist: widget.artist,
+              withArtist: withArtist,
+              onLike: _onAlbumLike,
+              cover: withArtist ? null : covers[releases[index].owned?.id],
+            ),
           ),
         ),
       ),
-    ),
-  ];
+    ];
+  }
 }

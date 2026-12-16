@@ -42,6 +42,24 @@ class AlbumCoverStore {
     }
   }
 
+  /// Saves the cover of [albumId] again from [uri], over the one it has. The
+  /// old file stays when the new one can't be fetched. False then.
+  Future<bool> replace(String albumId, Uri uri) async {
+    final file = DownloadPaths.coverFile(albumId);
+    if (file == null) return true;
+    try {
+      final bytes = await _fetch(uri);
+      if (bytes == null || bytes.isEmpty) return false;
+      final temporary = File('${file.path}.new');
+      await temporary.writeAsBytes(bytes);
+      await temporary.rename(file.path);
+      return true;
+    } on Object catch (error) {
+      debugPrint('[Covers] refreshing $albumId failed: $error');
+      return false;
+    }
+  }
+
   Future<void> sweepUnreferenced(Set<String> keepAlbumIds) async {
     final root = DownloadPaths.root;
     if (root == null) return;

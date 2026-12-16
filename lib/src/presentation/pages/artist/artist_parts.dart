@@ -101,9 +101,12 @@ class ArtistReleaseTile extends StatelessWidget {
     this.artist,
     this.withArtist = false,
     this.onLike,
+    this.cover,
     super.key,
   });
 
+  /// A better cover for an owned release; see [ReleaseTile.cover].
+  final Uri? cover;
   final ArtistRelease release;
   final double size;
   final LibraryItem? artist;
@@ -124,6 +127,7 @@ class ArtistReleaseTile extends StatelessWidget {
       artist: withArtist ? null : artist,
       subtitle: releaseMeta(album, withArtist: withArtist),
       onLike: onLike,
+      cover: cover,
     );
   }
 }
@@ -180,6 +184,13 @@ void openCatalogAlbum(BuildContext context, CatalogAlbum album) => unawaited(
   ),
 );
 
+/// The picture of a library release: [better] when given, else its own.
+ImageProvider? releaseImage(WidgetRef ref, LibraryItem album, Uri? better) {
+  final images = ref.read(imageServiceProvider);
+  return (better == null ? null : images.artworkImageOrNull(better)) ??
+      images.itemImageOrNull(album);
+}
+
 /// A library release as a cover with its title and [subtitle] under it.
 class ReleaseTile extends ConsumerWidget {
   const ReleaseTile({
@@ -188,12 +199,17 @@ class ReleaseTile extends ConsumerWidget {
     this.subtitle,
     this.artist,
     this.onLike,
+    this.cover,
     super.key,
   });
 
   final LibraryItem album;
   final double size;
   final String? subtitle;
+
+  /// A better cover than the server's for the album, when it has one: see
+  /// `artistReleaseCoversProvider`.
+  final Uri? cover;
 
   /// The artist whose page it is on, passed on to the album page.
   final LibraryItem? artist;
@@ -204,7 +220,7 @@ class ReleaseTile extends ConsumerWidget {
     title: album.name,
     subtitle: subtitle ?? releaseMeta(album),
     size: size,
-    image: ref.read(imageServiceProvider).itemImageOrNull(album),
+    image: releaseImage(ref, album, cover),
     onTap: () => openArtistAlbum(context, album, artist: artist),
     onLongPress: () => unawaited(
       showLongPressContextMenuSheet(
@@ -219,7 +235,7 @@ class ReleaseTile extends ConsumerWidget {
         header: ContextMenuHeader(
           title: album.name,
           subtitle: releaseMeta(album),
-          image: ref.read(imageServiceProvider).itemImageOrNull(album),
+          image: releaseImage(ref, album, cover),
         ),
       ),
     ),
