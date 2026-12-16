@@ -215,6 +215,34 @@ void main() {
       expect(first.hasPreview, isFalse);
     });
 
+    test('the album of one release keeps that release\'s tracks', () async {
+      final group = mb('release_group')..remove('artist-credit');
+      final fake = FakeMusicBrainz({
+        'release/$nevermindRelease': {
+          ...mb('release'),
+          'release-group': group,
+        },
+      });
+      final detail = await sourceWith(
+        fake,
+      ).albumOfRelease(nevermindRelease);
+
+      expect(fake.calls, ['release/$nevermindRelease']);
+      expect(fake.queries.single['inc'], contains('release-groups'));
+      expect(detail!.album.id, nevermind);
+      expect(detail.album.artistName, 'Nirvana');
+      expect(detail.album.additionalData['releaseId'], mb('release')['id']);
+      expect(detail.tracks, hasLength(13));
+      expect(detail.tracks.first.title, 'Smells Like Teen Spirit');
+    });
+
+    test('an unknown release has no album', () async {
+      expect(
+        await sourceWith(FakeMusicBrainz({})).albumOfRelease(nevermindRelease),
+        isNull,
+      );
+    });
+
     test('previews come from Deezer through another barcode', () async {
       final fake = FakeMusicBrainz({
         'release-group/$nevermind': 'release_group',

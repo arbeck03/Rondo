@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/src/presentation/widgets/top_messenger.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
@@ -23,11 +24,14 @@ import 'package:jplayer/src/domain/providers/forward_cache_provider.dart';
 import 'package:jplayer/src/domain/providers/infinite_play_provider.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/domain/providers/skip_recorder_provider.dart';
+import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/system_volume_provider.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/landscape_player.dart';
+import 'package:jplayer/src/presentation/widgets/form_modal.dart';
+import 'package:jplayer/src/presentation/widgets/octo_settings.dart';
 import 'package:jplayer/src/presentation/widgets/volume_hud.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:jplayer/src/providers/base_url_provider.dart';
@@ -380,10 +384,34 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
           ),
         );
         ref.read(castFailureProvider.notifier).clear();
+      })
+      ..listen(octoNoticeProvider, (previous, next) {
+        if (next == null) return;
+        ref.read(octoNoticeProvider.notifier).state = null;
+        final retry = next.retry;
+        _scaffoldMessengerKey.currentState?.showSnackBar(
+          SnackBar(
+            content: Text(next.message),
+            // With an action it would otherwise stay until dismissed.
+            persist: false,
+            duration: Duration(seconds: retry == null ? 4 : 8),
+            action: retry == null
+                ? null
+                : SnackBarAction(label: 'Retry', onPressed: retry),
+          ),
+        );
+        final context = _rootNavigatorKey.currentContext;
+        if (next.message == octoPasswordMessage && context != null) {
+          unawaited(
+            showFormModal<void>(
+              context,
+              builder: (context) => const OctoPasswordForm(),
+            ),
+          );
+        }
       });
 
     return MaterialApp.router(
-      scaffoldMessengerKey: _scaffoldMessengerKey,
       theme: Themes.of(
         ref.watch(colorThemeProvider),
         font: ref.watch(appFontProvider),
@@ -410,12 +438,16 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
         final body = supportsLandscapePlayer
             ? LandscapePlayerScope(child: child!)
             : child!;
-        if (!ref.watch(usesSystemVolumeProvider) && !kDebugMode) return body;
-        return Stack(
-          children: [
-            Positioned.fill(child: body),
-            const Positioned.fill(child: VolumeHud()),
-          ],
+        return TopMessenger(
+          key: _scaffoldMessengerKey,
+          child: !ref.watch(usesSystemVolumeProvider) && !kDebugMode
+              ? body
+              : Stack(
+                  children: [
+                    Positioned.fill(child: body),
+                    const Positioned.fill(child: VolumeHud()),
+                  ],
+                ),
         );
       },
     );

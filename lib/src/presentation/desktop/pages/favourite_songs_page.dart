@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
+import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
@@ -30,23 +32,15 @@ class DeskFavouriteSongsPage extends ConsumerStatefulWidget {
 
 class _DeskFavouriteSongsPageState
     extends ConsumerState<DeskFavouriteSongsPage> {
-  int _askedAt = -1;
-
-  Filter get _filter =>
-      defaultLikedSongsFilter(ref.watch(serverCapabilitiesProvider));
-
-  void _more(ItemsPage page) {
-    final length = page.items.length;
-    if (length < page.currentPage * page.totalPerPage || _askedAt == length) {
-      return;
+  Filter get _filter {
+    final capabilities = ref.watch(serverCapabilitiesProvider);
+    final chosen = ref.watch(likedSongsSortProvider);
+    if (chosen == null ||
+        chosen.orderBy == EntityFilter.dateLiked &&
+            !capabilities.likedTimestamp) {
+      return defaultLikedSongsFilter(capabilities);
     }
-    _askedAt = length;
-    final filter = _filter;
-    scheduleMicrotask(
-      () => unawaited(
-        ref.read(favouriteSongsListProvider(filter).notifier).loadMore(),
-      ),
-    );
+    return chosen;
   }
 
   Future<void> _like(LibraryItem song) async {
@@ -78,6 +72,15 @@ class _DeskFavouriteSongsPageState
             child: DeskPageHeader(
               title: s.likedSongs,
               actions: [
+                if (!ref.watch(isOfflineProvider))
+                  _SortSelect(
+                    filter: filter,
+                    likedTimestamp: ref
+                        .watch(serverCapabilitiesProvider)
+                        .likedTimestamp,
+                    onChanged: (next) =>
+                        ref.read(likedSongsSortProvider.notifier).state = next,
+                  ),
                 if (liked != null && songs.isNotEmpty) ...[
                   PillButton(
                     label: s.play,
@@ -127,7 +130,6 @@ class _DeskFavouriteSongsPageState
                   itemExtent: 58,
                   itemCount: songs.length,
                   itemBuilder: (context, index) {
-                    if (index >= songs.length - 20) _more(value);
                     final song = songs[index];
                     return SongTableColumns(
                       columns: [SongColumn(label: s.album, width: 220)],
@@ -161,6 +163,18 @@ class _DeskFavouriteSongsPageState
                     );
                   },
                 ),
+                if (!value.complete)
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Center(
+                        child: SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
             AsyncError() => SliverToBoxAdapter(
@@ -178,6 +192,85 @@ class _DeskFavouriteSongsPageState
           },
         ),
       ],
+    );
+  }
+}
+
+/// The Liked songs sort, kept between visits like the phone's.
+class _SortSelect extends StatelessWidget {
+  const _SortSelect({
+    required this.filter,
+    required this.likedTimestamp,
+    required this.onChanged,
+  });
+
+  final Filter filter;
+  final bool likedTimestamp;
+  final ValueChanged<Filter> onChanged;
+
+  static String label(S s, EntityFilter field) => switch (field) {
+    EntityFilter.dateLiked => s.sortDateLiked,
+    EntityFilter.dateCreated => s.sortDateAdded,
+    EntityFilter.albumArtist => s.sortAlbumArtist,
+    EntityFilter.random => s.sortRandom,
+    _ => s.sortName,
+  };
+
+  static const List<EntityFilter> _fields = [
+    EntityFilter.dateLiked,
+    EntityFilter.sortName,
+    EntityFilter.dateCreated,
+    EntityFilter.albumArtist,
+    EntityFilter.random,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Builder(
+      builder: (anchor) => DeskSelect(
+        label: label(s, filter.orderBy),
+        onPressed: () => unawaited(
+          showDeskMenu(
+            anchor,
+            position: menuAnchorBelow(anchor),
+            entries: [
+              DeskMenuHeader(s.sortBy),
+              for (final field in _fields)
+                if (field != EntityFilter.dateLiked || likedTimestamp)
+                  DeskMenuItem(
+                    label: label(s, field),
+                    checked: field == filter.orderBy,
+                    onSelected: () {
+                      if (field == filter.orderBy) return;
+                      onChanged(
+                        Filter(
+                          orderBy: field,
+                          desc:
+                              field == EntityFilter.dateCreated ||
+                              field == EntityFilter.dateLiked,
+                        ),
+                      );
+                    },
+                  ),
+              if (filter.orderBy != EntityFilter.random) ...[
+                const DeskMenuDivider(),
+                DeskMenuHeader(s.order),
+                DeskMenuItem(
+                  label: s.ascending,
+                  checked: !filter.desc,
+                  onSelected: () => onChanged(filter.copyWith(desc: false)),
+                ),
+                DeskMenuItem(
+                  label: s.descending,
+                  checked: filter.desc,
+                  onSelected: () => onChanged(filter.copyWith(desc: true)),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

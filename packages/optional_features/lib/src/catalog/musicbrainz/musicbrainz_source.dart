@@ -261,36 +261,70 @@ class MusicBrainzCatalogSource implements CatalogSource {
       final release = await _api.get('release/${chosen['id']}', {
         'inc': 'recordings artist-credits labels isrcs url-rels',
       });
-      final barcode = _string(release['barcode']);
-      final previews = await _deezerTracks(
+      return _releaseDetail(
+        group,
         release,
-        barcodes: {
-          ?barcode,
+        otherBarcodes: [
           for (final other in pickOrder(releases)) ?_string(other['barcode']),
-        }.take(_triedBarcodes),
-        artist: creditedName(group),
-        title: _string(group['title']),
-        trackCount: _list(release, 'media').fold<int>(
-          0,
-          (sum, medium) =>
-              sum + ((medium['track-count'] as num?)?.toInt() ?? 0),
-        ),
-      );
-      final tracks = _tracks(release, previews);
-      return CatalogAlbumDetail(
-        album: _album(
-          group,
-          upc: barcode,
-          extra: {
-            'tracks': tracks.length,
-            'label': ?_label(release),
-            'releaseId': '${chosen['id']}',
-          },
-        ),
-        tracks: tracks,
+        ],
       );
     },
   );
+
+  /// The album of one exact release, [releaseId], with that release's track
+  /// list: what a music file tagged with "MusicBrainz Album Id" belongs to.
+  /// The album is still its release group, so it opens and requests as one.
+  Future<CatalogAlbumDetail?> albumOfRelease(String releaseId) => _cache.one(
+    'album-of-release:$releaseId',
+    detailTtl,
+    CatalogAlbumDetail.fromJson,
+    (detail) => detail.toJson(),
+    () async {
+      final release = await _api.find('release/$releaseId', {
+        'inc': 'release-groups recordings artist-credits labels isrcs url-rels',
+      });
+      if (release == null) return null;
+      final linked = release['release-group'];
+      if (linked is! Map) return null;
+      final group = _object(linked);
+      // The release group inside a release may come without its credits.
+      if (group['artist-credit'] == null) {
+        group['artist-credit'] = release['artist-credit'];
+      }
+      return _releaseDetail(group, release);
+    },
+  );
+
+  Future<CatalogAlbumDetail> _releaseDetail(
+    Map<String, Object?> group,
+    Map<String, Object?> release, {
+    Iterable<String> otherBarcodes = const [],
+  }) async {
+    final barcode = _string(release['barcode']);
+    final previews = await _deezerTracks(
+      release,
+      barcodes: {?barcode, ...otherBarcodes}.take(_triedBarcodes),
+      artist: creditedName(group),
+      title: _string(group['title']),
+      trackCount: _list(release, 'media').fold<int>(
+        0,
+        (sum, medium) => sum + ((medium['track-count'] as num?)?.toInt() ?? 0),
+      ),
+    );
+    final tracks = _tracks(release, previews);
+    return CatalogAlbumDetail(
+      album: _album(
+        group,
+        upc: barcode,
+        extra: {
+          'tracks': tracks.length,
+          'label': ?_label(release),
+          'releaseId': ?_string(release['id']),
+        },
+      ),
+      tracks: tracks,
+    );
+  }
 
   /// Previews are Deezer's; a track with one has a `deezer:<id>` id.
   @override

@@ -372,6 +372,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    _externalMark(),
                   ],
                 ),
               ),
@@ -515,6 +516,9 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
           child: isEmpty
               ? const SizedBox(width: double.infinity)
               : MiniPlayer(
+                  mark: ref.watch(barSongProvider)?.octoExternal ?? false
+                      ? const NotInLibraryBadge(fontSize: 9)
+                      : null,
                   title: currentSong?.title ?? '',
                   subtitle: device != null
                       ? device.name
@@ -589,10 +593,10 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     Alignment? alignment,
   }) => Consumer(
     builder: (context, ref, _) {
-      if (!ref.watch(ratingsEnabledProvider)) {
+      final song = ref.watch(barSongProvider);
+      if (!ref.watch(ratingsEnabledProvider) || (song?.octoExternal ?? false)) {
         return const SizedBox.shrink();
       }
-      final song = ref.watch(barSongProvider);
       final isOffline = ref.watch(isOfflineProvider);
       final stars = RatingStars(
         rating: song?.userData.rating ?? 0,
@@ -732,6 +736,16 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
               ),
       );
     },
+  );
+
+  Widget _externalMark() => Consumer(
+    builder: (context, ref, _) =>
+        ref.watch(barSongProvider)?.octoExternal ?? false
+        ? const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: NotInLibraryBadge(),
+          )
+        : const SizedBox.shrink(),
   );
 
   Widget _likeTrackButton() => Consumer(

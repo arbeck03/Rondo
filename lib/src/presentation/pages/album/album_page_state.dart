@@ -11,6 +11,7 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/album/album_page.dart';
+import 'package:jplayer/src/presentation/pages/album/missing_track_row.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
@@ -39,6 +40,10 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   late int albumRating;
   late List<String> genres;
   late final ImageService imageService;
+
+  /// Set while the album is shown whole, with the songs the library lacks
+  /// looked up in MusicBrainz or Deezer.
+  LibraryAlbumKey? fullAlbumKey;
   late ThemeData theme;
   late DeviceType device;
 
@@ -175,41 +180,211 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   ];
 
   List<Widget> _songSlivers() {
+    if (fullAlbumKey case final key?) {
+      final full = ref.watch(fullAlbumProvider(key));
+      if (full.valueOrNull case final detail?) {
+        return _fullAlbumSlivers(detail);
+      }
+      return [
+        SliverToBoxAdapter(
+          child: _fullAlbumNotice(
+            loading: full.isLoading,
+            text: full.isLoading
+                ? 'Looking up the full album…'
+                : 'Could not find this album on MusicBrainz or Deezer.',
+          ),
+        ),
+        ..._librarySongSlivers(),
+      ];
+    }
+    return _librarySongSlivers();
+  }
+
+  List<Widget> _librarySongSlivers() {
     final sections = discSections(songs);
     final showHeaders = sections.length > 1;
     return [
       for (final section in sections) ...[
         if (showHeaders) SliverToBoxAdapter(child: _discHeader(section)),
         SliverList.builder(
-          itemBuilder: (context, index) => ValueListenableBuilder(
-            valueListenable: playingSongId,
-            builder: (context, songId, other) {
-              final song = section.songs[index];
-              return SongRowView(
-                song: song,
-                isPlaying: song.id == songId,
-                onTap: (song) => ref
-                    .read(playbackProvider.notifier)
-                    .play(song, songs, album, sourceId: album.id),
-                position: index + 1,
-                edgePadding: edgePadding,
-                playingColor: playingRowColor,
-                onLikePressed: onSongLikePressed,
-                onRatingChanged: _onSongRated,
-                optionsBuilder: (context) => contextMenuActions(
-                  context,
-                  ref,
-                  song,
-                  scope: ContextMenuScope.albumPage,
-                  onLike: onSongLikePressed,
-                ),
-              );
-            },
-          ),
+          itemBuilder: (context, index) =>
+              _songRow(section.songs[index], index + 1),
           itemCount: section.songs.length,
         ),
       ],
     ];
+  }
+
+  Widget _songRow(LibraryItem song, int position) => ValueListenableBuilder(
+    valueListenable: playingSongId,
+    builder: (context, songId, other) => SongRowView(
+      song: song,
+      isPlaying: song.id == songId,
+      onTap: (song) => ref
+          .read(playbackProvider.notifier)
+          .play(song, songs, album, sourceId: album.id),
+      position: position,
+      edgePadding: edgePadding,
+      playingColor: playingRowColor,
+      onLikePressed: onSongLikePressed,
+      onRatingChanged: _onSongRated,
+      optionsBuilder: (context) => contextMenuActions(
+        context,
+        ref,
+        song,
+        scope: ContextMenuScope.albumPage,
+        onLike: onSongLikePressed,
+      ),
+    ),
+  );
+
+  /// The "Show full album" entry of the album's menu, or "Show only my
+  /// songs" while it is shown whole. None offline or without a catalogue.
+  ContextMenuAction? fullAlbumAction() {
+    final showing = fullAlbumKey != null;
+    if (!showing &&
+        (ref.read(isOfflineProvider) ||
+            ref.read(installedCatalogSourcesProvider).isEmpty)) {
+      return null;
+    }
+    return ContextMenuAction(
+      entry: ContextMenuEntry.showFullAlbum,
+      icon: const Icon(Icons.library_music_outlined),
+      label: Text(showing ? 'Show only my songs' : 'Show full album'),
+      run: () async {
+        if (!mounted) return;
+        setState(() {
+          fullAlbumKey = showing
+              ? null
+              : libraryAlbumKey(album, songCount: songs.length);
+        });
+      },
+    );
+  }
+
+  Widget _fullAlbumNotice({required String text, bool loading = false}) {
+    final p = AppPalette.from(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(edgePadding, 8, edgePadding, 8),
+      child: Row(
+        children: [
+          if (loading) ...[
+            SizedBox.square(
+              dimension: 14,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: p.accent,
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: Text(
+              text,
+              style: RondoText.body.copyWith(fontSize: 13, color: p.muted),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Every song of the album in the catalogue's order, the ones the library
+  /// lacks among them; songs only the library lists follow.
+  List<Widget> _fullAlbumSlivers(CatalogAlbumDetail detail) {
+    final rows = fullAlbumRows(detail, songs);
+    final missing = rows.where((row) => row.song == null).length;
+    final listed = rows.where((row) => row.track != null).length;
+    final byDisc = <int?, List<FullAlbumRow>>{};
+    final extra = <FullAlbumRow>[];
+    for (final row in rows) {
+      if (row.track case final track?) {
+        byDisc.putIfAbsent(track.discNumber, () => []).add(row);
+      } else {
+        extra.add(row);
+      }
+    }
+    final showHeaders = byDisc.length > 1;
+    final source = detail.album.source == MusicBrainzCatalogSource.sourceId
+        ? 'MusicBrainz'
+        : 'Deezer';
+    return [
+      SliverToBoxAdapter(
+        child: _fullAlbumNotice(
+          text: missing == 0
+              ? 'You have all $listed songs ($source).'
+              : '${listed - missing} of $listed songs in your library '
+                    '($source).',
+        ),
+      ),
+      for (final MapEntry(key: disc, value: discRows) in byDisc.entries) ...[
+        if (showHeaders)
+          SliverToBoxAdapter(
+            child: DiscHeader(
+              title: disc != null ? 'Disc $disc' : 'Other',
+              fontSize: discHeaderFontSize,
+              edgePadding: edgePadding,
+            ),
+          ),
+        SliverList.builder(
+          itemCount: discRows.length,
+          itemBuilder: (context, index) {
+            final row = discRows[index];
+            final track = row.track!;
+            final position = track.trackNumber ?? index + 1;
+            if (row.song case final song?) return _songRow(song, position);
+            return _missingRow(detail, track, position);
+          },
+        ),
+      ],
+      if (extra.isNotEmpty) ...[
+        SliverToBoxAdapter(
+          child: DiscHeader(
+            title: 'Also in your library',
+            fontSize: discHeaderFontSize,
+            edgePadding: edgePadding,
+          ),
+        ),
+        SliverList.builder(
+          itemCount: extra.length,
+          itemBuilder: (context, index) =>
+              _songRow(extra[index].song!, index + 1),
+        ),
+      ],
+    ];
+  }
+
+  Widget _missingRow(
+    CatalogAlbumDetail detail,
+    CatalogTrack track,
+    int position,
+  ) {
+    final octo = ref.watch(octoProvider.select((octo) => octo.isReady));
+    final previews = ref.watch(settingProvider(AppSetting.catalogPreviews));
+    final preview = ref.watch(catalogPreviewProvider);
+    final lookingUp = ref.watch(externalPlaybackProvider);
+    return MissingTrackRow(
+      track: track,
+      position: position,
+      edgePadding: edgePadding,
+      fullPlayback: octo,
+      status: lookingUp == track.key
+          ? MissingTrackStatus.loading
+          : preview.track != track.key
+          ? MissingTrackStatus.idle
+          : preview.loading
+          ? MissingTrackStatus.loading
+          : MissingTrackStatus.playing,
+      onTap: octo
+          ? () => unawaited(
+              ref.read(externalPlaybackProvider.notifier).play(detail, track),
+            )
+          : previews && track.hasPreview
+          ? () => unawaited(
+              ref.read(catalogPreviewProvider.notifier).toggle(track),
+            )
+          : null,
+    );
   }
 
   Widget _discHeader(DiscSection section) {
@@ -437,6 +612,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   Widget downloadAlbumButton() => CollectionDownloadButton(
     item: album,
     songs: () async => songs,
+    songsKey: songs,
     testKeys: switch (testKeys) {
       final keys? => CollectionDownloadButtonKeys(
         download: keys.downloadButton,

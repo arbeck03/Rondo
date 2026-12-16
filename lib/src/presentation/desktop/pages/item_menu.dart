@@ -9,6 +9,7 @@ import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
+import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/playlist/add_to_playlist_dialog.dart';
 import 'package:jplayer/src/presentation/desktop/pages/playlist/cover_editor_dialog.dart';
@@ -21,8 +22,16 @@ class _DeskHost extends ContextMenuHost {
   final BuildContext context;
 
   @override
-  void open(Routes route, LibraryItem target) {
-    if (context.mounted) openItem(context, target);
+  void open(Routes route, Object target) {
+    if (!context.mounted) return;
+    switch (target) {
+      case final LibraryItem item:
+        openItem(context, item);
+      case final CatalogAlbum album:
+        openCatalogueAlbum(context, album);
+      case final CatalogArtist artist:
+        openCatalogueArtist(context, artist);
+    }
   }
 
   @override
@@ -70,7 +79,9 @@ DeskIcons _iconOf(ContextMenuEntry entry, {required bool active}) =>
       ContextMenuEntry.deletePlaylist ||
       ContextMenuEntry.removeMix ||
       ContextMenuEntry.deleteSmartPlaylist => DeskIcons.trash,
-      ContextMenuEntry.addToLidarr => DeskIcons.plus,
+      ContextMenuEntry.addToLidarr ||
+      ContextMenuEntry.addToLibrary => DeskIcons.plus,
+      ContextMenuEntry.showFullAlbum => DeskIcons.lines,
       ContextMenuEntry.preview => DeskIcons.play,
       ContextMenuEntry.editCover => DeskIcons.image,
       ContextMenuEntry.editSmartRules ||

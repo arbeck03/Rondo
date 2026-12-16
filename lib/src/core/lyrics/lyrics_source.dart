@@ -7,6 +7,7 @@ class LyricsRequest {
     this.artist = '',
     this.album,
     this.duration = Duration.zero,
+    this.external = false,
   });
 
   factory LyricsRequest.forSong(LibraryItem song) => LyricsRequest(
@@ -17,6 +18,7 @@ class LyricsRequest {
         : (song.albumArtist ?? ''),
     album: song.albumName,
     duration: song.duration,
+    external: song.octoExternal,
   );
 
   final String itemId;
@@ -24,6 +26,9 @@ class LyricsRequest {
   final String artist;
   final String? album;
   final Duration duration;
+
+  /// [itemId] is an Octo ID.
+  final bool external;
 }
 
 abstract class LyricsSource {

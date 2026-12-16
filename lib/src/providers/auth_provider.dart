@@ -28,6 +28,7 @@ import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/forward_cache_provider.dart';
 import 'package:jplayer/src/domain/providers/libraries_provider.dart';
+import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/base_url_provider.dart';
@@ -665,6 +666,19 @@ class AuthNotifier extends AsyncNotifier<bool?> {
       await ref.read(serverDataCleanerProvider(serverId)).deleteAll();
     } on Object catch (e) {
       log('Deleting data of $serverId failed: $e', name: 'Auth');
+    }
+    final userId = _accountFor(serverId)?.userId;
+    if (userId != null) {
+      try {
+        await OctoNotifier.forget(
+          _storage,
+          await ref.read(sharedPreferencesProvider.future),
+          serverId: serverId,
+          userId: userId,
+        );
+      } on Object catch (e) {
+        log('Deleting the Octo login of $serverId failed: $e', name: 'Auth');
+      }
     }
     unawaited(
       ref.read(cloudTrackProvider)({

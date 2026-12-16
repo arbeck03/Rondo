@@ -14,6 +14,8 @@ import 'package:jplayer/src/presentation/pages/album/album_page.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/base_url_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/presentation/pages/album/missing_track_row.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../app_wrapper.dart';
@@ -110,6 +112,7 @@ void main() {
     required LibraryItem album,
     bool isAlbumDownloaded = false,
     bool isOffline = false,
+    List<Override> extraOverrides = const [],
   }) {
     return createTestApp(
       providerContainer: createProviderContainer(
@@ -123,6 +126,7 @@ void main() {
             (_, _) => isAlbumDownloaded ? DownloadBadge.downloaded : null,
           ),
           isOfflineProvider.overrideWithValue(isOffline),
+          ...extraOverrides,
         ],
       ),
       home: AlbumPage(album: album, testKeys: keys),
@@ -446,6 +450,82 @@ void main() {
 
         expect(suggestionsHeader, findsNothing);
         verifyNever(() => mockGetSimilarAlbums(albumId: mockAlbum.id));
+      },
+    );
+    testWidgets(
+      '- "Show full album" lists the songs the library lacks too',
+      (widgetTester) async {
+        _usePhoneScreen(widgetTester);
+        when(() => mockUser.token).thenReturn('token');
+        final owned = mockSongs.items.first;
+        LibraryAlbumKey? asked;
+        final detail = CatalogAlbumDetail(
+          album: CatalogAlbum(
+            source: 'deezer',
+            id: '1',
+            title: mockAlbum.name,
+            releaseType: CatalogReleaseType.album,
+            artistName: mockAlbum.albumArtist,
+          ),
+          tracks: [
+            CatalogTrack(
+              source: 'deezer',
+              id: '11',
+              title: owned.name,
+              duration: owned.duration,
+              trackNumber: 1,
+              discNumber: 1,
+            ),
+            const CatalogTrack(
+              source: 'deezer',
+              id: '12',
+              title: 'A song the library lacks',
+              duration: Duration(minutes: 3),
+              trackNumber: 2,
+              discNumber: 1,
+            ),
+          ],
+        );
+        await widgetTester.pumpWidget(
+          getWidgetUT(
+            album: mockAlbum,
+            extraOverrides: [
+              installedCatalogSourcesProvider.overrideWithValue([
+                DeezerCatalogSource(),
+              ]),
+              fullAlbumProvider.overrideWith((ref, key) async {
+                asked = key;
+                return detail;
+              }),
+            ],
+          ),
+        );
+        await widgetTester.pumpAndSettle();
+        expect(find.byType(MissingTrackRow), findsNothing);
+
+        await widgetTester.tap(find.byTooltip('Album options'));
+        await widgetTester.pumpAndSettle();
+        await widgetTester.tap(find.text('Show full album'));
+        await widgetTester.pumpAndSettle();
+
+        expect(asked?.title, mockAlbum.name);
+        expect(asked?.songCount, mockSongs.items.length);
+        expect(find.byType(MissingTrackRow), findsOneWidget);
+        expect(find.text('A song the library lacks'), findsOneWidget);
+        expect(find.textContaining('1 of 2 songs'), findsOneWidget);
+
+        // The song titles now scroll in a marquee: pump, don't settle.
+        Future<void> frames() async {
+          for (var i = 0; i < 10; i++) {
+            await widgetTester.pump(const Duration(milliseconds: 100));
+          }
+        }
+
+        await widgetTester.tap(find.byTooltip('Album options'));
+        await frames();
+        await widgetTester.tap(find.text('Show only my songs'));
+        await frames();
+        expect(find.byType(MissingTrackRow), findsNothing);
       },
     );
   });

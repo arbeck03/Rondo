@@ -33,7 +33,9 @@ class PlayHistoryScrobbler implements Scrobbler {
   Future<void> scrobble(List<Listen> listens) async {
     await _container.read(playHistoryDatabaseProvider).addPlays([
       for (final listen in listens)
-        (song: listen.song, playedAt: listen.listenedAt),
+        // Play history feeds mixes and playlists on the media server.
+        if (!listen.song.octoExternal)
+          (song: listen.song, playedAt: listen.listenedAt),
     ]);
     _container.read(playHistoryChangedProvider.notifier).state++;
   }

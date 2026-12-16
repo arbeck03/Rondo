@@ -78,6 +78,8 @@ class InfinitePlayNotifier extends StateNotifier<Set<String>> {
       playback.currentMediaIndex ?? -1,
     );
     if (current == null || current.isRadioStream) return;
+    // Mixes are seeded with song IDs, which external tracks must not give.
+    if (playback.songs.any((song) => song.octoExternal)) return;
 
     _extending = true;
     final anchor = playback.songs.last.id;

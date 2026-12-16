@@ -11,6 +11,7 @@ class ArtistAvatarCard extends StatelessWidget {
     this.image,
     this.subtitle,
     this.badge,
+    this.mark,
     this.onTap,
     this.optionsBuilder,
     super.key,
@@ -40,6 +41,9 @@ class ArtistAvatarCard extends StatelessWidget {
   final ImageProvider? image;
   final String? subtitle;
   final Widget? badge;
+
+  /// Sits over the bottom of the picture.
+  final Widget? mark;
   final VoidCallback? onTap;
   final List<ContextMenuAction> Function(BuildContext)? optionsBuilder;
 
@@ -87,6 +91,13 @@ class ArtistAvatarCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (mark != null)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: Center(child: mark),
+                    ),
                   if (badge != null)
                     Positioned(
                       top: size * 0.04,

@@ -91,6 +91,7 @@ class _InstantMixPageState extends ConsumerState<InstantMixPage> {
         CollectionDownloadButton(
           item: widget.mix,
           songs: () async => songs,
+          songsKey: songs,
         ),
       ],
       slivers: [

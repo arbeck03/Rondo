@@ -28,6 +28,12 @@ class ImageService {
     ImageKind kind = ImageKind.primary,
     int? size,
   }) {
+    if (item.octoExternal) {
+      final url = item.externalCoverUrl;
+      return url == null || kind == ImageKind.backdrop
+          ? null
+          : Uri.tryParse(url);
+    }
     if (kind == ImageKind.backdrop) {
       if (!item.images.hasBackdrop) return null;
       return _client().imageUri(item, kind: kind, size: size);

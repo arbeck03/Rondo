@@ -244,7 +244,8 @@ class ForwardCacheNotifier extends StateNotifier<Set<String>> {
     final seen = <String>{};
     return [
       for (final song in ordered)
-        if (!song.isRadioStream && seen.add(song.id)) song,
+        if (!song.isRadioStream && !song.octoExternal && seen.add(song.id))
+          song,
     ];
   }
 

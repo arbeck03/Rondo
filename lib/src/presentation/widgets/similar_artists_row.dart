@@ -14,6 +14,7 @@ import 'package:jplayer/src/presentation/widgets/artist_avatar_card.dart';
 import 'package:jplayer/src/presentation/widgets/catalog_actions.dart';
 import 'package:jplayer/src/presentation/widgets/catalog_source_badge.dart';
 import 'package:jplayer/src/presentation/widgets/horizontal_scroll_region.dart';
+import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 
 void openSimilarArtist(BuildContext context, SimilarArtist artist) {
@@ -152,6 +153,9 @@ class _ArtistCard extends ConsumerWidget {
               source: artist.artist.source,
               size: max(22, size * 0.22),
             )
+          : null,
+      mark: owned == null
+          ? const CatalogNotInLibraryBadge(onCover: true, fontSize: 9)
           : null,
       onTap: onTap,
       optionsBuilder: lidarr

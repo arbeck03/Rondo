@@ -101,6 +101,23 @@ class ListenTracker {
     return _announced ? [NowPlayingEvent(listen)] : const [];
   }
 
-  Listen _listenFor(LibraryItem song, PlaybackState state) =>
-      Listen(song: song, album: state.album, listenedAt: _clock());
+  Listen _listenFor(LibraryItem song, PlaybackState state) => song.octoExternal
+      ? Listen(song: _publicTags(song), listenedAt: _clock())
+      : Listen(song: song, album: state.album, listenedAt: _clock());
+
+  /// All that outside services are told about an external track: what it is
+  /// called, so it counts in their statistics. The length also decides when
+  /// the track counts as listened to.
+  static LibraryItem _publicTags(LibraryItem song) => LibraryItem(
+    id: song.id,
+    name: song.name,
+    kind: song.kind,
+    duration: song.duration,
+    artists: song.artists,
+    albumName: song.albumName,
+    albumArtist: song.albumArtist,
+    indexNumber: song.indexNumber,
+    discNumber: song.discNumber,
+    octoExternal: true,
+  );
 }

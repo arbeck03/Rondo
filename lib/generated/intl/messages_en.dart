@@ -872,6 +872,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "This page is built in a later milestone.",
     ),
     "notConnected": MessageLookupByLibrary.simpleMessage("Not connected"),
+    "notInLibrary": MessageLookupByLibrary.simpleMessage("Not in library"),
+    "notInLibraryHint": MessageLookupByLibrary.simpleMessage(
+      "This item is not hosted in your Navidrome library. It streams on demand.",
+    ),
     "notInYourLibrary": MessageLookupByLibrary.simpleMessage(
       "Not in your library",
     ),

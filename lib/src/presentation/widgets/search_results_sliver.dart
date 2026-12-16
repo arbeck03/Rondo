@@ -190,7 +190,7 @@ class SearchResultsSliver extends ConsumerWidget {
                 child: CatalogAlbumCard(
                   album: albums[index],
                   subtitle: albums[index].artistName,
-                  muted: true,
+                  showSource: true,
                   onTap: () => context.pushNamed(
                     branchAwareName(context, Routes.catalogAlbum),
                     extra: {'album': albums[index]},

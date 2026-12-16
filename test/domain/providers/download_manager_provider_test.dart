@@ -510,6 +510,66 @@ void main() {
       },
     );
 
+    test('- counts the songs a downloaded playlist still lacks', () async {
+      when(
+        () => database.getPlaylistSongIds(playlist.id),
+      ).thenAnswer((_) async => ['a', 'b']);
+
+      final missing = await manager().missingFrom(playlist, [
+        song('a'),
+        song('new-1'),
+        song('b'),
+        song('new-2'),
+      ]);
+
+      expect(missing, 2);
+    });
+
+    test('- counts the songs a downloaded album still lacks', () async {
+      when(
+        () => database.downloadedIds(any()),
+      ).thenAnswer((_) async => {'a'});
+
+      final missing = await manager().missingFrom(mockAlbum, [
+        song('a'),
+        song('b'),
+      ]);
+
+      expect(missing, 1);
+    });
+
+    test('- downloads only the remaining songs of a playlist', () async {
+      when(
+        () => database.getPlaylistSongIds(playlist.id),
+      ).thenAnswer((_) async => ['a']);
+      when(
+        () => database.getDownloadedSongPath('a'),
+      ).thenAnswer((_) async => createDownloadTask(id: 'a').destination);
+      stubDownloads(DownloadStatus.completed);
+
+      await manager().downloadRemaining(playlist, [song('a'), song('b')]);
+
+      final fetched = verify(
+        () => service.downloadSong(
+          captureAny(),
+          any(),
+          deviceId: any(named: 'deviceId'),
+          preference: any(named: 'preference'),
+        ),
+      ).captured;
+      expect(fetched.map((s) => (s as LibraryItem).id), ['b']);
+      final stored =
+          verify(
+                () => database.insertDownloadedPlaylist(
+                  any(),
+                  songs: captureAny(named: 'songs'),
+                  files: any(named: 'files'),
+                ),
+              ).captured.single
+              as List<LibraryItem>;
+      expect(stored.map((s) => s.id), ['a', 'b']);
+    });
+
     test('- a sync with nothing new leaves the store alone', () async {
       when(
         () => database.getPlaylistSongIds(playlist.id),

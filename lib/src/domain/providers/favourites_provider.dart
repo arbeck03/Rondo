@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
@@ -10,7 +11,10 @@ import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
+import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/providers/current_server_id_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const favouritesLimit = 100;
 
@@ -170,53 +174,118 @@ final AutoDisposeFutureProvider<LibraryPage> favouriteSongsProvider =
       );
     });
 
+/// Liked songs loaded so far; [complete] once every page has arrived.
+class LikedSongsPage {
+  const LikedSongsPage({this.items = const [], this.complete = false});
+
+  final List<LibraryItem> items;
+  final bool complete;
+
+  LikedSongsPage copyWith({List<LibraryItem>? items, bool? complete}) =>
+      LikedSongsPage(
+        items: items ?? this.items,
+        complete: complete ?? this.complete,
+      );
+}
+
+/// Where a load of the Liked songs got to; a rebuild starts a new one, so a
+/// load still running for the old filter can't move the new one's place.
+class _LikedCursor {
+  var nextIndex = 0;
+  var loading = false;
+  final seen = <String>{};
+}
+
+/// Shows the first [firstPageSize] liked songs at once, then keeps fetching
+/// the rest in the background, so scrolling never waits at a page break.
 class FavouriteSongsNotifier
-    extends AutoDisposeFamilyAsyncNotifier<ItemsPage, Filter> {
+    extends AutoDisposeFamilyAsyncNotifier<LikedSongsPage, Filter> {
+  static const firstPageSize = 100;
+  static const restPageSize = 500;
+
   late MediaServerClient _api;
   String? _libraryId;
   String? _userId;
+  var _generation = 0;
+  _LikedCursor _cursor = _LikedCursor();
 
   @override
-  FutureOr<ItemsPage> build(Filter arg) async {
+  FutureOr<LikedSongsPage> build(Filter arg) async {
     if (ref.watch(isOfflineProvider)) throw const OfflineException();
     _api = ref.watch(mediaServerClientProvider);
     _libraryId = ref.watch(currentLibraryProvider).valueOrNull?.id;
     _userId = ref.watch(currentUserProvider)?.userId;
-    return _fetch(startPage: const ItemsPage());
+    final generation = ++_generation;
+    ref.onDispose(() => _generation++);
+    final cursor = _cursor = _LikedCursor();
+    if (_userId == null) return const LikedSongsPage(complete: true);
+
+    // A random order can't be paged: each request would shuffle anew.
+    final random = arg.orderBy.itemSort == ItemSort.random;
+    final (items, complete) = await _fetch(
+      cursor,
+      random ? 1 << 20 : firstPageSize,
+    );
+    if (!complete && !random) {
+      unawaited(Future(() => _loadRest(generation)));
+    }
+    return LikedSongsPage(items: items, complete: complete || random);
   }
 
-  Future<ItemsPage> _fetch({
-    int startIndex = 0,
-    ItemsPage startPage = const ItemsPage(),
-  }) async {
-    final userId = _userId;
-    if (userId == null) return startPage;
-
+  /// Fetches the next page; the bool says whether it was the last one.
+  Future<(List<LibraryItem>, bool)> _fetch(
+    _LikedCursor cursor,
+    int limit,
+  ) async {
     final page = await _api.getAllSongs(
       LibraryQuery(
         libraryId: _libraryId,
         sort: arg.orderBy.itemSort,
         direction: sortDirectionOf(descending: arg.desc),
         filters: _favouriteFilter,
-        startIndex: startIndex,
+        startIndex: cursor.nextIndex,
+        limit: limit,
       ),
     );
-    return startPage.copyWith(
-      items: [...startPage.items, ...page.items],
-      currentPage: startPage.currentPage + 1,
-    );
+    cursor.nextIndex += page.items.length;
+    final fresh = [
+      for (final song in page.items)
+        if (cursor.seen.add(song.id)) song,
+    ];
+    final last =
+        fresh.isEmpty ||
+        page.items.length < limit ||
+        (page.totalRecordCount > 0 &&
+            cursor.nextIndex >= page.totalRecordCount);
+    return (fresh, last);
   }
 
-  Future<void> loadMore() async {
-    final current = state.valueOrNull;
-    if (current == null) return;
-    state = await AsyncValue.guard(
-      () => _fetch(
-        startIndex: current.currentPage * current.totalPerPage,
-        startPage: current,
-      ),
-    );
+  Future<void> _loadRest(int generation) async {
+    final cursor = _cursor;
+    if (cursor.loading || generation != _generation) return;
+    cursor.loading = true;
+    try {
+      while (generation == _generation) {
+        final current = state.valueOrNull;
+        if (current == null || current.complete) return;
+        final (items, last) = await _fetch(cursor, restPageSize);
+        if (generation != _generation) return;
+        final latest = state.valueOrNull ?? current;
+        state = AsyncData(
+          latest.copyWith(items: [...latest.items, ...items], complete: last),
+        );
+        if (last) return;
+      }
+    } on Object catch (error) {
+      // Keep what is shown; scrolling to the end tries again.
+      debugPrint('[LikedSongs] loading more failed: $error');
+    } finally {
+      cursor.loading = false;
+    }
   }
+
+  /// Resumes background loading if it stopped on an error.
+  Future<void> loadMore() => _loadRest(_generation);
 
   void updateItem(LibraryItem updated) {
     final current = state.valueOrNull;
@@ -235,6 +304,53 @@ class FavouriteSongsNotifier
 final favouriteSongsListProvider =
     AutoDisposeAsyncNotifierProviderFamily<
       FavouriteSongsNotifier,
-      ItemsPage,
+      LikedSongsPage,
       Filter
     >(FavouriteSongsNotifier.new);
+
+/// The sort chosen on the Liked songs page, kept between visits; null until
+/// the user picks one (the page then uses [defaultLikedSongsFilter]).
+class LikedSongsSortNotifier extends StateNotifier<Filter?> {
+  LikedSongsSortNotifier(this._prefs, this._key)
+    : super(decodeLikedSongsSort(_prefs?.getString(_key)));
+
+  final SharedPreferences? _prefs;
+  final String _key;
+
+  @override
+  set state(Filter? value) {
+    super.state = value;
+    final prefs = _prefs;
+    if (prefs == null) return;
+    unawaited(
+      value == null
+          ? prefs.remove(_key)
+          : prefs.setString(
+              _key,
+              '${value.orderBy.name}:${value.desc ? 'desc' : 'asc'}',
+            ),
+    );
+  }
+}
+
+Filter? decodeLikedSongsSort(String? raw) {
+  if (raw == null) return null;
+  final parts = raw.split(':');
+  final field = EntityFilter.values.asNameMap()[parts.first];
+  if (field == null) return null;
+  return Filter(orderBy: field, desc: parts.length > 1 && parts[1] == 'desc');
+}
+
+final StateNotifierProvider<LikedSongsSortNotifier, Filter?>
+likedSongsSortProvider = StateNotifierProvider<LikedSongsSortNotifier, Filter?>(
+  (ref) {
+    final liked = ref.watch(likedSongsPlaylistProvider);
+    return LikedSongsSortNotifier(
+      ref.watch(sharedPreferencesProvider).valueOrNull,
+      playlistSortKey(
+        ref.watch(currentServerIdProvider),
+        liked?.id ?? 'liked-songs',
+      ),
+    );
+  },
+);

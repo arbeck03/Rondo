@@ -7,6 +7,7 @@ import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
+import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:jplayer/src/presentation/widgets/rating_stars.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
@@ -291,16 +292,25 @@ class _QueueRowState extends ConsumerState<_QueueRow> {
                         color: widget.isPlaying ? palette.accent : palette.text,
                       ),
                     ),
-                    Text(
-                      song.artistLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        height: 1.35,
-                        color: palette.muted,
-                      ),
+                    Row(
+                      spacing: 6,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            song.artistLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              height: 1.35,
+                              color: palette.muted,
+                            ),
+                          ),
+                        ),
+                        if (song.octoExternal)
+                          const NotInLibraryBadge(fontSize: 9),
+                      ],
                     ),
                   ],
                 ),

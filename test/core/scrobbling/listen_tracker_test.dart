@@ -61,6 +61,31 @@ void main() {
     expect(tracker.current, events.single.listen);
   });
 
+  test('tells outside services what an external track is called', () {
+    const external = LibraryItem(
+      id: 'opaque',
+      name: 'Ground Loop',
+      kind: ItemKind.song,
+      duration: Duration(minutes: 3),
+      albumName: 'Wireframe',
+      albumArtist: 'Harbor Static',
+      artists: [ArtistRef(id: '', name: 'Harbor Static')],
+      externalCoverUrl: 'https://example.com/cover.jpg',
+      octoExternal: true,
+    );
+
+    final listen = tracker
+        .update(stateAt(Duration.zero, songs: const [external]))
+        .single
+        .listen;
+
+    expect(listen.song.name, 'Ground Loop');
+    expect(listen.song.albumName, 'Wireframe');
+    expect(listen.song.artistLabel, 'Harbor Static');
+    expect(listen.song.externalCoverUrl, isNull);
+    expect(listen.album, isNull);
+  });
+
   test('does not announce a track that is loaded but paused', () {
     final events = tracker.update(
       stateAt(Duration.zero, status: PlaybackStatus.paused),

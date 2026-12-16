@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:jplayer/src/domain/providers/external_library_provider.dart';
+import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -58,6 +60,8 @@ enum ContextMenuEntry {
   editSmartRules,
   saveSmartAsPlaylist,
   deleteSmartPlaylist,
+  addToLibrary,
+  showFullAlbum,
 }
 
 const contextMenuLayout =
@@ -209,6 +213,7 @@ class ContextMenuAction {
     ContextMenuEntry.playNext ||
     ContextMenuEntry.preview => RondoIcons.playOutline,
     ContextMenuEntry.addToQueue ||
+    ContextMenuEntry.addToLibrary ||
     ContextMenuEntry.addToLidarr => RondoIcons.plus,
     ContextMenuEntry.instantMix || ContextMenuEntry.genreMix => RondoIcons.mix,
     ContextMenuEntry.download => RondoIcons.download,
@@ -225,6 +230,7 @@ class ContextMenuAction {
     ContextMenuEntry.editCover => RondoIcons.edit,
     ContextMenuEntry.editSmartRules => RondoIcons.sliders,
     ContextMenuEntry.saveSmartAsPlaylist => RondoIcons.playlist,
+    ContextMenuEntry.showFullAlbum => RondoIcons.list,
   };
 
   /// A row of the design's action sheet: 22 px icon, 15 px label.
@@ -432,6 +438,18 @@ class _MenuColumn extends StatelessWidget {
 bool hasContextMenu(LibraryItem item, ContextMenuScope scope) =>
     contextMenuEntries(item, scope).isNotEmpty;
 
+/// What a track that is not in the library shares with one that is. The rest
+/// (mixes, pins, external links) need the media server to know the track.
+const _externalEntries = {
+  ContextMenuEntry.addToPlaylist,
+  ContextMenuEntry.playNext,
+  ContextMenuEntry.addToQueue,
+  ContextMenuEntry.download,
+  ContextMenuEntry.like,
+  ContextMenuEntry.goToArtist,
+  ContextMenuEntry.goToAlbum,
+};
+
 List<ContextMenuAction> contextMenuActions(
   BuildContext context,
   WidgetRef ref,
@@ -447,64 +465,70 @@ List<ContextMenuAction> contextMenuActions(
   final actions = _ContextMenuActions(context, ref, item, scope, host: host);
 
   return [
+    if (item.octoExternal) actions.addToLibrary(),
     for (final entry in contextMenuEntries(item, scope))
-      switch (entry) {
-        ContextMenuEntry.play => actions.play(),
-        ContextMenuEntry.resume => switch (ref.read(
-          resumeOfferProvider(item.id),
-        )) {
-          final point? => actions.resume(point),
-          null => null,
+      if (!item.octoExternal || _externalEntries.contains(entry))
+        switch (entry) {
+          ContextMenuEntry.play => actions.play(),
+          ContextMenuEntry.resume => switch (ref.read(
+            resumeOfferProvider(item.id),
+          )) {
+            final point? => actions.resume(point),
+            null => null,
+          },
+          ContextMenuEntry.addToPlaylist => actions.addToPlaylist(),
+          ContextMenuEntry.playNext => actions.playNext(),
+          ContextMenuEntry.addToQueue => actions.addToQueue(),
+          ContextMenuEntry.instantMix => actions.instantMix(),
+          ContextMenuEntry.genreMix => actions.genreMix(),
+          ContextMenuEntry.download =>
+            item.isRadioStream ||
+                    (ref.read(smartPlaylistProvider(item.id))?.downloadable ==
+                            false &&
+                        ref.read(downloadBadgeProvider((item.kind, item.id))) ==
+                            null)
+                ? null
+                : actions.download(),
+          ContextMenuEntry.like =>
+            onLike != null && canLike ? actions.like(onLike) : null,
+          ContextMenuEntry.goToArtist =>
+            item.effectiveArtists.isNotEmpty ? actions.goToArtist() : null,
+          ContextMenuEntry.goToAlbum =>
+            item.albumId != null || item.externalAlbum != null
+                ? actions.goToAlbum()
+                : null,
+          ContextMenuEntry.metadataLinks => actions.metadataLinks(),
+          ContextMenuEntry.pin =>
+            ref.read(settingProvider(AppSetting.pinsEnabled)) &&
+                    PinsNotifier.canPin(item)
+                ? actions.pin()
+                : null,
+          ContextMenuEntry.removeMix =>
+            isInstantMixId(item.id) ? actions.removeMix() : null,
+          ContextMenuEntry.editCover =>
+            PlaylistCoversNotifier.canCustomize(item.id)
+                ? actions.editCover()
+                : null,
+          ContextMenuEntry.editSmartRules =>
+            EphemeralPlaylistId.isSmart(item.id)
+                ? actions.editSmartRules()
+                : null,
+          ContextMenuEntry.saveSmartAsPlaylist =>
+            EphemeralPlaylistId.isSmart(item.id)
+                ? actions.saveSmartAsPlaylist()
+                : null,
+          ContextMenuEntry.deleteSmartPlaylist =>
+            EphemeralPlaylistId.isSmart(item.id)
+                ? actions.deleteSmartPlaylist()
+                : null,
+          ContextMenuEntry.removeFromQueue ||
+          ContextMenuEntry.removeFromPlaylist ||
+          ContextMenuEntry.deletePlaylist ||
+          ContextMenuEntry.addToLibrary ||
+          ContextMenuEntry.addToLidarr ||
+          ContextMenuEntry.preview ||
+          ContextMenuEntry.showFullAlbum => null,
         },
-        ContextMenuEntry.addToPlaylist => actions.addToPlaylist(),
-        ContextMenuEntry.playNext => actions.playNext(),
-        ContextMenuEntry.addToQueue => actions.addToQueue(),
-        ContextMenuEntry.instantMix => actions.instantMix(),
-        ContextMenuEntry.genreMix => actions.genreMix(),
-        ContextMenuEntry.download =>
-          item.isRadioStream ||
-                  (ref.read(smartPlaylistProvider(item.id))?.downloadable ==
-                          false &&
-                      ref.read(downloadBadgeProvider((item.kind, item.id))) ==
-                          null)
-              ? null
-              : actions.download(),
-        ContextMenuEntry.like =>
-          onLike != null && canLike ? actions.like(onLike) : null,
-        ContextMenuEntry.goToArtist =>
-          item.effectiveArtists.isNotEmpty ? actions.goToArtist() : null,
-        ContextMenuEntry.goToAlbum =>
-          item.albumId != null ? actions.goToAlbum() : null,
-        ContextMenuEntry.metadataLinks => actions.metadataLinks(),
-        ContextMenuEntry.pin =>
-          ref.read(settingProvider(AppSetting.pinsEnabled)) &&
-                  PinsNotifier.canPin(item)
-              ? actions.pin()
-              : null,
-        ContextMenuEntry.removeMix =>
-          isInstantMixId(item.id) ? actions.removeMix() : null,
-        ContextMenuEntry.editCover =>
-          PlaylistCoversNotifier.canCustomize(item.id)
-              ? actions.editCover()
-              : null,
-        ContextMenuEntry.editSmartRules =>
-          EphemeralPlaylistId.isSmart(item.id)
-              ? actions.editSmartRules()
-              : null,
-        ContextMenuEntry.saveSmartAsPlaylist =>
-          EphemeralPlaylistId.isSmart(item.id)
-              ? actions.saveSmartAsPlaylist()
-              : null,
-        ContextMenuEntry.deleteSmartPlaylist =>
-          EphemeralPlaylistId.isSmart(item.id)
-              ? actions.deleteSmartPlaylist()
-              : null,
-        ContextMenuEntry.removeFromQueue ||
-        ContextMenuEntry.removeFromPlaylist ||
-        ContextMenuEntry.deletePlaylist ||
-        ContextMenuEntry.addToLidarr ||
-        ContextMenuEntry.preview => null,
-      },
   ].nonNulls.toList();
 }
 
@@ -815,7 +839,9 @@ class ContextMenuButton extends StatelessWidget {
 abstract class ContextMenuHost {
   const ContextMenuHost();
 
-  void open(Routes route, LibraryItem target);
+  /// [target] is a [LibraryItem], or a [CatalogAlbum] or catalogue artist
+  /// for the catalogue routes.
+  void open(Routes route, Object target);
 
   void notify(String message);
 
@@ -870,7 +896,7 @@ class _ContextMenuActions {
     return true;
   }
 
-  void _navigate(Routes route, String key, LibraryItem target) {
+  void _navigate(Routes route, String key, Object target) {
     if (host case final host?) return host.open(route, target);
     if (!_mounted) return;
     final extra = {key: target};
@@ -952,6 +978,25 @@ class _ContextMenuActions {
         try {
           for (final songs in batches) {
             if (songs.isEmpty) continue;
+            if (songs.any((song) => song.octoExternal)) {
+              // One at a time, to keep the order; each may need copying first.
+              _showSnackBar('Copying to your library…');
+              final external = ref.read(externalLibraryProvider);
+              for (final song in songs) {
+                if (song.octoExternal) {
+                  if (!await external.addToPlaylist(playlist.id, song)) {
+                    throw StateError('Not added');
+                  }
+                } else {
+                  await client.addPlaylistItems(
+                    playlistId: playlist.id,
+                    itemIds: [song.id],
+                  );
+                }
+                addedHere++;
+              }
+              continue;
+            }
             await client.addPlaylistItems(
               playlistId: playlist.id,
               itemIds: [for (final song in songs) song.id],
@@ -1241,11 +1286,50 @@ class _ContextMenuActions {
   static Widget _pinLabel(bool isPinned) =>
       Text(isPinned ? 'Unpin from home' : 'Pin to home');
 
+  ContextMenuAction addToLibrary() => ContextMenuAction(
+    entry: ContextMenuEntry.addToLibrary,
+    icon: const Icon(Icons.library_add_outlined),
+    label: const Text('Add to library'),
+    run: () async {
+      if (_guardOffline()) return;
+      final host = this.host;
+      final messenger = host == null ? ScaffoldMessenger.maybeOf(context) : null;
+      final added = await ref.read(externalLibraryProvider).addSong(item);
+      final message = added
+          ? addedToLibraryMessage
+          : 'Could not add "${item.name}"';
+      if (host != null) return host.notify(message);
+      messenger?.showSnackBar(SnackBar(content: Text(message)));
+    },
+  );
+
+  /// The library's page of the artist when it has one, else the browsed one.
+  Future<void> _goToExternalArtist() async {
+    final name = item.effectiveArtists.first.name;
+    final source = item.externalAlbum?['source'] as String?;
+    final catalog = source == null
+        ? null
+        : ref.read(catalogSourceProvider(source));
+    final owned = await libraryArtistNamed(
+      ref.read(mediaServerClientProvider),
+      name,
+    );
+    if (owned != null) return _navigate(Routes.artist, 'artist', owned);
+    final wanted = normalizeCatalogName(name);
+    final found = await catalog?.searchArtists(name);
+    final artist = found?.firstWhereOrNull(
+      (artist) => normalizeCatalogName(artist.name) == wanted,
+    );
+    if (artist == null) return _showSnackBar('No page for "$name"');
+    _navigate(Routes.catalogArtist, 'artist', artist);
+  }
+
   ContextMenuAction goToArtist() => ContextMenuAction(
     entry: ContextMenuEntry.goToArtist,
     icon: const Icon(CupertinoIcons.person),
     label: const Text('Go to artist'),
     run: () async {
+      if (item.octoExternal) return _goToExternalArtist();
       final artistId = item.effectiveArtists.first.id;
       final target = await ref
           .read(mediaServerClientProvider)
@@ -1259,6 +1343,11 @@ class _ContextMenuActions {
     icon: const Icon(Icons.album_outlined),
     label: const Text('Go to album'),
     run: () async {
+      final browsed = item.externalAlbum;
+      if (browsed != null) {
+        _navigate(Routes.catalogAlbum, 'album', CatalogAlbum.fromJson(browsed));
+        return;
+      }
       final target = await ref
           .read(mediaServerClientProvider)
           .getItem(item.albumId!, kind: ItemKind.album);

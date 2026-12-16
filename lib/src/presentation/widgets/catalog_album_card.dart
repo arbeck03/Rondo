@@ -5,6 +5,7 @@ import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/widgets/album_view.dart';
 import 'package:jplayer/src/presentation/widgets/catalog_actions.dart';
 import 'package:jplayer/src/presentation/widgets/catalog_source_badge.dart';
+import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:optional_features/catalog.dart';
 
 class CatalogAlbumCard extends StatefulWidget {
@@ -12,34 +13,22 @@ class CatalogAlbumCard extends StatefulWidget {
     required this.album,
     this.onTap,
     this.subtitle,
-    this.muted = false,
+    this.showSource = false,
     super.key,
   });
 
   final CatalogAlbum album;
   final VoidCallback? onTap;
   final String? subtitle;
-  final bool muted;
+
+  /// Marks the cover with where the listing came from.
+  final bool showSource;
 
   @override
   State<CatalogAlbumCard> createState() => _CatalogAlbumCardState();
 }
 
 class _CatalogAlbumCardState extends State<CatalogAlbumCard> {
-  static const _identity = <double>[
-    1, 0, 0, 0, 0, //
-    0, 1, 0, 0, 0, //
-    0, 0, 1, 0, 0, //
-    0, 0, 0, 1, 0, //
-  ];
-
-  static const _greyscale = <double>[
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0, 0, 0, 1, 0, //
-  ];
-
   var _hovered = false;
 
   @override
@@ -64,7 +53,21 @@ class _CatalogAlbumCardState extends State<CatalogAlbumCard> {
               Flexible(
                 child: AspectRatio(
                   aspectRatio: 1,
-                  child: widget.muted ? _mutedCover() : _cover(),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (widget.showSource) _sourcedCover() else _cover(),
+                      const Positioned(
+                        left: 6,
+                        right: 6,
+                        bottom: 6,
+                        child: Align(
+                          alignment: Alignment.bottomLeft,
+                          child: CatalogNotInLibraryBadge(onCover: true),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               Column(
@@ -115,22 +118,10 @@ class _CatalogAlbumCardState extends State<CatalogAlbumCard> {
     );
   }
 
-  Widget _mutedCover() => Stack(
+  Widget _sourcedCover() => Stack(
     fit: StackFit.expand,
     children: [
-      TweenAnimationBuilder<double>(
-        tween: Tween(end: _hovered ? 1 : 0),
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
-        child: _cover(),
-        builder: (context, colour, child) => ColorFiltered(
-          colorFilter: ColorFilter.matrix([
-            for (var i = 0; i < _identity.length; i++)
-              _greyscale[i] + (_identity[i] - _greyscale[i]) * colour,
-          ]),
-          child: child,
-        ),
-      ),
+      _cover(),
       Positioned(
         top: 8,
         right: 8,

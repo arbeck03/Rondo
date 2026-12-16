@@ -11,6 +11,7 @@ import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/services/album_cover_store.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:logging/logging.dart';
+import 'package:path/path.dart' as p;
 
 const _secretQueryKeys = {'ApiKey', 'api_key', 'X-Emby-Token', 't', 's', 'p'};
 
@@ -95,6 +96,115 @@ class DownloadService {
     unawaited(_startDownload(task, albumSubdir, fileName));
 
     return task;
+  }
+
+  static const _externalDirectory = 'external';
+  static const _extensions = {
+    'audio/mpeg': 'mp3',
+    'audio/mp3': 'mp3',
+    'audio/flac': 'flac',
+    'audio/x-flac': 'flac',
+    'audio/ogg': 'ogg',
+    'audio/opus': 'opus',
+    'audio/mp4': 'm4a',
+    'audio/x-m4a': 'm4a',
+    'audio/aac': 'aac',
+    'audio/wav': 'wav',
+    'audio/x-wav': 'wav',
+    'audio/webm': 'webm',
+  };
+
+  /// A track with no library copy. The app fetches it itself: its length is
+  /// unknown, its type only known from the response, and its address carries
+  /// credentials that must stay out of the system downloader's records.
+  Future<DownloadTask> downloadExternal(LibraryItem song, Uri uri) async {
+    await getDownloadDirectory();
+    final destination = DownloadPaths.songPath(
+      _externalDirectory,
+      DownloadPaths.fileName(song.id, 'audio'),
+    )!;
+    final directory = Directory(destination).parent;
+    await directory.create(recursive: true);
+    if (!await DownloadPaths.isResolvedWithinRoot(directory.path)) {
+      throw UnsafePathException(destination, DownloadPaths.root!);
+    }
+    final task = DownloadTask(
+      id: song.id,
+      name: song.name,
+      url: uri.toString(),
+      destination: destination,
+    );
+    _tasks[song.id] = task;
+    unawaited(_fetchExternal(task, uri));
+    return task;
+  }
+
+  Future<void> _fetchExternal(DownloadTask task, Uri uri) async {
+    // Unknown until the response says how long the track is.
+    task.progress.value = null;
+    task.status.value = DownloadStatus.downloading;
+    _directCancelled.remove(task.id);
+    final partial = File('${task.destination}.part');
+    String? failure;
+    // One more try after a 502 or a broken connection, none for the rest.
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final client = HttpClient()
+        ..connectionTimeout = const Duration(seconds: 20);
+      var again = false;
+      try {
+        final response = await (await client.getUrl(uri)).close();
+        final extension = _extensions[response.headers.contentType?.mimeType];
+        if (response.statusCode != HttpStatus.ok) {
+          failure = 'HTTP ${response.statusCode}';
+          again = response.statusCode == HttpStatus.badGateway;
+        } else if (extension == null) {
+          failure = 'not an audio file';
+        } else {
+          var received = 0;
+          final sink = partial.openWrite();
+          try {
+            await for (final chunk in response) {
+              if (_directCancelled.contains(task.id)) break;
+              sink.add(chunk);
+              received += chunk.length;
+              final total = response.contentLength;
+              if (total > 0) {
+                task.progress.value = (received / total).clamp(0, 1);
+              }
+            }
+          } finally {
+            await sink.close();
+          }
+          if (_directCancelled.contains(task.id)) {
+            failure = 'cancelled';
+          } else if (received == 0) {
+            failure = 'empty response';
+          } else {
+            final base = p.withoutExtension(task.destination);
+            final target = '$base.$extension';
+            await partial.rename(target);
+            task
+              ..destination = target
+              ..progress.value = 1
+              ..status.value = DownloadStatus.completed;
+            return;
+          }
+        }
+      } on Object {
+        // The error's text would carry the address.
+        failure = 'network error';
+        again = true;
+      } finally {
+        client.close(force: true);
+      }
+      if (partial.existsSync()) await partial.delete();
+      if (!again || _directCancelled.contains(task.id)) break;
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }
+    if (task.status.value == DownloadStatus.canceled) return;
+    task
+      ..failure = failure
+      ..status.value = DownloadStatus.failed;
   }
 
   /// Set once the system downloader failed where the app's own download

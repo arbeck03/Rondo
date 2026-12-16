@@ -366,7 +366,11 @@ class LocalPlaybackTarget
     _cancelRetry();
     if (_disposed || _pending == null || !_wantsPlay) return;
     final online = _isOnline?.call() ?? true;
-    if (online && _attempt > _skipAfter && !_skipTrack()) return;
+    // Octo's relay has done the one retry an external track gets.
+    final spent = _isExternal(_pending!.track)
+        ? _attempt > 0
+        : _attempt > _skipAfter;
+    if (online && spent && !_skipTrack()) return;
     final delay = _attempt == 0
         ? Duration.zero
         : online
@@ -380,6 +384,11 @@ class LocalPlaybackTarget
       _retry = null;
       unawaited(_attemptLoad());
     });
+  }
+
+  static bool _isExternal(AudioSource? source) {
+    final tag = source is IndexedAudioSource ? source.tag : null;
+    return tag is MediaItem && tag.extras?[externalTrackExtra] == true;
   }
 
   bool _skipTrack() {
