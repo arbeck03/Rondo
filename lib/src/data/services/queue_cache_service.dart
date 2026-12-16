@@ -129,7 +129,9 @@ class QueueCacheService {
 
   Future<int> pruneMissing() => _database.pruneMissing();
 
-  static const _ownCoversMarker = '.covers-from-songs';
+  /// Version 1 (build 311) could save a server error as a cover; this one
+  /// runs again after deleting those.
+  static const _ownCoversMarker = '.covers-from-songs-2';
 
   /// Covers saved before 1.2.6 came from the album's picture, and Navidrome
   /// gives an album without a cover of its own a picture of the artist's
@@ -139,6 +141,12 @@ class QueueCacheService {
     final root = DownloadPaths.root;
     if (root == null) return;
     final marker = File(p.join(root, _ownCoversMarker));
+    try {
+      final broken = await _covers.deleteBrokenCovers();
+      if (broken > 0) debugPrint('[QueueCache] broken covers deleted: $broken');
+    } on Object catch (error) {
+      debugPrint('[QueueCache] checking covers failed: $error');
+    }
     if (marker.existsSync()) return;
     try {
       final songs = [

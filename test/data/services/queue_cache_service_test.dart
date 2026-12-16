@@ -45,6 +45,8 @@ class _FakeDownloader implements CacheDownloader {
   Future<void> cancel(String id) async => cancelled.add(id);
 }
 
+const _jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2];
+
 class _MockMediaServerClient extends Mock implements MediaServerClient {}
 
 void main() {
@@ -93,7 +95,7 @@ void main() {
       covers: AlbumCoverStore(
         fetch: (uri) async {
           coverRequests.add(uri);
-          return [1, 2, 3];
+          return _jpeg;
         },
       ),
     );
@@ -343,7 +345,7 @@ void main() {
       await service.cache(shared, client);
       final cover = File(
         join(coversDir.path, 'album-1', DownloadPaths.coverFileName),
-      )..writeAsBytesSync([9]);
+      )..writeAsBytesSync([0xFF, 0xD8, 0xFF, 9]);
       coverRequests.clear();
 
       // The server now names the song's own picture.
@@ -355,7 +357,7 @@ void main() {
       await service.refreshSavedCovers(client);
 
       expect(coverRequests, [Uri.parse('http://server/cover/mf-a_own')]);
-      expect(cover.readAsBytesSync(), [1, 2, 3]);
+      expect(cover.readAsBytesSync(), _jpeg);
     });
 
     test('- reconciling keeps a downloaded album cover', () async {

@@ -11,7 +11,8 @@ void main() {
   late Directory root;
   late AlbumCoverStore store;
   final requested = <Uri>[];
-  List<int>? response = [1, 2, 3];
+  const jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2];
+  List<int>? response = jpeg;
 
   final artwork = Uri.parse('http://server/Items/album-1/Images/Primary');
 
@@ -22,7 +23,7 @@ void main() {
     root = await Directory.systemTemp.createTemp('covers');
     DownloadPaths.root = root.path;
     requested.clear();
-    response = [1, 2, 3];
+    response = jpeg;
     store = AlbumCoverStore(
       fetch: (uri) async {
         requested.add(uri);
@@ -42,8 +43,41 @@ void main() {
 
       expect(file, isNotNull);
       expect(coverOf('album-1').existsSync(), isTrue);
-      expect(coverOf('album-1').lengthSync(), 3);
+      expect(coverOf('album-1').lengthSync(), jpeg.length);
       expect(requested, [artwork]);
+    });
+
+    test('- never saves a server error as a cover', () async {
+      response = '{"subsonic-response":{"status":"failed"}}'.codeUnits;
+
+      expect(await store.ensure('album-1', artwork), isNull);
+      expect(coverOf('album-1').existsSync(), isFalse);
+
+      response = jpeg;
+      await store.ensure('album-1', artwork);
+      response = '<error code="70"/>'.codeUnits;
+      expect(await store.replace('album-1', artwork), isFalse);
+      expect(coverOf('album-1').readAsBytesSync(), jpeg);
+    });
+
+    test('- deletes saved covers that are not pictures', () async {
+      await store.ensure('album-1', artwork);
+      final broken = coverOf('album-2')
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync('{"subsonic-response":{"status":"failed"}}');
+
+      expect(await store.deleteBrokenCovers(), 1);
+      expect(broken.existsSync(), isFalse);
+      expect(coverOf('album-1').existsSync(), isTrue);
+    });
+
+    test('- knows pictures by their first bytes', () {
+      expect(AlbumCoverStore.isPicture(jpeg), isTrue);
+      expect(AlbumCoverStore.isPicture([0x89, 0x50, 0x4E, 0x47, 0x0D]), isTrue);
+      expect(AlbumCoverStore.isPicture('GIF89a'.codeUnits), isTrue);
+      expect(AlbumCoverStore.isPicture('RIFF....WEBPVP8 '.codeUnits), isTrue);
+      expect(AlbumCoverStore.isPicture('{"error":1}'.codeUnits), isFalse);
+      expect(AlbumCoverStore.isPicture(const []), isFalse);
     });
 
     test('- keeps a hostile album id inside the root', () async {
