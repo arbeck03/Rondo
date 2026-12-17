@@ -226,6 +226,26 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
     }
   }
 
+  /// Like [itemFor], but says nothing when the track can't be found: for
+  /// filling a queue around a song that already plays.
+  Future<LibraryItem?> quietItemFor(
+    CatalogAlbumDetail detail,
+    CatalogTrack track,
+  ) async {
+    final session = _ref.read(octoProvider.notifier).session;
+    if (session == null) return null;
+    try {
+      return await _find(session, detail, track, () {}, quiet: true);
+    } on OctoException catch (error) {
+      if (error.error == OctoError.auth) {
+        _ref.read(octoProvider.notifier).rejected();
+      }
+      return null;
+    } on Object {
+      return null;
+    }
+  }
+
   /// Every track of [detail] that can be played, in album order.
   Future<List<LibraryItem>> albumItems(CatalogAlbumDetail detail) async {
     final session = _ref.read(octoProvider.notifier).session;
@@ -284,8 +304,9 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
     OctoSession session,
     CatalogAlbumDetail detail,
     CatalogTrack wanted,
-    void Function() retry,
-  ) async {
+    void Function() retry, {
+    bool quiet = false,
+  }) async {
     final album = detail.album;
     final index = detail.tracks.indexWhere((t) => t.key == wanted.key);
     if (index < 0) return null;
@@ -294,7 +315,7 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
       library = await _checkLibrary(_ref, detail, [index]);
     }
     if (library.unchecked.contains(wanted.key)) {
-      _say(libraryCheckFailedMessage, retry);
+      if (!quiet) _say(libraryCheckFailedMessage, retry);
       return null;
     }
     if (library.owned[wanted.key] case final owned?) return owned;
@@ -308,7 +329,7 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
     );
     final id = ids[query.key];
     if (id == null) {
-      _say(notStreamableMessage, retry);
+      if (!quiet) _say(notStreamableMessage, retry);
       return null;
     }
     return library.songs[id] ?? _externalSong(id, album, query);

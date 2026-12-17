@@ -11,9 +11,35 @@ enum ColorTheme {
   mistPlum,
   oliveChartreuse,
   inkVolt,
-  cloudGrape;
+  cloudGrape,
+  blackAmber,
+  blackLilac,
+  blackJade,
+  blackRose,
+  blackVolt,
+  blackBone;
 
   static const ColorTheme fallback = ColorTheme.blackIce;
+
+  /// The order of the scheme picker: Black & Ice, the other true-black
+  /// (OLED) schemes, then the rest.
+  static const List<ColorTheme> pickerOrder = [
+    blackIce,
+    blackAmber,
+    blackLilac,
+    blackJade,
+    blackRose,
+    blackVolt,
+    blackBone,
+    graphiteAmber,
+    inkLilac,
+    deepSeaCoral,
+    oliveChartreuse,
+    inkVolt,
+    paperCobalt,
+    mistPlum,
+    cloudGrape,
+  ];
 
   /// The upstream colour themes and the palette closest to each.
   static const Map<String, ColorTheme> legacyNames = {

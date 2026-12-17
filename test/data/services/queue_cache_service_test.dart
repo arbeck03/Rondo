@@ -45,6 +45,8 @@ class _FakeDownloader implements CacheDownloader {
   Future<void> cancel(String id) async => cancelled.add(id);
 }
 
+const _jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2];
+
 class _MockMediaServerClient extends Mock implements MediaServerClient {}
 
 void main() {
@@ -93,7 +95,7 @@ void main() {
       covers: AlbumCoverStore(
         fetch: (uri) async {
           coverRequests.add(uri);
-          return [1, 2, 3];
+          return _jpeg;
         },
       ),
     );
@@ -317,6 +319,45 @@ void main() {
       expect(await database.cachedIds(), {'a'});
       expect(await other.cachedIds(), isEmpty);
       expect(theirFile.existsSync(), isFalse);
+    });
+
+    test('- saves old album covers again from a song picture, once', () async {
+      when(
+        () => client.imageUri(
+          any(),
+          kind: any(named: 'kind'),
+          size: any(named: 'size'),
+        ),
+      ).thenAnswer(
+        (call) => Uri.parse(
+          'http://server/cover/'
+          '${(call.positionalArguments.first as LibraryItem).images.primary}',
+        ),
+      );
+      // Cached before: the album's picture, shared with other albums.
+      const shared = LibraryItem(
+        id: 'a',
+        name: 'Papercut',
+        kind: ItemKind.song,
+        albumId: 'album-1',
+        images: ImageRefs(primary: 'al-album-1_shared'),
+      );
+      await service.cache(shared, client);
+      final cover = File(
+        join(coversDir.path, 'album-1', DownloadPaths.coverFileName),
+      )..writeAsBytesSync([0xFF, 0xD8, 0xFF, 9]);
+      coverRequests.clear();
+
+      // The server now names the song's own picture.
+      await database.insert(
+        shared.copyWith(images: const ImageRefs(primary: 'mf-a_own')),
+        file: File(join(filesDir.path, 'a.flac')),
+      );
+      await service.refreshSavedCovers(client);
+      await service.refreshSavedCovers(client);
+
+      expect(coverRequests, [Uri.parse('http://server/cover/mf-a_own')]);
+      expect(cover.readAsBytesSync(), _jpeg);
     });
 
     test('- reconciling keeps a downloaded album cover', () async {

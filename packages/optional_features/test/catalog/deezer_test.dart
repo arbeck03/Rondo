@@ -323,4 +323,54 @@ void main() {
       expect(waits, [const Duration(seconds: 4)]);
     });
   });
+
+  group('top tracks', () {
+    Map<String, Object?> track(int id, String title, int album) => {
+      'id': id,
+      'title': title,
+      'duration': 200,
+      'preview': 'https://cdnt-preview.dzcdn.net/$id.mp3',
+      'artist': {'id': 27, 'name': 'Daft Punk'},
+      'album': {
+        'id': album,
+        'title': 'Album $album',
+        'cover_xl': 'https://cdn-images.dzcdn.net/$album.jpg',
+      },
+    };
+
+    test('reads each track with its album, most played first', () async {
+      final fake = FakeDeezer({
+        'artist/27/top': {
+          'data': [
+            track(1, 'One More Time', 10),
+            track(2, 'Get Lucky', 20),
+            {'id': 3, 'title': 'No album'},
+          ],
+        },
+      });
+      final top = await sourceWith(fake).topTracks('27');
+
+      expect(top.map((t) => t.track.title), ['One More Time', 'Get Lucky']);
+      expect(top.first.track.duration, const Duration(seconds: 200));
+      expect(top.first.track.hasPreview, isTrue);
+      expect(top.first.album.id, '10');
+      expect(top.first.album.title, 'Album 10');
+      expect(top.first.album.artistName, 'Daft Punk');
+      expect(top.first.album.coverUrl, contains('10.jpg'));
+    });
+
+    test('is cached', () async {
+      final fake = FakeDeezer({
+        'artist/27/top': {
+          'data': [track(1, 'One More Time', 10)],
+        },
+      });
+      final source = sourceWith(fake, cache: MemoryCache());
+      await source.topTracks('27');
+      final again = await source.topTracks('27');
+
+      expect(again.single.track.title, 'One More Time');
+      expect(fake.calls, ['artist/27/top']);
+    });
+  });
 }

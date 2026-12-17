@@ -60,10 +60,14 @@ final _library = [
   _song('kpss-show', 'Eminem Show', 'Слава КПСС', genre: 'Rap'),
 ];
 
+final _index = LibraryIndex(_library);
+
+String _key(String id) => _index.keyOf(_index.byId[id]!)!;
+
 List<PlayRecord> _plays(Map<String, int> perSong) => [
   for (final MapEntry(key: id, value: count) in perSong.entries)
     for (var i = 0; i < count; i++)
-      (songId: id, at: _now.subtract(Duration(days: 1 + i))),
+      (key: _key(id), at: _now.subtract(Duration(days: 1 + i))),
 ];
 
 SearchRanker _ranker(
@@ -181,7 +185,7 @@ void main() {
     test('recent skips push a song down', () {
       final skips = [
         for (var i = 0; i < 6; i++)
-          (songId: 'em-lazy', at: _now.subtract(Duration(hours: i))),
+          (key: _key('em-lazy'), at: _now.subtract(Duration(hours: i))),
       ];
       final plain = _ranker('lazy boy').score(_byId('em-lazy'));
       final skipped = _ranker(

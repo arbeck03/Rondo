@@ -190,6 +190,64 @@ class LidarrAlbum {
   bool get isDownloaded => trackFileCount > 0 && percentOfTracks >= 100;
 }
 
+class LidarrTrack {
+  const LidarrTrack({
+    required this.id,
+    required this.title,
+    this.albumId = 0,
+    this.trackNumber = 0,
+    this.absoluteTrackNumber = 0,
+    this.mediumNumber = 1,
+    this.foreignRecordingId,
+    this.trackFileId = 0,
+    this.hasFile = false,
+  });
+
+  factory LidarrTrack.fromJson(Map<String, dynamic> json) => LidarrTrack(
+    id: (json['id'] as num?)?.toInt() ?? 0,
+    title: json['title'] as String? ?? '',
+    albumId: (json['albumId'] as num?)?.toInt() ?? 0,
+    // A string in Lidarr ("1", or "A1" on vinyl).
+    trackNumber: int.tryParse('${json['trackNumber'] ?? ''}') ?? 0,
+    absoluteTrackNumber: (json['absoluteTrackNumber'] as num?)?.toInt() ?? 0,
+    mediumNumber: (json['mediumNumber'] as num?)?.toInt() ?? 1,
+    foreignRecordingId: json['foreignRecordingId'] as String?,
+    trackFileId: (json['trackFileId'] as num?)?.toInt() ?? 0,
+    hasFile: json['hasFile'] as bool? ?? false,
+  );
+
+  final int id;
+  final String title;
+  final int albumId;
+  final int trackNumber;
+  final int absoluteTrackNumber;
+  final int mediumNumber;
+  final String? foreignRecordingId;
+  final int trackFileId;
+  final bool hasFile;
+
+  bool get hasTrackFile => hasFile && trackFileId > 0;
+}
+
+class LidarrTrackFile {
+  const LidarrTrackFile({
+    required this.id,
+    required this.path,
+    this.albumId = 0,
+  });
+
+  factory LidarrTrackFile.fromJson(Map<String, dynamic> json) =>
+      LidarrTrackFile(
+        id: (json['id'] as num?)?.toInt() ?? 0,
+        path: json['path'] as String? ?? '',
+        albumId: (json['albumId'] as num?)?.toInt() ?? 0,
+      );
+
+  final int id;
+  final String path;
+  final int albumId;
+}
+
 class LidarrQueueItem {
   const LidarrQueueItem({
     required this.id,

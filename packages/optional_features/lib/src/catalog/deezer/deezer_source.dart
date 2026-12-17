@@ -19,6 +19,9 @@ class DeezerCatalogSource implements CatalogSource {
   static const searchTtl = Duration(days: 1);
   static const detailTtl = Duration(days: 7);
 
+  /// An artist's releases are read daily, so a new one shows the next day.
+  static const discographyTtl = Duration(days: 1);
+
   /// How many search results [findArtist] considers.
   static const _searchCandidates = 10;
 
@@ -121,10 +124,44 @@ class DeezerCatalogSource implements CatalogSource {
     },
   );
 
+  /// The artist's most played tracks on Deezer, most played first, each with
+  /// the album it is on.
+  Future<List<CatalogTopTrack>> topTracks(
+    String artistId, {
+    int limit = topTracksLimit,
+  }) => _cache.list(
+    'top:$limit:$artistId',
+    topTracksTtl,
+    CatalogTopTrack.fromJson,
+    (top) => top.toJson(),
+    () async {
+      final page = await _api.get('artist/$artistId/top', {'limit': '$limit'});
+      return [
+        for (final json in _data(page))
+          if (json['album'] case final Map<Object?, Object?> album)
+            CatalogTopTrack(
+              track: _track(json),
+              album: _album(
+                album.map((key, value) => MapEntry('$key', value)),
+                artistName: _artistName(json),
+              ),
+            ),
+      ].take(limit).toList();
+    },
+  );
+
+  static const topTracksLimit = 50;
+  static const topTracksTtl = Duration(days: 1);
+
+  static String? _artistName(Map<String, Object?> json) {
+    final artist = json['artist'];
+    return artist is Map ? _string(artist['name']) : null;
+  }
+
   @override
   Future<List<CatalogAlbum>> albums(String artistId) => _cache.list(
     'albums:$artistId',
-    detailTtl,
+    discographyTtl,
     CatalogAlbum.fromJson,
     (album) => album.toJson(),
     () async {

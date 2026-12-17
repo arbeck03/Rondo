@@ -12,7 +12,6 @@ import 'package:jplayer/src/core/downloads/download_paths.dart';
 import 'package:jplayer/src/core/enums/download_status.dart';
 import 'package:jplayer/src/core/lyrics/lyrics_source.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
-import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/data/providers/download_database_provider.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/data/services/download_service.dart';
@@ -128,7 +127,7 @@ class DownloadManager {
         if (albumId != null && !song.octoExternal) {
           await _service.downloadAlbumCover(
             albumId,
-            client.imageUri(song, kind: ImageKind.album),
+            client.imageUri(song),
           );
         }
         _revision.bump();
@@ -146,7 +145,12 @@ class DownloadManager {
             album,
             files: [for (final (_, file) in stored) file],
           );
-          await _service.downloadAlbumCover(album.id, client.imageUri(album));
+          // A song's own picture: an album without a cover of its own gets a
+          // picture shared with the artist's other albums from the server.
+          await _service.downloadAlbumCover(
+            album.id,
+            client.imageUri(stored.first.$1) ?? client.imageUri(album),
+          );
         });
       });
 
@@ -260,7 +264,7 @@ class DownloadManager {
       for (final MapEntry(key: albumId, value: song) in covers.entries) {
         await _service.downloadAlbumCover(
           albumId,
-          client.imageUri(song, kind: ImageKind.album),
+          client.imageUri(song),
         );
       }
       await _service.downloadAlbumCover(playlist.id, client.imageUri(playlist));

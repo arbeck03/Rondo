@@ -7,6 +7,7 @@ import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
+import 'package:jplayer/src/presentation/desktop/design/dialog.dart';
 import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_routes.dart';
@@ -53,6 +54,20 @@ class _DeskHost extends ContextMenuHost {
   @override
   Future<void> editCover(BuildContext context, LibraryItem playlist) =>
       showCoverEditorDialog(context, playlist);
+
+  @override
+  Future<bool> confirm(
+    BuildContext context, {
+    required String title,
+    required String message,
+    required String confirmLabel,
+  }) => confirmDesk(
+    context,
+    title: title,
+    message: message,
+    confirmLabel: confirmLabel,
+    cancelLabel: S.of(context).cancel,
+  );
 }
 
 /// Left out on desktop for now: the smart playlist editor (Q9).
@@ -84,6 +99,8 @@ DeskIcons _iconOf(ContextMenuEntry entry, {required bool active}) =>
       ContextMenuEntry.addToLibrary => DeskIcons.plus,
       ContextMenuEntry.showFullAlbum => DeskIcons.lines,
       ContextMenuEntry.preview => DeskIcons.play,
+      ContextMenuEntry.downloadToServer => DeskIcons.download,
+      ContextMenuEntry.deleteFromServer => DeskIcons.trash,
       ContextMenuEntry.editCover => DeskIcons.image,
       ContextMenuEntry.editSmartRules ||
       ContextMenuEntry.saveSmartAsPlaylist => DeskIcons.filter,

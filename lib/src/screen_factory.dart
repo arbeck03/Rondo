@@ -50,6 +50,32 @@ class ScreenFactory {
     );
   }
 
+  Page<void> artistPopularPage(
+    BuildContext context,
+    GoRouterState router,
+  ) {
+    final artist = itemParam(router, 'artist');
+    return CupertinoPage(
+      key: _pageKey(router, 'artist-popular', artist.id),
+      child: ArtistPopularPage(artist: artist),
+    );
+  }
+
+  Page<void> artistDiscographyPage(
+    BuildContext context,
+    GoRouterState router,
+  ) {
+    final artist = itemParam(router, 'artist');
+    final params = router.extra! as Map<String, dynamic>;
+    return CupertinoPage(
+      key: _pageKey(router, 'artist-discography', artist.id),
+      child: ArtistDiscographyPage(
+        artist: artist,
+        initialFilter: params['filter'] as String?,
+      ),
+    );
+  }
+
   Page<void> catalogArtistPage(
     BuildContext context,
     GoRouterState router,

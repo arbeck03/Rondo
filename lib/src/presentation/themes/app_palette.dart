@@ -48,6 +48,12 @@ class AppPalette extends ThemeExtension<AppPalette> {
     ColorTheme.oliveChartreuse => oliveChartreuse,
     ColorTheme.inkVolt => inkVolt,
     ColorTheme.cloudGrape => cloudGrape,
+    ColorTheme.blackAmber => blackAmber,
+    ColorTheme.blackLilac => blackLilac,
+    ColorTheme.blackJade => blackJade,
+    ColorTheme.blackRose => blackRose,
+    ColorTheme.blackVolt => blackVolt,
+    ColorTheme.blackBone => blackBone,
   };
 
   static AppPalette from(BuildContext context) =>
@@ -188,6 +194,87 @@ class AppPalette extends ThemeExtension<AppPalette> {
     onShuffle: Color(0xFF03080A),
     favourite: Color(0xFFE5452B),
     downloaded: Color(0xFF0068E8),
+  );
+
+  // ---- true black (OLED), from the "Rondo OLED palettes" design ----
+
+  static const blackAmber = AppPalette(
+    name: 'Black & Amber',
+    brightness: Brightness.dark,
+    background: Color(0xFF000000),
+    surface: Color(0xFF14110D),
+    raised: Color(0xFF29241D),
+    text: Color(0xFFF6F2EC),
+    muted: Color(0xFFA9A196),
+    accent: Color(0xFFFFB547),
+    onAccent: Color(0xFF2A1800),
+    error: _darkError,
+  );
+
+  static const blackLilac = AppPalette(
+    name: 'Black & Lilac',
+    brightness: Brightness.dark,
+    background: Color(0xFF000000),
+    surface: Color(0xFF111019),
+    raised: Color(0xFF25222F),
+    text: Color(0xFFF3F1FA),
+    muted: Color(0xFFA6A2B8),
+    accent: Color(0xFFC2B4FF),
+    onAccent: Color(0xFF1A1238),
+    error: _darkError,
+  );
+
+  static const blackJade = AppPalette(
+    name: 'Black & Jade',
+    brightness: Brightness.dark,
+    background: Color(0xFF000000),
+    surface: Color(0xFF0D1312),
+    raised: Color(0xFF1D2725),
+    text: Color(0xFFEFF7F4),
+    muted: Color(0xFF97A8A3),
+    accent: Color(0xFF4FE3A8),
+    onAccent: Color(0xFF00281A),
+    error: _darkError,
+  );
+
+  /// Error is deeper than the coral-pink accent, so it never reads as it.
+  static const blackRose = AppPalette(
+    name: 'Black & Rose',
+    brightness: Brightness.dark,
+    background: Color(0xFF000000),
+    surface: Color(0xFF150F12),
+    raised: Color(0xFF2A2126),
+    text: Color(0xFFFAF1F4),
+    muted: Color(0xFFAE9EA5),
+    accent: Color(0xFFFF8FC0),
+    onAccent: Color(0xFF33061B),
+    error: Color(0xFFFF5A5F),
+  );
+
+  static const blackVolt = AppPalette(
+    name: 'Black & Volt',
+    brightness: Brightness.dark,
+    background: Color(0xFF000000),
+    surface: Color(0xFF0E1113),
+    raised: Color(0xFF1E2427),
+    text: Color(0xFFFBFBFD),
+    muted: Color(0xFF9BA3A8),
+    accent: Color(0xFFC8FF00),
+    onAccent: Color(0xFF000000),
+    error: _darkError,
+  );
+
+  static const blackBone = AppPalette(
+    name: 'Black & Bone',
+    brightness: Brightness.dark,
+    background: Color(0xFF000000),
+    surface: Color(0xFF121212),
+    raised: Color(0xFF262626),
+    text: Color(0xFFF2F0EB),
+    muted: Color(0xFFA3A19C),
+    accent: Color(0xFFECE4D4),
+    onAccent: Color(0xFF000000),
+    error: _darkError,
   );
 
   final String name;

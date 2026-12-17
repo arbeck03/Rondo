@@ -61,6 +61,11 @@ class ForwardCacheNotifier extends StateNotifier<Set<String>> {
     try {
       await _currentService.reconcile();
       if (!mounted) return;
+      unawaited(
+        _currentService.refreshSavedCovers(
+          _ref.read(mediaServerClientProvider),
+        ),
+      );
       await _applyLimit();
     } on Object catch (error) {
       debugPrint('[ForwardCache] bootstrap failed: $error');

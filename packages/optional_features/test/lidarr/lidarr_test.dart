@@ -379,6 +379,89 @@ void main() {
     });
   });
 
+  group('files', () {
+    test('tracks of an album carry their file', () async {
+      final (client, adapter) = clientWith({
+        'GET track': const FakeReply('''[
+          {"id": 31, "albumId": 4, "title": "Hit the Lights",
+           "trackNumber": "1", "absoluteTrackNumber": 1, "mediumNumber": 1,
+           "foreignRecordingId": "rec-1", "trackFileId": 4128,
+           "hasFile": true},
+          {"id": 32, "albumId": 4, "title": "B-side", "trackNumber": "A2",
+           "mediumNumber": 2, "trackFileId": 0, "hasFile": false}
+        ]'''),
+      });
+
+      final tracks = await client.tracks(albumId: 4);
+
+      expect(adapter.requests.single.uri.queryParameters, {'albumId': '4'});
+      expect(tracks.first.trackFileId, 4128);
+      expect(tracks.first.hasTrackFile, isTrue);
+      expect(tracks.first.trackNumber, 1);
+      expect(tracks.first.foreignRecordingId, 'rec-1');
+      expect(tracks.last.trackNumber, 0);
+      expect(tracks.last.mediumNumber, 2);
+      expect(tracks.last.hasTrackFile, isFalse);
+    });
+
+    test('deleting a file, monitoring and rescanning', () async {
+      final (client, adapter) = clientWith({
+        'DELETE trackfile/4128': const FakeReply('{}'),
+        'PUT album/monitor': const FakeReply('[]', 202),
+        'POST command': const FakeReply('{"id": 1}', 201),
+      });
+
+      await client.deleteTrackFile(4128);
+      await client.setAlbumsMonitored([4, 5], monitored: false);
+      await client.rescanFolders(['/music']);
+
+      expect(adapter.requests.map((r) => '${r.method} ${r.uri.path}'), [
+        'DELETE /api/v1/trackfile/4128',
+        'PUT /api/v1/album/monitor',
+        'POST /api/v1/command',
+      ]);
+      expect(adapter.bodies.skip(1), [
+        {
+          'albumIds': [4, 5],
+          'monitored': false,
+        },
+        {
+          'name': 'RescanFolders',
+          'folders': ['/music'],
+          'filter': 'Known',
+          'addNewArtists': false,
+        },
+      ]);
+    });
+
+    test('unmapped files are listed with their path', () async {
+      final (client, adapter) = clientWith({
+        'GET trackfile': const FakeReply('''[
+          {"id": 1013, "artistId": 0, "albumId": 0,
+           "path": "/music/A/B (2012)/A - B - 19 - C.flac"}
+        ]'''),
+      });
+
+      final files = await client.unmappedTrackFiles();
+
+      expect(adapter.requests.single.uri.queryParameters, {
+        'unmapped': 'true',
+      });
+      expect(files.single.id, 1013);
+      expect(files.single.path, '/music/A/B (2012)/A - B - 19 - C.flac');
+    });
+
+    test('a file Lidarr does not have fails', () async {
+      final (client, _) = clientWith({});
+      await expectLater(
+        client.deleteTrackFile(9),
+        throwsA(
+          isA<LidarrException>().having((e) => e.statusCode, 'status', 404),
+        ),
+      );
+    });
+  });
+
   group('queue', () {
     test('reads progress and filters by artist', () async {
       final (client, adapter) = clientWith({

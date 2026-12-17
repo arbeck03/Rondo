@@ -40,6 +40,7 @@ class LibraryIndex {
       if (recordingMbidOf(song) case final mbid?) {
         _byMbid.putIfAbsent(mbid, () => song.id);
       }
+      if (keyOf(song) case final key?) (_idsByKey[key] ??= []).add(song.id);
       if (familyOf(song) case final family? when family != GenreFamily.other) {
         final counts = _familyCounts[keys.firstOrNull ?? ''] ??= {};
         counts[family] = (counts[family] ?? 0) + 1;
@@ -60,16 +61,15 @@ class LibraryIndex {
   final Map<String, String> artistNames = {};
 
   final Map<String, String> _byArtistTitle = {};
+  final Map<String, List<String>> _idsByKey = {};
+  final Map<String, String?> _keys = {};
+  final Map<String, Map<String, double>> _artistStyles = {};
+  final Map<String, Map<String, double>> _styles = {};
   final Map<String, String> _byMbid = {};
   final Map<String, Map<GenreFamily, int>> _familyCounts = {};
   final Map<String, GenreFamily> _artistFamily = {};
 
-  /// Separators of credits tagged as one artist: "A, B", "A & B",
-  /// "A feat. B", "A x B".
-  static final _combined = RegExp(
-    r'\s*(?:,|&|;|/|\bfeat\.?|\bft\.?|\bfeaturing|\bx\b|\bvs\.?|\bwith)\s+',
-    caseSensitive: false,
-  );
+  static RegExp get _combined => creditSeparators;
 
   /// Artist names (keys) that appear on their own somewhere in the library.
   final Set<String> _soloArtists = {};
@@ -114,6 +114,97 @@ class LibraryIndex {
     final names = _artistNamesOf(song);
     return names.isEmpty ? '' : splitCredit(names.first).first;
   }
+
+  // -------------------------------------------------------------------------
+  // Track keys.
+
+  /// The song's [trackKey]; works for songs outside the library too.
+  String? keyOf(LibraryItem song) => _keys.putIfAbsent(song.id, () {
+    final names = _artistNamesOf(song);
+    return trackKey(names.isEmpty ? '' : names.first, song.name);
+  });
+
+  /// The library songs with [key]: usually one, more for copies of a song
+  /// on several albums.
+  List<String> idsOfKey(String key) => _idsByKey[key] ?? const [];
+
+  LibraryItem? songOfKey(String key) {
+    final ids = _idsByKey[key];
+    return ids == null ? null : byId[ids.first];
+  }
+
+  /// Keys of songs in the library.
+  Iterable<String> get keys => _idsByKey.keys;
+
+  /// The key a ListenBrainz listen counts under: the library song's when
+  /// it matches one, else the listen's own.
+  String? keyForListen(HistoryListen listen) {
+    if (matchListen(listen) case final id?) return keyOf(byId[id]!);
+    final title = listen.trackName;
+    if (title == null) return null;
+    final artist =
+        listen.artistCredit ?? listen.artists.firstOrNull?.name ?? '';
+    return trackKey(artist, title);
+  }
+
+  /// The key a track named elsewhere counts under.
+  String? keyForNamed(NamedTrack track) {
+    if (match(track) case final id?) return keyOf(byId[id]!);
+    return trackKey(track.artist, track.title);
+  }
+
+  /// The song with [key]: the library's copy, else a stand-in that carries
+  /// only the (reduced) artist and title, enough to compare it with others.
+  LibraryItem itemForKey(String key) =>
+      songOfKey(key) ??
+      LibraryItem(
+        id: 'key:$key',
+        name: titleOfKey(key),
+        kind: ItemKind.song,
+        artists: [ArtistRef(id: '', name: artistOfKey(key))],
+      );
+
+  /// The artist keys a song counted under [key] belongs to.
+  List<String> artistKeysOfKey(String key) {
+    final song = songOfKey(key);
+    return song == null ? [artistOfKey(key)] : artistKeys(song);
+  }
+
+  // -------------------------------------------------------------------------
+  // Style: genre words, for songs and artists.
+
+  /// The genre words of an artist's library songs, as shares of them.
+  Map<String, double> artistStyle(String artistKey) =>
+      _artistStyles.putIfAbsent(artistKey, () {
+        final songs = byArtist[artistKey];
+        if (songs == null || songs.isEmpty) return const {};
+        final sum = <String, double>{};
+        for (final song in songs) {
+          for (final MapEntry(:key, :value) in genreTokens(
+            song.genres,
+          ).entries) {
+            sum[key] = (sum[key] ?? 0) + value;
+          }
+        }
+        return {
+          for (final MapEntry(:key, :value) in sum.entries)
+            key: value / songs.length,
+        };
+      });
+
+  /// The song's own genre words, with half the weight of its main artist's
+  /// usual ones, so an untagged song still has a style.
+  Map<String, double> styleOf(LibraryItem song) =>
+      _styles.putIfAbsent(song.id, () {
+        final style = {...genreTokens(song.genres)};
+        final artist = mainArtistKey(song);
+        if (artist != null) {
+          for (final MapEntry(:key, :value) in artistStyle(artist).entries) {
+            style[key] = (style[key] ?? 0) + 0.5 * value;
+          }
+        }
+        return style;
+      });
 
   int get length => byId.length;
   Iterable<LibraryItem> get songs => byId.values;

@@ -94,7 +94,10 @@ void main() {
         plays: [
           for (final (i, song) in liked.take(400).indexed)
             for (var n = 0; n < 1 + i % 4; n++)
-              (songId: song.id, at: now.subtract(Duration(hours: 3 + i + n))),
+              (
+                key: library.keyOf(song)!,
+                at: now.subtract(Duration(hours: 3 + i + n)),
+              ),
         ],
         now: now,
       );

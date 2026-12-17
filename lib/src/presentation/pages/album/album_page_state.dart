@@ -13,6 +13,7 @@ import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/album/album_page.dart';
 import 'package:jplayer/src/presentation/pages/album/missing_track_row.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/download_missing_to_server.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
@@ -60,6 +61,17 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     unawaited(_loadSongs());
     unawaited(_loadDescription());
     playingSongId.value = ref.read(barSongProvider)?.id;
+    // Songs whose files were just deleted leave at once; the server forgets
+    // them at its next scan.
+    ref.listenManual<Set<String>>(deletedServerSongsProvider, (_, deleted) {
+      if (!mounted || !songs.any((song) => deleted.contains(song.id))) return;
+      setState(() {
+        songs = [
+          for (final song in songs)
+            if (!deleted.contains(song.id)) song,
+        ];
+      });
+    });
     ref.listenManual<String?>(barSongProvider.select((song) => song?.id), (
       _,
       songId,
@@ -259,6 +271,31 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
               : libraryAlbumKey(album, songCount: songs.length);
         });
       },
+    );
+  }
+
+  /// "Download missing songs to server": has the server fetch the songs of
+  /// the album the library lacks, for Lidarr to pick up. Only with Lidarr
+  /// connected and Octo set up.
+  ContextMenuAction? downloadMissingAction() {
+    if (!canDownloadMissingToServer(ref)) return null;
+    return ContextMenuAction(
+      entry: ContextMenuEntry.downloadToServer,
+      icon: const Icon(Icons.cloud_download_outlined),
+      label: const Text('Download missing songs to server'),
+      run: _downloadMissing,
+    );
+  }
+
+  Future<void> _downloadMissing() {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    return downloadMissingToServer(
+      ref,
+      fullAlbumKey ?? libraryAlbumKey(album, songCount: songs.length),
+      albumName: album.name,
+      say: (text) => messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(text))),
     );
   }
 

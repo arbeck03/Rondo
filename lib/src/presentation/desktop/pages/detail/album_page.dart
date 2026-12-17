@@ -22,6 +22,7 @@ import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
 import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/disc_sections.dart';
+import 'package:jplayer/src/presentation/utils/download_missing_to_server.dart';
 import 'package:jplayer/src/presentation/utils/toggle_favourite.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -183,7 +184,7 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
           position: position,
           scope: scope,
           onLike: item.kind == ItemKind.song ? _likeSong : null,
-          extra: [?_fullAlbumEntry(item)],
+          extra: [?_fullAlbumEntry(item), ?_downloadMissingEntry(item)],
         ),
       );
 
@@ -208,6 +209,25 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
               : libraryAlbumKey(_album, songCount: _songs.length);
         });
       },
+    );
+  }
+
+  /// "Download missing songs to server", with Lidarr and Octo set up.
+  DeskMenuItem? _downloadMissingEntry(LibraryItem item) {
+    if (item.kind != ItemKind.album || !canDownloadMissingToServer(ref)) {
+      return null;
+    }
+    return DeskMenuItem(
+      label: 'Download missing songs to server',
+      icon: DeskIcons.download,
+      onSelected: () => unawaited(
+        downloadMissingToServer(
+          ref,
+          _fullKey ?? libraryAlbumKey(_album, songCount: _songs.length),
+          albumName: _album.name,
+          say: _say,
+        ),
+      ),
     );
   }
 

@@ -104,6 +104,7 @@ class _MobileAlbumPageState extends ConsumerState<MobileAlbumPage>
                   context,
                   actions: [
                     ?fullAlbumAction(),
+                    ?downloadMissingAction(),
                     ...contextMenuActions(
                       context,
                       ref,

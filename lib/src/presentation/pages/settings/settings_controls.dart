@@ -204,7 +204,7 @@ class ColorThemePicker extends ConsumerWidget {
     final theme = Theme.of(context);
     final selected = ref.watch(colorThemeProvider);
     final swatches = [
-      for (final option in ColorTheme.values)
+      for (final option in ColorTheme.pickerOrder)
         _ColorThemeSwatch(
           colors: AppColors.of(option),
           label: AppPalette.of(option).name,
@@ -263,12 +263,8 @@ class ColorSchemeGrid extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = AppPalette.from(context);
     final selected = ref.watch(colorThemeProvider);
-    // The design's order: the default scheme first, then the rest.
-    final options = [
-      ColorTheme.blackIce,
-      for (final option in ColorTheme.values)
-        if (option != ColorTheme.blackIce) option,
-    ];
+    // The default scheme first, then the other true-black ones.
+    const options = ColorTheme.pickerOrder;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

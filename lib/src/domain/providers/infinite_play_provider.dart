@@ -78,8 +78,6 @@ class InfinitePlayNotifier extends StateNotifier<Set<String>> {
       playback.currentMediaIndex ?? -1,
     );
     if (current == null || current.isRadioStream) return;
-    // Mixes are seeded with song IDs, which external tracks must not give.
-    if (playback.songs.any((song) => song.octoExternal)) return;
 
     _extending = true;
     final anchor = playback.songs.last.id;
@@ -136,10 +134,11 @@ class InfinitePlayNotifier extends StateNotifier<Set<String>> {
       return null;
     }
     if (recommender == null || !mounted) return null;
-    final seeds = [
-      for (final song in playback.songs.reversed)
-        if (song.kind == ItemKind.song && !song.isRadioStream) song,
-    ].take(5).toList();
+    final feedback = _ref.read(sessionFeedbackProvider);
+    final seeds = infinitePlaySeeds(
+      playback.songs,
+      skipped: feedback.skippedIds,
+    );
     if (seeds.isEmpty) return null;
 
     var pool = recommender.library.songs.toList();
@@ -150,25 +149,38 @@ class InfinitePlayNotifier extends StateNotifier<Set<String>> {
           .getCompletedSongs();
       pool = [for (final song in downloaded) song.item];
     } else {
-      final similar = await _mixFor(
-        _ref.read(mediaServerClientProvider),
-        seeds.first,
-      );
-      serverSimilar = {for (final song in similar) song.id};
+      // The server knows its own songs only, not Octo's.
+      final client = _ref.read(mediaServerClientProvider);
+      final similar = await Future.wait([
+        for (final seed in seeds.where((s) => !s.octoExternal).take(2))
+          _mixFor(client, seed),
+      ]);
+      serverSimilar = {
+        for (final mix in similar)
+          for (final song in mix) song.id,
+      };
     }
     return recommender.continueFrom(
       seeds: seeds,
       pool: pool,
       exclude: {for (final song in playback.songs) song.id, ...state},
+      excludeKeys: {
+        for (final song in playback.songs) ?recommender.keyOf(song),
+      },
       serverSimilar: serverSimilar,
+      steer: recommender.steerFrom(feedback),
     );
   }
 
   /// The previous behaviour: the server's similar songs for a few seeds.
   Future<List<LibraryItem>?> _serverMixes(PlaybackState playback) async {
+    // Mixes are seeded with the server's IDs, which Octo songs do not have.
     final seeds = pickInfinitePlaySeeds(
-      playback.songs,
-      set: playback.album,
+      [
+        for (final song in playback.songs)
+          if (!song.octoExternal) song,
+      ],
+      set: playback.album?.octoExternal ?? false ? null : playback.album,
       random: _random,
     );
     if (seeds.isEmpty) return null;
@@ -204,6 +216,21 @@ final infinitePlayProvider =
     StateNotifierProvider<InfinitePlayNotifier, Set<String>>(
       InfinitePlayNotifier.new,
     );
+
+/// The songs Infinite Play continues from: the last [count] songs of the
+/// queue, newest first, leaving out those skipped in this session (a skip
+/// should not steer towards the song skipped).
+List<LibraryItem> infinitePlaySeeds(
+  List<LibraryItem> songs, {
+  Set<String> skipped = const {},
+  int count = 5,
+}) => [
+  for (final song in songs.reversed)
+    if (song.kind == ItemKind.song &&
+        !song.isRadioStream &&
+        !skipped.contains(song.id))
+      song,
+].take(count).toList();
 
 List<LibraryItem> pickInfinitePlaySeeds(
   List<LibraryItem> songs, {

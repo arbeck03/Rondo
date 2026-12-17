@@ -47,6 +47,11 @@ final _library = [
     for (var i = 0; i < 8; i++) _song('${nameKey(artist)}-$i', artist, genre),
 ];
 
+final _index = LibraryIndex(_library);
+
+/// The track key of a song of [_library].
+String _k(String id) => _index.keyOf(_index.byId[id]!)!;
+
 List<PlayRecord> _plays(
   Map<String, int> perSong, {
   Duration ago = Duration.zero,
@@ -56,7 +61,7 @@ List<PlayRecord> _plays(
   for (final MapEntry(key: id, value: count) in perSong.entries) {
     for (var i = 0; i < count; i++) {
       plays.add((
-        songId: id,
+        key: _k(id),
         at: _now
             .subtract(ago)
             .subtract(Duration(days: 1, minutes: minute++ * 5)),
@@ -164,12 +169,12 @@ void main() {
     final at = DateTime.utc(2026, 12, 1, 10);
     final merged = mergePlays(
       [
-        (songId: 'a', at: at),
-        (songId: 'b', at: at.add(const Duration(hours: 1))),
+        (key: 'a', at: at),
+        (key: 'b', at: at.add(const Duration(hours: 1))),
       ],
-      [(songId: 'a', at: at.add(const Duration(minutes: 2)))],
+      [(key: 'a', at: at.add(const Duration(minutes: 2)))],
     );
-    expect(merged.map((p) => p.songId), ['a', 'b']);
+    expect(merged.map((p) => p.key), ['a', 'b']);
   });
 
   group('TasteProfile', () {
@@ -193,7 +198,7 @@ void main() {
       final skipped = TasteProfile.build(
         library: library,
         plays: plays,
-        skips: [for (var i = 0; i < 5; i++) (songId: 'rammstein-1', at: _now)],
+        skips: [for (var i = 0; i < 5; i++) (key: _k('rammstein-1'), at: _now)],
         now: _now,
       );
       final clean = TasteProfile.build(
@@ -210,7 +215,9 @@ void main() {
   group('frequency', () {
     test('a song just played is held back, then recovers', () {
       final recommender = _recommender(
-        plays: [(songId: 'air-0', at: _now.subtract(const Duration(hours: 1)))],
+        plays: [
+          (key: _k('air-0'), at: _now.subtract(const Duration(hours: 1))),
+        ],
       );
       final song = recommender.library.byId['air-0']!;
       expect(recommender.frequency(song), 0.02);
@@ -222,7 +229,7 @@ void main() {
 
     test('a skipped song comes up less often', () {
       final recommender = _recommender(
-        skips: [(songId: 'air-1', at: _now), (songId: 'air-1', at: _now)],
+        skips: [(key: _k('air-1'), at: _now), (key: _k('air-1'), at: _now)],
       );
       final skipped = recommender.library.byId['air-1']!;
       final other = recommender.library.byId['air-2']!;
@@ -406,12 +413,12 @@ void main() {
   test('ListeningGraph links songs played in one session', () {
     final library = LibraryIndex(_library);
     final graph = ListeningGraph.fromPlays([
-      (songId: 'air-0', at: _now),
-      (songId: 'eminem-0', at: _now.add(const Duration(minutes: 4))),
-      (songId: 'air-1', at: _now.add(const Duration(hours: 3))),
+      (key: _k('air-0'), at: _now),
+      (key: _k('eminem-0'), at: _now.add(const Duration(minutes: 4))),
+      (key: _k('air-1'), at: _now.add(const Duration(hours: 3))),
     ], library);
-    expect(graph.songLink('air-0', 'eminem-0'), greaterThan(0));
-    expect(graph.songLink('eminem-0', 'air-1'), 0);
+    expect(graph.songLink(_k('air-0'), _k('eminem-0')), greaterThan(0));
+    expect(graph.songLink(_k('eminem-0'), _k('air-1')), 0);
     expect(graph.artistLink('air', 'eminem'), greaterThan(0));
   });
 }

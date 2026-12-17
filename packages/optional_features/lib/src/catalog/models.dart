@@ -175,6 +175,25 @@ class CatalogAlbumDetail {
   };
 }
 
+/// One of an artist's most played tracks, with the album it is on.
+class CatalogTopTrack {
+  const CatalogTopTrack({required this.track, required this.album});
+
+  factory CatalogTopTrack.fromJson(Map<String, dynamic> json) =>
+      CatalogTopTrack(
+        track: CatalogTrack.fromJson(json['track'] as Map<String, dynamic>),
+        album: CatalogAlbum.fromJson(json['album'] as Map<String, dynamic>),
+      );
+
+  final CatalogTrack track;
+  final CatalogAlbum album;
+
+  Map<String, Object?> toJson() => {
+    'track': track.toJson(),
+    'album': album.toJson(),
+  };
+}
+
 String normalizeCatalogName(String value) => value
     .toLowerCase()
     .replaceAll('&', 'and')

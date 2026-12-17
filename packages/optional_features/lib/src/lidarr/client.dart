@@ -204,9 +204,46 @@ class LidarrClient {
     return LidarrAlbum.fromJson(await _send('POST', 'album', body));
   }
 
-  Future<void> monitorAlbum(int albumId) => _send('PUT', 'album/monitor', {
-    'albumIds': [albumId],
-    'monitored': true,
+  Future<void> monitorAlbum(int albumId) =>
+      setAlbumsMonitored([albumId], monitored: true);
+
+  /// Sets the monitored flag of [albumIds] to [monitored].
+  Future<void> setAlbumsMonitored(
+    List<int> albumIds, {
+    required bool monitored,
+  }) => _send('PUT', 'album/monitor', {
+    'albumIds': albumIds,
+    'monitored': monitored,
+  });
+
+  /// The tracks of album [albumId], with the file each one has, if any.
+  Future<List<LidarrTrack>> tracks({required int albumId}) => _list(
+    'track',
+    LidarrTrack.fromJson,
+    query: {'albumId': '$albumId'},
+  );
+
+  /// Files in Lidarr's root folders that belong to no album it has.
+  Future<List<LidarrTrackFile>> unmappedTrackFiles() => _list(
+    'trackfile',
+    LidarrTrackFile.fromJson,
+    query: {'unmapped': 'true'},
+  );
+
+  /// Deletes the file [trackFileId] from disk (or Lidarr's recycle bin). The
+  /// album and its monitoring stay as they are; the track becomes missing.
+  Future<void> deleteTrackFile(int trackFileId) async {
+    await _request<Object?>('DELETE', 'trackfile/$trackFileId');
+  }
+
+  /// Has Lidarr look for new files in [folders] and import the ones that
+  /// belong to artists it has. Files it already knows are skipped, and no
+  /// artist is added.
+  Future<void> rescanFolders(List<String> folders) => _send('POST', 'command', {
+    'name': 'RescanFolders',
+    'folders': folders,
+    'filter': 'Known',
+    'addNewArtists': false,
   });
 
   Future<void> searchAlbum(int albumId) => _send('POST', 'command', {

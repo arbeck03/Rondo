@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:jplayer/src/core/recommendations/session_feedback.dart';
 import 'package:jplayer/src/core/scrobbling/listen_tracker.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 
@@ -15,6 +16,22 @@ class SkipEvent {
   final DateTime at;
 
   /// How far into the song it was left.
+  final Duration position;
+}
+
+/// A song of the queue that the queue moved on from.
+@immutable
+class SongEnd {
+  const SongEnd({
+    required this.song,
+    required this.outcome,
+    required this.at,
+    required this.position,
+  });
+
+  final LibraryItem song;
+  final ListenOutcome outcome;
+  final DateTime at;
   final Duration position;
 }
 
@@ -44,18 +61,32 @@ class SkipDetector {
     _counted = false;
   }
 
+  /// The skip, if [state] shows the queue leaving a library song early.
   SkipEvent? update(PlaybackState state) {
+    final end = track(state);
+    if (end == null ||
+        end.outcome != ListenOutcome.skipped ||
+        end.song.octoExternal) {
+      return null;
+    }
+    return SkipEvent(songId: end.song.id, at: end.at, position: end.position);
+  }
+
+  /// How the previous song ended, if [state] shows the queue moving on from
+  /// a song that was playing: skipped, or listened to. Songs from Octo count
+  /// too; [update] leaves them out.
+  SongEnd? track(PlaybackState state) {
     final index = state.currentMediaIndex;
     final song = index == null ? null : state.songs.elementAtOrNull(index);
     final key = '${state.album?.id}/${state.sourceId}';
-    if (song == null || song.isRadioStream || song.octoExternal) {
+    if (song == null || song.isRadioStream) {
       reset();
       return null;
     }
     final previous = _song;
     if (previous == null || previous.id != song.id) {
       final event = previous != null && _queueKey == key
-          ? _skipOf(previous)
+          ? _endOf(previous)
           : null;
       reset();
       _song = song;
@@ -71,13 +102,18 @@ class SkipDetector {
     return null;
   }
 
-  SkipEvent? _skipOf(LibraryItem song) {
-    if (!_played || _counted) return null;
-    if (_position >= ListenTracker.thresholdFor(song)) return null;
+  SongEnd? _endOf(LibraryItem song) {
+    if (!_played) return null;
     final duration = song.duration;
-    if (duration > Duration.zero && duration - _position <= endMargin) {
-      return null;
-    }
-    return SkipEvent(songId: song.id, at: _clock(), position: _position);
+    final skipped =
+        !_counted &&
+        _position < ListenTracker.thresholdFor(song) &&
+        !(duration > Duration.zero && duration - _position <= endMargin);
+    return SongEnd(
+      song: song,
+      outcome: skipped ? ListenOutcome.skipped : ListenOutcome.listened,
+      at: _clock(),
+      position: _position,
+    );
   }
 }

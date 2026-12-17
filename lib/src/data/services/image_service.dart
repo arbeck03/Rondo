@@ -52,6 +52,11 @@ class ImageService {
     return _client().imageUri(item, kind: kind, size: size);
   }
 
+  /// The item's own artwork on the server, never a saved album cover in its
+  /// place: a song's embedded picture, say, where the album has none.
+  Uri? ownArtUri(LibraryItem item, {int? size}) =>
+      item.octoExternal ? null : _client().imageUri(item, size: size);
+
   ImageProvider? itemImageOrNull(
     LibraryItem item, {
     ImageKind kind = ImageKind.primary,

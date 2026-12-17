@@ -166,7 +166,7 @@ void main() {
     final history = [
       for (var i = 0; i < plays; i++)
         (
-          songId: songs[(i * 7) % songs.length].id,
+          key: library.keyOf(songs[(i * 7) % songs.length])!,
           at: now.subtract(Duration(days: 1, hours: i)),
         ),
     ];

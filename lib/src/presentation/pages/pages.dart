@@ -1,4 +1,6 @@
 export 'album/album_page.dart';
+export 'artist/artist_discography_page.dart';
+export 'artist/artist_popular_page.dart';
 export 'artist_page.dart';
 export 'browse_page.dart';
 export 'catalog/catalog_album_page.dart';

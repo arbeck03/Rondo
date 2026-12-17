@@ -1,6 +1,6 @@
 {
   "source": "Design artifact \"JellyBox fork — mobile palette directions\", Palettes page",
-  "note": "Colours from the palette boards; divider, onAccent and the H/I role colours (favourite, downloaded, shuffle fill and its icon) from the redesign brief of 2026-12-06. Error is given only for Black & Ice (#FF8A80); the app derives it for the others.",
+  "note": "Colours from the palette boards; divider, onAccent and the H/I role colours (favourite, downloaded, shuffle fill and its icon) from the redesign brief of 2026-12-06. Error is given only for Black & Ice (#FF8A80); the app derives it for the others. The six true-black schemes (Black & Amber … Black & Bone) come from the design \"Rondo OLED palettes\"; Black & Rose has its own deeper error, #FF5A5F.",
   "palettes": [
     {
       "id": "A",
@@ -141,6 +141,91 @@
         "shuffle": "#C8FF00",
         "onShuffle": "#03080A"
       }
+    },
+    {
+      "id": "blackAmber",
+      "name": "Black & Amber",
+      "description": "Warm, hi-fi, like a valve amp glow",
+      "brightness": "dark",
+      "background": "#000000",
+      "surface": "#14110D",
+      "raised": "#29241D",
+      "text": "#F6F2EC",
+      "muted": "#A9A196",
+      "accent": "#FFB547",
+      "divider": "#29241D",
+      "onAccent": "#2A1800"
+    },
+    {
+      "id": "blackLilac",
+      "name": "Black & Lilac",
+      "description": "Soft and nocturnal; easy on the eyes in bed",
+      "brightness": "dark",
+      "background": "#000000",
+      "surface": "#111019",
+      "raised": "#25222F",
+      "text": "#F3F1FA",
+      "muted": "#A6A2B8",
+      "accent": "#C2B4FF",
+      "divider": "#25222F",
+      "onAccent": "#1A1238"
+    },
+    {
+      "id": "blackJade",
+      "name": "Black & Jade",
+      "description": "Calm, studio-monitor LED feel",
+      "brightness": "dark",
+      "background": "#000000",
+      "surface": "#0D1312",
+      "raised": "#1D2725",
+      "text": "#EFF7F4",
+      "muted": "#97A8A3",
+      "accent": "#4FE3A8",
+      "divider": "#1D2725",
+      "onAccent": "#00281A"
+    },
+    {
+      "id": "blackRose",
+      "name": "Black & Rose",
+      "description": "Playful and bright",
+      "brightness": "dark",
+      "background": "#000000",
+      "surface": "#150F12",
+      "raised": "#2A2126",
+      "text": "#FAF1F4",
+      "muted": "#AE9EA5",
+      "accent": "#FF8FC0",
+      "divider": "#2A2126",
+      "onAccent": "#33061B",
+      "error": "#FF5A5F"
+    },
+    {
+      "id": "blackVolt",
+      "name": "Black & Volt",
+      "description": "Loudest accent",
+      "brightness": "dark",
+      "background": "#000000",
+      "surface": "#0E1113",
+      "raised": "#1E2427",
+      "text": "#FBFBFD",
+      "muted": "#9BA3A8",
+      "accent": "#C8FF00",
+      "divider": "#1E2427",
+      "onAccent": "#000000"
+    },
+    {
+      "id": "blackBone",
+      "name": "Black & Bone",
+      "description": "Monochrome; cover art carries the colour",
+      "brightness": "dark",
+      "background": "#000000",
+      "surface": "#121212",
+      "raised": "#262626",
+      "text": "#F2F0EB",
+      "muted": "#A3A19C",
+      "accent": "#ECE4D4",
+      "divider": "#262626",
+      "onAccent": "#000000"
     }
   ]
 }

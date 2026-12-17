@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,7 @@ import 'package:jplayer/src/core/listenbrainz/listening_time.dart';
 import 'package:jplayer/src/core/recommendations/library_index.dart';
 import 'package:jplayer/src/core/recommendations/listening_graph.dart';
 import 'package:jplayer/src/core/recommendations/recommender.dart';
+import 'package:jplayer/src/core/recommendations/session_feedback.dart';
 import 'package:jplayer/src/core/recommendations/song_traits.dart';
 import 'package:jplayer/src/core/recommendations/taste_profile.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
@@ -153,35 +155,82 @@ Future<List<LibraryItem>> fetchAllLibrarySongs(
 /// and everywhere ListenBrainz saw when an account is connected.
 Future<List<PlayRecord>> loadPlays(Ref ref, LibraryIndex library) async {
   final since = DateTime.now().toUtc().subtract(tasteHistory);
-  final local = [
-    for (final play
-        in await ref.read(playHistoryDatabaseProvider).playsSince(since))
-      (songId: play.songId, at: play.playedAt),
+  final history = ref.read(playHistoryDatabaseProvider);
+  final localPlays = await history.playsSince(since);
+  final keys = await keysOfSongIds(
+    library,
+    {for (final play in localPlays) play.songId},
+    history.playedSongsByIds,
+  );
+  final local = <PlayRecord>[
+    for (final play in localPlays)
+      if (keys[play.songId] case final key?) (key: key, at: play.playedAt),
   ];
   final remote = <PlayRecord>[];
-  final history = ref.read(listenHistoryProvider);
-  if (history != null && !ref.read(isOfflineProvider)) {
+  final listenHistory = ref.read(listenHistoryProvider);
+  if (listenHistory != null && !ref.read(isOfflineProvider)) {
     try {
-      final listens = await history
+      final listens = await listenHistory
           .since(since)
           .timeout(const Duration(minutes: 2));
-      for (final listen in listens) {
-        if (library.matchListen(listen) case final id?) {
-          remote.add((
-            songId: id,
-            at: DateTime.fromMillisecondsSinceEpoch(
-              listen.listenedAt * 1000,
-              isUtc: true,
-            ),
-          ));
-        }
-      }
+      remote.addAll(playsOfListens(library, listens));
       _rememberArtistMbids(ref, listens);
     } on Object catch (error) {
       debugPrint('[Recommendations] ListenBrainz listens failed: $error');
     }
   }
   return mergePlays(local, remote);
+}
+
+/// Every listen as a play under its track key: library songs and songs
+/// from elsewhere alike.
+List<PlayRecord> playsOfListens(
+  LibraryIndex library,
+  Iterable<HistoryListen> listens,
+) => [
+  for (final listen in listens)
+    if (library.keyForListen(listen) case final key?)
+      (
+        key: key,
+        at: DateTime.fromMillisecondsSinceEpoch(
+          listen.listenedAt * 1000,
+          isUtc: true,
+        ),
+      ),
+];
+
+/// The track key of each of [ids]: from the library, else from the copy of
+/// the song kept with the play history ([snapshots]).
+Future<Map<String, String>> keysOfSongIds(
+  LibraryIndex library,
+  Set<String> ids,
+  Future<Map<String, LibraryItem>> Function(List<String> ids) snapshots,
+) async {
+  final keys = <String, String>{};
+  final missing = <String>[];
+  for (final id in ids) {
+    final song = library.byId[id];
+    final key = song == null ? null : library.keyOf(song);
+    if (key != null) {
+      keys[id] = key;
+    } else {
+      missing.add(id);
+    }
+  }
+  for (var start = 0; start < missing.length; start += 400) {
+    try {
+      final found = await snapshots(
+        missing.sublist(start, math.min(missing.length, start + 400)),
+      );
+      for (final MapEntry(key: id, value: song) in found.entries) {
+        if (library.keyOf(song) case final key?) keys[id] = key;
+      }
+    } on Object catch (error) {
+      debugPrint('[Recommendations] played songs unreadable: $error');
+      break;
+    }
+  }
+  return keys;
 }
 
 /// Artist MBIDs by name key, from ListenBrainz's mapping of the listens:
@@ -271,6 +320,15 @@ Future<SimilarArtists> loadSimilarArtists(
 // ---------------------------------------------------------------------------
 // The recommender.
 
+/// How the songs of the listening session going on now ended, for steering
+/// Infinite Play; filled by the skip recorder, never stored.
+final sessionFeedbackProvider = Provider<SessionFeedback>((ref) {
+  ref
+    ..watch(currentServerIdProvider)
+    ..watch(currentUserProvider.select((u) => u?.userId));
+  return SessionFeedback();
+});
+
 /// The user's recommender, rebuilt at most every 15 minutes so new plays
 /// and skips count; null without a signed-in user or a library.
 final recommenderProvider = FutureProvider<Recommender?>((ref) async {
@@ -292,11 +350,15 @@ final recommenderProvider = FutureProvider<Recommender?>((ref) async {
   final now = DateTime.now().toUtc();
   var skips = const <SkipRecord>[];
   try {
+    final rows = await skipsDb.since(now.subtract(const Duration(days: 180)));
+    final keys = await keysOfSongIds(
+      library,
+      {for (final skip in rows) skip.songId},
+      ref.read(playHistoryDatabaseProvider).playedSongsByIds,
+    );
     skips = [
-      for (final skip in await skipsDb.since(
-        now.subtract(const Duration(days: 180)),
-      ))
-        (songId: skip.songId, at: skip.at),
+      for (final skip in rows)
+        if (keys[skip.songId] case final key?) (key: key, at: skip.at),
     ];
     unawaited(skipsDb.prune(now.subtract(const Duration(days: 180))));
   } on Object catch (error) {

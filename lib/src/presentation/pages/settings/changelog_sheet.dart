@@ -13,6 +13,14 @@ class ChangelogRelease {
 
 /// The release notes bundled with the app.
 const changelog = [
+  ChangelogRelease('1.2.5', [
+    'New artist page on phones: a big photo, favourite, pin, download all, mix, shuffle and play, genres and the story of the artist',
+    'Popular tracks come from Deezer; the ones you don\'t have play through Octo. Open the full list to play, shuffle, sort or search it',
+    'Latest release comes from Deezer, with its date, even when it is not in your library yet',
+    'Albums and Singles and EPs include the releases you don\'t have, marked with the Deezer logo; Discography lists them all by kind',
+    'With Lidarr connected: delete songs and albums from the server, or download the missing songs of an album to it',
+    'Recommendations know a song by its artist and title, so copies in your library and on Octo count as one',
+  ]),
   ChangelogRelease('1.2.4', [
     'Search puts first what you are most likely to pick: of two songs with the same title, the one by the artist or genre you listen to',
     'Search orders its sections for each search: an artist\'s name shows the artist first, then their songs and albums; a song title shows songs first',
