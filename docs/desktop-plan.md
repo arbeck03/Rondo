@@ -526,3 +526,25 @@ ranker; albums and artists keep sharing one row, placed where the better of the 
 leads only when nothing is named like the words.
 
 Not merged: the phone's server file buttons, still uncommitted on `fork/1-android-hygiene`.
+
+## Polish and mobile 1.2.5 on desktop (2026-12-17)
+
+User asked for Apple-style motion (not overdone), a resizable Now panel, no "Jump back in", smooth lyrics
+without the flash of the previous line on tap, a sharper top-right logo, then everything new on the phone.
+
+- **Merge** `rondo/main` up to d3e42fa (1.2.5 + covers + OLED schemes): fad79fb. Server file buttons reach the
+  desktop menus through `ContextMenuHost.confirm`/`notify`; "Download missing songs to server" on the album
+  page via `utils/download_missing_to_server.dart` (shared with the phone album page).
+- **Lyrics** (`widgets/lyrics_overlay.dart`, phone too): one layout size per line, the sung line scales up
+  (`LyricsLook.layoutSize`/`restScale`), spring scroll (`_follow`), tap = seek to `start − offset + 40 ms` with
+  stale/early positions ignored for up to 1.5 s (`_onPosition`). Test: "a tapped line shows at once…".
+- **Now panel**: `nowPanelWidthProvider` (prefs `desktop.nowPanelWidth`, 320–760, content keeps 440),
+  `NowPanelResizeHandle` on the left edge, double-click resets.
+- **Motion**: `DeskMotion` (one curve `Cubic(0.32, 0.72, 0, 1)`, 160/300 ms), `design/motion.dart`
+  (`DeskEntrance`, dialog zoom). Pages, panel, tabs, dialogs, popovers, Stage view, player bar song.
+- **Home**: Jump back in removed (provider kept for the phone).
+- **Tray icons**: re-rendered by `test/tool/render_tray_icons_test.dart` (`RONDO_RENDER_ICONS=1`); the old
+  ones were 44/64 px rasters. ImageMagick's own SVG renderer drops the logo's arc and strokes, don't use it.
+- **Artist page** (3d9a54e): Deezer popular (`artistPopularProvider`, Octo playback), Deezer newest release
+  with its day, Deezer-only releases in the sections with Deezer's mark, `artistReleaseCoversProvider`.
+- Known: `artist_mobile_390.png` golden depends on today's date (fixture date is relative), fails a day later.
