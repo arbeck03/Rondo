@@ -93,12 +93,8 @@ class _SchemeGrid extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(colorThemeProvider);
-    // The board's order: the default scheme first, then the rest.
-    final options = [
-      ColorTheme.blackIce,
-      for (final option in ColorTheme.values)
-        if (option != ColorTheme.blackIce) option,
-    ];
+    // The phone's order: the default scheme and the true-black ones first.
+    const options = ColorTheme.pickerOrder;
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = (constraints.maxWidth - 20) / 3;

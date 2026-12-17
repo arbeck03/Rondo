@@ -7,6 +7,7 @@ import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
@@ -16,16 +17,21 @@ import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_hero.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
 import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
+import 'package:jplayer/src/presentation/pages/artist/artist_parts.dart'
+    show mergedReleases, releaseYear;
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/release_type_sections.dart';
 import 'package:jplayer/src/presentation/utils/toggle_favourite.dart';
+import 'package:jplayer/src/presentation/widgets/catalog_source_badge.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
+import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
@@ -44,8 +50,10 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
   late LibraryItem _artist = widget.artist;
   List<LibraryItem> _albums = const [];
   List<LibraryItem> _appearsOn = const [];
-  List<LibraryItem> _popular = const [];
   var _loaded = false;
+
+  /// The Deezer release being looked up to play, from the newest card.
+  CatalogKey? _lookingUp;
   var _morePopular = false;
   final _allOf = <String>{};
   late bool _favourite = widget.artist.userData.isFavorite;
@@ -62,7 +70,7 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
     if (oldWidget.artist.id != widget.artist.id) {
       _artist = widget.artist;
       _favourite = widget.artist.userData.isFavorite;
-      _albums = _appearsOn = _popular = const [];
+      _albums = _appearsOn = const [];
       _loaded = _morePopular = false;
       _allOf.clear();
       _load();
@@ -114,11 +122,6 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
           }, onError: (Object _) {}),
     );
     unawaited(
-      client.getTopSongs(_artist).then((songs) {
-        if (current()) setState(() => _popular = songs);
-      }, onError: (Object _) {}),
-    );
-    unawaited(
       client.getItem(id, kind: ItemKind.artist).then((fresh) {
         if (!current()) return;
         setState(() {
@@ -154,8 +157,10 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
     final updated = await toggleFavourite(ref, item);
     if (!mounted) return;
     LibraryItem swap(LibraryItem old) => old.id == updated.id ? updated : old;
+    if (item.kind == ItemKind.song) {
+      ref.invalidate(artistSongsProvider(_artist.id));
+    }
     setState(() {
-      _popular = _popular.map(swap).toList();
       _albums = _albums.map(swap).toList();
       _appearsOn = _appearsOn.map(swap).toList();
     });
@@ -173,19 +178,197 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
         ),
       );
 
+  LibraryArtistKey get _key => libraryArtistKey(_artist);
+
+  /// Plays a release only Deezer has, through Octo, from its first song.
+  Future<void> _playExternal(CatalogAlbum album) async {
+    setState(() => _lookingUp = album.key);
+    try {
+      final detail = await ref.read(catalogAlbumProvider(album.key).future);
+      final first = detail?.tracks.firstOrNull;
+      if (detail == null || first == null) {
+        return _say('Could not open "${album.title}"');
+      }
+      await ref.read(externalPlaybackProvider.notifier).play(detail, first);
+    } on Object {
+      _say('Could not open "${album.title}"');
+    } finally {
+      if (mounted) setState(() => _lookingUp = null);
+    }
+  }
+
+  /// The newest release Deezer lists, with its day; the library's newest
+  /// when Deezer can't be asked or doesn't know the artist.
+  Widget? _newestCard(
+    S s,
+    AsyncValue<List<CatalogAlbum>> deezer,
+    Map<String, Uri> covers,
+  ) {
+    final images = ref.watch(imageServiceProvider);
+    final octo = ref.watch(octoProvider.select((octo) => octo.isReady));
+    if (deezer.valueOrNull?.firstOrNull case final newest?) {
+      final owned = _loaded ? libraryCopyOf(newest, _albums) : null;
+      final date = newest.releaseDate;
+      final cover = newest.coverUrl;
+      return _NewestRelease(
+        title: newest.title,
+        image: owned != null
+            ? _ownedImage(owned, covers, size: 240)
+            : images.artworkImageOrNull(
+                cover == null ? null : Uri.tryParse(cover),
+              ),
+        label: date == null
+            ? s.newestRelease
+            : '${_newness(date)} · ${_day(date)}',
+        meta: [
+          switch (newest.releaseType) {
+            CatalogReleaseType.single => 'Single',
+            CatalogReleaseType.ep => 'EP',
+            CatalogReleaseType.live => 'Live album',
+            _ => s.album,
+          },
+          if (owned != null) 'In your library',
+        ].join(' · '),
+        mark: owned == null
+            ? CatalogSourceBadge(source: newest.source, size: 20)
+            : null,
+        busy: owned != null
+            ? ref.watch(setPlaybackProvider) == owned.id
+            : _lookingUp == newest.key,
+        onOpen: () => owned != null
+            ? openItem(context, owned)
+            : openCatalogueAlbum(context, newest),
+        onPlay: owned != null
+            ? () => unawaited(playItem(context, ref, owned))
+            : octo
+            ? () => unawaited(_playExternal(newest))
+            : null,
+      );
+    }
+    if (deezer.isLoading) return null;
+    final album = _albums.where((album) => releaseYear(album) != null);
+    if (album.isEmpty) return null;
+    final owned = album.first;
+    final date = owned.originalReleaseDate;
+    return _NewestRelease(
+      title: owned.name,
+      image: _ownedImage(owned, covers, size: 240),
+      label: date == null
+          ? s.newestRelease
+          : '${_newness(date)} · ${_day(date)}',
+      meta: [
+        if (date == null) '${releaseYear(owned)}',
+        ItemText.kind(s, owned),
+      ].join(' · '),
+      busy: ref.watch(setPlaybackProvider) == owned.id,
+      onOpen: () => openItem(context, owned),
+      onPlay: () => unawaited(playItem(context, ref, owned)),
+    );
+  }
+
+  /// A library release's picture: the better one when the server's is
+  /// shared with another release, else its own.
+  ImageProvider? _ownedImage(
+    LibraryItem album,
+    Map<String, Uri> covers, {
+    required int size,
+  }) {
+    final images = ref.read(imageServiceProvider);
+    return images.artworkImageOrNull(covers[album.id]) ??
+        images.itemImageOrNull(album, size: size);
+  }
+
+  /// "New" within a year of coming out, "Coming" before it does.
+  static String _newness(DateTime date) {
+    final days = DateTime.now().difference(date).inDays;
+    if (days < 0) return 'Coming';
+    return days <= 365 ? 'New' : 'Latest';
+  }
+
+  static const _months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  static String _day(DateTime date) =>
+      '${date.day} ${_months[date.month - 1]} ${date.year}';
+
+  /// The library's sections with the releases only Deezer has mixed in by
+  /// date, each under the section of its kind.
+  static List<(String, List<ArtistRelease>)> _sections(
+    List<LibraryItem> owned,
+    List<CatalogAlbum> missing,
+  ) {
+    final ownedBy = <String, List<LibraryItem>>{
+      for (final section in releaseTypeSections(owned))
+        section.label: section.albums,
+    };
+    final missingBy = <String, List<CatalogAlbum>>{};
+    for (final album in missing) {
+      final label = switch (album.releaseType) {
+        CatalogReleaseType.single => 'Singles',
+        CatalogReleaseType.ep => 'EPs',
+        CatalogReleaseType.live => 'Albums – Live',
+        CatalogReleaseType.compilation => 'Albums – Compilation',
+        CatalogReleaseType.album || CatalogReleaseType.other => 'Albums',
+      };
+      missingBy.putIfAbsent(label, () => []).add(album);
+    }
+    int rank(String label) => label.startsWith('Album')
+        ? 0
+        : label.startsWith('EP')
+        ? 1
+        : label.startsWith('Single')
+        ? 2
+        : 3;
+    final labels = [
+      ...ownedBy.keys,
+      for (final label in missingBy.keys)
+        if (!ownedBy.containsKey(label)) label,
+    ];
+    final order = {for (final (i, label) in labels.indexed) label: i};
+    labels.sort((a, b) {
+      final byRank = rank(a).compareTo(rank(b));
+      return byRank != 0 ? byRank : order[a]!.compareTo(order[b]!);
+    });
+    return [
+      for (final label in labels)
+        (
+          label,
+          mergedReleases(
+            ownedBy[label] ?? const [],
+            missingBy[label] ?? const [],
+          ),
+        ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     final genres = <String>{
       for (final album in _albums) ...album.genres,
     }.take(2).toList();
-    final newest = _albums.where((album) => album.productionYear != null);
+    final key = _key;
+    final discovery = ref.watch(catalogSourcesProvider).isNotEmpty;
+    final deezer = discovery
+        ? ref.watch(deezerReleasesProvider(key))
+        : const AsyncValue<List<CatalogAlbum>>.data([]);
+    final covers = ref.watch(artistReleaseCoversProvider(key));
+    // Until the library's releases are in, every Deezer one would look new.
+    final missing = _loaded
+        ? releasesOutsideLibrary(deezer.valueOrNull ?? const [], _albums)
+        : const <CatalogAlbum>[];
+    final tracks =
+        ref.watch(artistPopularProvider(key)).valueOrNull?.tracks ??
+        const <PopularTrack>[];
+    final newest = _newestCard(s, deezer, covers);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 1040;
         final side = [
-          if (newest.isNotEmpty) _NewestRelease(album: newest.first),
+          ?newest,
           if (_artist.overview?.trim() case final about? when about.isNotEmpty)
             DetailCard(
               title: s.about,
@@ -193,7 +376,7 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
               child: AboutText(about),
             ),
         ];
-        final popular = _popularList(s);
+        final popular = _popularList(s, tracks);
         return CustomScrollView(
           slivers: [
             SliverToBoxAdapter(
@@ -241,11 +424,19 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
                       card,
                     ],
                   ],
-                  for (final section in releaseTypeSections(_albums))
-                    _covers(s, section.label, section.albums),
+                  for (final (label, releases) in _sections(_albums, missing))
+                    _covers(s, label, releases, covers: covers),
                   if (_appearsOn.isNotEmpty)
-                    _covers(s, s.appearsOn, _appearsOn, artists: true),
-                  if (_loaded && _albums.isEmpty && _popular.isEmpty)
+                    _covers(
+                      s,
+                      s.appearsOn,
+                      [
+                        for (final album in _appearsOn)
+                          (owned: album, missing: null),
+                      ],
+                      artists: true,
+                    ),
+                  if (_loaded && _albums.isEmpty && tracks.isEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 48),
                       child: DeskEmptyState(
@@ -330,11 +521,26 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
     ];
   }
 
-  Widget _popularList(S s) {
-    if (_popular.isEmpty) return const SizedBox.shrink();
+  /// A popular track's menu: the library song's, or, for one only Deezer
+  /// has, the menu of the song Octo finds for it.
+  Future<void> _trackMenu(PopularTrack track, Offset position) async {
+    if (track.song case final song?) return _menu(song, position);
+    if (!ref.read(octoProvider).isReady) {
+      return _say('"${track.title}" is not in your library');
+    }
+    final item = await ref
+        .read(popularPlaybackProvider.notifier)
+        .externalItemOf(track);
+    if (item != null && mounted) _menu(item, position);
+  }
+
+  Widget _popularList(S s, List<PopularTrack> tracks) {
+    if (tracks.isEmpty) return const SizedBox.shrink();
     final images = ref.watch(imageServiceProvider);
     final playing = ref.watch(barSongProvider)?.id;
-    final shown = _morePopular ? _popular : _popular.take(5).toList();
+    final lookingUp = ref.watch(popularPlaybackProvider);
+    final player = ref.read(popularPlaybackProvider.notifier);
+    final shown = _morePopular ? tracks : tracks.take(5).toList();
     const columns = [SongColumn(label: '', width: 90)];
     return SongTableColumns(
       columns: columns,
@@ -343,7 +549,7 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
         children: [
           DetailSectionTitle(
             s.popular,
-            action: _popular.length > 5
+            action: tracks.length > 5
                 ? DeskTextButton(
                     label: _morePopular ? s.seeLess : s.seeMore,
                     onPressed: () =>
@@ -351,31 +557,47 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
                   )
                 : null,
           ),
-          for (final (index, song) in shown.indexed)
+          for (final (index, track) in shown.indexed)
             SongRow(
               minimal: true,
-              playing: song.id == playing,
+              playing:
+                  lookingUp == track.key ||
+                  (track.song != null && track.song!.id == playing),
               data: SongRowData(
                 number: '${index + 1}',
-                title: song.name,
-                artist: song.albumName ?? '',
-                duration: formatDuration(song.duration),
-                image: images.itemImageOrNull(song, size: 80),
+                title: track.title,
+                artist: track.albumTitle,
+                duration: formatDuration(track.duration),
+                image: track.song != null
+                    ? images.itemImageOrNull(track.song!, size: 80)
+                    : images.artworkImageOrNull(
+                        switch (track.top?.album.coverUrl) {
+                          final url? => Uri.tryParse(url),
+                          null => null,
+                        },
+                      ),
                 values: [
-                  if (song.userData.playCount > 0)
-                    s.playCount(song.userData.playCount)
+                  if ((track.song?.userData.playCount ?? 0) > 0)
+                    s.playCount(track.song!.userData.playCount)
                   else
                     '',
                 ],
-                favourite: song.userData.isFavorite,
+                favourite: track.song?.userData.isFavorite ?? false,
+                mark: track.inLibrary
+                    ? null
+                    : const NotInLibraryBadge(fontSize: 9),
               ),
-              onPressed: () => playSong(ref, song, _popular),
-              onFavourite: () => unawaited(_likeItem(song)),
-              onMenu: (position) => _menu(song, position),
-              favouriteLabel: song.userData.isFavorite
+              onPressed: () => player.canPlay(track)
+                  ? unawaited(player.play(_artist, tracks, index))
+                  : _say('"${track.title}" is not in your library'),
+              onFavourite: () {
+                if (track.song case final song?) unawaited(_likeItem(song));
+              },
+              onMenu: (position) => unawaited(_trackMenu(track, position)),
+              favouriteLabel: (track.song?.userData.isFavorite ?? false)
                   ? s.removeFromFavourites
                   : s.addToFavourites,
-              menuLabel: s.optionsFor(song.name),
+              menuLabel: s.optionsFor(track.title),
             ),
         ],
       ),
@@ -385,10 +607,12 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
   Widget _covers(
     S s,
     String title,
-    List<LibraryItem> albums, {
+    List<ArtistRelease> albums, {
     bool artists = false,
+    Map<String, Uri> covers = const {},
   }) {
     final images = ref.watch(imageServiceProvider);
+    final octo = ref.watch(octoProvider.select((octo) => octo.isReady));
     final all = _allOf.contains(title);
     return LayoutBuilder(
       builder: (context, constraints) => Column(
@@ -409,13 +633,37 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
             count: albums.length,
             all: all,
             builder: (context, index) {
-              final album = albums[index];
+              if (albums[index].missing case final album?) {
+                // Only Deezer has it: its cover, with Deezer's mark.
+                final cover = album.coverUrl;
+                return DeskMediaCard(
+                  title: album.title,
+                  subtitle: album.releaseDate?.year.toString() ?? '',
+                  image: images.artworkImageOrNull(
+                    cover == null ? null : Uri.tryParse(cover),
+                    size: 336,
+                  ),
+                  mark: CatalogSourceBadge(source: album.source, size: 20),
+                  onPressed: () => openCatalogueAlbum(context, album),
+                  onSecondaryTap: octo
+                      ? (position) => unawaited(
+                          showExternalAlbumMenu(
+                            context,
+                            ref,
+                            album,
+                            position: position,
+                          ),
+                        )
+                      : null,
+                );
+              }
+              final album = albums[index].owned!;
               return DeskMediaCard(
                 title: album.name,
                 subtitle: artists
                     ? ItemText.artist(album)
-                    : album.productionYear?.toString() ?? '',
-                image: images.itemImageOrNull(album, size: 336),
+                    : releaseYear(album)?.toString() ?? '',
+                image: _ownedImage(album, covers, size: 336),
                 onPressed: () => openItem(context, album),
                 onSecondaryTap: (position) => _menu(album, position),
               );
@@ -559,30 +807,56 @@ class _ArtistBanner extends ConsumerWidget {
   }
 }
 
-class _NewestRelease extends ConsumerWidget {
-  const _NewestRelease({required this.album});
+/// The newest release card: the cover, when it came out, its kind, and a
+/// play button when it can be played.
+class _NewestRelease extends StatelessWidget {
+  const _NewestRelease({
+    required this.title,
+    required this.image,
+    required this.label,
+    required this.meta,
+    required this.onOpen,
+    this.onPlay,
+    this.mark,
+    this.busy = false,
+  });
 
-  final LibraryItem album;
+  final String title;
+  final ImageProvider? image;
+
+  /// "New · 12 Mar 2025".
+  final String label;
+
+  /// "Single · In your library".
+  final String meta;
+  final VoidCallback onOpen;
+  final VoidCallback? onPlay;
+
+  /// The source's logo on a cover the library lacks.
+  final Widget? mark;
+  final bool busy;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final s = S.of(context);
     final palette = AppPalette.from(context);
-    final images = ref.watch(imageServiceProvider);
     return DetailCard(
       padding: 16,
       child: Row(
         spacing: 16,
         children: [
           DeskPressable(
-            label: album.name,
+            label: title,
             radius: DeskRadius.cover,
-            onPressed: () => openItem(context, album),
+            onPressed: onOpen,
             builder: (context, hovered) => Opacity(
               opacity: hovered ? 0.85 : 1,
-              child: DeskCover(
-                size: 120,
-                image: images.itemImageOrNull(album, size: 240),
+              child: Stack(
+                children: [
+                  DeskCover(size: 120, image: image),
+                  if (mark case final mark?)
+                    Positioned(top: 6, right: 6, child: mark),
+                ],
               ),
             ),
           ),
@@ -591,13 +865,13 @@ class _NewestRelease extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  s.newestRelease.toUpperCase(),
+                  label.toUpperCase(),
                   style: DeskText.overline.copyWith(color: palette.accent),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  album.name,
-                  maxLines: 1,
+                  title,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: DeskText.emptyTitle.copyWith(
                     fontSize: 18,
@@ -605,19 +879,21 @@ class _NewestRelease extends ConsumerWidget {
                   ),
                 ),
                 Text(
-                  [
-                    if (album.productionYear case final year?) '$year',
-                    ItemText.kind(s, album),
-                  ].join(' · '),
+                  meta,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: DeskText.menu.copyWith(color: palette.muted),
                 ),
-                const SizedBox(height: 14),
-                PillButton(
-                  label: s.play,
-                  style: PillStyle.primary,
-                  height: 34,
-                  onPressed: () => unawaited(playItem(context, ref, album)),
-                ),
+                if (onPlay != null) ...[
+                  const SizedBox(height: 14),
+                  PillButton(
+                    label: s.play,
+                    style: PillStyle.primary,
+                    height: 34,
+                    // Held while the release is looked up or starting.
+                    onPressed: busy ? null : onPlay,
+                  ),
+                ],
               ],
             ),
           ),

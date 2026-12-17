@@ -27,6 +27,7 @@ class SongRowData {
     this.values = const [],
     this.favourite = false,
     this.format,
+    this.mark,
   });
 
   final String title;
@@ -41,6 +42,9 @@ class SongRowData {
 
   /// The codec next to the artist, as the search board writes it.
   final String? format;
+
+  /// After the artist, as "Not in library" for a song the library lacks.
+  final Widget? mark;
 }
 
 /// Column widths shared by the header and the rows.
@@ -223,7 +227,9 @@ class SongRow extends StatelessWidget {
                                 color: playing ? palette.accent : palette.text,
                               ),
                             ),
-                            if (data.artist.isNotEmpty || data.format != null)
+                            if (data.artist.isNotEmpty ||
+                                data.format != null ||
+                                data.mark != null)
                               Row(
                                 spacing: 6,
                                 children: [
@@ -240,6 +246,7 @@ class SongRow extends StatelessWidget {
                                         ),
                                       ),
                                     ),
+                                  ?data.mark,
                                 ],
                               ),
                           ],
