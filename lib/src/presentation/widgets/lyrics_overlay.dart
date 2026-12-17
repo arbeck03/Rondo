@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
@@ -69,6 +70,13 @@ class LyricsLook {
 
   /// Where the sung line sits in the view, 0 top to 1 bottom.
   final double scrollAlignment;
+
+  /// Every line is laid out at this size, so nothing reflows when the sung
+  /// line changes; the others are drawn scaled down to [size].
+  double get layoutSize => size > activeSize ? size : activeSize;
+
+  /// The scale of a line that is not sung.
+  double get restScale => size / layoutSize;
 
   static double phoneFade(int distance) =>
       distance == 0 ? 0.4 : (0.45 - 0.03 * distance.abs()).clamp(0.25, 0.45);
@@ -229,14 +237,39 @@ class _LyricsBody extends ConsumerStatefulWidget {
 }
 
 class _LyricsBodyState extends ConsumerState<_LyricsBody>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   static const _maxExtrapolation = Duration(milliseconds: 1500);
   static const _userScrollCooldown = Duration(seconds: 5);
+
+  /// How the view follows the sung line: critically damped, so it glides
+  /// in without bouncing and keeps its speed when lines come quickly.
+  static final _follow = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 110,
+  );
+
+  /// How long a tapped line waits for the player to report the new spot
+  /// before taking whatever it says.
+  static const _seekPatience = Duration(milliseconds: 1500);
+
+  /// Positions this close to a tapped line's start belong to the seek.
+  static const _seekWindow = Duration(milliseconds: 600);
+
+  /// A tap seeks this far into the line, so a position rounded down by the
+  /// player never shows the line before it.
+  static const _seekLead = Duration(milliseconds: 40);
 
   final _clock = ValueNotifier<Duration>(Duration.zero);
   final _scrollController = ScrollController();
   final _sinceAnchor = Stopwatch();
   late final Ticker _ticker = createTicker(_onTick);
+  late final AnimationController _scroller = AnimationController.unbounded(
+    vsync: this,
+  )..addListener(_onScrollFrame);
+
+  /// The spot a tapped line asked for, until the player reports it.
+  Duration? _pendingSeek;
+  final _sincePendingSeek = Stopwatch();
   Duration _anchor = Duration.zero;
   bool _playing = false;
   List<GlobalKey> _lineKeys = const [];
@@ -244,6 +277,7 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
   int _autoScrolls = 0;
   Timer? _resumeAutoScroll;
   bool _didInitialSync = false;
+  double? _lastWidth;
 
   @override
   void initState() {
@@ -252,7 +286,7 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
     ref
       ..listenManual(
         barProgressProvider.select((progress) => progress.position),
-        (_, position) => _anchorAt(position),
+        (_, position) => _onPosition(position),
       )
       ..listenManual(barPlayingProvider, (_, playing) {
         _playing = playing;
@@ -267,6 +301,7 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
   @override
   void dispose() {
     _ticker.dispose();
+    _scroller.dispose();
     _clock.dispose();
     _scrollController.dispose();
     _resumeAutoScroll?.cancel();
@@ -279,6 +314,40 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
       ..reset()
       ..start();
     _clock.value = position;
+  }
+
+  /// A position from the player. Right after a tap the player may still
+  /// report where it was, or a hair before the tapped line: those are
+  /// passed over so the line before never flashes.
+  void _onPosition(Duration position) {
+    if (_pendingSeek case final target?) {
+      final waited = _sincePendingSeek.elapsed > _seekPatience;
+      final near = (position - target).abs() <= _seekWindow;
+      if (!waited && !near) return;
+      if (!waited && position < target) {
+        // Close, but still before the line: hold the line until it passes.
+        if (_anchor != target) _anchorAt(target);
+        return;
+      }
+      _pendingSeek = null;
+    }
+    _anchorAt(position);
+  }
+
+  void _seekToLine(LyricLine line, Duration offset) {
+    final start = line.start;
+    if (start == null) return;
+    var target = start - offset + _seekLead;
+    if (target < Duration.zero) target = Duration.zero;
+    _pendingSeek = target;
+    _sincePendingSeek
+      ..reset()
+      ..start();
+    // A tap means "take me there": follow the line again at once.
+    _resumeAutoScroll?.cancel();
+    _resumeAutoScroll = null;
+    _anchorAt(target);
+    unawaited(ref.read(barControlsProvider).seek(target));
   }
 
   void _onTick(Duration _) {
@@ -320,6 +389,7 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
   bool _onScroll(ScrollNotification notification) {
     if (notification is UserScrollNotification &&
         notification.direction != ScrollDirection.idle) {
+      _scroller.stop();
       _resumeAutoScroll?.cancel();
       _resumeAutoScroll = Timer(_userScrollCooldown, () {
         _resumeAutoScroll = null;
@@ -332,17 +402,42 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
   void _scrollToActiveLine() {
     if (_resumeAutoScroll != null) return;
     if (_activeLine < 0 || _activeLine >= _lineKeys.length) return;
-    final lineContext = _lineKeys[_activeLine].currentContext;
-    if (lineContext == null) return;
-    _autoScrolls++;
-    unawaited(
-      Scrollable.ensureVisible(
-        lineContext,
-        alignment: widget.look.scrollAlignment,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOutCubic,
-      ).whenComplete(() => _autoScrolls--),
+    if (!_scrollController.hasClients) return;
+    final line = _lineKeys[_activeLine].currentContext?.findRenderObject();
+    if (line == null || !line.attached) return;
+    final viewport = RenderAbstractViewport.maybeOf(line);
+    if (viewport == null) return;
+    final position = _scrollController.position;
+    final target = viewport
+        .getOffsetToReveal(line, widget.look.scrollAlignment)
+        .offset
+        .clamp(position.minScrollExtent, position.maxScrollExtent);
+    if ((target - position.pixels).abs() < 0.5 && !_scroller.isAnimating) {
+      return;
+    }
+    // Starts from the current speed, so a line that comes mid-glide bends
+    // the path instead of stopping and starting again.
+    final velocity = _scroller.isAnimating ? _scroller.velocity : 0.0;
+    _scroller.value = position.pixels;
+    _scroller.animateWith(
+      SpringSimulation(
+        _follow,
+        position.pixels,
+        target,
+        velocity,
+        tolerance: const Tolerance(distance: 0.5, velocity: 5),
+      ),
     );
+  }
+
+  void _onScrollFrame() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    _autoScrolls++;
+    position.jumpTo(
+      _scroller.value.clamp(position.minScrollExtent, position.maxScrollExtent),
+    );
+    _autoScrolls--;
   }
 
   TextAlign get _textAlign => switch (ref.watch(lyricsAlignmentProvider)) {
@@ -394,37 +489,67 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
         final blur = ref.watch(lyricsBlurProvider);
         final scale = ref.watch(lyricsTextSizeProvider) / 100;
 
-        return ScrollConfiguration(
-          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-          child: Scrollbar(
-            controller: _scrollController,
-            child: NotificationListener<ScrollNotification>(
-              onNotification: _onScroll,
-              child: SingleChildScrollView(
-                controller: _scrollController,
-                padding: widget.padding,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var i = 0; i < lines.length; i++)
-                      _line(
-                        i,
-                        lines[i],
-                        isSynced: isSynced,
-                        offset: lyrics.offset,
-                        textAlign: textAlign,
-                        blur: blur,
-                        scale: scale,
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            // A resized panel rewraps the lines: bring the sung one back.
+            if (constraints.maxWidth != _lastWidth) {
+              final first = _lastWidth == null;
+              _lastWidth = constraints.maxWidth;
+              if (!first) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) _scrollToActiveLine();
+                });
+              }
+            }
+            return _scrollView(
+              lines,
+              lyrics,
+              isSynced: isSynced,
+              textAlign: textAlign,
+              blur: blur,
+              scale: scale,
+            );
+          },
         );
       },
     );
   }
+
+  Widget _scrollView(
+    List<LyricLine> lines,
+    Lyrics lyrics, {
+    required bool isSynced,
+    required TextAlign textAlign,
+    required LyricsBlur blur,
+    required double scale,
+  }) => ScrollConfiguration(
+    behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+    child: Scrollbar(
+      controller: _scrollController,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: SingleChildScrollView(
+          controller: _scrollController,
+          padding: widget.padding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < lines.length; i++)
+                _line(
+                  i,
+                  lines[i],
+                  isSynced: isSynced,
+                  offset: lyrics.offset,
+                  textAlign: textAlign,
+                  blur: blur,
+                  scale: scale,
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 
   Widget _line(
     int index,
@@ -447,11 +572,22 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
     final blurSigma = distance == 0 ? 0.0 : blur.sigmaFor(distance);
     final fade = look.fade(signed);
     final dim = look.dimColor ?? AppPalette.from(context).muted;
+    final layoutSize = look.layoutSize;
+    // The lines not sung are laid out as big as the sung one and drawn
+    // smaller, so the rest of the lyrics never move when the sung line
+    // grows; this takes the extra height back out of the gap.
+    final slack = isSynced ? (layoutSize - look.size) * look.height / 2 : 0;
+    final gap = (isSynced ? look.gap : look.unsyncedGap) / 2 - slack;
+    final scaleAlignment = switch (textAlign) {
+      TextAlign.right || TextAlign.end => Alignment.centerRight,
+      TextAlign.center => Alignment.center,
+      _ => Alignment.centerLeft,
+    };
 
     return Padding(
       key: _lineKeys[index],
       padding: EdgeInsets.symmetric(
-        vertical: (isSynced ? look.gap : look.unsyncedGap) / 2 * scale,
+        vertical: (gap < 0 ? 0 : gap) * scale,
       ),
       child: MouseRegion(
         cursor: isSynced && start != null
@@ -459,42 +595,51 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
             : MouseCursor.defer,
         child: GestureDetector(
           onTap: (isSynced && start != null)
-              ? () => ref.read(barControlsProvider).seek(start)
+              ? () => _seekToLine(line, offset)
               : null,
           behavior: HitTestBehavior.opaque,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: blurSigma),
-            duration: const Duration(milliseconds: 350),
+          child: AnimatedScale(
+            scale: (!isSynced || isActive) ? 1 : look.restScale,
+            alignment: scaleAlignment,
+            duration: const Duration(milliseconds: 450),
             curve: Curves.easeOutCubic,
-            builder: (context, sigma, child) => sigma < 0.05
-                ? child!
-                : ImageFiltered(
-                    imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-                    child: child,
-                  ),
-            child: AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOut,
-              textAlign: textAlign,
-              style: TextStyle(
-                color: (!isSynced || isActive)
-                    ? widget.color
-                    : dim.withValues(alpha: fade),
-                fontSize: (isActive ? look.activeSize : look.size) * scale,
-                fontWeight: FontWeight.w800,
-                height: look.height,
-                letterSpacing: look.letterSpacing,
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: blurSigma),
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeOutCubic,
+              builder: (context, sigma, child) => sigma < 0.05
+                  ? child!
+                  : ImageFiltered(
+                      imageFilter: ImageFilter.blur(
+                        sigmaX: sigma,
+                        sigmaY: sigma,
+                      ),
+                      child: child,
+                    ),
+              child: AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 350),
+                curve: Curves.easeOutCubic,
+                textAlign: textAlign,
+                style: TextStyle(
+                  color: (!isSynced || isActive)
+                      ? widget.color
+                      : dim.withValues(alpha: fade),
+                  fontSize: (isSynced ? layoutSize : look.size) * scale,
+                  fontWeight: FontWeight.w800,
+                  height: look.height,
+                  letterSpacing: look.letterSpacing,
+                ),
+                child: isActive
+                    ? _ActiveLineText(
+                        line: line,
+                        text: text,
+                        leading: line.text.length - line.text.trimLeft().length,
+                        clock: _clock,
+                        offset: offset,
+                        textAlign: textAlign,
+                      )
+                    : Text(text, textAlign: textAlign),
               ),
-              child: isActive
-                  ? _ActiveLineText(
-                      line: line,
-                      text: text,
-                      leading: line.text.length - line.text.trimLeft().length,
-                      clock: _clock,
-                      offset: offset,
-                      textAlign: textAlign,
-                    )
-                  : Text(text, textAlign: textAlign),
             ),
           ),
         ),

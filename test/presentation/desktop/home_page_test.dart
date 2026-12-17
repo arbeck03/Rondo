@@ -75,7 +75,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the top row shows where to resume, the mixes and On Repeat', (
+  testWidgets('the top row shows the mixes and On Repeat, not Jump back in', (
     tester,
   ) async {
     await pumpHome(
@@ -121,10 +121,9 @@ void main() {
       ),
     );
 
-    expect(find.text('JUMP BACK IN'), findsOneWidget);
-    expect(find.text('Slow Orbit'), findsOneWidget);
-    expect(find.text('Paper Suns · The Quiet Arcade'), findsOneWidget);
-    expect(find.text('Resume at 1:12'), findsOneWidget);
+    // Jump back in was taken off the desktop home.
+    expect(find.text('JUMP BACK IN'), findsNothing);
+    expect(find.text('Resume at 1:12'), findsNothing);
     expect(find.text('Indie mix'), findsOneWidget);
     expect(find.text('Vesper Unit and more'), findsOneWidget);
     expect(find.text('On Repeat'), findsOneWidget);

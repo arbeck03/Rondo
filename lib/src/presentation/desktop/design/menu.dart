@@ -158,7 +158,10 @@ class _DeskPopoverRoute extends PopupRoute<void> {
   bool get barrierDismissible => true;
 
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 80);
+  Duration get transitionDuration => DeskMotion.quick;
+
+  @override
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 100);
 
   @override
   Widget buildPage(
@@ -169,12 +172,19 @@ class _DeskPopoverRoute extends PopupRoute<void> {
     delegate: _AboveLayout(right: right, bottom: bottom),
     child: FadeTransition(
       opacity: animation,
-      child: Semantics(
-        scopesRoute: true,
-        namesRoute: true,
-        explicitChildNodes: true,
-        label: label,
-        child: FocusScope(autofocus: true, child: builder(context)),
+      // Grows out of the button it hangs above.
+      child: ScaleTransition(
+        scale: Tween(begin: 0.96, end: 1.0).animate(
+          CurvedAnimation(parent: animation, curve: DeskMotion.curve),
+        ),
+        alignment: Alignment.bottomRight,
+        child: Semantics(
+          scopesRoute: true,
+          namesRoute: true,
+          explicitChildNodes: true,
+          label: label,
+          child: FocusScope(autofocus: true, child: builder(context)),
+        ),
       ),
     ),
   );

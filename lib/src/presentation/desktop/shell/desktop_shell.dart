@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/desktop/design/motion.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/history.dart';
@@ -40,12 +41,28 @@ class DesktopShell extends ConsumerStatefulWidget {
   ConsumerState<DesktopShell> createState() => _DesktopShellState();
 }
 
+/// The Now panel comes in from the right edge and fades as it goes.
+Widget _panelTransition(Widget child, Animation<double> animation) =>
+    FadeTransition(
+      opacity: animation,
+      child: SlideTransition(
+        position: Tween(
+          begin: const Offset(0.06, 0),
+          end: Offset.zero,
+        ).animate(animation),
+        child: child,
+      ),
+    );
+
 class _DesktopShellState extends ConsumerState<DesktopShell> {
   late final NavigationHistory _history;
   final _search = TextEditingController();
   final _searchFocus = FocusNode(debugLabel: 'search');
   var _searchOpen = false;
   var _highlight = -1;
+
+  /// True while the Now panel is dragged wider or narrower.
+  var _resizingPanel = false;
 
   @override
   void initState() {
@@ -245,8 +262,14 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
         selection: TextSelection.collapsed(offset: text.length),
       );
     });
-    final overlay =
-        MediaQuery.sizeOf(context).width < DeskMetrics.panelOverlayBelow;
+    final windowWidth = MediaQuery.sizeOf(context).width;
+    final overlay = windowWidth < DeskMetrics.panelOverlayBelow;
+    final panelMax = nowPanelMaxFor(windowWidth);
+    final panelWidth = ref
+        .watch(nowPanelWidthProvider)
+        .clamp(DeskMetrics.nowPanelMin, panelMax);
+    // Opening and closing ease; a drag is followed as it goes.
+    final panelMotion = _resizingPanel ? Duration.zero : DeskMotion.standard;
     // The panel ends one gap above the player bar.
     const barSpace = DeskMetrics.playerBarHeight + 2 * DeskMetrics.floatGap;
     final buttons = switch (window.style) {
@@ -260,85 +283,147 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
       body: DeskShortcuts(
         bindings: defaultShortcuts(mac: mac),
         handlers: _handlers,
-        child: stage
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (window.style != TitleBarStyleKind.system)
-                    DeskTitleBar.bare(window: window),
-                  const Expanded(child: DeskStageView()),
-                ],
-              )
-            : Column(
-                children: [
-                  DeskTitleBar(
-                    window: window,
-                    history: _history,
-                    searchController: _search,
-                    searchFocus: _searchFocus,
-                    onSearch: _runQuery,
-                    onClear: _onClear,
-                    shortcutHint: [if (mac) '⌘' else 'Ctrl', 'K'],
-                  ),
-                  Expanded(
-                    child: Stack(
-                      children: [
-                        Positioned(
-                          left: 0,
-                          top: 0,
-                          bottom: 0,
-                          child: DeskSidebar(
-                            location: widget.location,
-                            onNavigate: _go,
-                          ),
-                        ),
-                        Positioned(
-                          left: DeskMetrics.sidebarWidth,
-                          top: 0,
-                          bottom: 0,
-                          right: tab != null && !overlay
-                              ? DeskMetrics.nowPanelWidth
-                              : 0,
-                          child: widget.child,
-                        ),
-                        if (tab != null)
-                          Positioned(
-                            right: DeskMetrics.floatGap,
-                            top: DeskMetrics.floatGap,
-                            bottom: barSpace,
-                            child: DeskNowPanel(tab: tab),
-                          ),
-                        if (_searchOpen && !stage)
-                          Positioned(
-                            left: DeskMetrics.sidebarWidth,
-                            right: 0,
-                            top: 8,
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: buttons > 92 ? buttons + 8 : 92,
-                              ),
-                              child: Center(
-                                child: DeskSearchDropdown(
-                                  highlighted: _highlight,
-                                  onRunQuery: _runQuery,
-                                  onFillQuery: _fillQuery,
-                                  onOpenItem: _openFromSearch,
-                                  onClose: _closeSearch,
-                                ),
+        // Stage view zooms in over the window and back out of it.
+        child: AnimatedSwitcher(
+          duration: DeskMotion.standard,
+          switchInCurve: DeskMotion.curve,
+          switchOutCurve: DeskMotion.curve,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(
+              scale: Tween(
+                begin: child.key == const ValueKey('stage') ? 1.03 : 0.99,
+                end: 1.0,
+              ).animate(animation),
+              child: child,
+            ),
+          ),
+          child: KeyedSubtree(
+            key: ValueKey(stage ? 'stage' : 'window'),
+            child: stage
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (window.style != TitleBarStyleKind.system)
+                        DeskTitleBar.bare(window: window),
+                      const Expanded(child: DeskStageView()),
+                    ],
+                  )
+                : Column(
+                    children: [
+                      DeskTitleBar(
+                        window: window,
+                        history: _history,
+                        searchController: _search,
+                        searchFocus: _searchFocus,
+                        onSearch: _runQuery,
+                        onClear: _onClear,
+                        shortcutHint: [if (mac) '⌘' else 'Ctrl', 'K'],
+                      ),
+                      Expanded(
+                        child: Stack(
+                          children: [
+                            Positioned(
+                              left: 0,
+                              top: 0,
+                              bottom: 0,
+                              child: DeskSidebar(
+                                location: widget.location,
+                                onNavigate: _go,
                               ),
                             ),
-                          ),
-                        const Positioned(
-                          left: DeskMetrics.sidebarWidth + DeskMetrics.floatGap,
-                          right: DeskMetrics.floatGap,
-                          bottom: DeskMetrics.floatGap,
-                          child: DeskPlayerBar(),
+                            AnimatedPositioned(
+                              duration: panelMotion,
+                              curve: DeskMotion.curve,
+                              left: DeskMetrics.sidebarWidth,
+                              top: 0,
+                              bottom: 0,
+                              right: tab != null && !overlay ? panelWidth : 0,
+                              // Each page comes in with a short fade and rise.
+                              child: DeskEntrance(
+                                key: ValueKey(widget.location),
+                                child: widget.child,
+                              ),
+                            ),
+                            Positioned(
+                              right: DeskMetrics.floatGap,
+                              top: DeskMetrics.floatGap,
+                              bottom: barSpace,
+                              child: AnimatedSwitcher(
+                                duration: DeskMotion.standard,
+                                switchInCurve: DeskMotion.curve,
+                                switchOutCurve: DeskMotion.curve,
+                                transitionBuilder: _panelTransition,
+                                layoutBuilder: (current, previous) => Stack(
+                                  alignment: Alignment.centerRight,
+                                  children: [...previous, ?current],
+                                ),
+                                child: tab == null
+                                    ? const SizedBox.shrink(
+                                        key: ValueKey(false),
+                                      )
+                                    : DeskNowPanel(
+                                        key: const ValueKey(true),
+                                        tab: tab,
+                                        width: panelWidth,
+                                      ),
+                              ),
+                            ),
+                            if (tab != null)
+                              Positioned(
+                                right:
+                                    panelWidth -
+                                    DeskMetrics.floatGap -
+                                    DeskMetrics.floatGap / 2,
+                                top: DeskMetrics.floatGap,
+                                bottom: barSpace,
+                                width: DeskMetrics.floatGap,
+                                child: NowPanelResizeHandle(
+                                  maxWidth: panelMax,
+                                  onResizing: (on) =>
+                                      setState(() => _resizingPanel = on),
+                                ),
+                              ),
+                            if (_searchOpen && !stage)
+                              Positioned(
+                                left: DeskMetrics.sidebarWidth,
+                                right: 0,
+                                top: 8,
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: buttons > 92 ? buttons + 8 : 92,
+                                  ),
+                                  child: Center(
+                                    child: DeskEntrance(
+                                      rise: 0,
+                                      scale: 0.97,
+                                      duration: DeskMotion.quick,
+                                      child: DeskSearchDropdown(
+                                        highlighted: _highlight,
+                                        onRunQuery: _runQuery,
+                                        onFillQuery: _fillQuery,
+                                        onOpenItem: _openFromSearch,
+                                        onClose: _closeSearch,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            const Positioned(
+                              left:
+                                  DeskMetrics.sidebarWidth +
+                                  DeskMetrics.floatGap,
+                              right: DeskMetrics.floatGap,
+                              bottom: DeskMetrics.floatGap,
+                              child: DeskPlayerBar(),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+          ),
+        ),
       ),
     );
   }

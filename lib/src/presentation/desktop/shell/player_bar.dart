@@ -90,72 +90,93 @@ class _Song extends ConsumerWidget {
     return Row(
       spacing: 12,
       children: [
-        DeskCover(
-          size: 58,
-          radius: DeskRadius.button,
-          image: images?.artworkImageOrNull(
-            item?.artUri,
-            size: (58 * MediaQuery.devicePixelRatioOf(context)).round(),
+        // The cover and the titles cross-fade when the song changes.
+        AnimatedSwitcher(
+          duration: DeskMotion.standard,
+          switchInCurve: DeskMotion.curve,
+          switchOutCurve: DeskMotion.curve,
+          child: DeskCover(
+            key: ValueKey(item?.artUri),
+            size: 58,
+            radius: DeskRadius.button,
+            image: images?.artworkImageOrNull(
+              item?.artUri,
+              size: (58 * MediaQuery.devicePixelRatioOf(context)).round(),
+            ),
           ),
         ),
         Expanded(
-          child: item == null
-              ? Text(
-                  s.nothingPlaying,
-                  style: DeskText.menu.copyWith(color: palette.muted),
-                )
-              : Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: DeskText.bodyStrong.copyWith(color: palette.text),
-                    ),
-                    if (device != null)
-                      Row(
-                        spacing: 4,
-                        children: [
-                          DeskIcon(
-                            DeskIcons.playOn,
-                            size: 12,
-                            color: palette.accent,
+          child: AnimatedSwitcher(
+            duration: DeskMotion.standard,
+            switchInCurve: DeskMotion.curve,
+            switchOutCurve: DeskMotion.curve,
+            layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.centerLeft,
+              children: [...previous, ?current],
+            ),
+            child: KeyedSubtree(
+              key: ValueKey(item?.id),
+              child: item == null
+                  ? Text(
+                      s.nothingPlaying,
+                      style: DeskText.menu.copyWith(color: palette.muted),
+                    )
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: DeskText.bodyStrong.copyWith(
+                            color: palette.text,
                           ),
-                          Flexible(
-                            child: Text(
-                              s.playingOn(device.name),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: DeskText.caption.copyWith(
-                                fontWeight: FontWeight.w600,
+                        ),
+                        if (device != null)
+                          Row(
+                            spacing: 4,
+                            children: [
+                              DeskIcon(
+                                DeskIcons.playOn,
+                                size: 12,
                                 color: palette.accent,
                               ),
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      Row(
-                        spacing: 6,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              item.artist ?? '',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: DeskText.caption.copyWith(
-                                color: palette.muted,
+                              Flexible(
+                                child: Text(
+                                  s.playingOn(device.name),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: DeskText.caption.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: palette.accent,
+                                  ),
+                                ),
                               ),
-                            ),
+                            ],
+                          )
+                        else
+                          Row(
+                            spacing: 6,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  item.artist ?? '',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: DeskText.caption.copyWith(
+                                    color: palette.muted,
+                                  ),
+                                ),
+                              ),
+                              if (song?.octoExternal ?? false)
+                                const NotInLibraryBadge(fontSize: 9),
+                            ],
                           ),
-                          if (song?.octoExternal ?? false)
-                            const NotInLibraryBadge(fontSize: 9),
-                        ],
-                      ),
-                  ],
-                ),
+                      ],
+                    ),
+            ),
+          ),
         ),
         if (song != null)
           DeskIconButton(

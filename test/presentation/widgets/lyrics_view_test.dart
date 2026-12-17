@@ -149,7 +149,38 @@ void main() {
       await tester.tap(find.text('third line'));
       await tester.pump();
 
-      verify(() => playback.seek(const Duration(seconds: 20))).called(1);
+      // A hair into the line, so a position rounded down stays on it.
+      verify(
+        () => playback.seek(const Duration(seconds: 20, milliseconds: 40)),
+      ).called(1);
+    });
+
+    testWidgets('- a tapped line shows at once and never the one before', (
+      tester,
+    ) async {
+      await pumpLyricsView(
+        tester,
+        state: _stateAt(Duration.zero),
+        lyrics: _synced,
+      );
+      when(() => playback.seek(any())).thenAnswer((_) async {});
+
+      await tester.tap(find.text('third line'));
+      await tester.pump();
+      expect(styleOf(tester, 'third line').color, Colors.white);
+
+      // The player still says where it was, then lands just short.
+      for (final position in [
+        Duration.zero,
+        const Duration(seconds: 19, milliseconds: 900),
+        const Duration(seconds: 20, milliseconds: 60),
+      ]) {
+        playback.state = _stateAt(position);
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(styleOf(tester, 'third line').color, Colors.white);
+        expect(styleOf(tester, 'second line').color, isNot(Colors.white));
+      }
+      await tester.pumpAndSettle();
     });
 
     testWidgets('- ignores taps on unsynced lines', (tester) async {

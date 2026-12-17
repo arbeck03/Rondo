@@ -416,7 +416,6 @@ class _TopRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
-    final resume = ref.watch(jumpBackInProvider).firstOrNull;
     final mixes = showMixes
         ? ref.watch(todaysPlaylistsProvider).valueOrNull ?? const []
         : const <GeneratedPlaylist>[];
@@ -440,19 +439,16 @@ class _TopRow extends ConsumerWidget {
           onPressed: () => onOpen(onRepeat),
         ),
     ];
-    // Jump back in takes the room of three cards and their gaps.
-    final room = resume == null ? columns : columns - 3;
-    final shown = tiles.take(math.max(0, room)).toList();
-    if (resume == null && shown.isEmpty) return const SizedBox.shrink();
+    final shown = tiles.take(columns).toList();
+    if (shown.isEmpty) return const SizedBox.shrink();
 
     return SizedBox(
       height: 180,
       child: Row(
         spacing: _gap,
         children: [
-          if (resume != null) Expanded(child: _JumpBackIn(point: resume)),
           for (final tile in shown) SizedBox(width: this.tile, child: tile),
-          if (resume == null) const Spacer(),
+          const Spacer(),
         ],
       ),
     );
@@ -465,116 +461,6 @@ class _TopRow extends ConsumerWidget {
     };
     if (names.isEmpty) return '';
     return names.length == 1 ? names.first : s.artistAndMore(names.first);
-  }
-}
-
-class _JumpBackIn extends ConsumerWidget {
-  const _JumpBackIn({required this.point});
-
-  final ResumePoint point;
-
-  static String _time(Duration d) =>
-      '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final palette = AppPalette.from(context);
-    final s = S.of(context);
-    final images = ref.watch(imageServiceProvider);
-    final item = point.item;
-    final progress = point.songCount == 0
-        ? 0.0
-        : (point.songIndex / point.songCount).clamp(0.0, 1.0);
-
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(DeskRadius.card),
-        border: Border.all(color: palette.divider),
-      ),
-      child: Row(
-        spacing: 18,
-        children: [
-          DeskPressable(
-            onPressed: () => openItem(context, item),
-            label: item.name,
-            radius: DeskRadius.cover,
-            builder: (context, hovered) => DeskCover(
-              size: 140,
-              image: images.itemImageOrNull(
-                item,
-                size: (140 * MediaQuery.devicePixelRatioOf(context)).round(),
-              ),
-            ),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s.jumpBackIn.toUpperCase(),
-                  style: DeskText.overline.copyWith(
-                    fontSize: 12,
-                    color: palette.muted,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  point.songName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DeskText.sectionTitle.copyWith(
-                    fontSize: 22,
-                    color: palette.text,
-                  ),
-                ),
-                Text(
-                  [
-                    item.name,
-                    if (ItemText.artist(item).isNotEmpty) ItemText.artist(item),
-                  ].join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DeskText.menu.copyWith(color: palette.muted),
-                ),
-                const Spacer(),
-                Row(
-                  spacing: 12,
-                  children: [
-                    PillButton(
-                      label: s.resumeAt(_time(point.position)),
-                      style: PillStyle.primary,
-                      height: 38,
-                      onPressed: () => unawaited(
-                        ref.read(setPlaybackProvider.notifier).resume(point),
-                      ),
-                    ),
-                    Expanded(
-                      child: Semantics(
-                        label: s.songOfSongs(
-                          point.songIndex + 1,
-                          point.songCount,
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(2),
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            minHeight: 4,
-                            color: palette.accent,
-                            backgroundColor: palette.raised,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 

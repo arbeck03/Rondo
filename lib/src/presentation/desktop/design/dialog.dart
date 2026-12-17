@@ -3,16 +3,21 @@ import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/desktop/design/motion.dart';
 
 /// Shows [builder] over the scrim. Escape and a click outside close it, and
 /// focus stays inside.
 Future<T?> showDeskDialog<T>(
   BuildContext context, {
   required WidgetBuilder builder,
-}) => showDialog<T>(
+}) => showGeneralDialog<T>(
   context: context,
+  barrierDismissible: true,
+  barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
   barrierColor: AppPalette.from(context).scrim,
-  builder: builder,
+  transitionDuration: DeskMotion.standard,
+  transitionBuilder: deskDialogTransition,
+  pageBuilder: (context, _, _) => Builder(builder: builder),
 );
 
 /// The dialog card of board row 8: icon disc, title, text and actions.

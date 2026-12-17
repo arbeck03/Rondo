@@ -1,3 +1,4 @@
+import 'package:flutter/animation.dart';
 import 'package:flutter/painting.dart';
 import 'package:jplayer/resources/resources.dart';
 
@@ -11,8 +12,15 @@ abstract final class DeskMetrics {
   /// neighbours.
   static const floatGap = 12.0;
 
-  /// The Now panel including its margins.
+  /// The Now panel including its margins, until it is resized.
   static const nowPanelWidth = 372.0;
+
+  /// How narrow and wide the Now panel may be dragged.
+  static const nowPanelMin = 320.0;
+  static const nowPanelMax = 760.0;
+
+  /// The content keeps at least this width beside a docked Now panel.
+  static const contentMin = 440.0;
 
   /// Bottom padding of scrolling content, which runs under the player bar.
   static const contentBottom = 112.0;
@@ -25,6 +33,19 @@ abstract final class DeskMetrics {
 
   static const minWindow = Size(1120, 700);
   static const defaultWindow = Size(1440, 900);
+}
+
+/// The app's motion: short, eased out, never bouncing. One curve for
+/// everything that moves, so the window feels of a piece.
+abstract final class DeskMotion {
+  /// Fast and gentle at the end, like the system's own panels and sheets.
+  static const curve = Cubic(0.32, 0.72, 0, 1);
+
+  /// Hovers, presses and other small changes.
+  static const quick = Duration(milliseconds: 160);
+
+  /// Panels, pages and popovers.
+  static const standard = Duration(milliseconds: 300);
 }
 
 abstract final class DeskRadius {

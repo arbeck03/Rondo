@@ -16,12 +16,14 @@ class RondoMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: Size.square(size),
-    painter: _RondoMarkPainter(color ?? AppPalette.from(context).onAccent),
+    painter: RondoMarkPainter(color ?? AppPalette.from(context).onAccent),
   );
 }
 
-class _RondoMarkPainter extends CustomPainter {
-  const _RondoMarkPainter(this.color);
+/// Paints the mark into a square; the tray icons are rendered with it too
+/// (`test/tool/render_tray_icons_test.dart`).
+class RondoMarkPainter extends CustomPainter {
+  const RondoMarkPainter(this.color);
 
   final Color color;
 
@@ -51,7 +53,7 @@ class _RondoMarkPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_RondoMarkPainter oldDelegate) =>
+  bool shouldRepaint(RondoMarkPainter oldDelegate) =>
       oldDelegate.color != color;
 }
 
