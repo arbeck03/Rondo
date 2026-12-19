@@ -29,6 +29,9 @@ class MediaNotificationHandler {
     if (!Platform.isAndroid) return;
     final handler = MediaNotificationHandler(ref);
     JustAudioBackground.shuffleModeHandler = handler.setShuffleMode;
+    JustAudioBackground.skipHandler = ref
+        .read(playbackProvider.notifier)
+        .skipOnceFilled;
     JustAudioBackground.customActionHandler = handler.customAction;
     JustAudioBackground.customControls = handler.customControls;
     const MethodChannel(coverArtChannel).setMethodCallHandler((call) async {

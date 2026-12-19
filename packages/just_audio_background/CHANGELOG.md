@@ -1,3 +1,9 @@
+## 0.0.1-beta.17+jellybox.10 (LOCAL FORK)
+
+* PATCH: `JustAudioBackground.skipHandler` is asked before a media-session
+  "next" or "previous" reaches the player, so the app can hold on to a skip
+  whose song is still being looked up instead of it being dropped.
+
 ## 0.0.1-beta.17+jellybox.9 (LOCAL FORK)
 
 * PATCH: a `ConcatenatingAudioSourceMessage` whose `shuffleOrder` is not a
