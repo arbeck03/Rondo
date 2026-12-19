@@ -563,3 +563,24 @@ without the flash of the previous line on tap, a sharper top-right logo, then ev
   The liked albums/artists page stays at `/favourites` for Home's Favourites row "See all".
 - **Search dropdown** vanished on click: the field's tap-outside took its focus. The dropdown is wrapped in
   `TextFieldTapRegion`; a menu opened from it (Genre) keeps it open (`keepOpenWhile`).
+
+## Second round from the user's test run (2026-12-19, evening)
+
+- **Dashed boxes** ("Artists you don't track", section errors) looked broken: `DeskDashedBox` is now
+  `DeskSoftBox`, a faint fill with a hairline.
+- **Covers** (shared with the phone, bfb0a9d / 37054fa on mobile): Navidrome answers `getCoverArt` for an
+  album without a cover with its logo (1024×1024 WebP with alpha, at any size; 73 of 1772 albums have no
+  `coverArt` at all, 2 more return the logo), and gives coverless albums one picture per artist (same
+  `al-<id>_<picture>` suffix; Rammstein 32). `ServerCoverImage` (`data/services/server_cover_image.dart`)
+  checks the bytes: on the logo, or a picture `ImageService` has seen on another album, the Deezer album
+  with the same artist and title gives the cover (`deezerCoverFor`, two searches at a time); else the image
+  fails and the widget's grey disc shows. `assets/images/album.png` is the grey disc now.
+- **Lyrics taps**: a tap waits up to 8 s for the player to reach the line, passing over only the old
+  spot (a third spot is a seek of its own); before, a seek slower than 1.5 s sent the view back to the old
+  line and forward again. On a jump only the old and new lines ease; the rest snap (every line is a blur
+  layer). Xvfb renders ~10 fps, so smoothness itself was not measurable here.
+- **Stage panel**: own width (`stagePanelWidthProvider`, prefs `desktop.stagePanelWidth`, standard 420,
+  up to 60 % of the window, max 1100) with the resize handle; on shades of the stage's artwork colour
+  (`stagePanelTheme` swaps the palette's surfaces).
+- **Info tab** was centred: the panel's `AnimatedSwitcher` now stacks tabs with `StackFit.expand`.
+- Local checks: PulseAudio with a null sink (`module-null-sink`) lets mpv play on this VM.
