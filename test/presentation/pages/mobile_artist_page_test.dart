@@ -11,6 +11,7 @@ import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/fanart_provider.dart';
 import 'package:jplayer/src/presentation/pages/artist/artist_discography_page.dart';
+import 'package:jplayer/src/presentation/pages/artist/artist_header.dart';
 import 'package:jplayer/src/presentation/pages/artist/artist_popular_page.dart';
 import 'package:jplayer/src/presentation/pages/artist/mobile_artist_page.dart';
 import 'package:jplayer/src/presentation/widgets/catalog_source_badge.dart';
@@ -119,7 +120,9 @@ final _popular = [
   PopularTrack(top: _top('8', 'Lantern Rooms', 'Lantern Rooms')),
 ];
 
-final _newest = DateTime.now().subtract(const Duration(days: 30));
+/// The day the goldens were drawn on.
+final _today = DateTime(2026, 12, 16);
+final _newest = _today.subtract(const Duration(days: 30));
 
 CatalogAlbum _deezerAlbum(
   String id,
@@ -163,6 +166,8 @@ void main() {
   });
 
   setUp(() {
+    artistPageNow = () => _today;
+    addTearDown(() => artistPageNow = DateTime.now);
     client = MockMediaServerClient();
     user = MockUser();
     when(() => user.userId).thenReturn('user-1');
@@ -253,6 +258,24 @@ void main() {
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/artist_mobile_390.png'),
+    );
+  });
+
+  testWidgets('a tablet held sideways gets the two-pane artist page', (
+    tester,
+  ) async {
+    stubScreenPlugins();
+    useWindow(tester, 1280, 800);
+    await tester.pumpWidget(app(const MobileArtistPage(artist: _artist)));
+    await settle(tester);
+
+    expect(find.byType(ArtistTopBar), findsNothing);
+    expect(find.text('Marlow Vance'), findsWidgets);
+    expect(find.text('Popular tracks'), findsOneWidget);
+    expect(find.text('Latest release'), findsOneWidget);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/artist_tablet_1280.png'),
     );
   });
 

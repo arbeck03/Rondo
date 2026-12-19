@@ -23,9 +23,18 @@ enum _PopularOrder {
 /// `Popular tracks · full list`: every popular track of the artist, ranked,
 /// with play and shuffle.
 class ArtistPopularPage extends ConsumerStatefulWidget {
-  const ArtistPopularPage({required this.artist, super.key});
+  const ArtistPopularPage({
+    required this.artist,
+    this.catalogArtist,
+    super.key,
+  });
 
+  /// The artist, or what stands for [catalogArtist]: see
+  /// `catalogArtistItem`.
   final LibraryItem artist;
+
+  /// The artist when the library lacks them.
+  final CatalogArtist? catalogArtist;
 
   @override
   ConsumerState<ArtistPopularPage> createState() => _ArtistPopularPageState();
@@ -80,9 +89,10 @@ class _ArtistPopularPageState extends ConsumerState<ArtistPopularPage> {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
-    final popular = ref.watch(
-      artistPopularProvider(libraryArtistKey(widget.artist)),
-    );
+    final catalog = widget.catalogArtist;
+    final popular = catalog != null
+        ? ref.watch(catalogPopularProvider(catalog.key))
+        : ref.watch(artistPopularProvider(libraryArtistKey(widget.artist)));
     final all = popular.valueOrNull?.tracks ?? const <PopularTrack>[];
     final tracks = _arranged([...all]);
     final playable = [
@@ -98,7 +108,8 @@ class _ArtistPopularPageState extends ConsumerState<ArtistPopularPage> {
         PopularSource.server => 'by plays on your server',
         null => null,
       },
-      if (source == PopularSource.deezer) '$owned in your library',
+      if (source == PopularSource.deezer && catalog == null)
+        '$owned in your library',
     ].nonNulls.join(' · ');
 
     return Scaffold(

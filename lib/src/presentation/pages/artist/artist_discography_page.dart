@@ -29,11 +29,17 @@ typedef _Release = ArtistRelease;
 class ArtistDiscographyPage extends ConsumerStatefulWidget {
   const ArtistDiscographyPage({
     required this.artist,
+    this.catalogArtist,
     this.initialFilter,
     super.key,
   });
 
+  /// The artist, or what stands for [catalogArtist]: see
+  /// `catalogArtistItem`.
   final LibraryItem artist;
+
+  /// The artist when the library lacks them: the catalogue's releases only.
+  final CatalogArtist? catalogArtist;
 
   /// The [ReleaseGroup] name to open on; all releases when null.
   final String? initialFilter;
@@ -109,31 +115,45 @@ class _ArtistDiscographyPageState extends ConsumerState<ArtistDiscographyPage> {
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
     final id = widget.artist.id;
+    final catalog = widget.catalogArtist;
     LibraryItem edited(LibraryItem album) => _edits[album.id] ?? album;
-    final albums = [
-      for (final album
-          in ref.watch(artistAlbumsProvider(id)).valueOrNull ??
-              const <LibraryItem>[])
-        edited(album),
-    ];
-    final appearsOn = [
-      for (final album
-          in ref.watch(artistAppearsOnProvider(id)).valueOrNull ??
-              const <LibraryItem>[])
-        edited(album),
-    ];
-    final discovery = ref.watch(catalogSourcesProvider).isNotEmpty;
-    final deezer = discovery
-        ? ref
-                  .watch(
-                    deezerReleasesProvider(libraryArtistKey(widget.artist)),
-                  )
-                  .valueOrNull ??
-              const <CatalogAlbum>[]
-        : const <CatalogAlbum>[];
-    final missing = ref.watch(artistAlbumsProvider(id)).hasValue
-        ? releasesOutsideLibrary(deezer, albums)
-        : const <CatalogAlbum>[];
+    final List<LibraryItem> albums;
+    final List<LibraryItem> appearsOn;
+    final List<CatalogAlbum> missing;
+    final bool loading;
+    if (catalog != null) {
+      final releases = ref.watch(catalogAlbumsProvider(catalog.key));
+      albums = const [];
+      appearsOn = const [];
+      missing = [...?releases.valueOrNull]..sort(newestCatalogAlbumFirst);
+      loading = releases.isLoading;
+    } else {
+      albums = [
+        for (final album
+            in ref.watch(artistAlbumsProvider(id)).valueOrNull ??
+                const <LibraryItem>[])
+          edited(album),
+      ];
+      appearsOn = [
+        for (final album
+            in ref.watch(artistAppearsOnProvider(id)).valueOrNull ??
+                const <LibraryItem>[])
+          edited(album),
+      ];
+      final discovery = ref.watch(catalogSourcesProvider).isNotEmpty;
+      final deezer = discovery
+          ? ref
+                    .watch(
+                      deezerReleasesProvider(libraryArtistKey(widget.artist)),
+                    )
+                    .valueOrNull ??
+                const <CatalogAlbum>[]
+          : const <CatalogAlbum>[];
+      missing = ref.watch(artistAlbumsProvider(id)).hasValue
+          ? releasesOutsideLibrary(deezer, albums)
+          : const <CatalogAlbum>[];
+      loading = ref.watch(artistAlbumsProvider(id)).isLoading;
+    }
 
     final byGroup = <ReleaseGroup, List<_Release>>{
       for (final group in ReleaseGroup.values) group: [],
@@ -165,10 +185,11 @@ class _ArtistDiscographyPageState extends ConsumerState<ArtistDiscographyPage> {
     ];
     final filter = filters.contains(_filter) ? _filter : null;
     final shown = _arranged([...?(filter == null ? own : byGroup[filter])]);
-    final loading = ref.watch(artistAlbumsProvider(id)).isLoading;
-    final covers = ref.watch(
-      artistReleaseCoversProvider(libraryArtistKey(widget.artist)),
-    );
+    final covers = catalog != null
+        ? const <String, Uri>{}
+        : ref.watch(
+            artistReleaseCoversProvider(libraryArtistKey(widget.artist)),
+          );
 
     return Scaffold(
       backgroundColor: p.background,
@@ -306,7 +327,12 @@ class _ArtistDiscographyPageState extends ConsumerState<ArtistDiscographyPage> {
                     itemBuilder: (context, index) {
                       final release = shown[index];
                       if (release.missing case final album?) {
-                        return CatalogReleaseTile(album: album, size: size);
+                        return CatalogReleaseTile(
+                          album: album,
+                          size: size,
+                          showSource: catalog == null,
+                          menu: catalog != null,
+                        );
                       }
                       final album = release.owned!;
                       final appears = byGroup[ReleaseGroup.appearsOn]!.contains(

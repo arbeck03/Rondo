@@ -10,6 +10,7 @@ import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_preview_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
+import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
@@ -102,11 +103,17 @@ class ArtistReleaseTile extends StatelessWidget {
     this.withArtist = false,
     this.onLike,
     this.cover,
+    this.showSource = true,
+    this.catalogMenu = false,
     super.key,
   });
 
   /// A better cover for an owned release; see [ReleaseTile.cover].
   final Uri? cover;
+
+  /// See [CatalogReleaseTile.showSource] and [CatalogReleaseTile.menu].
+  final bool showSource;
+  final bool catalogMenu;
   final ArtistRelease release;
   final double size;
   final LibraryItem? artist;
@@ -118,7 +125,12 @@ class ArtistReleaseTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (release.missing case final album?) {
-      return CatalogReleaseTile(album: album, size: size);
+      return CatalogReleaseTile(
+        album: album,
+        size: size,
+        showSource: showSource,
+        menu: catalogMenu,
+      );
     }
     final album = release.owned!;
     return ReleaseTile(
@@ -247,11 +259,27 @@ class CatalogReleaseTile extends ConsumerWidget {
   const CatalogReleaseTile({
     required this.album,
     required this.size,
+    this.showSource = true,
+    this.menu = false,
     super.key,
   });
 
   final CatalogAlbum album;
   final double size;
+
+  /// Marks the cover with where the release came from.
+  final bool showSource;
+
+  /// A long press opens the release's menu: Add to Lidarr, and with Octo
+  /// what a library album offers.
+  final bool menu;
+
+  List<ContextMenuAction> _actions(BuildContext context, WidgetRef ref) => [
+    if (ref.read(octoProvider).isReady)
+      ...externalAlbumActions(context, ref, album),
+    if (ref.read(lidarrAddVisibleProvider))
+      ...catalogItemActions(context, LidarrAlbumTarget(album)),
+  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -275,12 +303,34 @@ class CatalogReleaseTile extends ConsumerWidget {
                     .read(imageServiceProvider)
                     .artworkImageOrNull(Uri.tryParse(cover)),
           onTap: () => openCatalogAlbum(context, album),
+          onLongPress: menu
+              ? () {
+                  final actions = _actions(context, ref);
+                  if (actions.isEmpty) return;
+                  unawaited(
+                    showLongPressContextMenuSheet(
+                      context,
+                      actions: actions,
+                      header: ContextMenuHeader(
+                        title: album.title,
+                        subtitle: album.releaseDate?.year.toString(),
+                        image: cover == null
+                            ? null
+                            : ref
+                                  .read(imageServiceProvider)
+                                  .artworkImageOrNull(Uri.tryParse(cover)),
+                      ),
+                    ),
+                  );
+                }
+              : null,
         ),
-        Positioned(
-          top: 6,
-          right: 6,
-          child: CatalogCoverMark(source: album.source),
-        ),
+        if (showSource)
+          Positioned(
+            top: 6,
+            right: 6,
+            child: CatalogCoverMark(source: album.source),
+          ),
       ],
     );
   }

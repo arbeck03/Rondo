@@ -55,9 +55,13 @@ class ScreenFactory {
     GoRouterState router,
   ) {
     final artist = itemParam(router, 'artist');
+    final params = router.extra! as Map<String, dynamic>;
     return CupertinoPage(
       key: _pageKey(router, 'artist-popular', artist.id),
-      child: ArtistPopularPage(artist: artist),
+      child: ArtistPopularPage(
+        artist: artist,
+        catalogArtist: params['catalogArtist'] as CatalogArtist?,
+      ),
     );
   }
 
@@ -71,6 +75,7 @@ class ScreenFactory {
       key: _pageKey(router, 'artist-discography', artist.id),
       child: ArtistDiscographyPage(
         artist: artist,
+        catalogArtist: params['catalogArtist'] as CatalogArtist?,
         initialFilter: params['filter'] as String?,
       ),
     );

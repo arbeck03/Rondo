@@ -125,6 +125,21 @@ void main() {
     ).thenAnswer((_) async => mockArtist);
   });
 
+  // Flutter's default 800 × 600 test window counts as a tablet held
+  // sideways, which has a layout of its own (test/presentation/tablet).
+  setUp(() {
+    final view =
+        TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
+    view
+      ..physicalSize = const Size(800, 1000)
+      ..devicePixelRatio = 1;
+  });
+  tearDown(
+    () => TestWidgetsFlutterBinding.instance.platformDispatcher.views.first
+      ..resetPhysicalSize()
+      ..resetDevicePixelRatio(),
+  );
+
   group('ArtistPage', () {
     testWidgets(
       '- displays artist details',

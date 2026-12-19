@@ -103,12 +103,87 @@ deezerReleasesProvider = FutureProvider.autoDispose
       if (deezer == null) return const [];
       final id = await ref.watch(deezerArtistIdProvider(key).future);
       if (id == null) return const [];
-      final albums = await deezer.albums(id);
-      return [
-        for (final album in albums)
-          if (album.releaseType != CatalogReleaseType.compilation) album,
-      ]..sort(newestCatalogAlbumFirst);
+      return _deezerReleases(deezer, id);
     });
+
+DeezerCatalogSource? _deezerOf(Ref ref) => ref
+    .watch(catalogSourcesProvider)
+    .whereType<DeezerCatalogSource>()
+    .firstOrNull;
+
+Future<List<CatalogAlbum>> _deezerReleases(
+  DeezerCatalogSource deezer,
+  String id,
+) async {
+  final albums = await deezer.albums(id);
+  return [
+    for (final album in albums)
+      if (album.releaseType != CatalogReleaseType.compilation) album,
+  ]..sort(newestCatalogAlbumFirst);
+}
+
+/// The Deezer ID of an artist the library lacks: its own when Deezer is the
+/// catalogue, the Deezer link of the MusicBrainz artist, else the Deezer
+/// artist with the same name and the most releases in common.
+final AutoDisposeFutureProviderFamily<String?, CatalogKey>
+catalogDeezerArtistIdProvider = FutureProvider.autoDispose
+    .family<String?, CatalogKey>((ref, key) async {
+      final deezer = _deezerOf(ref);
+      if (deezer == null) return null;
+      if (key.source == DeezerCatalogSource.sourceId) return key.id;
+      final artist = await ref.watch(catalogArtistProvider(key).future);
+      if (artist == null) return null;
+      if (artist.additionalData['deezerId'] case final String id) return id;
+      List<CatalogAlbum> releases;
+      try {
+        releases = await ref.watch(catalogAlbumsProvider(key).future);
+      } on Object {
+        releases = const [];
+      }
+      final found = await deezer.findArtist(
+        artist.name,
+        albumTitles: [for (final album in releases) album.title],
+      );
+      return found?.id;
+    });
+
+/// The releases on Deezer of an artist the library lacks, newest first,
+/// without compilations.
+final AutoDisposeFutureProviderFamily<List<CatalogAlbum>, CatalogKey>
+catalogDeezerReleasesProvider = FutureProvider.autoDispose
+    .family<List<CatalogAlbum>, CatalogKey>((ref, key) async {
+      final deezer = _deezerOf(ref);
+      if (deezer == null) return const [];
+      final id = await ref.watch(catalogDeezerArtistIdProvider(key).future);
+      if (id == null) return const [];
+      return _deezerReleases(deezer, id);
+    });
+
+/// The popular tracks of an artist the library lacks: Deezer's most played,
+/// none of them owned.
+final AutoDisposeFutureProviderFamily<ArtistPopular, CatalogKey>
+catalogPopularProvider = FutureProvider.autoDispose
+    .family<ArtistPopular, CatalogKey>((ref, key) async {
+      final deezer = _deezerOf(ref);
+      final id = deezer == null
+          ? null
+          : await ref.watch(catalogDeezerArtistIdProvider(key).future);
+      final top = id == null
+          ? const <CatalogTopTrack>[]
+          : await deezer!.topTracks(id);
+      return (
+        tracks: popularTracks(top, const []),
+        source: PopularSource.deezer,
+      );
+    });
+
+/// What stands for an artist the library lacks where a library item is
+/// wanted: the popular tracks' set, the list pages. Its ID goes to no server.
+LibraryItem catalogArtistItem(CatalogArtist artist) => LibraryItem(
+  id: 'catalog-artist:${artist.source}:${artist.id}',
+  name: artist.name,
+  kind: ItemKind.artist,
+);
 
 /// What a cover picture is known by: Navidrome names an album's cover
 /// `al-<album id>_<picture version>`, so two albums showing one picture share
@@ -443,35 +518,64 @@ class PopularPlaybackNotifier extends StateNotifier<String?> {
     final playback = _ref.read(playbackProvider.notifier);
     bool stale() => !mounted || playback.queueGeneration != generation;
     final queued = {anchor.id};
+    final after = tracks.skip(index + 1).iterator;
+    final before = tracks.take(index).toList().reversed.iterator;
+    var first = anchor;
 
-    Future<List<LibraryItem>> resolve(Iterable<PopularTrack> part) async {
+    /// The next [count] tracks that can be played, and whether there are more.
+    Future<(List<LibraryItem>, bool)> resolve(
+      Iterator<PopularTrack> from,
+      int count,
+    ) async {
       final items = <LibraryItem>[];
-      for (final track in part) {
-        if (stale()) return items;
-        final item = await _itemOf(track, quiet: true);
+      while (items.length < count) {
+        if (stale() || !from.moveNext()) return (items, false);
+        final item = await _itemOf(from.current, quiet: true);
         if (item != null && queued.add(item.id)) items.add(item);
       }
-      return items;
+      return (items, true);
     }
 
-    try {
-      final after = tracks.skip(index + 1).toList();
-      for (var start = 0; start < after.length; start += _fillChunk) {
-        final chunk = await resolve(after.skip(start).take(_fillChunk));
-        if (stale()) return;
-        await playback.completeQueue(
-          anchor,
-          generation: generation,
-          after: chunk,
-        );
-      }
-      final before = await resolve(tracks.take(index));
-      if (stale()) return;
+    Future<void> addAfter(QueueFill fill, int count) async {
+      final (items, more) = await resolve(after, count);
       await playback.completeQueue(
         anchor,
         generation: generation,
-        before: before,
+        after: items,
       );
+      fill.after = more;
+    }
+
+    Future<void> addBefore(QueueFill fill, int count) async {
+      final (items, more) = await resolve(before, count);
+      await playback.completeQueue(
+        first,
+        generation: generation,
+        before: items.reversed.toList(),
+      );
+      fill.before = more;
+      final songs = {
+        for (final song in _ref.read(playbackProvider).songs) song.id,
+      };
+      first =
+          items.where((item) => songs.contains(item.id)).lastOrNull ?? first;
+    }
+
+    try {
+      await playback.fillQueue(generation, (fill) async {
+        fill
+          ..after = index + 1 < tracks.length
+          ..before = index > 0;
+        // The songs "next" and "previous" lead to come first.
+        await addAfter(fill, 1);
+        await addBefore(fill, 1);
+        while (fill.after && !stale()) {
+          await addAfter(fill, _fillChunk);
+        }
+        while (fill.before && !stale()) {
+          await addBefore(fill, _fillChunk);
+        }
+      });
     } on Object catch (error) {
       debugPrint('[Artist] filling the queue failed: ${error.runtimeType}');
     }
