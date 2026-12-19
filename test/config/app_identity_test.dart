@@ -5,6 +5,7 @@ import 'package:jplayer/src/config/app_identity.dart';
 import 'package:jplayer/src/core/home_widget/now_playing_widget_sync.dart';
 import 'package:jplayer/src/core/media_notification/cover_art_uri.dart';
 import 'package:jplayer/src/core/media_notification/media_notification_handler.dart';
+import 'package:jplayer/src/core/update/update_platform.dart';
 
 /// The Android side cannot import Dart constants, so these tests read the
 /// Kotlin and Gradle sources and check that both sides use the same names.
@@ -33,6 +34,10 @@ void main() {
     expect(
       read('$kotlin/MainActivity.kt'),
       contains('"${AppIdentity.androidPackage}/volume_keys"'),
+    );
+    expect(
+      read('$kotlin/AppUpdate.kt'),
+      contains('"${UpdatePlatform.channel.name}"'),
     );
   });
 

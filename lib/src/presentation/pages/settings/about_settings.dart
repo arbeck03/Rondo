@@ -1,25 +1,28 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/main.dart';
 import 'package:jplayer/src/config/app_identity.dart';
 import 'package:jplayer/src/config/routes.dart';
+import 'package:jplayer/src/core/update/app_update.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/settings/changelog_sheet.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/app_update.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// The About page (`ice-T-About`): logo, name and version, the app
-/// actions (changelog, queue cache), then the licence line and a
+/// actions (changelog, queue cache), updates, then the licence line and a
 /// link to the source code. The design's Privacy group is left out: Rondo
 /// collects no analytics or crash reports.
-class AboutSettings extends StatelessWidget {
+class AboutSettings extends ConsumerWidget {
   const AboutSettings({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final p = AppPalette.from(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -36,6 +39,10 @@ class AboutSettings extends StatelessWidget {
           label: 'Queue cache',
           onPressed: () => context.pushNamed(Routes.queueCache.name),
         ),
+        if (ref.watch(appUpdateProvider.select((u) => u.enabled))) ...[
+          const SettingsGroupHeader('Updates'),
+          const AppUpdateSettings(),
+        ],
         const SizedBox(height: 20),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),

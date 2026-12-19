@@ -52,13 +52,13 @@ under the SIL Open Font License (`assets/fonts/*/OFL.txt`).
 
 ## Privacy: where Rondo connects
 
-Rondo has no analytics, crash reporting, update checks or in-app review
-prompts. Apart from your own server it only connects to the services below,
+Rondo has no analytics, crash reporting or in-app review prompts. Apart from your own server it only connects to the services below,
 and only for the feature named:
 
 | Host | When |
 |---|---|
 | Your music server | Always |
+| The Rondo downloads host | Looking for a new version, only in builds made with `UPDATE_URL` (see below). The background check can be turned off in Settings › About |
 | `lrclib.net` | Lyrics, when the server has none |
 | `ws.audioscrobbler.com` | Only once you connect a Last.fm account |
 | `api.listenbrainz.org` | Only once you connect a ListenBrainz account |
@@ -84,6 +84,24 @@ flutter run                                                # an Android phone or
 ```
 
 Run the tests with `flutter test` and the analyzer with `flutter analyze`.
+
+### Updates inside the app
+
+Built with `--dart-define=UPDATE_URL=https://<host>/update.json`, the app looks
+for a new version when it opens and every 15 minutes in the background, shows
+a notification, and downloads and installs the APK itself. Without it there is
+no update check. The file sits next to the APK:
+
+```json
+{
+  "id": "2320-1766000000", "version": "1.3.0", "versionCode": 2320,
+  "file": "rondo-1.3.0-arm64.apk", "size": 31356477, "sha256": "…",
+  "notes": ["What's new"]
+}
+```
+
+A new `id` notifies again about the same version. Android only installs an
+APK signed with the same key as the installed app.
 
 The app's identity (application id, label, deep-link scheme) is set at the
 top of `android/app/build.gradle` and in `lib/src/config/app_identity.dart`;

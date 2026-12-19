@@ -1,5 +1,6 @@
 package org.arbeck03.rondo
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import com.ryanheise.audioservice.AudioServiceActivity
@@ -18,10 +19,28 @@ class MainActivity : AudioServiceActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         CrashLog.install(this)
         super.onCreate(savedInstanceState)
+        // A recreated activity still has the intent it was first opened with.
+        if (savedInstanceState == null) AppUpdate.onIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        AppUpdate.onIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AppUpdate.onResume(this)
+    }
+
+    override fun onPause() {
+        AppUpdate.onPause(this)
+        super.onPause()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        AppUpdate.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         volumeKeysChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, VOLUME_KEYS_CHANNEL)
             .apply {
                 setMethodCallHandler { call, result ->

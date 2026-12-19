@@ -106,4 +106,8 @@ dependencies {
     implementation "com.google.android.exoplayer:exoplayer-smoothstreaming:$exoplayer_version"
 
     implementation 'com.android.support:multidex:1.0.3'
+
+    // The background check for new versions (AppUpdate.kt); the version
+    // background_downloader uses.
+    implementation "androidx.work:work-runtime-ktx:2.11.0"
 }
