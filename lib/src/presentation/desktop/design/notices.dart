@@ -65,7 +65,7 @@ class DeskNotice extends StatelessWidget {
   }
 }
 
-/// "Could not load this section." in a dashed box, with Retry.
+/// "Could not load this section." in a soft box, with Retry.
 class DeskSectionError extends StatelessWidget {
   const DeskSectionError({required this.onRetry, super.key});
 
@@ -75,7 +75,7 @@ class DeskSectionError extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
     final s = S.of(context);
-    return DeskDashedBox(
+    return DeskSoftBox(
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Row(
@@ -101,9 +101,10 @@ class DeskSectionError extends StatelessWidget {
   }
 }
 
-/// A dashed outline: the "we don't have this" surfaces of the boards.
-class DeskDashedBox extends StatelessWidget {
-  const DeskDashedBox({
+/// A quiet panel for the "we don't have this" surfaces: a faint fill with a
+/// hairline, no dashes (the dashed outline looked broken on real screens).
+class DeskSoftBox extends StatelessWidget {
+  const DeskSoftBox({
     required this.child,
     this.radius = DeskRadius.menu,
     super.key,
@@ -113,40 +114,20 @@ class DeskDashedBox extends StatelessWidget {
   final double radius;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-    painter: _DashedBorder(AppPalette.from(context).dim, radius),
-    child: child,
-  );
-}
-
-class _DashedBorder extends CustomPainter {
-  const _DashedBorder(this.color, this.radius);
-
-  final Color color;
-  final double radius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke;
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Offset.zero & size,
-          Radius.circular(radius),
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          palette.text.withValues(alpha: 0.03),
+          palette.surface,
         ),
-      );
-    for (final metric in path.computeMetrics()) {
-      for (var d = 0.0; d < metric.length; d += 7) {
-        canvas.drawPath(metric.extractPath(d, d + 4), paint);
-      }
-    }
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: palette.divider.withValues(alpha: 0.6)),
+      ),
+      child: child,
+    );
   }
-
-  @override
-  bool shouldRepaint(_DashedBorder oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.radius != radius;
 }
 
 /// A short message in a pill at the bottom of the content, above the player

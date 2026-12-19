@@ -42,14 +42,24 @@ final stagePanelProvider = NotifierProvider<NowPanelNotifier, NowTab?>(
 );
 
 /// The Now panel's width with its margins, as the user dragged it; kept
-/// between runs.
+/// between runs. Stage view keeps its own ([stagePanelWidthProvider]).
 class NowPanelWidthNotifier extends Notifier<double> {
-  static const _key = 'desktop.nowPanelWidth';
+  NowPanelWidthNotifier({
+    String key = 'desktop.nowPanelWidth',
+    double standard = DeskMetrics.nowPanelWidth,
+    double max = DeskMetrics.nowPanelMax,
+  }) : _key = key,
+       _standard = standard,
+       _max = max;
+
+  final String _key;
+  final double _standard;
+  final double _max;
 
   @override
   double build() {
     unawaited(_load());
-    return DeskMetrics.nowPanelWidth;
+    return _standard;
   }
 
   Future<void> _load() async {
@@ -59,8 +69,7 @@ class NowPanelWidthNotifier extends Notifier<double> {
     if (saved != null) state = _clamp(saved);
   }
 
-  static double _clamp(double width) =>
-      width.clamp(DeskMetrics.nowPanelMin, DeskMetrics.nowPanelMax);
+  double _clamp(double width) => width.clamp(DeskMetrics.nowPanelMin, _max);
 
   /// While dragging; [save] once the drag ends.
   void resize(double width) => state = _clamp(width);
@@ -70,13 +79,26 @@ class NowPanelWidthNotifier extends Notifier<double> {
   )).setDouble(_key, state);
 
   Future<void> reset() async {
-    state = DeskMetrics.nowPanelWidth;
+    state = _standard;
     await save();
   }
 }
 
 final nowPanelWidthProvider = NotifierProvider<NowPanelWidthNotifier, double>(
   NowPanelWidthNotifier.new,
+);
+
+/// The widest Stage view's panel may be: the stage keeps the rest.
+const stagePanelMax = 1100.0;
+
+/// Stage view's panel width, apart from the window's: lyrics on the stage
+/// are often wanted wide.
+final stagePanelWidthProvider = NotifierProvider<NowPanelWidthNotifier, double>(
+  () => NowPanelWidthNotifier(
+    key: 'desktop.stagePanelWidth',
+    standard: 420,
+    max: stagePanelMax,
+  ),
 );
 
 /// The widest the Now panel may be in a window [windowWidth] wide: a
@@ -95,10 +117,15 @@ class DeskNowPanel extends ConsumerWidget {
     required this.tab,
     required this.width,
     this.provider,
+    this.color,
     super.key,
   });
 
   final NowTab tab;
+
+  /// The panel's fill; the palette's surface when null. Stage view gives
+  /// it the stage's colour.
+  final Color? color;
 
   /// Whose tab it shows: the window's ([nowPanelProvider]) by default, or
   /// Stage view's.
@@ -120,7 +147,7 @@ class DeskNowPanel extends ConsumerWidget {
       child: Container(
         width: width - 2 * DeskMetrics.floatGap,
         decoration: BoxDecoration(
-          color: palette.surface,
+          color: color ?? palette.surface,
           borderRadius: BorderRadius.circular(DeskRadius.panel),
           border: Border.all(color: palette.divider),
         ),
@@ -158,6 +185,12 @@ class DeskNowPanel extends ConsumerWidget {
                 duration: DeskMotion.quick,
                 switchInCurve: DeskMotion.curve,
                 switchOutCurve: DeskMotion.curve,
+                // Each tab fills the panel from the top: the default stack
+                // centres a short one (song info) in the middle.
+                layoutBuilder: (current, previous) => Stack(
+                  fit: StackFit.expand,
+                  children: [...previous, ?current],
+                ),
                 child: KeyedSubtree(
                   key: ValueKey(tab),
                   child: switch (tab) {
@@ -181,10 +214,14 @@ class NowPanelResizeHandle extends ConsumerStatefulWidget {
   const NowPanelResizeHandle({
     required this.maxWidth,
     required this.onResizing,
+    this.widthProvider,
     super.key,
   });
 
   final double maxWidth;
+
+  /// Whose width it changes: [nowPanelWidthProvider] by default.
+  final NotifierProvider<NowPanelWidthNotifier, double>? widthProvider;
 
   /// True while a drag is under way, so the content follows without easing.
   final ValueChanged<bool> onResizing;
@@ -203,13 +240,16 @@ class _NowPanelResizeHandleState extends ConsumerState<NowPanelResizeHandle> {
   void _end() {
     setState(() => _dragging = false);
     widget.onResizing(false);
-    unawaited(ref.read(nowPanelWidthProvider.notifier).save());
+    unawaited(ref.read(_width.notifier).save());
   }
+
+  NotifierProvider<NowPanelWidthNotifier, double> get _width =>
+      widget.widthProvider ?? nowPanelWidthProvider;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
-    final notifier = ref.read(nowPanelWidthProvider.notifier);
+    final notifier = ref.read(_width.notifier);
     final lit = _hovered || _dragging;
     return Semantics(
       label: S.of(context).nowPanel,
@@ -222,7 +262,7 @@ class _NowPanelResizeHandleState extends ConsumerState<NowPanelResizeHandle> {
           behavior: HitTestBehavior.opaque,
           onDoubleTap: () => unawaited(notifier.reset()),
           onHorizontalDragStart: (details) {
-            _startWidth = ref.read(nowPanelWidthProvider);
+            _startWidth = ref.read(_width);
             _startX = details.globalPosition.dx;
             setState(() => _dragging = true);
             widget.onResizing(true);

@@ -249,8 +249,10 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
   );
 
   /// How long a tapped line waits for the player to report the new spot
-  /// before taking whatever it says.
-  static const _seekPatience = Duration(milliseconds: 1500);
+  /// before taking whatever it says. A seek in a stream from a slow server
+  /// takes seconds: taking the old spot sooner sent the view back to the
+  /// line before the tap, then forward again.
+  static const _seekPatience = Duration(seconds: 8);
 
   /// Positions this close to a tapped line's start belong to the seek.
   static const _seekWindow = Duration(milliseconds: 600);
@@ -269,11 +271,21 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
 
   /// The spot a tapped line asked for, until the player reports it.
   Duration? _pendingSeek;
+
+  /// Where the song was when the line was tapped.
+  Duration _tappedFrom = Duration.zero;
   final _sincePendingSeek = Stopwatch();
   Duration _anchor = Duration.zero;
   bool _playing = false;
   List<GlobalKey> _lineKeys = const [];
   int _activeLine = -1;
+
+  /// The line sung before [_activeLine], and whether the change skipped
+  /// lines (a tap, a seek): then only those two lines ease into their new
+  /// look and the rest take it at once, so a long glide isn't spent
+  /// re-blurring every line in between.
+  int _previousLine = -1;
+  bool _jumped = false;
   int _autoScrolls = 0;
   Timer? _resumeAutoScroll;
   bool _didInitialSync = false;
@@ -323,7 +335,18 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
     if (_pendingSeek case final target?) {
       final waited = _sincePendingSeek.elapsed > _seekPatience;
       final near = (position - target).abs() <= _seekWindow;
-      if (!waited && !near) return;
+      // Still the old spot (or nothing yet) while the seek is under way;
+      // a third spot is a seek of its own, taken at once.
+      final old = _tappedFrom + _sincePendingSeek.elapsed;
+      final stale =
+          position == Duration.zero ||
+          (position - old).abs() <= const Duration(seconds: 3);
+      if (!waited && !near && stale) return;
+      if (!near && !stale) {
+        _pendingSeek = null;
+        _anchorAt(position);
+        return;
+      }
       if (!waited && position < target) {
         // Close, but still before the line: hold the line until it passes.
         if (_anchor != target) _anchorAt(target);
@@ -340,6 +363,7 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
     var target = start - offset + _seekLead;
     if (target < Duration.zero) target = Duration.zero;
     _pendingSeek = target;
+    _tappedFrom = _clock.value;
     _sincePendingSeek
       ..reset()
       ..start();
@@ -382,7 +406,11 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
     }
 
     if (index == _activeLine || !mounted) return;
-    setState(() => _activeLine = index);
+    setState(() {
+      _jumped = _activeLine >= 0 && (index - _activeLine).abs() > 1;
+      _previousLine = _activeLine;
+      _activeLine = index;
+    });
     _scrollToActiveLine();
   }
 
@@ -578,6 +606,8 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
     // grows; this takes the extra height back out of the gap.
     final slack = isSynced ? (layoutSize - look.size) * look.height / 2 : 0;
     final gap = (isSynced ? look.gap : look.unsyncedGap) / 2 - slack;
+    final eased = !_jumped || isActive || index == _previousLine;
+    Duration ease(int ms) => eased ? Duration(milliseconds: ms) : Duration.zero;
     final scaleAlignment = switch (textAlign) {
       TextAlign.right || TextAlign.end => Alignment.centerRight,
       TextAlign.center => Alignment.center,
@@ -601,11 +631,11 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
           child: AnimatedScale(
             scale: (!isSynced || isActive) ? 1 : look.restScale,
             alignment: scaleAlignment,
-            duration: const Duration(milliseconds: 450),
+            duration: ease(450),
             curve: Curves.easeOutCubic,
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: blurSigma),
-              duration: const Duration(milliseconds: 350),
+              duration: ease(350),
               curve: Curves.easeOutCubic,
               builder: (context, sigma, child) => sigma < 0.05
                   ? child!
@@ -617,7 +647,7 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
                       child: child,
                     ),
               child: AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 350),
+                duration: ease(350),
                 curve: Curves.easeOutCubic,
                 textAlign: textAlign,
                 style: TextStyle(

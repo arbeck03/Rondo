@@ -28,12 +28,21 @@ import 'package:just_audio/just_audio.dart';
 final stageViewProvider = StateProvider<bool>((ref) => false);
 
 /// Stage view: the playing song across the whole window, with the side
-/// panel of the window (queue, lyrics, song info) beside it.
-class DeskStageView extends ConsumerWidget {
+/// panel of the window (queue, lyrics, song info) beside it, on the
+/// stage's colour and as wide as the user drags it.
+class DeskStageView extends ConsumerStatefulWidget {
   const DeskStageView({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DeskStageView> createState() => _DeskStageViewState();
+}
+
+class _DeskStageViewState extends ConsumerState<DeskStageView> {
+  /// While the panel's edge is dragged, so the width follows without easing.
+  var _resizing = false;
+
+  @override
+  Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
     final item = ref.watch(barMediaItemProvider);
     final tint = artworkTint(context, ref, item?.artUri) ?? palette.background;
@@ -44,45 +53,75 @@ class DeskStageView extends ConsumerWidget {
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): leave},
       child: FocusScope(
         autofocus: true,
-        child: ColoredBox(
+        child: AnimatedContainer(
+          duration: DeskMotion.standard,
+          curve: DeskMotion.curve,
           color: tint,
           child: LayoutBuilder(
             builder: (context, constraints) {
-              // The panel takes the width it has in the window, and leaves
-              // the stage at least half.
+              // The stage keeps at least 40 % of the window.
+              final maxWidth = (constraints.maxWidth * 0.6).clamp(
+                DeskMetrics.nowPanelMin,
+                stagePanelMax,
+              );
               final panelWidth = ref
-                  .watch(nowPanelWidthProvider)
-                  .clamp(
-                    DeskMetrics.nowPanelMin,
-                    (constraints.maxWidth / 2).clamp(
-                      DeskMetrics.nowPanelMin,
-                      DeskMetrics.nowPanelMax,
-                    ),
-                  );
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+                  .watch(stagePanelWidthProvider)
+                  .clamp(DeskMetrics.nowPanelMin, maxWidth);
+              return Stack(
                 children: [
-                  Expanded(child: _Stage(onLeave: leave)),
-                  AnimatedSize(
-                    duration: DeskMotion.standard,
-                    curve: DeskMotion.curve,
-                    alignment: Alignment.centerLeft,
-                    child: tab == null
-                        ? const SizedBox(width: 0)
-                        : Padding(
-                            padding: const EdgeInsets.fromLTRB(
-                              0,
-                              DeskMetrics.floatGap,
-                              DeskMetrics.floatGap,
-                              DeskMetrics.floatGap,
-                            ),
-                            child: DeskNowPanel(
-                              tab: tab,
-                              width: panelWidth,
-                              provider: stagePanelProvider,
-                            ),
-                          ),
+                  Positioned.fill(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: _Stage(onLeave: leave)),
+                        AnimatedSize(
+                          duration: _resizing
+                              ? Duration.zero
+                              : DeskMotion.standard,
+                          curve: DeskMotion.curve,
+                          alignment: Alignment.centerLeft,
+                          child: tab == null
+                              ? const SizedBox(width: 0)
+                              : Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    0,
+                                    DeskMetrics.floatGap,
+                                    DeskMetrics.floatGap,
+                                    DeskMetrics.floatGap,
+                                  ),
+                                  child: Theme(
+                                    data: stagePanelTheme(
+                                      Theme.of(context),
+                                      palette,
+                                      tint,
+                                    ),
+                                    child: DeskNowPanel(
+                                      tab: tab,
+                                      width: panelWidth,
+                                      provider: stagePanelProvider,
+                                      color: stagePanelFill(palette, tint),
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ],
+                    ),
                   ),
+                  if (tab != null)
+                    Positioned(
+                      right:
+                          panelWidth -
+                          DeskMetrics.floatGap -
+                          DeskMetrics.floatGap / 2,
+                      top: DeskMetrics.floatGap,
+                      bottom: DeskMetrics.floatGap,
+                      width: DeskMetrics.floatGap,
+                      child: NowPanelResizeHandle(
+                        maxWidth: maxWidth,
+                        widthProvider: stagePanelWidthProvider,
+                        onResizing: (on) => setState(() => _resizing = on),
+                      ),
+                    ),
                 ],
               );
             },
@@ -91,6 +130,34 @@ class DeskStageView extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The Stage panel's fill: the stage's colour, a shade lighter so the panel
+/// still reads as one.
+Color stagePanelFill(AppPalette palette, Color tint) =>
+    Color.alphaBlend(palette.text.withValues(alpha: 0.04), tint);
+
+/// [theme] with a palette whose surfaces are shades of the stage's [tint],
+/// so the panel's rows, buttons and footer sit on the stage's colour instead
+/// of the app's own surfaces.
+ThemeData stagePanelTheme(ThemeData theme, AppPalette palette, Color tint) {
+  Color shade(double alpha) =>
+      Color.alphaBlend(palette.text.withValues(alpha: alpha), tint);
+  final stage = palette.copyWith(
+    background: tint,
+    surface: stagePanelFill(palette, tint),
+    raised: shade(0.10),
+    elevated: shade(0.07),
+    dim: shade(0.22),
+    divider: palette.text.withValues(alpha: 0.10),
+  );
+  return theme.copyWith(
+    extensions: [
+      for (final extension in theme.extensions.values)
+        if (extension is! AppPalette) extension,
+      stage,
+    ],
+  );
 }
 
 /// The cover, the song and the controls, left of the side panel.

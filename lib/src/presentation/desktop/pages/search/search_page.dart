@@ -946,7 +946,7 @@ class _UntrackedArtist extends ConsumerWidget {
     final artist = similar.artist;
     final picture = artist.pictureUrl;
     final addVisible = ref.watch(lidarrAddVisibleProvider);
-    return DeskDashedBox(
+    return DeskSoftBox(
       child: Container(
         height: 72,
         padding: const EdgeInsets.symmetric(horizontal: 14),
