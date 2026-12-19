@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show File;
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -8,6 +9,7 @@ import 'package:jplayer/src/core/downloads/download_paths.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/data/services/artwork_cache.dart';
+import 'package:jplayer/src/data/services/server_cover_image.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 
 class ImageService {
@@ -15,13 +17,60 @@ class ImageService {
     required MediaServerClient Function() client,
     BaseCacheManager Function()? cacheManager,
     File? Function(String itemId)? customCover,
+    Future<Uri?> Function(LibraryItem item)? coverLookup,
   }) : _client = client,
        _cacheManager = cacheManager,
-       _customCover = customCover;
+       _customCover = customCover,
+       _coverLookup = coverLookup;
 
   final MediaServerClient Function() _client;
   final BaseCacheManager Function()? _cacheManager;
   final File? Function(String itemId)? _customCover;
+
+  /// Finds a cover elsewhere (Deezer) for an album or song whose server cover
+  /// is missing or shared.
+  final Future<Uri?> Function(LibraryItem item)? _coverLookup;
+  final Map<String, Future<Uri?>> _lookups = {};
+
+  /// Album IDs by the picture their cover shows (`al-<id>_<picture>`): a
+  /// picture shown by two albums is Navidrome's stand-in for a missing cover.
+  final Map<String, Set<String>> _albumsByPicture = {};
+
+  void _notePicture(LibraryItem item) {
+    if (item.kind != ItemKind.album) return;
+    final picture = coverPictureOf(item.images.primary);
+    if (picture == null) return;
+    _albumsByPicture.putIfAbsent(picture, () => {}).add(item.id);
+  }
+
+  bool _sharedPicture(LibraryItem item) {
+    if (item.kind != ItemKind.album) return false;
+    final picture = coverPictureOf(item.images.primary);
+    return picture != null && (_albumsByPicture[picture]?.length ?? 0) > 1;
+  }
+
+  /// The picture part of a Navidrome album cover ID, `al-<album>_<picture>`.
+  static String? coverPictureOf(String? id) {
+    if (id == null || !id.startsWith('al-')) return null;
+    final cut = id.lastIndexOf('_');
+    return cut > 3 ? id.substring(cut + 1) : null;
+  }
+
+  Future<Uri?> _replacementFor(LibraryItem item) {
+    final lookup = _coverLookup;
+    if (lookup == null) return Future.value();
+    final key = item.kind == ItemKind.album ? item.id : item.albumId ?? item.id;
+    return _lookups.putIfAbsent(key, () async {
+      try {
+        return await lookup(item);
+      } on Object catch (error) {
+        debugPrint('[Covers] lookup for "${item.name}" failed: $error');
+        // Tried again next time the cover is asked for.
+        unawaited(Future<void>(() => _lookups.remove(key)));
+        return null;
+      }
+    });
+  }
 
   Uri? itemUri(
     LibraryItem item, {
@@ -49,6 +98,7 @@ class ImageService {
     if (downloaded != null) return downloaded.uri;
     if (!item.images.hasCover) return null;
 
+    _notePicture(item);
     return _client().imageUri(item, kind: kind, size: size);
   }
 
@@ -61,7 +111,10 @@ class ImageService {
     LibraryItem item, {
     ImageKind kind = ImageKind.primary,
     int? size,
-  }) => _imageOf(itemUri(item, kind: kind, size: size));
+  }) => _imageOf(
+    itemUri(item, kind: kind, size: size),
+    item: item,
+  );
 
   ImageProvider itemImage(
     LibraryItem item, {
@@ -94,11 +147,22 @@ class ImageService {
     String fallback = Images.album,
   }) => artworkImageOrNull(uri, size: size) ?? AssetImage(fallback);
 
-  ImageProvider? _imageOf(Uri? uri) {
+  ImageProvider? _imageOf(Uri? uri, {LibraryItem? item}) {
     if (uri == null) return null;
     if (uri.isScheme('file')) return FileImage(File.fromUri(uri));
     if (uri.isScheme('asset')) return AssetImage(uri.path.substring(1));
     final url = uri.toString();
+    if (item != null &&
+        !item.octoExternal &&
+        (item.kind == ItemKind.album || item.kind == ItemKind.song)) {
+      return ServerCoverImage(
+        url,
+        cacheKey: ArtworkCache.cacheKeyFor(url),
+        cacheManager: _cacheManager?.call(),
+        replacement: () => _replacementFor(item),
+        shared: () => _sharedPicture(item),
+      );
+    }
     return CachedNetworkImageProvider(
       url,
       cacheKey: ArtworkCache.cacheKeyFor(url),
