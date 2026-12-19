@@ -63,7 +63,6 @@ fullAlbumProvider = FutureProvider.autoDispose
 /// edition notes and all ("Deluxe" has more songs), then the same title
 /// without them. Of equals, the smallest one that still holds [songCount]
 /// songs.
-@visibleForTesting
 CatalogAlbum? closestCatalogAlbum(
   List<CatalogAlbum> found, {
   required String title,
