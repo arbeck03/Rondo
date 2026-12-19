@@ -13,6 +13,14 @@ class ChangelogRelease {
 
 /// The release notes bundled with the app.
 const changelog = [
+  ChangelogRelease('1.2.6', [
+    'Rondo tells you when a new version is out and installs it for you; turn the background check off in Settings › About',
+    'Artists that are not in your library open the new artist page, with popular tracks, latest release and Add to Lidarr',
+    'Next and previous work at once when you play from Popular tracks, also from the notification and headphones',
+    'Tablets in landscape get their own layout: a side rail, two panes for albums, playlists, artists and settings, and a wide player with lyrics and queue',
+    'Six true-black colour schemes: Amber, Lilac, Jade, Rose, Volt and Bone',
+    'Artist pages show each release with its own cover, even when the server gives many albums the same picture',
+  ]),
   ChangelogRelease('1.2.5', [
     'New artist page on phones: a big photo, favourite, pin, download all, mix, shuffle and play, genres and the story of the artist',
     'Popular tracks come from Deezer; the ones you don\'t have play through Octo. Open the full list to play, shuffle, sort or search it',
