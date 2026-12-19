@@ -548,3 +548,18 @@ without the flash of the previous line on tap, a sharper top-right logo, then ev
 - **Artist page** (3d9a54e): Deezer popular (`artistPopularProvider`, Octo playback), Deezer newest release
   with its day, Deezer-only releases in the sections with Deezer's mark, `artistReleaseCoversProvider`.
 - Known: `artist_mobile_390.png` golden depends on today's date (fixture date is relative), fails a day later.
+
+## Fixes from the user's test run (2026-12-19)
+
+- **Shortcuts** did nothing: when the focused control went away, Flutter put the focus on the route's
+  `FocusScope`, which sits above `DeskShortcuts`, so no key reached it. `DeskShortcuts` now owns its node and
+  takes the focus back whenever it lands on one of its ancestors (test "keys still work after…").
+- **Player bar**: a click outside its buttons and sliders opens Stage view (click cursor over the song).
+- **Stage view** has the window's side panel (Queue / Lyrics / Info, `DeskNowPanel` with
+  `stagePanelProvider`, opens on Lyrics); the big lyrics beside the cover are gone. Narrow stages drop the
+  volume slider. ⌘L/⌘J act on the Stage panel while Stage is open.
+- **Favourites**: no longer a sidebar section (⌘1–4 now). Liked songs is the first card of Browse ›
+  Playlists (`BrowseSource.withLead`) and opens `/favourites/songs` (`itemPath`), shown under Playlists.
+  The liked albums/artists page stays at `/favourites` for Home's Favourites row "See all".
+- **Search dropdown** vanished on click: the field's tap-outside took its focus. The dropdown is wrapped in
+  `TextFieldTapRegion`; a menu opened from it (Genre) keeps it open (`keepOpenWhile`).

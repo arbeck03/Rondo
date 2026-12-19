@@ -13,48 +13,31 @@ import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
-import 'package:jplayer/src/presentation/desktop/shell/now/lyrics_tab.dart';
-import 'package:jplayer/src/presentation/desktop/shell/now/queue_tab.dart';
+import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';
 import 'package:jplayer/src/presentation/desktop/shell/player_bar.dart';
 import 'package:jplayer/src/presentation/desktop/shell/sleep_timer_popover.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/keep_screen_awake.dart';
-import 'package:jplayer/src/presentation/widgets/lyrics_overlay.dart';
 import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:just_audio/just_audio.dart';
 
-/// What Stage view shows beside the cover.
-enum StageSide { lyrics, queue, none }
-
 /// Whether Stage view fills the window.
 final stageViewProvider = StateProvider<bool>((ref) => false);
 
-/// Lyrics, the queue or nothing beside the cover; lyrics by default.
-final stageSideProvider = StateProvider<StageSide>((ref) => StageSide.lyrics);
-
-/// Stage view: the playing song across the whole window, with its lyrics.
+/// Stage view: the playing song across the whole window, with the side
+/// panel of the window (queue, lyrics, song info) beside it.
 class DeskStageView extends ConsumerWidget {
   const DeskStageView({super.key});
-
-  static const look = LyricsLook(
-    size: 32,
-    activeSize: 38,
-    gap: 22,
-    unsyncedGap: 22,
-    height: 1.2,
-    letterSpacing: -0.32,
-    fade: deskLyricsFade,
-    scrollAlignment: 0.2,
-  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.from(context);
     final item = ref.watch(barMediaItemProvider);
     final tint = artworkTint(context, ref, item?.artUri) ?? palette.background;
+    final tab = ref.watch(stagePanelProvider);
     void leave() => ref.read(stageViewProvider.notifier).state = false;
 
     return CallbackShortcuts(
@@ -65,53 +48,40 @@ class DeskStageView extends ConsumerWidget {
           color: tint,
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final width = constraints.maxWidth;
-              final height = constraints.maxHeight;
-              const side = 96.0;
-              // The cover keeps the board's 500 px at 1440 × 900, and
-              // shrinks to leave the song and controls their room.
-              final cover = [
-                500.0,
-                height - 356,
-                (width - 2 * side) * 0.4,
-              ].reduce((a, b) => a < b ? a : b).clamp(160.0, 500.0);
-              final sideMode = ref.watch(stageSideProvider);
-              return Stack(
+              // The panel takes the width it has in the window, and leaves
+              // the stage at least half.
+              final panelWidth = ref
+                  .watch(nowPanelWidthProvider)
+                  .clamp(
+                    DeskMetrics.nowPanelMin,
+                    (constraints.maxWidth / 2).clamp(
+                      DeskMetrics.nowPanelMin,
+                      DeskMetrics.nowPanelMax,
+                    ),
+                  );
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Settings › Player › Keep the screen on.
-                  const KeepScreenAwake(),
-                  Positioned(
-                    left: 28,
-                    right: 28,
-                    top: 14,
-                    child: _TopRow(onLeave: leave),
-                  ),
-                  Positioned(
-                    left: side,
-                    top: 92,
-                    right: sideMode == StageSide.none ? side : null,
-                    child: Align(
-                      alignment: sideMode == StageSide.none
-                          ? Alignment.topCenter
-                          : Alignment.topLeft,
-                      child: _Cover(size: cover),
-                    ),
-                  ),
-                  if (sideMode != StageSide.none)
-                    Positioned(
-                      left: side + cover + 84,
-                      right: side,
-                      top: 104,
-                      bottom: 216,
-                      child: sideMode == StageSide.lyrics
-                          ? const _Lyrics()
-                          : const _Queue(),
-                    ),
-                  const Positioned(
-                    left: side,
-                    right: side,
-                    bottom: 30,
-                    child: _Controls(),
+                  Expanded(child: _Stage(onLeave: leave)),
+                  AnimatedSize(
+                    duration: DeskMotion.standard,
+                    curve: DeskMotion.curve,
+                    alignment: Alignment.centerLeft,
+                    child: tab == null
+                        ? const SizedBox(width: 0)
+                        : Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                              0,
+                              DeskMetrics.floatGap,
+                              DeskMetrics.floatGap,
+                              DeskMetrics.floatGap,
+                            ),
+                            child: DeskNowPanel(
+                              tab: tab,
+                              width: panelWidth,
+                              provider: stagePanelProvider,
+                            ),
+                          ),
                   ),
                 ],
               );
@@ -121,6 +91,54 @@ class DeskStageView extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The cover, the song and the controls, left of the side panel.
+class _Stage extends StatelessWidget {
+  const _Stage({required this.onLeave});
+
+  final VoidCallback onLeave;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      final height = constraints.maxHeight;
+      final side = width < 1100 ? 48.0 : 96.0;
+      // The cover keeps the board's 500 px at 1440 × 900, and shrinks to
+      // leave the song and controls their room.
+      final cover = [
+        500.0,
+        height - 356,
+        width - 2 * side,
+      ].reduce((a, b) => a < b ? a : b).clamp(160.0, 500.0);
+      return Stack(
+        children: [
+          // Settings › Player › Keep the screen on.
+          const KeepScreenAwake(),
+          Positioned(
+            left: 28,
+            right: 28,
+            top: 14,
+            child: _TopRow(onLeave: onLeave),
+          ),
+          Positioned(
+            left: side,
+            right: side,
+            top: 92,
+            bottom: 216,
+            child: Center(child: _Cover(size: cover)),
+          ),
+          Positioned(
+            left: side,
+            right: side,
+            bottom: 30,
+            child: _Controls(wide: width - 2 * side >= 1150),
+          ),
+        ],
+      );
+    },
+  );
 }
 
 class _TopRow extends ConsumerWidget {
@@ -255,80 +273,11 @@ class _Cover extends ConsumerWidget {
   }
 }
 
-class _Lyrics extends ConsumerWidget {
-  const _Lyrics();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final palette = AppPalette.from(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        LyricsToolbar(controls: false, sourceLabel: S.of(context).lyrics),
-        Expanded(
-          child: ShaderMask(
-            // The lines fade out at the bottom edge instead of being cut.
-            shaderCallback: (rect) => LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                palette.text.withValues(alpha: 0),
-                palette.text,
-                palette.text,
-                palette.text.withValues(alpha: 0),
-              ],
-              stops: const [0, 0.06, 0.85, 1],
-            ).createShader(rect),
-            blendMode: BlendMode.dstIn,
-            child: LyricsView(
-              padding: const EdgeInsets.only(top: 22, bottom: 120),
-              color: palette.text,
-              look: DeskStageView.look.dimTo(palette.text),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-extension on LyricsLook {
-  /// The same look with the other lines in [color], as Stage view's white
-  /// lines over the tint.
-  LyricsLook dimTo(Color color) => LyricsLook(
-    size: size,
-    activeSize: activeSize,
-    gap: gap,
-    unsyncedGap: unsyncedGap,
-    height: height,
-    letterSpacing: letterSpacing,
-    dimColor: color,
-    fade: fade,
-    scrollAlignment: scrollAlignment,
-  );
-}
-
-class _Queue extends StatelessWidget {
-  const _Queue();
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.from(context);
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 480),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(DeskRadius.panel),
-        border: Border.all(color: palette.divider),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: const DeskQueueTab(),
-    );
-  }
-}
-
 class _Controls extends ConsumerWidget {
-  const _Controls();
+  const _Controls({required this.wide});
+
+  /// Room for the volume slider.
+  final bool wide;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -342,7 +291,7 @@ class _Controls extends ConsumerWidget {
     final repeat = ref.watch(barRepeatProvider);
     final progress = ref.watch(barProgressProvider);
     final volume = ref.watch(volumeProvider);
-    final side = ref.watch(stageSideProvider);
+    final panel = ref.watch(stagePanelProvider);
     final controls = ref.read(barControlsProvider);
     final heard = QualityExtras.heard(item?.extras);
     final codec = heard.codec;
@@ -361,8 +310,8 @@ class _Controls extends ConsumerWidget {
     Duration at(double fraction) =>
         Duration(milliseconds: (total * fraction).round());
 
-    Widget sideButton(DeskIcons icon, String label, StageSide value) {
-      final on = side == value;
+    Widget sideButton(DeskIcons icon, String label, NowTab value) {
+      final on = panel == value;
       return DeskIconButton(
         icon: icon,
         label: label,
@@ -370,9 +319,7 @@ class _Controls extends ConsumerWidget {
         toggled: on,
         color: on ? palette.accent : palette.text,
         background: on ? palette.heroButton : null,
-        onPressed: () => ref.read(stageSideProvider.notifier).state = on
-            ? StageSide.none
-            : value,
+        onPressed: () => ref.read(stagePanelProvider.notifier).toggle(value),
       );
     }
 
@@ -554,13 +501,13 @@ class _Controls extends ConsumerWidget {
                 children: [
                   sideButton(
                     DeskIcons.lyrics,
-                    side == StageSide.lyrics ? s.hideLyrics : s.lyrics,
-                    StageSide.lyrics,
+                    panel == NowTab.lyrics ? s.hideLyrics : s.lyrics,
+                    NowTab.lyrics,
                   ),
                   sideButton(
                     DeskIcons.queue,
-                    side == StageSide.queue ? s.hideQueue : s.queue,
-                    StageSide.queue,
+                    panel == NowTab.queue ? s.hideQueue : s.queue,
+                    NowTab.queue,
                   ),
                   DeskIconButton(
                     icon: DeskIcons.playOn,
@@ -590,19 +537,22 @@ class _Controls extends ConsumerWidget {
                     iconSize: 18,
                     onPressed: ref.read(volumeProvider.notifier).toggleMute,
                   ),
-                  SizedBox(
-                    width: 90,
-                    child: DeskSlider(
-                      label: s.volume,
-                      value: volume.effectiveLevel,
-                      color: palette.text,
-                      knob: 12,
-                      onChanged: (v) => ref
-                          .read(volumeProvider.notifier)
-                          .setLevel(v, persist: false),
-                      onChangeEnd: ref.read(volumeProvider.notifier).setLevel,
+                  // Beside the side panel there is room for the mute
+                  // button only.
+                  if (wide)
+                    SizedBox(
+                      width: 90,
+                      child: DeskSlider(
+                        label: s.volume,
+                        value: volume.effectiveLevel,
+                        color: palette.text,
+                        knob: 12,
+                        onChanged: (v) => ref
+                            .read(volumeProvider.notifier)
+                            .setLevel(v, persist: false),
+                        onChangeEnd: ref.read(volumeProvider.notifier).setLevel,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),

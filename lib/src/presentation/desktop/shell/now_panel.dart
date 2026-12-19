@@ -16,8 +16,13 @@ enum NowTab { queue, lyrics, info }
 
 /// The open tab of the Now panel; null while it is closed.
 class NowPanelNotifier extends Notifier<NowTab?> {
+  NowPanelNotifier({this.initial});
+
+  /// The tab open at the start.
+  final NowTab? initial;
+
   @override
-  NowTab? build() => null;
+  NowTab? build() => initial;
 
   void toggle(NowTab tab) => state = state == tab ? null : tab;
 
@@ -28,6 +33,12 @@ class NowPanelNotifier extends Notifier<NowTab?> {
 
 final nowPanelProvider = NotifierProvider<NowPanelNotifier, NowTab?>(
   NowPanelNotifier.new,
+);
+
+/// The side panel of Stage view, apart from the window's: it opens on the
+/// lyrics.
+final stagePanelProvider = NotifierProvider<NowPanelNotifier, NowTab?>(
+  () => NowPanelNotifier(initial: NowTab.lyrics),
 );
 
 /// The Now panel's width with its margins, as the user dragged it; kept
@@ -80,9 +91,18 @@ double nowPanelMaxFor(double windowWidth) {
 }
 
 class DeskNowPanel extends ConsumerWidget {
-  const DeskNowPanel({required this.tab, required this.width, super.key});
+  const DeskNowPanel({
+    required this.tab,
+    required this.width,
+    this.provider,
+    super.key,
+  });
 
   final NowTab tab;
+
+  /// Whose tab it shows: the window's ([nowPanelProvider]) by default, or
+  /// Stage view's.
+  final NotifierProvider<NowPanelNotifier, NowTab?>? provider;
 
   /// With the margins, as [nowPanelWidthProvider] gives it.
   final double width;
@@ -91,7 +111,7 @@ class DeskNowPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.from(context);
     final s = S.of(context);
-    final panel = ref.read(nowPanelProvider.notifier);
+    final panel = ref.read((provider ?? nowPanelProvider).notifier);
 
     return Semantics(
       container: true,

@@ -40,33 +40,42 @@ class DeskPlayerBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.from(context);
+    final playing = ref.watch(barMediaItemProvider) != null;
+    // A click on the bar outside its buttons and sliders opens Stage view;
+    // those take their own clicks first.
     return DeskPopoverShelf(
-      child: Container(
-        height: DeskMetrics.playerBarHeight,
-        padding: const EdgeInsets.only(left: 12, right: 14),
-        decoration: BoxDecoration(
-          color: palette.surface,
-          borderRadius: BorderRadius.circular(DeskRadius.panel),
-          border: Border.all(color: palette.divider),
-          boxShadow: DeskShadow.playerBar,
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            // Narrow windows give the seek bar the room of the codec badge and
-            // most of the volume slider.
-            final narrow = constraints.maxWidth < 1000;
-            return Row(
-              spacing: 16,
-              children: [
-                SizedBox(width: narrow ? 200 : 280, child: const _Song()),
-                const Expanded(child: _Transport()),
-                SizedBox(
-                  width: narrow ? 300 : 400,
-                  child: _Extras(narrow: narrow),
-                ),
-              ],
-            );
-          },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: playing
+            ? () => ref.read(stageViewProvider.notifier).state = true
+            : null,
+        child: Container(
+          height: DeskMetrics.playerBarHeight,
+          padding: const EdgeInsets.only(left: 12, right: 14),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(DeskRadius.panel),
+            border: Border.all(color: palette.divider),
+            boxShadow: DeskShadow.playerBar,
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // Narrow windows give the seek bar the room of the codec badge and
+              // most of the volume slider.
+              final narrow = constraints.maxWidth < 1000;
+              return Row(
+                spacing: 16,
+                children: [
+                  SizedBox(width: narrow ? 200 : 280, child: const _Song()),
+                  const Expanded(child: _Transport()),
+                  SizedBox(
+                    width: narrow ? 300 : 400,
+                    child: _Extras(narrow: narrow),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -90,91 +99,104 @@ class _Song extends ConsumerWidget {
     return Row(
       spacing: 12,
       children: [
-        // The cover and the titles cross-fade when the song changes.
-        AnimatedSwitcher(
-          duration: DeskMotion.standard,
-          switchInCurve: DeskMotion.curve,
-          switchOutCurve: DeskMotion.curve,
-          child: DeskCover(
-            key: ValueKey(item?.artUri),
-            size: 58,
-            radius: DeskRadius.button,
-            image: images?.artworkImageOrNull(
-              item?.artUri,
-              size: (58 * MediaQuery.devicePixelRatioOf(context)).round(),
-            ),
-          ),
-        ),
         Expanded(
-          child: AnimatedSwitcher(
-            duration: DeskMotion.standard,
-            switchInCurve: DeskMotion.curve,
-            switchOutCurve: DeskMotion.curve,
-            layoutBuilder: (current, previous) => Stack(
-              alignment: Alignment.centerLeft,
-              children: [...previous, ?current],
-            ),
-            child: KeyedSubtree(
-              key: ValueKey(item?.id),
-              child: item == null
-                  ? Text(
-                      s.nothingPlaying,
-                      style: DeskText.menu.copyWith(color: palette.muted),
-                    )
-                  : Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: DeskText.bodyStrong.copyWith(
-                            color: palette.text,
-                          ),
-                        ),
-                        if (device != null)
-                          Row(
-                            spacing: 4,
-                            children: [
-                              DeskIcon(
-                                DeskIcons.playOn,
-                                size: 12,
-                                color: palette.accent,
-                              ),
-                              Flexible(
-                                child: Text(
-                                  s.playingOn(device.name),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: DeskText.caption.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    color: palette.accent,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          )
-                        else
-                          Row(
-                            spacing: 6,
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  item.artist ?? '',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: DeskText.caption.copyWith(
-                                    color: palette.muted,
-                                  ),
-                                ),
-                              ),
-                              if (song?.octoExternal ?? false)
-                                const NotInLibraryBadge(fontSize: 9),
-                            ],
-                          ),
-                      ],
+          child: MouseRegion(
+            cursor: item == null ? MouseCursor.defer : SystemMouseCursors.click,
+            child: Row(
+              spacing: 12,
+              children: [
+                // The cover and the titles cross-fade when the song changes.
+                AnimatedSwitcher(
+                  duration: DeskMotion.standard,
+                  switchInCurve: DeskMotion.curve,
+                  switchOutCurve: DeskMotion.curve,
+                  child: DeskCover(
+                    key: ValueKey(item?.artUri),
+                    size: 58,
+                    radius: DeskRadius.button,
+                    image: images?.artworkImageOrNull(
+                      item?.artUri,
+                      size: (58 * MediaQuery.devicePixelRatioOf(context))
+                          .round(),
                     ),
+                  ),
+                ),
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: DeskMotion.standard,
+                    switchInCurve: DeskMotion.curve,
+                    switchOutCurve: DeskMotion.curve,
+                    layoutBuilder: (current, previous) => Stack(
+                      alignment: Alignment.centerLeft,
+                      children: [...previous, ?current],
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey(item?.id),
+                      child: item == null
+                          ? Text(
+                              s.nothingPlaying,
+                              style: DeskText.menu.copyWith(
+                                color: palette.muted,
+                              ),
+                            )
+                          : Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: DeskText.bodyStrong.copyWith(
+                                    color: palette.text,
+                                  ),
+                                ),
+                                if (device != null)
+                                  Row(
+                                    spacing: 4,
+                                    children: [
+                                      DeskIcon(
+                                        DeskIcons.playOn,
+                                        size: 12,
+                                        color: palette.accent,
+                                      ),
+                                      Flexible(
+                                        child: Text(
+                                          s.playingOn(device.name),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: DeskText.caption.copyWith(
+                                            fontWeight: FontWeight.w600,
+                                            color: palette.accent,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                else
+                                  Row(
+                                    spacing: 6,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          item.artist ?? '',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: DeskText.caption.copyWith(
+                                            color: palette.muted,
+                                          ),
+                                        ),
+                                      ),
+                                      if (song?.octoExternal ?? false)
+                                        const NotInLibraryBadge(fontSize: 9),
+                                    ],
+                                  ),
+                              ],
+                            ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),

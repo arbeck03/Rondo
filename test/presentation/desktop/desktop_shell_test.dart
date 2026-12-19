@@ -1,3 +1,5 @@
+import 'package:audio_service/audio_service.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +13,7 @@ import 'package:jplayer/src/presentation/desktop/desktop_app.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';
+import 'package:jplayer/src/presentation/desktop/shell/stage_view.dart';
 import 'package:jplayer/src/presentation/desktop/window/desktop_window.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -49,6 +52,9 @@ class _Library extends CurrentLibraryNotifier {
       const LibraryItem(id: 'lib', name: 'Music', kind: ItemKind.library);
 }
 
+/// No Liked songs in [quietHome]; tests that want it leave this out.
+final _noLikedSongs = likedSongsPlaylistProvider.overrideWithValue(null);
+
 /// Home with every row hidden and nothing to resume.
 final quietHome = [
   for (final setting in [
@@ -64,7 +70,7 @@ final quietHome = [
   homePlaylistsProvider.overrideWith((_) async => const []),
   jumpBackInProvider.overrideWithValue(const []),
   onRepeatCardProvider.overrideWith((_) async => null),
-  likedSongsPlaylistProvider.overrideWithValue(null),
+  _noLikedSongs,
   isOfflineProvider.overrideWithValue(false),
   serverCapabilitiesProvider.overrideWithValue(const MediaServerCapabilities()),
   itemListProvider.overrideWith(_EmptyList.new),
@@ -110,32 +116,38 @@ void main() {
   late _Window window;
   late ProviderContainer container;
 
+  /// [playing] puts a song in the player bar; [liked] gives Liked songs.
+  ProviderContainer build({MediaItem? playing, LibraryItem? liked}) =>
+      createProviderContainer(
+        overrides: [
+          desktopWindowProvider.overrideWithValue(window),
+          barControlsProvider.overrideWithValue(controls),
+          barMediaItemProvider.overrideWithValue(playing),
+          barSongProvider.overrideWithValue(null),
+          barHasQueueProvider.overrideWithValue(true),
+          barPlayingProvider.overrideWithValue(false),
+          barShuffleProvider.overrideWithValue(false),
+          barRepeatProvider.overrideWithValue(LoopMode.off),
+          barProgressProvider.overrideWithValue(
+            const BarProgress(position: Duration.zero, duration: Duration.zero),
+          ),
+          volumeProvider.overrideWith((ref) => _Volume()),
+          pinsProvider.overrideWith((ref) => _Pins()),
+          authProvider.overrideWith(_SignedIn.new),
+          currentLibraryProvider.overrideWith(_Library.new),
+          for (final override in quietHome)
+            if (!identical(override, _noLikedSongs)) override,
+          likedSongsPlaylistProvider.overrideWithValue(liked),
+        ],
+      );
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     controls = _MockControls();
     window = _Window();
     when(controls.togglePlay).thenAnswer((_) async {});
     when(controls.next).thenAnswer((_) async {});
-    container = createProviderContainer(
-      overrides: [
-        desktopWindowProvider.overrideWithValue(window),
-        barControlsProvider.overrideWithValue(controls),
-        barMediaItemProvider.overrideWithValue(null),
-        barSongProvider.overrideWithValue(null),
-        barHasQueueProvider.overrideWithValue(true),
-        barPlayingProvider.overrideWithValue(false),
-        barShuffleProvider.overrideWithValue(false),
-        barRepeatProvider.overrideWithValue(LoopMode.off),
-        barProgressProvider.overrideWithValue(
-          const BarProgress(position: Duration.zero, duration: Duration.zero),
-        ),
-        volumeProvider.overrideWith((ref) => _Volume()),
-        pinsProvider.overrideWith((ref) => _Pins()),
-        authProvider.overrideWith(_SignedIn.new),
-        currentLibraryProvider.overrideWith(_Library.new),
-        ...quietHome,
-      ],
-    );
+    container = build();
   });
 
   Future<void> pumpApp(
@@ -198,7 +210,7 @@ void main() {
   testWidgets('section, panel and playback shortcuts work', (tester) async {
     await pumpApp(tester);
 
-    await chord(tester, LogicalKeyboardKey.digit5);
+    await chord(tester, LogicalKeyboardKey.digit4);
     expect(title('Stats'), findsOneWidget);
     await chord(tester, LogicalKeyboardKey.comma);
     expect(title('Settings'), findsOneWidget);
@@ -300,5 +312,78 @@ void main() {
     await pumpApp(tester, size: const Size(1120, 700));
     await chord(tester, LogicalKeyboardKey.keyJ);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('keys still work after the focused control goes away', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    // As when the focused control is disposed: the focus falls back to the
+    // route's scope, above the shortcuts.
+    FocusManager.instance.primaryFocus!.unfocus(
+      disposition: UnfocusDisposition.scope,
+    );
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    verify(controls.togglePlay).called(1);
+    await chord(tester, LogicalKeyboardKey.keyL);
+    expect(container.read(nowPanelProvider), NowTab.lyrics);
+  });
+
+  testWidgets('a click on the player bar opens Stage view with its panel', (
+    tester,
+  ) async {
+    container = build(
+      playing: const MediaItem(id: 's1', title: 'Harbor'),
+    );
+    await pumpApp(tester);
+    await tester.tap(find.text('Harbor'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(stageViewProvider), isTrue);
+    expect(find.byType(DeskNowPanel), findsOneWidget);
+    expect(container.read(stagePanelProvider), NowTab.lyrics);
+
+    await chord(tester, LogicalKeyboardKey.keyJ);
+    expect(container.read(stagePanelProvider), NowTab.queue);
+    expect(container.read(nowPanelProvider), isNull);
+    await chord(tester, LogicalKeyboardKey.keyJ);
+    expect(find.byType(DeskNowPanel), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a click on a recent search runs it', (tester) async {
+    await pumpApp(tester);
+    container.read(searchHistoryProvider.notifier).addQuery('harbor');
+    await chord(tester, LogicalKeyboardKey.keyK);
+    expect(find.text('harbor'), findsOneWidget);
+
+    await tester.tap(find.text('harbor'), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(find.text('Results for “harbor”'), findsOneWidget);
+  });
+
+  testWidgets('a filter chip leaves the search dropdown open', (tester) async {
+    await pumpApp(tester);
+    await chord(tester, LogicalKeyboardKey.keyK);
+    await tester.tap(find.text('Lossless'), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(find.text('SEARCH ONLY IN'), findsOneWidget);
+    expect(container.read(searchFiltersProvider).lossless, isTrue);
+  });
+
+  testWidgets('Liked songs is the first playlist; no Favourites section', (
+    tester,
+  ) async {
+    container = build(liked: likedSongsPlaylistFor('me'));
+    await pumpApp(tester);
+    expect(find.text('Favourites'), findsNothing);
+
+    await tester.tap(find.text('Browse'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Playlists'));
+    await tester.pumpAndSettle();
+    expect(find.text('Liked songs'), findsOneWidget);
   });
 }

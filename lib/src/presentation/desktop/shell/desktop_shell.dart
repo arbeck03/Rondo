@@ -61,6 +61,9 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
   var _searchOpen = false;
   var _highlight = -1;
 
+  /// True while a menu opened from the search panel is up.
+  var _searchMenu = false;
+
   /// True while the Now panel is dragged wider or narrower.
   var _resizingPanel = false;
 
@@ -76,7 +79,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
   void _onSearchFocus() {
     if (!mounted) return;
     final open = _searchFocus.hasFocus;
-    if (open == _searchOpen) return;
+    if (open == _searchOpen || !open && _searchMenu) return;
     setState(() {
       _searchOpen = open;
       _highlight = -1;
@@ -134,6 +137,16 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
     return KeyEventResult.ignored;
   }
 
+  Future<void> _keepSearchOpen(Future<void> Function() menu) async {
+    _searchMenu = true;
+    try {
+      await menu();
+    } finally {
+      _searchMenu = false;
+      if (mounted && _searchOpen) _searchFocus.requestFocus();
+    }
+  }
+
   void _closeSearch() {
     _searchFocus.unfocus();
     if (!_searchOpen) return;
@@ -184,16 +197,14 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
         .setLevel((volume.effectiveLevel + by).clamp(0.0, 1.0));
   }
 
-  /// Lyrics and Queue open the Now panel, or in Stage view the side of the
-  /// cover.
-  void _toggleSide(NowTab tab, StageSide side) {
-    if (!ref.read(stageViewProvider)) {
-      ref.read(nowPanelProvider.notifier).toggle(tab);
-      return;
-    }
-    final current = ref.read(stageSideProvider.notifier);
-    current.state = current.state == side ? StageSide.none : side;
-  }
+  /// Lyrics and Queue open the Now panel, or in Stage view its own side
+  /// panel.
+  void _toggleSide(NowTab tab) => ref
+      .read(
+        (ref.read(stageViewProvider) ? stagePanelProvider : nowPanelProvider)
+            .notifier,
+      )
+      .toggle(tab);
 
   Map<DeskAction, VoidCallback> get _handlers {
     final controls = ref.read(barControlsProvider);
@@ -211,8 +222,8 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
       DeskAction.volumeUp: () => _stepVolume(0.05),
       DeskAction.volumeDown: () => _stepVolume(-0.05),
       DeskAction.search: _searchFocus.requestFocus,
-      DeskAction.lyrics: () => _toggleSide(NowTab.lyrics, StageSide.lyrics),
-      DeskAction.queue: () => _toggleSide(NowTab.queue, StageSide.queue),
+      DeskAction.lyrics: () => _toggleSide(NowTab.lyrics),
+      DeskAction.queue: () => _toggleSide(NowTab.queue),
       DeskAction.stage: () {
         final stage = ref.read(stageViewProvider.notifier);
         stage.state = !stage.state;
@@ -223,7 +234,6 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
             ref.read(stageViewProvider.notifier).state = false,
       DeskAction.home: () => _go(DeskSection.home.path),
       DeskAction.browse: () => _go(browsePath(ref)),
-      DeskAction.favourites: () => _go(DeskSection.favourites.path),
       DeskAction.downloads: () => _go(DeskSection.downloads.path),
       DeskAction.stats: () => _go(DeskSection.stats.path),
       DeskAction.settings: () => _go(DeskSettingsSection.servers.path),
@@ -394,16 +404,22 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                                     horizontal: buttons > 92 ? buttons + 8 : 92,
                                   ),
                                   child: Center(
-                                    child: DeskEntrance(
-                                      rise: 0,
-                                      scale: 0.97,
-                                      duration: DeskMotion.quick,
-                                      child: DeskSearchDropdown(
-                                        highlighted: _highlight,
-                                        onRunQuery: _runQuery,
-                                        onFillQuery: _fillQuery,
-                                        onOpenItem: _openFromSearch,
-                                        onClose: _closeSearch,
+                                    // Clicks in the panel count as clicks in
+                                    // the field, so it keeps the focus and the
+                                    // panel stays until the click lands.
+                                    child: TextFieldTapRegion(
+                                      child: DeskEntrance(
+                                        rise: 0,
+                                        scale: 0.97,
+                                        duration: DeskMotion.quick,
+                                        child: DeskSearchDropdown(
+                                          highlighted: _highlight,
+                                          onRunQuery: _runQuery,
+                                          onFillQuery: _fillQuery,
+                                          onOpenItem: _openFromSearch,
+                                          onClose: _closeSearch,
+                                          keepOpenWhile: _keepSearchOpen,
+                                        ),
                                       ),
                                     ),
                                   ),

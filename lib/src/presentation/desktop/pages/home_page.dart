@@ -381,7 +381,7 @@ class _DeskHomePageState extends ConsumerState<DeskHomePage> {
                       cards(
                         _Row.favourites,
                         ref.watch(homeFavouritesProvider),
-                        onSeeAll: () => context.go(DeskSection.favourites.path),
+                        onSeeAll: () => context.go('/favourites'),
                       ),
                     if (_shown(_Row.playlists))
                       cards(

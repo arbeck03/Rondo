@@ -138,11 +138,15 @@ class _DeskBrowsePageState extends ConsumerState<DeskBrowsePage> {
     // Offline, only what is on this computer can be shown.
     final local = downloaded || offline;
 
-    final source = !_sortReady
+    var source = !_sortReady
         ? const BrowseSource.loading()
         : local
         ? BrowseSource.downloaded(ref, _view, ref.watch(filterProvider))
         : BrowseSource.server(ref, _view);
+    // Liked songs is a playlist like the others, first in the list.
+    if (_view == ItemList.playlists && !local) {
+      source = source.withLead(ref.watch(likedSongsPlaylistProvider));
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {

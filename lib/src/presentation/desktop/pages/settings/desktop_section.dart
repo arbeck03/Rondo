@@ -69,7 +69,7 @@ class DesktopSection extends ConsumerWidget {
       (s.queue, shortcutKeys(keys[DeskAction.queue]!, mac: mac)),
       (s.stageView, shortcutKeys(keys[DeskAction.stage]!, mac: mac)),
       (s.miniPlayer, shortcutKeys(keys[DeskAction.mini]!, mac: mac)),
-      (s.shortcutJumpToSection, [if (mac) '⌘' else 'Ctrl', '1–5']),
+      (s.shortcutJumpToSection, [if (mac) '⌘' else 'Ctrl', '1–4']),
       (s.tabSettings, shortcutKeys(keys[DeskAction.settings]!, mac: mac)),
       (s.shortcutBack, shortcutKeys(keys[DeskAction.back]!, mac: mac)),
       (s.shortcutForward, shortcutKeys(keys[DeskAction.forward]!, mac: mac)),

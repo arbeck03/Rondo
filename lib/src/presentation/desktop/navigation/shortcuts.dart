@@ -19,7 +19,6 @@ enum DeskAction {
   mini,
   home,
   browse,
-  favourites,
   downloads,
   stats,
   settings,
@@ -52,9 +51,8 @@ Map<DeskAction, SingleActivator> defaultShortcuts({required bool mac}) {
     DeskAction.leaveStage: const SingleActivator(LogicalKeyboardKey.escape),
     DeskAction.home: cmd(LogicalKeyboardKey.digit1),
     DeskAction.browse: cmd(LogicalKeyboardKey.digit2),
-    DeskAction.favourites: cmd(LogicalKeyboardKey.digit3),
-    DeskAction.downloads: cmd(LogicalKeyboardKey.digit4),
-    DeskAction.stats: cmd(LogicalKeyboardKey.digit5),
+    DeskAction.downloads: cmd(LogicalKeyboardKey.digit3),
+    DeskAction.stats: cmd(LogicalKeyboardKey.digit4),
     DeskAction.settings: cmd(LogicalKeyboardKey.comma),
     DeskAction.back: const SingleActivator(
       LogicalKeyboardKey.arrowLeft,
@@ -70,7 +68,12 @@ Map<DeskAction, SingleActivator> defaultShortcuts({required bool mac}) {
 bool get isMacKeyboard => defaultTargetPlatform == TargetPlatform.macOS;
 
 /// Runs [handlers] for the bound keys pressed anywhere below.
-class DeskShortcuts extends StatelessWidget {
+///
+/// When the focused control goes away (a page change, a closed menu), Flutter
+/// hands the focus to the route's scope, which sits above this widget, and the
+/// keys would no longer reach it. So the focus is taken back whenever it lands
+/// on one of this widget's ancestors.
+class DeskShortcuts extends StatefulWidget {
   const DeskShortcuts({
     required this.bindings,
     required this.handlers,
@@ -82,6 +85,45 @@ class DeskShortcuts extends StatelessWidget {
   final Map<DeskAction, VoidCallback> handlers;
   final Widget child;
 
+  @override
+  State<DeskShortcuts> createState() => _DeskShortcutsState();
+}
+
+class _DeskShortcutsState extends State<DeskShortcuts> {
+  final _node = FocusNode(debugLabel: 'DeskShortcuts', skipTraversal: true);
+  var _reclaimQueued = false;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_onFocusChange);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_onFocusChange);
+    _node.dispose();
+    super.dispose();
+  }
+
+  void _onFocusChange() {
+    if (_reclaimQueued || !_lostAbove) return;
+    _reclaimQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _reclaimQueued = false;
+      if (mounted && _lostAbove) _node.requestFocus();
+    });
+  }
+
+  /// The focus sits on a scope above this widget, so nothing below has it.
+  bool get _lostAbove {
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == null || primary == _node || _node.context == null) {
+      return false;
+    }
+    return _node.ancestors.contains(primary);
+  }
+
   static bool get _typing {
     final context = FocusManager.instance.primaryFocus?.context;
     return context != null &&
@@ -89,9 +131,10 @@ class DeskShortcuts extends StatelessWidget {
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    for (final MapEntry(key: action, value: activator) in bindings.entries) {
+    for (final MapEntry(key: action, value: activator)
+        in widget.bindings.entries) {
       if (!activator.accepts(event, HardwareKeyboard.instance)) continue;
-      final handler = handlers[action];
+      final handler = widget.handlers[action];
       if (handler == null || !action.typingSafe && _typing) {
         return KeyEventResult.ignored;
       }
@@ -103,9 +146,9 @@ class DeskShortcuts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Focus(
+    focusNode: _node,
     autofocus: true,
-    skipTraversal: true,
     onKeyEvent: _onKey,
-    child: child,
+    child: widget.child,
   );
 }

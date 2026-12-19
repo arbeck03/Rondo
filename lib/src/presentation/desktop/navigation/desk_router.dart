@@ -20,6 +20,7 @@ import 'package:jplayer/src/presentation/desktop/pages/favourite_songs_page.dart
 import 'package:jplayer/src/presentation/desktop/pages/favourites_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/gallery_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/home_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/library_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/placeholder_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/search/search_page.dart';
@@ -116,14 +117,14 @@ GoRouter deskRouter({
         ),
       ),
       route(DeskSection.home.path, (_) => const DeskHomePage()),
-      route(DeskSection.favourites.path, (_) => const DeskFavouritesPage()),
-      route('/favourites/songs', (_) => const DeskFavouriteSongsPage()),
+      // Liked albums, artists and playlists: the Home row's See all.
+      route('/favourites', (_) => const DeskFavouritesPage()),
+      route(likedSongsPath, (_) => const DeskFavouriteSongsPage()),
       route(DeskSection.downloads.path, (_) => const DeskDownloadsPage()),
       route(DeskSection.stats.path, (_) => const DeskStatsPage()),
       for (final section in DeskSection.values)
         if (section != DeskSection.browse &&
             section != DeskSection.home &&
-            section != DeskSection.favourites &&
             section != DeskSection.downloads &&
             section != DeskSection.stats)
           page(section.path, section.label, section.icon),

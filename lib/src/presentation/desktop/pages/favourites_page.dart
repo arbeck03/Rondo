@@ -236,7 +236,7 @@ class _DeskFavouritesPageState extends ConsumerState<DeskFavouritesPage> {
           action: total > shown.length
               ? DeskTextButton(
                   label: s.showAllSongs(total),
-                  onPressed: () => context.go('/favourites/songs'),
+                  onPressed: () => context.go(likedSongsPath),
                 )
               : null,
         ),

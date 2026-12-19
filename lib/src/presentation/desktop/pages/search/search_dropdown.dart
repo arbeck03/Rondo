@@ -23,6 +23,7 @@ class DeskSearchDropdown extends ConsumerWidget {
     required this.onFillQuery,
     required this.onOpenItem,
     required this.onClose,
+    required this.keepOpenWhile,
     super.key,
   });
 
@@ -36,6 +37,10 @@ class DeskSearchDropdown extends ConsumerWidget {
   final ValueChanged<String> onFillQuery;
   final ValueChanged<LibraryItem> onOpenItem;
   final VoidCallback onClose;
+
+  /// Runs a menu opened from the panel; the panel stays open meanwhile,
+  /// though the menu takes the focus from the search field.
+  final Future<void> Function(Future<void> Function() menu) keepOpenWhile;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -104,6 +109,7 @@ class DeskSearchDropdown extends ConsumerWidget {
                           ),
                         ),
                         _GenreChip(
+                          keepOpenWhile: keepOpenWhile,
                           selected: filters.genre,
                           onChanged: (genre) =>
                               setFilters(filters.copyWith(genre: () => genre)),
@@ -215,8 +221,13 @@ class _EmptyHistory extends StatelessWidget {
 }
 
 class _GenreChip extends ConsumerWidget {
-  const _GenreChip({required this.selected, required this.onChanged});
+  const _GenreChip({
+    required this.keepOpenWhile,
+    required this.selected,
+    required this.onChanged,
+  });
 
+  final Future<void> Function(Future<void> Function() menu) keepOpenWhile;
   final String? selected;
   final ValueChanged<String?> onChanged;
 
@@ -239,23 +250,25 @@ class _GenreChip extends ConsumerWidget {
         trailing: DeskIcons.chevronDown,
         pressed: selected != null,
         onPressed: () => unawaited(
-          showDeskMenu(
-            anchor,
-            position: menuAnchorBelow(anchor),
-            entries: [
-              DeskMenuItem(
-                label: s.anyLabel,
-                checked: selected == null,
-                onSelected: () => onChanged(null),
-              ),
-              const DeskMenuDivider(),
-              for (final genre in genres)
+          keepOpenWhile(
+            () => showDeskMenu(
+              anchor,
+              position: menuAnchorBelow(anchor),
+              entries: [
                 DeskMenuItem(
-                  label: genre,
-                  checked: selected?.toLowerCase() == genre.toLowerCase(),
-                  onSelected: () => onChanged(genre),
+                  label: s.anyLabel,
+                  checked: selected == null,
+                  onSelected: () => onChanged(null),
                 ),
-            ],
+                const DeskMenuDivider(),
+                for (final genre in genres)
+                  DeskMenuItem(
+                    label: genre,
+                    checked: selected?.toLowerCase() == genre.toLowerCase(),
+                    onSelected: () => onChanged(genre),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

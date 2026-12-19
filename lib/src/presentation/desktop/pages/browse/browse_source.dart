@@ -19,9 +19,11 @@ class BrowseSource {
     PagedItems? paged,
     ItemListNotifier? notifier,
     List<LibraryItem>? items,
+    LibraryItem? lead,
   }) : _paged = paged,
        _notifier = notifier,
-       _items = items;
+       _items = items,
+       _lead = lead;
 
   const BrowseSource.loading() : this._(loading: true);
 
@@ -80,11 +82,33 @@ class BrowseSource {
   final ItemListNotifier? _notifier;
   final List<LibraryItem>? _items;
 
+  /// An item shown before the others, as Liked songs before the playlists.
+  final LibraryItem? _lead;
+
+  /// The same items with `lead` first; nothing changes while they load.
+  BrowseSource withLead(LibraryItem? lead) {
+    if (lead == null || _lead != null || loading && length == 0) return this;
+    if (error != null) return this;
+    return BrowseSource._(
+      length: length + 1,
+      retry: retry,
+      paged: _paged,
+      notifier: _notifier,
+      items: _items,
+      lead: lead,
+    );
+  }
+
   bool get isEmpty => !loading && error == null && length == 0;
 
   /// The item at [index], or null while its page loads; asking for one
   /// that isn't loaded yet loads its page.
-  LibraryItem? at(int index) {
+  LibraryItem? at(int position) {
+    var index = position;
+    if (_lead case final lead?) {
+      if (index == 0) return lead;
+      index -= 1;
+    }
     if (_items case final items?) return items.elementAtOrNull(index);
     final paged = _paged;
     final notifier = _notifier;
@@ -101,17 +125,22 @@ class BrowseSource {
   }
 
   /// Every item loaded so far, in order: what a song plays with.
-  List<LibraryItem> get loaded => _items ?? _paged?.items ?? const [];
+  List<LibraryItem> get loaded => [
+    ?_lead,
+    ...?(_items ?? _paged?.items),
+  ];
 
   /// Where the first item under [letter] is, if the server can say.
   Future<int?> indexOfLetter(String letter) async {
+    final shift = _lead == null ? 0 : 1;
     if (_items case final items?) {
       final index = items.indexWhere(
         (item) => _initialOf(item.name) == letter,
       );
-      return index < 0 ? null : index;
+      return index < 0 ? null : index + shift;
     }
-    return _notifier?.indexOfLetter(letter);
+    final index = await _notifier?.indexOfLetter(letter);
+    return index == null ? null : index + shift;
   }
 
   static String _initialOf(String name) {

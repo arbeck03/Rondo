@@ -4,11 +4,11 @@ import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 
-/// The destinations of the sidebar, in the order of ⌘1–5.
+/// The destinations of the sidebar, in the order of ⌘1–4. Liked songs is
+/// a playlist under Browse, not a section of its own.
 enum DeskSection {
   home('/home', DeskIcons.home),
   browse('/browse/albums', DeskIcons.browse),
-  favourites('/favourites', DeskIcons.heart),
   downloads('/downloads', DeskIcons.download),
   stats('/stats', DeskIcons.stats);
 
@@ -22,7 +22,6 @@ enum DeskSection {
   String label(S s) => switch (this) {
     home => s.tabHome,
     browse => s.tabBrowse,
-    favourites => s.favourites,
     downloads => s.tabDownloads,
     stats => s.stats,
   };
@@ -105,6 +104,7 @@ String sidebarLocation(String location) {
     ('/artist/', DeskBrowse.artists),
     ('/playlist/', DeskBrowse.playlists),
     ('/genre/', DeskBrowse.genres),
+    ('/favourites/songs', DeskBrowse.playlists),
   ]) {
     if (location.startsWith(prefix)) return view.path;
   }
