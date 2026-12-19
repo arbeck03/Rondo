@@ -17,14 +17,14 @@ typedef LibraryAlbumKey = ({
 
 LibraryAlbumKey libraryAlbumKey(LibraryItem album, {required int songCount}) =>
     (
-  albumId: album.id,
-  title: album.name,
-  artist: album.albumArtist ?? album.artistLabel,
-  releaseId: musicBrainzIds(
-    album.externalIds[ExternalIdProvider.musicBrainzAlbum],
-  ).firstOrNull,
-  songCount: songCount,
-);
+      albumId: album.id,
+      title: album.name,
+      artist: album.albumArtist ?? album.artistLabel,
+      releaseId: musicBrainzIds(
+        album.externalIds[ExternalIdProvider.musicBrainzAlbum],
+      ).firstOrNull,
+      songCount: songCount,
+    );
 
 /// The whole of a library album as the catalogue knows it: the exact
 /// MusicBrainz release when the files are tagged with one, else the Deezer

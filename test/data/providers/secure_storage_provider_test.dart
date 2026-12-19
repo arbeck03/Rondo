@@ -53,7 +53,10 @@ void main() {
         ignoreMissingEntitlement: false,
       );
 
-      expect(storage.delete(key: 'remote_url'), throwsA(isA<PlatformException>()));
+      expect(
+        storage.delete(key: 'remote_url'),
+        throwsA(isA<PlatformException>()),
+      );
     });
 
     test('- rethrows other platform errors even when tolerant', () {
@@ -67,7 +70,10 @@ void main() {
         ignoreMissingEntitlement: true,
       );
 
-      expect(storage.delete(key: 'remote_url'), throwsA(isA<PlatformException>()));
+      expect(
+        storage.delete(key: 'remote_url'),
+        throwsA(isA<PlatformException>()),
+      );
     });
 
     test('- never swallows errors from a real write', () {

@@ -10,8 +10,9 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   group('Main app rendering', () {
-    testWidgets('tap on the floating action button, verify counter',
-        (tester) async {
+    testWidgets('tap on the floating action button, verify counter', (
+      tester,
+    ) async {
       await tester.pumpWidget(MaterialApp(home: SingerView(name: 'Test')));
 
       // Verify the counter starts at 0.

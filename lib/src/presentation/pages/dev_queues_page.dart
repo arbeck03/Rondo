@@ -155,7 +155,11 @@ class DevQueuesPage extends ConsumerWidget {
         flags.isEmpty ? Icons.bookmark_outline : Icons.visibility_off_outlined,
         color: flags.isEmpty ? null : theme.colorScheme.error,
       ),
-      title: Text(point.item.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      title: Text(
+        point.item.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       subtitle: SelectableText(subtitle, style: theme.textTheme.bodySmall),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
