@@ -686,6 +686,24 @@ void main() {
     });
   });
 
+  testWidgets('home on a tablet held sideways', (widgetTester) async {
+    stubScreenPlugins();
+    await precacheDesignAssets(widgetTester, const [
+      Images.album,
+      Images.likedSongs,
+      Images.onRepeat,
+    ]);
+    await pumpHome(widgetTester, size: const Size(1280, 800));
+    await widgetTester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await widgetTester.pump(const Duration(seconds: 1));
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/home_tablet_1280.png'),
+    );
+  });
+
   for (final width in [360.0, 390.0]) {
     testWidgets('home at $width px matches the design', (widgetTester) async {
       stubScreenPlugins();

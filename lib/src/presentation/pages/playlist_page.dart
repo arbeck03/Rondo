@@ -22,6 +22,7 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_bar.dart';
+import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -253,6 +254,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       ordered,
       ref.watch(playlistSearchQueryProvider(widget.playlist.id)),
     );
+    if (TabletLayout.of(context)) return _tabletLayout(ordered, shown);
     return FloatingPageLayout(
       controller: _scrollController,
       titleFade: _titleOpacity,
@@ -304,94 +306,153 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
           ),
           sliver: SliverToBoxAdapter(child: _controls()),
         ),
-        if (_smart)
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(
-              _device.isMobile ? 20 : 30,
-              0,
-              _device.isMobile ? 20 : 30,
-              8,
-            ),
-            sliver: SliverToBoxAdapter(
-              child: SmartPlaylistBar(
-                playlistId: widget.playlist.id,
-                snapshot: _snapshot,
-                refreshing: _refreshing,
-                onRefresh: () => unawaited(_getSmartSongs(force: true)),
-              ),
-            ),
-          ),
-        if (_songsLoading && songs.isEmpty)
-          SliverToBoxAdapter(
-            child: SongRowsShimmer(
-              device: _device,
-              count: 8,
-              edgePadding: _device.isMobile ? 20 : 30,
-            ),
-          ),
-        if (_songsLoaded && songs.isEmpty)
-          const SliverFillRemaining(
-            hasScrollBody: false,
-            child: StateMessage(
-              icon: Icons.queue_music,
-              title: 'No songs yet',
-              message: 'Add songs from an album or the song menu.',
-            ),
-          ),
-        if (songs.isNotEmpty && shown.isEmpty)
-          const SliverFillRemaining(
-            hasScrollBody: false,
-            child: StateMessage(
-              icon: Icons.search,
-              title: 'No songs match',
-              message: 'Try another word.',
-            ),
-          ),
-        SliverFixedExtentList.builder(
-          itemExtent: SongRowView.numberedHeight,
-          itemBuilder: (context, index) => ValueListenableBuilder(
-            valueListenable: _playingSongId,
-            builder: (context, songId, other) {
-              final song = shown[index];
-              return SongRowView(
-                song: song,
-                isPlaying: song.id == songId,
-                onTap: (song) => ref
-                    .read(playbackProvider.notifier)
-                    .play(
-                      song,
-                      ordered,
-                      widget.playlist,
-                      sourceId: widget.playlist.id,
-                    ),
-                position: index + 1,
-                showCover: true,
-                showAlbum: true,
-                edgePadding: _device.isMobile ? 20 : 30,
-                onLikePressed: _onSongLikePressed,
-                onRatingChanged: _onSongRated,
-                optionsBuilder: (context) => [
-                  if (!widget.playlist.readOnly)
-                    ContextMenuAction(
-                      entry: ContextMenuEntry.removeFromPlaylist,
-                      icon: const Icon(Icons.playlist_remove),
-                      label: const Text('Remove from playlist'),
-                      run: () => _onRemoveFromPlaylist(song),
-                    ),
-                  ...contextMenuActions(
-                    context,
-                    ref,
-                    song,
-                    scope: ContextMenuScope.playlistPage,
-                    onLike: _onSongLikePressed,
-                  ),
-                ],
-              );
-            },
-          ),
-          itemCount: shown.length,
-        ),
+        ..._songSlivers(ordered, shown),
       ],
+    );
+  }
+
+  /// The smart playlist bar, the loading and empty states, and the songs.
+  List<Widget> _songSlivers(
+    List<LibraryItem> ordered,
+    List<LibraryItem> shown,
+  ) => [
+    if (_smart)
+      SliverPadding(
+        padding: EdgeInsets.fromLTRB(
+          _device.isMobile ? 20 : 30,
+          0,
+          _device.isMobile ? 20 : 30,
+          8,
+        ),
+        sliver: SliverToBoxAdapter(
+          child: SmartPlaylistBar(
+            playlistId: widget.playlist.id,
+            snapshot: _snapshot,
+            refreshing: _refreshing,
+            onRefresh: () => unawaited(_getSmartSongs(force: true)),
+          ),
+        ),
+      ),
+    if (_songsLoading && songs.isEmpty)
+      SliverToBoxAdapter(
+        child: SongRowsShimmer(
+          device: _device,
+          count: 8,
+          edgePadding: _device.isMobile ? 20 : 30,
+        ),
+      ),
+    if (_songsLoaded && songs.isEmpty)
+      const SliverFillRemaining(
+        hasScrollBody: false,
+        child: StateMessage(
+          icon: Icons.queue_music,
+          title: 'No songs yet',
+          message: 'Add songs from an album or the song menu.',
+        ),
+      ),
+    if (songs.isNotEmpty && shown.isEmpty)
+      const SliverFillRemaining(
+        hasScrollBody: false,
+        child: StateMessage(
+          icon: Icons.search,
+          title: 'No songs match',
+          message: 'Try another word.',
+        ),
+      ),
+    SliverFixedExtentList.builder(
+      itemExtent: SongRowView.numberedHeight,
+      itemBuilder: (context, index) => ValueListenableBuilder(
+        valueListenable: _playingSongId,
+        builder: (context, songId, other) {
+          final song = shown[index];
+          return SongRowView(
+            song: song,
+            isPlaying: song.id == songId,
+            onTap: (song) => ref
+                .read(playbackProvider.notifier)
+                .play(
+                  song,
+                  ordered,
+                  widget.playlist,
+                  sourceId: widget.playlist.id,
+                ),
+            position: index + 1,
+            showCover: true,
+            showAlbum: true,
+            edgePadding: _device.isMobile ? 20 : 30,
+            onLikePressed: _onSongLikePressed,
+            onRatingChanged: _onSongRated,
+            optionsBuilder: (context) => [
+              if (!widget.playlist.readOnly)
+                ContextMenuAction(
+                  entry: ContextMenuEntry.removeFromPlaylist,
+                  icon: const Icon(Icons.playlist_remove),
+                  label: const Text('Remove from playlist'),
+                  run: () => _onRemoveFromPlaylist(song),
+                ),
+              ...contextMenuActions(
+                context,
+                ref,
+                song,
+                scope: ContextMenuScope.playlistPage,
+                onLike: _onSongLikePressed,
+              ),
+            ],
+          );
+        },
+      ),
+      itemCount: shown.length,
+    ),
+  ];
+
+  /// Tablet landscape (`design/tablet/Playlist.dc.html`): the cover, title
+  /// and controls on the left, the songs on the right.
+  Widget _tabletLayout(List<LibraryItem> ordered, List<LibraryItem> shown) {
+    final p = AppPalette.from(context);
+    final top = MediaQuery.paddingOf(context).top;
+    return Scaffold(
+      backgroundColor: p.background,
+      body: TabletTwoPane(
+        side: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(24, 24 + top, 40, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TabletPaneTopBar(onBack: () => Navigator.of(context).maybePop()),
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.only(left: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    LayoutBuilder(
+                      builder: (context, constraints) => GestureDetector(
+                        onTap: _editCover,
+                        child: CoverArt(
+                          size: constraints.maxWidth.clamp(0, 300),
+                          image: albumCover,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 26),
+                    _albumPanelMobile(),
+                    const SizedBox(height: 16),
+                    _controls(),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        content: CustomScrollView(
+          controller: _scrollController,
+          slivers: [
+            SliverToBoxAdapter(child: SizedBox(height: 24 + top)),
+            ..._songSlivers(ordered, shown),
+            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+          ],
+        ),
+      ),
     );
   }
 

@@ -12,4 +12,8 @@ class DeviceType {
   bool get isTablet => screenType == DeviceScreenType.tablet;
   bool get isMobile => screenType == DeviceScreenType.mobile;
   bool get isWatch => screenType == DeviceScreenType.watch;
+
+  /// A tablet held sideways, which gets the tablet layout (`TabletLayout`).
+  bool get isTabletLandscape =>
+      screenSize.shortestSide >= 600 && screenSize.width > screenSize.height;
 }

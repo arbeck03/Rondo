@@ -15,8 +15,11 @@ import 'package:jplayer/src/domain/playback/playback_target_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
+import 'package:jplayer/src/presentation/tablet/tablet_player_bar.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
+import 'package:jplayer/src/presentation/widgets/position_slider.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
@@ -39,6 +42,11 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
   final _imageProvider = ValueNotifier<ImageProvider?>(null);
   final _isPlaying = ValueNotifier<bool>(false);
   final _queueShown = ValueNotifier<bool>(false);
+
+  /// What the tablet player shows beside the controls.
+  final _tabletPanel = ValueNotifier<TabletPlayerPanel>(
+    TabletPlayerPanel.queue,
+  );
   late ThemeData _theme;
   late MaterialLocalizations _localizations;
   late Size _screenSize;
@@ -52,81 +60,91 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
       return Future<void>.value();
     }
     final route = _sheetRoute = ModalSheetRoute<void>(
-      builder: (context) => SafeArea(
-        minimum: EdgeInsets.only(
-          top: _isMobile ? 0 : 20,
-          bottom: _isMobile ? 20 : 60,
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 518),
-          child: Consumer(
-            builder: (context, ref, _) {
-              final coveredByLandscapePlayer =
-                  _isMobile &&
-                  MediaQuery.orientationOf(context) == Orientation.landscape;
-              if (coveredByLandscapePlayer || !ref.watch(barHasQueueProvider)) {
-                return const SizedBox.shrink();
-              }
-              final currentSong = ref.watch(barMediaItemProvider);
-              final lyricsExpanded =
-                  _isMobile && ref.watch(lyricsShownProvider);
-              return Column(
-                mainAxisSize: MainAxisSize.max,
-                children: [
-                  _sheetHeader(context, currentSong),
-                  Expanded(
-                    child: ValueListenableBuilder<bool>(
-                      valueListenable: _queueShown,
-                      builder: (context, showQueue, _) => AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 200),
-                        child: KeyedSubtree(
-                          key: ValueKey(
-                            showQueue
-                                ? 'queue'
-                                : lyricsExpanded
-                                ? 'lyrics'
-                                : 'player',
-                          ),
-                          child: Column(
-                            children: [
-                              if (showQueue)
-                                const Expanded(child: NowPlayingQueueView())
-                              else if (lyricsExpanded)
-                                Expanded(child: _artworkArea())
-                              else ...[
-                                // The cover sits under the header (326 px on
-                                // a 390 px phone) and shrinks on short
-                                // screens; spare room goes below the controls.
-                                Flexible(
-                                  child: ConstrainedBox(
-                                    constraints: BoxConstraints(
-                                      maxHeight:
-                                          MediaQuery.sizeOf(context).width -
-                                          2 * _sheetHorizontalPadding +
-                                          16,
-                                    ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(top: 12),
-                                      child: _artworkArea(),
-                                    ),
-                                  ),
+      builder: (context) => TabletLayout.of(context)
+          ? _tabletSheet(context)
+          : SafeArea(
+              minimum: EdgeInsets.only(
+                top: _isMobile ? 0 : 20,
+                bottom: _isMobile ? 20 : 60,
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 518),
+                child: Consumer(
+                  builder: (context, ref, _) {
+                    final coveredByLandscapePlayer =
+                        _isMobile &&
+                        MediaQuery.orientationOf(context) ==
+                            Orientation.landscape;
+                    if (coveredByLandscapePlayer ||
+                        !ref.watch(barHasQueueProvider)) {
+                      return const SizedBox.shrink();
+                    }
+                    final currentSong = ref.watch(barMediaItemProvider);
+                    final lyricsExpanded =
+                        _isMobile && ref.watch(lyricsShownProvider);
+                    return Column(
+                      mainAxisSize: MainAxisSize.max,
+                      children: [
+                        _sheetHeader(context, currentSong),
+                        Expanded(
+                          child: ValueListenableBuilder<bool>(
+                            valueListenable: _queueShown,
+                            builder: (context, showQueue, _) => AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 200),
+                              child: KeyedSubtree(
+                                key: ValueKey(
+                                  showQueue
+                                      ? 'queue'
+                                      : lyricsExpanded
+                                      ? 'lyrics'
+                                      : 'player',
                                 ),
-                                _titleBlock(context, currentSong),
-                              ],
-                              _transport(currentSong),
-                            ],
+                                child: Column(
+                                  children: [
+                                    if (showQueue)
+                                      const Expanded(
+                                        child: NowPlayingQueueView(),
+                                      )
+                                    else if (lyricsExpanded)
+                                      Expanded(child: _artworkArea())
+                                    else ...[
+                                      // The cover sits under the header (326 px on
+                                      // a 390 px phone) and shrinks on short
+                                      // screens; spare room goes below the controls.
+                                      Flexible(
+                                        child: ConstrainedBox(
+                                          constraints: BoxConstraints(
+                                            maxHeight:
+                                                MediaQuery.sizeOf(
+                                                  context,
+                                                ).width -
+                                                2 * _sheetHorizontalPadding +
+                                                16,
+                                          ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 12,
+                                            ),
+                                            child: _artworkArea(),
+                                          ),
+                                        ),
+                                      ),
+                                      _titleBlock(context, currentSong),
+                                    ],
+                                    _transport(currentSong),
+                                  ],
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                  ),
-                  _extraControls(),
-                ],
-              );
-            },
-          ),
-        ),
-      ),
+                        _extraControls(),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
       containerBuilder: (context, animation, child) => LayoutBuilder(
         builder: (context, constraints) => BottomSheet(
           animationController: _animationController,
@@ -300,13 +318,21 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
   );
 
   /// Title, artist, heart and stars (`ice-N-Playing`).
-  Widget _titleBlock(BuildContext context, MediaItem? currentSong) {
+  Widget _titleBlock(
+    BuildContext context,
+    MediaItem? currentSong, {
+    double titleSize = 23,
+    double artistSize = 14,
+    EdgeInsets padding = const EdgeInsets.fromLTRB(24, 10, 16, 0),
+    bool starsAtStart = false,
+  }) {
     final palette = AppPalette.from(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 10, 16, 0),
+          padding: padding,
           child: Row(
             children: [
               Expanded(
@@ -337,7 +363,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                         currentSong?.title ?? '',
                         bounce: true,
                         style: TextStyle(
-                          fontSize: 23,
+                          fontSize: titleSize,
                           fontWeight: FontWeight.w800,
                           height: 1.3,
                           color: palette.text,
@@ -361,7 +387,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                             }
                           : null,
                       textStyle: TextStyle(
-                        fontSize: 14,
+                        fontSize: artistSize,
                         fontWeight: FontWeight.w600,
                         height: 1.35,
                         color: palette.muted,
@@ -381,7 +407,15 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
             ],
           ),
         ),
-        _sheetRatingStars(),
+        if (starsAtStart)
+          _ratingStars(
+            size: 22,
+            spacing: 18,
+            padding: const EdgeInsets.only(top: 14),
+            touchPadding: const EdgeInsets.symmetric(vertical: 9),
+          )
+        else
+          _sheetRatingStars(),
       ],
     );
   }
@@ -515,6 +549,21 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
           ),
           child: isEmpty
               ? const SizedBox(width: double.infinity)
+              : TabletLayout.of(context)
+              ? TabletPlayerBar(
+                  song: currentSong,
+                  cover: image,
+                  playing: _isPlaying,
+                  subtitle: device?.name,
+                  subtitleColor: device != null ? palette.accent : null,
+                  mark: ref.watch(barSongProvider)?.octoExternal ?? false
+                      ? const NotInLibraryBadge(fontSize: 9)
+                      : null,
+                  onOpen: (panel) {
+                    if (panel != null) _tabletPanel.value = panel;
+                    unawaited(_onExpand());
+                  },
+                )
               : MiniPlayer(
                   mark: ref.watch(barSongProvider)?.octoExternal ?? false
                       ? const NotInLibraryBadge(fontSize: 9)
@@ -545,7 +594,283 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     _imageProvider.dispose();
     _isPlaying.dispose();
     _queueShown.dispose();
+    _tabletPanel.dispose();
     super.dispose();
+  }
+
+  /// The full player on a tablet in landscape (`NowPlayingQueue`,
+  /// `NowPlayingLyrics` boards): the cover, the controls, and the lyrics or
+  /// the queue in a panel on the right.
+  Widget _tabletSheet(BuildContext context) => Consumer(
+    builder: (context, ref, _) {
+      if (!ref.watch(barHasQueueProvider)) return const SizedBox.shrink();
+      final song = ref.watch(barMediaItemProvider);
+      final palette = AppPalette.from(context);
+      final s = S.of(context);
+      final album = song?.album ?? '';
+      final padding = MediaQuery.paddingOf(context);
+      return ColoredBox(
+        color: palette.background,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            padding.left + 28,
+            padding.top + 16,
+            padding.right + 28,
+            padding.bottom + 32,
+          ),
+          child: Column(
+            children: [
+              SizedBox(
+                height: 64,
+                child: Row(
+                  children: [
+                    _square(
+                      icon: RondoIcons.chevronDown,
+                      size: 24,
+                      box: 48,
+                      tooltip: s.closePlayer,
+                      color: palette.text,
+                      onTap: () => Navigator.of(context).maybePop(),
+                    ),
+                    Expanded(
+                      child: album.isEmpty
+                          ? const SizedBox.shrink()
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  s.playingFromAlbum,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    height: 1.4,
+                                    color: palette.muted,
+                                  ),
+                                ),
+                                Text(
+                                  album,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.4,
+                                    color: palette.text,
+                                  ),
+                                ),
+                              ],
+                            ),
+                    ),
+                    if (ref.watch(barSongProvider) == null)
+                      const SizedBox.square(dimension: 48)
+                    else
+                      _moreButton(song),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    // 380 px cover, 372 px controls and a 388 px panel on
+                    // the 1280 x 800 board; the panel and the cover give
+                    // way on smaller screens.
+                    final panel = (constraints.maxWidth * 0.32).clamp(
+                      300.0,
+                      420.0,
+                    );
+                    const controls = 372.0;
+                    final cover = [
+                      constraints.maxWidth - panel - controls - 2 * 36 - 12,
+                      constraints.maxHeight - 32,
+                      420.0,
+                    ].reduce((a, b) => a < b ? a : b).clamp(160.0, 420.0);
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(width: 12),
+                        Center(
+                          child: SizedBox.square(
+                            dimension: cover,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: _artwork(song),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 36),
+                        Expanded(
+                          child: Center(
+                            child: SingleChildScrollView(
+                              child: _tabletControls(context, song),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 36),
+                        SizedBox(width: panel, child: _tabletPanelBox()),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+
+  Widget _tabletControls(BuildContext context, MediaItem? song) {
+    final s = S.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _titleBlock(
+          context,
+          song,
+          titleSize: 36,
+          artistSize: 18,
+          padding: EdgeInsets.zero,
+          starsAtStart: true,
+        ),
+        const SizedBox(height: 14),
+        // PlayerSeek pads itself by 24 px; this one lines up with the title.
+        _SeekWithoutInset(extras: song?.extras),
+        const SizedBox(height: 20),
+        PlayerTransport(
+          playing: _isPlaying,
+          playSize: 84,
+          playRadius: 24,
+          skipBox: 52,
+        ),
+        const SizedBox(height: 28),
+        ValueListenableBuilder<TabletPlayerPanel>(
+          valueListenable: _tabletPanel,
+          builder: (context, panel, _) => Row(
+            children: [
+              Expanded(
+                child: Consumer(
+                  builder: (context, ref, _) => _ActionTab(
+                    icon: RondoIcons.lyrics,
+                    label: s.lyrics,
+                    active: panel == TabletPlayerPanel.lyrics,
+                    busy: ref.watch(lyricsLookupPendingProvider),
+                    onTap: () => _tabletPanel.value = TabletPlayerPanel.lyrics,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Consumer(
+                  builder: (context, ref, _) {
+                    final target = ref.watch(playbackTargetProvider);
+                    return PlaybackTargetMenuAnchor(
+                      builder: (open) => _ActionTab(
+                        icon: RondoIcons.device,
+                        label: s.playOn,
+                        active: target.kind != PlaybackTargetKind.local,
+                        onTap: open,
+                      ),
+                    );
+                  },
+                ),
+              ),
+              Expanded(
+                child: Consumer(
+                  builder: (context, ref, _) => _ActionTab(
+                    icon: RondoIcons.moon,
+                    label: s.sleep,
+                    active: ref.watch(sleepTimerProvider) != null,
+                    onTap: () => unawaited(showSleepTimerModal(context)),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: _ActionTab(
+                  icon: RondoIcons.queue,
+                  label: s.queue,
+                  active: panel == TabletPlayerPanel.queue,
+                  onTap: () => _tabletPanel.value = TabletPlayerPanel.queue,
+                ),
+              ),
+              Expanded(child: _downloadTrackButton()),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The rounded panel with the Lyrics and Queue tabs.
+  Widget _tabletPanelBox() {
+    final palette = AppPalette.from(context);
+    final s = S.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: palette.divider),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: ValueListenableBuilder<TabletPlayerPanel>(
+          valueListenable: _tabletPanel,
+          builder: (context, panel, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: Row(
+                  children: [
+                    for (final (value, label) in [
+                      (TabletPlayerPanel.lyrics, s.lyrics),
+                      (TabletPlayerPanel.queue, s.queue),
+                    ]) ...[
+                      _PanelTab(
+                        label: label,
+                        active: panel == value,
+                        onTap: () => _tabletPanel.value = value,
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                  ],
+                ),
+              ),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: switch (panel) {
+                    TabletPlayerPanel.lyrics => Padding(
+                      key: const ValueKey(TabletPlayerPanel.lyrics),
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          LyricsView(color: palette.text),
+                          if (supportsLandscapePlayer)
+                            Consumer(
+                              builder: (context, ref, _) => KeepScreenAwake(
+                                force: ref.watch(
+                                  currentSongHasLyricsProvider,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    TabletPlayerPanel.queue => const NowPlayingQueueView(
+                      key: ValueKey(TabletPlayerPanel.queue),
+                      padding: EdgeInsets.fromLTRB(0, 4, 0, 12),
+                    ),
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _artwork(MediaItem? currentSong) {
@@ -847,4 +1172,71 @@ class _ActionTab extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Lyrics or Queue at the top of the tablet player's panel: 14 px, 800
+/// active on a raised pill, 700 muted otherwise.
+class _PanelTab extends StatelessWidget {
+  const _PanelTab({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return Semantics(
+      button: true,
+      selected: active,
+      child: Material(
+        color: active ? palette.raised : Colors.transparent,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(20),
+          child: Container(
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            alignment: Alignment.center,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: active ? FontWeight.w800 : FontWeight.w700,
+                color: active ? palette.text : palette.muted,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// [PlayerSeek] without its 24 px side inset, to line up with the title.
+class _SeekWithoutInset extends StatelessWidget {
+  const _SeekWithoutInset({required this.extras});
+
+  final Map<String, dynamic>? extras;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const SizedBox(height: 12, child: PositionSlider.bar()),
+      const SizedBox(height: 6),
+      Stack(
+        alignment: Alignment.center,
+        children: [
+          const PositionLabels.bar(fontSize: 12),
+          AudioQualityBadge.heard(extras),
+        ],
+      ),
+    ],
+  );
 }

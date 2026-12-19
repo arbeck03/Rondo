@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
@@ -190,6 +191,38 @@ void main() {
     await tester.pump();
     expect(find.widgetWithText(TextField, 'fern line'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 600));
+  });
+
+  testWidgets('a tablet held sideways shows Browse in a wide grid', (
+    tester,
+  ) async {
+    stubScreenPlugins();
+    useWindow(tester, 1184, 712);
+    await precacheDesignAssets(tester, const [Images.album]);
+    await tester.pumpWidget(app());
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(BrowsePage),
+      matchesGoldenFile('goldens/browse_tablet_1280.png'),
+    );
+  });
+
+  testWidgets('a tablet held sideways splits search results in two', (
+    tester,
+  ) async {
+    stubScreenPlugins();
+    useWindow(tester, 1184, 712);
+    await openSearch(tester);
+    await search(tester, 'harbor');
+    expect(find.text('Breakwater'), findsOneWidget);
+    await expectLater(
+      find.byType(BrowsePage),
+      matchesGoldenFile('goldens/search_tablet_1280.png'),
+    );
   });
 
   testWidgets('a search is remembered once submitted', (tester) async {

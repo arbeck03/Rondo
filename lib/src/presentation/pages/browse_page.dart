@@ -219,6 +219,14 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     _searchExpansion.value.clamp(0.0, 1.0),
   )!;
 
+  /// Space between the screen's edge and the content: 40 px on a tablet
+  /// held sideways (`design/tablet/Browse.dc.html`).
+  double get _edge => _device.isMobile
+      ? 16
+      : _device.isTabletLandscape
+      ? 40
+      : 30;
+
   double get _rowExtent => (_device.isMobile ? 46.0 : 56.0) + 16;
 
   void _onLetterSelected(String letter) {
@@ -468,17 +476,17 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       showScrollbar: !rulerVisible,
       navigationBar: PageNavigationBar(
         height: _barHeight,
-        horizontalPadding: _device.isMobile ? 16 : 30,
+        horizontalPadding: _edge,
         child: _navigationBarContent(),
       ),
       loadMoreData: () => _searchQuery.value.isNotEmpty
           ? Future<void>.value()
           : ref.read(itemListProvider(_currentView.value).notifier).loadMore(),
       contentPadding: EdgeInsets.only(
-        left: _device.isMobile ? 16 : 30,
+        left: _edge,
         right: _device.isMobile
             ? (rulerVisible ? 16 + LetterRuler.defaultWidth : 16)
-            : (rulerVisible ? 38 : 30),
+            : (rulerVisible ? _edge + 8 : _edge),
         bottom: 30,
       ),
       slivers: [

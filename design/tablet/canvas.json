@@ -1,0 +1,129 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-18T06:55:46Z"
+ },
+ "title": "Rondo — tablet landscape layout",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 1900,
+   "title": "Home · full scroll"
+  },
+  "Browse.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "title": "Browse · Albums"
+  },
+  "Search.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 1280,
+   "h": 800,
+   "title": "Search results · all"
+  },
+  "Album.dc.html": {
+   "x": 1360,
+   "y": 920,
+   "w": 1280,
+   "h": 800,
+   "title": "Album"
+  },
+  "Playlist.dc.html": {
+   "x": 2720,
+   "y": 920,
+   "w": 1280,
+   "h": 800,
+   "title": "Playlist"
+  },
+  "Artist.dc.html": {
+   "x": 4080,
+   "y": 0,
+   "w": 1280,
+   "h": 1340,
+   "title": "Artist · full scroll"
+  },
+  "NowPlayingQueue.dc.html": {
+   "x": 0,
+   "y": 2020,
+   "w": 1280,
+   "h": 800,
+   "title": "Now playing · queue"
+  },
+  "NowPlayingLyrics.dc.html": {
+   "x": 1360,
+   "y": 2020,
+   "w": 1280,
+   "h": 800,
+   "title": "Now playing · lyrics"
+  },
+  "Downloads.dc.html": {
+   "x": 2720,
+   "y": 2020,
+   "w": 1280,
+   "h": 800,
+   "title": "Downloads"
+  },
+  "Settings.dc.html": {
+   "x": 4080,
+   "y": 2020,
+   "w": 1280,
+   "h": 800,
+   "title": "Settings · Player"
+  },
+  "NavRail.dc.html": {
+   "x": 0,
+   "y": 3200,
+   "w": 96,
+   "h": 800,
+   "title": "Component · Navigation rail"
+  },
+  "PlayerBar.dc.html": {
+   "x": 176,
+   "y": 3200,
+   "w": 1184,
+   "h": 88,
+   "title": "Component · Player bar"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Browse.dc.html",
+  "Search.dc.html",
+  "Album.dc.html",
+  "Playlist.dc.html",
+  "Artist.dc.html",
+  "NowPlayingQueue.dc.html",
+  "NowPlayingLyrics.dc.html",
+  "Downloads.dc.html",
+  "Settings.dc.html",
+  "NavRail.dc.html",
+  "PlayerBar.dc.html"
+ ],
+ "notes": {
+  "title": {
+   "x": 0,
+   "y": -300,
+   "text": "Rondo · Android tablet, landscape 1280×800 (16:10)",
+   "kind": "title1",
+   "maxW": 5000
+  },
+  "comps": {
+   "x": 0,
+   "y": 2960,
+   "text": "Shared components",
+   "kind": "title1",
+   "maxW": 2400
+  }
+ },
+ "designSystems": []
+}

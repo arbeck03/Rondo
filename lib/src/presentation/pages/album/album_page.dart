@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/presentation/pages/album/mobile/mobile_album_page.dart';
+import 'package:jplayer/src/presentation/pages/album/tablet/tablet_album_page.dart';
+import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 
 class AlbumPageKeys {
   const AlbumPageKeys({
@@ -25,6 +27,7 @@ class AlbumPage extends StatelessWidget {
   final AlbumPageKeys? testKeys;
 
   @override
-  Widget build(BuildContext context) =>
-      MobileAlbumPage(album: album, testKeys: testKeys);
+  Widget build(BuildContext context) => TabletLayout.of(context)
+      ? TabletAlbumPage(album: album, testKeys: testKeys)
+      : MobileAlbumPage(album: album, testKeys: testKeys);
 }

@@ -131,6 +131,59 @@ class SearchResultsSliver extends ConsumerWidget {
     // Songs that sound like the words lead only when nothing is named so.
     final soundFirst = bestSection < 0.5;
 
+    List<Widget> categorySlivers(ItemList category) => [
+      ..._section(
+        context: context,
+        ref: ref,
+        device: device,
+        category: category,
+        items: sections[category]?.valueOrNull?.shown ?? const [],
+      ),
+      if (category == ItemList.albums)
+        ..._catalogAlbumsSection(context, ref, device, catalogAlbums),
+      if (category == ItemList.artists)
+        _catalogArtistsSection(ref, device, catalogArtists),
+    ];
+
+    // A tablet held sideways (`design/tablet/Search.dc.html`): mixes, albums
+    // and playlists on the left; songs and artists on the right.
+    if (device.isTabletLandscape) {
+      bool onRight(ItemList category) =>
+          category == ItemList.songs || category == ItemList.artists;
+      return SliverMainAxisGroup(
+        slivers: [
+          SliverCrossAxisGroup(
+            slivers: [
+              SliverCrossAxisExpanded(
+                flex: 1,
+                sliver: SliverMainAxisGroup(
+                  slivers: [
+                    ..._soundMixSection(context, ref, device, soundItems),
+                    for (final category in order)
+                      if (!onRight(category)) ...categorySlivers(category),
+                  ],
+                ),
+              ),
+              const SliverConstrainedCrossAxis(
+                maxExtent: 40,
+                sliver: SliverToBoxAdapter(child: SizedBox.shrink()),
+              ),
+              SliverCrossAxisExpanded(
+                flex: 1,
+                sliver: SliverMainAxisGroup(
+                  slivers: [
+                    for (final category in order)
+                      if (onRight(category)) ...categorySlivers(category),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SliverToBoxAdapter(child: SearchHiddenNotice()),
+        ],
+      );
+    }
+
     return SliverMainAxisGroup(
       slivers: [
         if (soundFirst) ..._soundMixSection(context, ref, device, soundItems),

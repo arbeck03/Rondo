@@ -6,6 +6,8 @@ import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/tablet/tablet_downloads.dart';
+import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
@@ -114,6 +116,22 @@ class DownloadsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
     final palette = AppPalette.from(context);
+    final counter = Consumer(
+      builder: (context, ref, child) {
+        final albumCount =
+            ref.watch(downloadedAlbumsProvider).valueOrNull?.length ?? 0;
+        final playlistCount =
+            ref.watch(downloadedPlaylistsProvider).valueOrNull?.length ?? 0;
+        final songCount =
+            ref.watch(downloadedSongsProvider).valueOrNull?.length ?? 0;
+        return Text(
+          _counterLabel(albumCount, playlistCount, songCount),
+          key: testKeys?.counterText,
+          style: RondoText.caption.copyWith(color: palette.muted),
+        );
+      },
+    );
+    if (TabletLayout.of(context)) return TabletDownloads(counter: counter);
 
     return ScrollablePageScaffold(
       useGradientBackground: false,
@@ -132,26 +150,7 @@ class DownloadsPage extends StatelessWidget {
                 color: palette.text,
               ),
             ),
-            Consumer(
-              builder: (context, ref, child) {
-                final albumCount =
-                    ref.watch(downloadedAlbumsProvider).valueOrNull?.length ??
-                    0;
-                final playlistCount =
-                    ref
-                        .watch(downloadedPlaylistsProvider)
-                        .valueOrNull
-                        ?.length ??
-                    0;
-                final songCount =
-                    ref.watch(downloadedSongsProvider).valueOrNull?.length ?? 0;
-                return Text(
-                  _counterLabel(albumCount, playlistCount, songCount),
-                  key: testKeys?.counterText,
-                  style: RondoText.caption.copyWith(color: palette.muted),
-                );
-              },
-            ),
+            counter,
           ],
         ),
       ),

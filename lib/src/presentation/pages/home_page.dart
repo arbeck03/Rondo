@@ -32,9 +32,17 @@ class _HomePageState extends ConsumerState<HomePage> {
   late DeviceType _device;
   Timer? _updateTimer;
 
-  double get _horizontalPadding => _device.isMobile ? 20 : 30;
+  double get _horizontalPadding => _device.isMobile
+      ? 20
+      : _device.isTabletLandscape
+      ? 40
+      : 30;
 
-  double get _navigationBarHeight => _device.isMobile ? _iconRowHeight : 100;
+  double get _navigationBarHeight => _device.isMobile
+      ? _iconRowHeight
+      : _device.isTabletLandscape
+      ? 88
+      : 100;
 
   @override
   void initState() {

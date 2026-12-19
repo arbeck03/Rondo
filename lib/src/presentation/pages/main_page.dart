@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/core/update/app_update.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
+import 'package:jplayer/src/presentation/widgets/app_update.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/server_addresses_provider.dart';
@@ -60,14 +63,64 @@ class _MainPageState extends ConsumerState<MainPage> {
     final isOffline = ref.watch(isOfflineProvider);
     final manualOffline = ref.watch(manualOfflineProvider);
     final pluginNotice = ref.watch(visiblePluginNoticeProvider);
-    final hasBanner = isOffline || manualOffline || pluginNotice != null;
+    final updateNotice = ref.watch(
+      appUpdateProvider.select((update) => update.showBanner),
+    );
+    final hasBanner =
+        isOffline || manualOffline || updateNotice || pluginNotice != null;
     final banner = isOffline
         ? const OfflineBanner()
         : manualOffline
         ? const ManualOfflineBanner()
+        : updateNotice
+        ? const AppUpdateBanner()
         : pluginNotice != null
         ? PluginNoticeBanner(notice: pluginNotice)
         : null;
+
+    final selected = _branchOfTab.indexOf(currentIndex).clamp(0, 3);
+    if (TabletLayout.of(context)) {
+      // Tablet landscape: the rail on the left, the player bar under the
+      // pages (`design/tablet/`).
+      _tabBarHeight = 0;
+      return Scaffold(
+        resizeToAvoidBottomInset: false,
+        body: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TabletNavRail(
+              items: [
+                for (final tab in _tabs(S.of(context)))
+                  TabletRailItem(icon: tab.icon, label: tab.label),
+              ],
+              selected: selected,
+              onSelected: (tab) => _navigateToItem(_branchOfTab[tab]),
+            ),
+            Expanded(
+              child: Column(
+                children: [
+                  ?banner,
+                  Expanded(
+                    child: KeyboardOverlap(
+                      coveredBelow: _coveredBelow,
+                      removeTop: hasBanner,
+                      child: AppUpdateHost(child: widget.shell),
+                    ),
+                  ),
+                  SizeReporter(
+                    onHeight: (height) {
+                      _playerHeight = height;
+                      _updateCovered();
+                    },
+                    child: const BottomPlayer(),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Scaffold(
       // The keyboard covers the mini player and tab bar; pages make room
@@ -80,7 +133,7 @@ class _MainPageState extends ConsumerState<MainPage> {
             child: KeyboardOverlap(
               coveredBelow: _coveredBelow,
               removeTop: hasBanner,
-              child: widget.shell,
+              child: AppUpdateHost(child: widget.shell),
             ),
           ),
           SizeReporter(
@@ -99,7 +152,7 @@ class _MainPageState extends ConsumerState<MainPage> {
         },
         child: RondoTabBar(
           tabs: _tabs(S.of(context)),
-          selected: _branchOfTab.indexOf(currentIndex).clamp(0, 3),
+          selected: selected,
           onSelected: (tab) => _navigateToItem(_branchOfTab[tab]),
         ),
       ),

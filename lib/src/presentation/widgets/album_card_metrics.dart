@@ -14,8 +14,11 @@ class AlbumCardMetrics {
   static double crossAxisSpacing(DeviceType device) =>
       device.isMobile ? 16 : 28;
 
-  static double carouselWidth(DeviceType device) =>
-      device.isMobile ? 140 : width(device);
+  static double carouselWidth(DeviceType device) => device.isMobile
+      ? 140
+      : device.isTabletLandscape
+      ? 160
+      : width(device);
 
   static double carouselSpacing(DeviceType device) => device.isMobile ? 14 : 20;
 

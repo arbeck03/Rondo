@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
@@ -35,7 +36,8 @@ class ArtistPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      DeviceType.fromScreenSize(MediaQuery.sizeOf(context)).isMobile
+      DeviceType.fromScreenSize(MediaQuery.sizeOf(context)).isMobile ||
+          TabletLayout.of(context)
       ? MobileArtistPage(artist: artist)
       : WideArtistPage(artist: artist);
 }
