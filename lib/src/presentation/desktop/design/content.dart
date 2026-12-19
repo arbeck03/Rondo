@@ -5,14 +5,16 @@ import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
-/// A square cover. Without an [image] it shows [fallback] on the raised fill.
+/// A square cover. Without an [image], or when it fails (an album without a
+/// cover anywhere), it shows [fallback] on the raised fill: a disc on square
+/// covers, like the phone's.
 class DeskCover extends StatelessWidget {
   const DeskCover({
     required this.size,
     this.image,
     this.radius = DeskRadius.cover,
     this.circle = false,
-    this.fallback = DeskIcons.browse,
+    this.fallback,
     super.key,
   });
 
@@ -21,7 +23,7 @@ class DeskCover extends StatelessWidget {
   final ImageProvider? image;
   final double radius;
   final bool circle;
-  final DeskIcons fallback;
+  final DeskIcons? fallback;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +36,7 @@ class DeskCover extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) => Center(
           child: DeskIcon(
-            fallback,
+            fallback ?? (circle ? DeskIcons.browse : DeskIcons.disc),
             size: constraints.maxWidth * 0.4,
             color: palette.muted,
           ),
