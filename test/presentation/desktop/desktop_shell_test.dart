@@ -14,6 +14,7 @@ import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';
 import 'package:jplayer/src/presentation/desktop/shell/stage_view.dart';
+import 'package:jplayer/src/presentation/desktop/shell/sidebar.dart';
 import 'package:jplayer/src/presentation/desktop/window/desktop_window.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -350,6 +351,36 @@ void main() {
     expect(container.read(nowPanelProvider), isNull);
     await chord(tester, LogicalKeyboardKey.keyJ);
     expect(find.byType(DeskNowPanel), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('closing Stage fades it out over the window as it was', (
+    tester,
+  ) async {
+    container = build(
+      playing: const MediaItem(id: 's1', title: 'Harbor'),
+    );
+    await pumpApp(tester);
+    final sidebar = find.byType(DeskSidebar, skipOffstage: false);
+    final before = tester.element(sidebar);
+
+    container.read(stageViewProvider.notifier).state = true;
+    await tester.pumpAndSettle();
+    expect(find.byType(DeskStageView), findsOneWidget);
+    // Kept, but hidden while Stage covers the window.
+    expect(find.byType(DeskSidebar), findsNothing);
+
+    container.read(stageViewProvider.notifier).state = false;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // Halfway: the window is already there under the fading Stage.
+    expect(find.byType(DeskStageView), findsOneWidget);
+    expect(find.byType(DeskSidebar), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(find.byType(DeskStageView), findsNothing);
+    // The same window, not one built again.
+    expect(tester.element(sidebar), same(before));
     expect(tester.takeException(), isNull);
   });
 

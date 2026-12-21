@@ -83,3 +83,15 @@ Widget deskDialogTransition(
     ),
   );
 }
+
+/// For text that changes in place, such as the playing song's title: the old
+/// text fades out first and only then the new one fades in, so the two never
+/// show on top of each other. A transitionBuilder for [AnimatedSwitcher].
+Widget deskFadeThrough(Widget child, Animation<double> animation) =>
+    FadeTransition(
+      opacity: CurvedAnimation(
+        parent: animation,
+        curve: const Interval(0.5, 1, curve: Curves.easeOut),
+      ),
+      child: child,
+    );

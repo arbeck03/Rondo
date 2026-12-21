@@ -9,6 +9,7 @@ import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/menu.dart';
+import 'package:jplayer/src/presentation/desktop/design/motion.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';
 import 'package:jplayer/src/presentation/desktop/shell/play_on_popover.dart';
@@ -105,7 +106,8 @@ class _Song extends ConsumerWidget {
             child: Row(
               spacing: 12,
               children: [
-                // The cover and the titles cross-fade when the song changes.
+                // The cover cross-fades when the song changes; the titles fade
+                // through (old out, then new in).
                 AnimatedSwitcher(
                   duration: DeskMotion.standard,
                   switchInCurve: DeskMotion.curve,
@@ -126,6 +128,8 @@ class _Song extends ConsumerWidget {
                     duration: DeskMotion.standard,
                     switchInCurve: DeskMotion.curve,
                     switchOutCurve: DeskMotion.curve,
+                    // The old title is gone before the new one shows.
+                    transitionBuilder: deskFadeThrough,
                     layoutBuilder: (current, previous) => Stack(
                       alignment: Alignment.centerLeft,
                       children: [...previous, ?current],
