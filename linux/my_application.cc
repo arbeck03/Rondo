@@ -43,6 +43,10 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_realize(GTK_WIDGET(window));
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
+  // Skia, not Impeller: Impeller's OpenGL renderer on Linux draws strokes
+  // (the logo's ring) and large text (lyrics) without antialiasing, so they
+  // look pixelated.
+  fl_dart_project_set_enable_impeller(project, FALSE);
   fl_dart_project_set_dart_entrypoint_arguments(project, self->dart_entrypoint_arguments);
 
   FlView* view = fl_view_new(project);
