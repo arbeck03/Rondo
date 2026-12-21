@@ -85,6 +85,9 @@ enum AppSetting {
     syncs: true,
   ),
   pinsEnabled('pins_enabled', defaultValue: true, syncs: true),
+
+  /// Albums open whole ("Show full album") until "Show only my songs".
+  showFullAlbums('show_full_albums'),
   pinLongevity('pin_longevity', defaultValue: 'days14', syncs: true),
   rendererVolumes(
     'renderer_volumes',
