@@ -47,8 +47,20 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
   late bool _favourite = widget.album.userData.isFavorite;
 
   /// Set while the album is shown whole, with the songs the library lacks
-  /// looked up in MusicBrainz or Deezer.
-  LibraryAlbumKey? _fullKey;
+  /// looked up in MusicBrainz or Deezer. The choice is remembered: albums
+  /// keep opening whole until "Show only my songs".
+  LibraryAlbumKey? get _fullKey {
+    if (!ref.read(settingProvider(AppSetting.showFullAlbums)) ||
+        _loading ||
+        !_canShowFull) {
+      return null;
+    }
+    return libraryAlbumKey(_album, songCount: _songs.length);
+  }
+
+  bool get _canShowFull =>
+      !ref.read(isOfflineProvider) &&
+      ref.read(installedCatalogSourcesProvider).isNotEmpty;
 
   @override
   void initState() {
@@ -62,7 +74,6 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
     if (oldWidget.album.id != widget.album.id) {
       _album = widget.album;
       _favourite = widget.album.userData.isFavorite;
-      _fullKey = null;
       _songs = const [];
       _loading = true;
       unawaited(_load());
@@ -192,23 +203,14 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
   /// None offline or without a catalogue.
   DeskMenuItem? _fullAlbumEntry(LibraryItem item) {
     if (item.kind != ItemKind.album) return null;
-    final showing = _fullKey != null;
-    if (!showing &&
-        (ref.read(isOfflineProvider) ||
-            ref.read(installedCatalogSourcesProvider).isEmpty)) {
-      return null;
-    }
+    final showing = ref.read(settingProvider(AppSetting.showFullAlbums));
+    if (!showing && !_canShowFull) return null;
     return DeskMenuItem(
       label: showing ? 'Show only my songs' : 'Show full album',
       icon: DeskIcons.lines,
-      onSelected: () {
-        if (!mounted) return;
-        setState(() {
-          _fullKey = showing
-              ? null
-              : libraryAlbumKey(_album, songCount: _songs.length);
-        });
-      },
+      onSelected: () => ref
+          .read(appSettingsProvider.notifier)
+          .setEnabled(AppSetting.showFullAlbums, value: !showing),
     );
   }
 
@@ -421,6 +423,7 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
       }
       return DeskEmptyState(icon: DeskIcons.disc, title: s.noSongsInAlbum);
     }
+    ref.watch(settingProvider(AppSetting.showFullAlbums));
     if (_fullKey case final key?) {
       final full = ref.watch(fullAlbumProvider(key));
       if (full.valueOrNull case final detail?) return _fullTable(s, detail);
@@ -564,7 +567,8 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
             titleLabel: s.title,
             columns: [SongColumn(label: s.plays, width: 56)],
           ),
-          for (final MapEntry(key: disc, value: discRows) in byDisc.entries) ...[
+          for (final MapEntry(key: disc, value: discRows)
+              in byDisc.entries) ...[
             if (headers)
               DiscHeader(
                 title: disc != null ? s.discNumber(disc) : s.otherDisc,

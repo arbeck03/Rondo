@@ -129,6 +129,7 @@ List<DeskMenuEntry> deskItemMenuEntries(
   LibraryItem item, {
   ContextMenuScope scope = ContextMenuScope.browse,
   Future<void> Function(LibraryItem item)? onLike,
+  VoidCallback? onDeleted,
 }) {
   final actions = contextMenuActions(
     context,
@@ -136,6 +137,7 @@ List<DeskMenuEntry> deskItemMenuEntries(
     item,
     scope: scope,
     onLike: onLike,
+    onDeleted: onDeleted,
     host: _DeskHost(context),
   );
 
@@ -198,6 +200,7 @@ Future<void> showItemMenu(
   required Offset position,
   ContextMenuScope scope = ContextMenuScope.browse,
   Future<void> Function(LibraryItem item)? onLike,
+  VoidCallback? onDeleted,
   List<DeskMenuEntry> extra = const [],
 }) {
   final entries = [
@@ -207,6 +210,7 @@ Future<void> showItemMenu(
       item,
       scope: scope,
       onLike: onLike,
+      onDeleted: onDeleted,
     ),
     if (extra.isNotEmpty) const DeskMenuDivider(),
     ...extra,
@@ -285,7 +289,9 @@ Future<void> showExternalAlbumMenu(
         DeskMenuItem(
           label: data,
           icon: _iconOf(action.entry, active: false),
-          onSelected: action.run == null ? null : () => unawaited(action.run!()),
+          onSelected: action.run == null
+              ? null
+              : () => unawaited(action.run!()),
         ),
   ];
   return showDeskMenu(

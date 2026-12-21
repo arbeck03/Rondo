@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/backend/playlist_songs_batch.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
@@ -382,6 +384,10 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
                 _playlist,
                 position: menuAnchorBelow(anchor),
                 scope: ContextMenuScope.playlistPage,
+                // A deleted playlist's page has nothing left to show.
+                onDeleted: () {
+                  if (mounted) context.go(DeskBrowse.playlists.path);
+                },
               ),
             ),
           ),

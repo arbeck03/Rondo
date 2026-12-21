@@ -27,7 +27,6 @@ import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart'
     as smart_actions;
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/adaptive_dialog_action.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_picker_sheet.dart';
@@ -1409,7 +1408,9 @@ class _ContextMenuActions {
     run: () async {
       if (_guardOffline()) return;
       final host = this.host;
-      final messenger = host == null ? ScaffoldMessenger.maybeOf(context) : null;
+      final messenger = host == null
+          ? ScaffoldMessenger.maybeOf(context)
+          : null;
       final added = await ref.read(externalLibraryProvider).addSong(item);
       final message = added
           ? addedToLibraryMessage
@@ -1465,6 +1466,7 @@ class _ContextMenuActions {
             ?..hideCurrentSnackBar()
             ..showSnackBar(SnackBar(content: Text(text)));
         }
+
         try {
           final songs = album
               ? (await ref.read(mediaServerClientProvider).getSongs(item.id))
