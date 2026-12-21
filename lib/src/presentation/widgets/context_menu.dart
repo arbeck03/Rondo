@@ -27,6 +27,7 @@ import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart'
     as smart_actions;
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/adaptive_dialog_action.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_picker_sheet.dart';
@@ -152,18 +153,9 @@ const contextMenuLayout =
         ],
       },
       ItemKind.playlist: {
-        ContextMenuScope.browse: [
-          ContextMenuEntry.play,
-          ContextMenuEntry.resume,
-          ContextMenuEntry.download,
-          ContextMenuEntry.like,
-          ContextMenuEntry.pin,
-          ContextMenuEntry.editCover,
-          ContextMenuEntry.editSmartRules,
-          ContextMenuEntry.saveSmartAsPlaylist,
-          ContextMenuEntry.removeMix,
-          ContextMenuEntry.deleteSmartPlaylist,
-        ],
+        ContextMenuScope.browse: _playlistEntries,
+        // The playlist's own page: the same menu, under its ⋯ button.
+        ContextMenuScope.playlistPage: _playlistEntries,
       },
       ItemKind.genre: {
         ContextMenuScope.browse: [
@@ -172,6 +164,20 @@ const contextMenuLayout =
         ],
       },
     };
+
+const _playlistEntries = [
+  ContextMenuEntry.play,
+  ContextMenuEntry.resume,
+  ContextMenuEntry.download,
+  ContextMenuEntry.like,
+  ContextMenuEntry.pin,
+  ContextMenuEntry.editCover,
+  ContextMenuEntry.editSmartRules,
+  ContextMenuEntry.saveSmartAsPlaylist,
+  ContextMenuEntry.removeMix,
+  ContextMenuEntry.deleteSmartPlaylist,
+  ContextMenuEntry.deletePlaylist,
+];
 
 List<ContextMenuEntry> contextMenuEntries(
   LibraryItem item,
@@ -463,12 +469,20 @@ List<ContextMenuAction> contextMenuActions(
   required ContextMenuScope scope,
   Future<void> Function(LibraryItem item)? onLike,
   ContextMenuHost? host,
+  VoidCallback? onDeleted,
 }) {
   final canLike =
       item.kind != ItemKind.playlist ||
       ref.read(serverCapabilitiesProvider).playlistFavourites &&
           !EphemeralPlaylistId.isEphemeral(item.id);
-  final actions = _ContextMenuActions(context, ref, item, scope, host: host);
+  final actions = _ContextMenuActions(
+    context,
+    ref,
+    item,
+    scope,
+    host: host,
+    onDeleted: onDeleted,
+  );
   final serverFiles = ref.read(serverFilesVisibleProvider);
 
   return [
@@ -531,9 +545,10 @@ List<ContextMenuAction> contextMenuActions(
             EphemeralPlaylistId.isSmart(item.id)
                 ? actions.deleteSmartPlaylist()
                 : null,
+          ContextMenuEntry.deletePlaylist =>
+            canDeletePlaylist(item) ? actions.deletePlaylist() : null,
           ContextMenuEntry.removeFromQueue ||
           ContextMenuEntry.removeFromPlaylist ||
-          ContextMenuEntry.deletePlaylist ||
           ContextMenuEntry.addToLibrary ||
           ContextMenuEntry.addToLidarr ||
           ContextMenuEntry.preview ||
@@ -906,6 +921,33 @@ Future<List<LibraryItem>?> _pickOnePlaylist(BuildContext context) async {
   return playlist == null ? null : [playlist];
 }
 
+/// A playlist on the server that this user may delete: not one the app
+/// makes (Liked songs, mixes, smart and daily playlists) and not one shared
+/// read-only by someone else.
+bool canDeletePlaylist(LibraryItem item) =>
+    item.kind == ItemKind.playlist &&
+    !item.readOnly &&
+    !item.octoExternal &&
+    !EphemeralPlaylistId.isEphemeral(item.id);
+
+/// Deletes [playlist] on the server and everything the app keeps for it:
+/// its downloads, custom cover and pin.
+Future<void> deleteServerPlaylist(WidgetRef ref, LibraryItem playlist) async {
+  await ref.read(mediaServerClientProvider).deletePlaylist(playlist.id);
+  if (await ref
+      .read(downloadDatabaseProvider)
+      .isPlaylistDownloaded(playlist.id)) {
+    await ref.read(downloadManagerProvider).deletePlaylist(playlist.id);
+  }
+  await ref
+      .read(playlistCoversProvider.notifier)
+      .remove(playlist.id)
+      .catchError((Object _) {});
+  final pins = ref.read(pinsProvider.notifier);
+  if (pins.isPinned(playlist.id)) await pins.unpin(playlist.id);
+  ref.invalidate(playlistsProvider);
+}
+
 class _ContextMenuActions {
   const _ContextMenuActions(
     this.context,
@@ -913,6 +955,7 @@ class _ContextMenuActions {
     this.item,
     this.scope, {
     this.host,
+    this.onDeleted,
   });
 
   final BuildContext context;
@@ -920,6 +963,9 @@ class _ContextMenuActions {
   final LibraryItem item;
   final ContextMenuScope scope;
   final ContextMenuHost? host;
+
+  /// Called after [item] was deleted, e.g. to leave its page.
+  final VoidCallback? onDeleted;
 
   bool get _mounted => context.mounted;
 
@@ -1135,6 +1181,32 @@ class _ContextMenuActions {
     run: () async {
       if (!_mounted) return;
       await smart_actions.saveSmartAsPlaylist(context, ref, item.id);
+    },
+  );
+
+  ContextMenuAction deletePlaylist() => ContextMenuAction(
+    entry: ContextMenuEntry.deletePlaylist,
+    icon: const Icon(Icons.delete_outline),
+    label: const Text('Delete playlist'),
+    run: () async {
+      if (!_mounted || _guardOffline()) return;
+      final confirmed = await (host ?? const _PhoneHost()).confirm(
+        context,
+        title: 'Delete "${item.name}"?',
+        message:
+            'The playlist is deleted from the server. '
+            'The songs stay in your library.',
+        confirmLabel: 'Delete',
+      );
+      if (!confirmed) return;
+      try {
+        await deleteServerPlaylist(ref, item);
+      } on Object {
+        _showSnackBar('Could not delete "${item.name}"');
+        return;
+      }
+      _showSnackBar('Deleted "${item.name}"');
+      onDeleted?.call();
     },
   );
 
