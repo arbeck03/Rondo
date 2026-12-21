@@ -43,8 +43,20 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   late final ImageService imageService;
 
   /// Set while the album is shown whole, with the songs the library lacks
-  /// looked up in MusicBrainz or Deezer.
-  LibraryAlbumKey? fullAlbumKey;
+  /// looked up in MusicBrainz or Deezer. The choice is remembered: albums
+  /// keep opening whole until "Show only my songs".
+  LibraryAlbumKey? get fullAlbumKey {
+    if (!ref.read(settingProvider(AppSetting.showFullAlbums)) ||
+        isLoadingSongs ||
+        !_canShowFullAlbum) {
+      return null;
+    }
+    return libraryAlbumKey(album, songCount: songs.length);
+  }
+
+  bool get _canShowFullAlbum =>
+      !ref.read(isOfflineProvider) &&
+      ref.read(installedCatalogSourcesProvider).isNotEmpty;
   late ThemeData theme;
   late DeviceType device;
 
@@ -192,6 +204,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   ];
 
   List<Widget> _songSlivers() {
+    ref.watch(settingProvider(AppSetting.showFullAlbums));
     if (fullAlbumKey case final key?) {
       final full = ref.watch(fullAlbumProvider(key));
       if (full.valueOrNull case final detail?) {
@@ -253,23 +266,16 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// The "Show full album" entry of the album's menu, or "Show only my
   /// songs" while it is shown whole. None offline or without a catalogue.
   ContextMenuAction? fullAlbumAction() {
-    final showing = fullAlbumKey != null;
-    if (!showing &&
-        (ref.read(isOfflineProvider) ||
-            ref.read(installedCatalogSourcesProvider).isEmpty)) {
-      return null;
-    }
+    final showing = ref.read(settingProvider(AppSetting.showFullAlbums));
+    if (!showing && !_canShowFullAlbum) return null;
     return ContextMenuAction(
       entry: ContextMenuEntry.showFullAlbum,
       icon: const Icon(Icons.library_music_outlined),
       label: Text(showing ? 'Show only my songs' : 'Show full album'),
       run: () async {
-        if (!mounted) return;
-        setState(() {
-          fullAlbumKey = showing
-              ? null
-              : libraryAlbumKey(album, songCount: songs.length);
-        });
+        ref
+            .read(appSettingsProvider.notifier)
+            .setEnabled(AppSetting.showFullAlbums, value: !showing);
       },
     );
   }
