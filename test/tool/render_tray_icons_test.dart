@@ -1,16 +1,21 @@
-// Renders the tray and menu-bar icons from the app's own mark, so they are
-// sharp at every size. Run on purpose only:
+// Renders the app icons (Linux, macOS, Windows) and the tray and menu-bar
+// icons from the app's own mark, so they are sharp at every size. Run on
+// purpose only:
 //
 //   RONDO_RENDER_ICONS=1 flutter test test/tool/render_tray_icons_test.dart
 //
-// then build `assets/tray/tray.ico` from the PNGs it leaves in
-// `build/tray_icons/` (ImageMagick: `convert ico_*.png tray.ico`).
+// then build `assets/tray/tray.ico` and `windows/runner/resources/app_icon.ico`
+// from the PNGs it leaves in `build/tray_icons/` and `build/app_icons/`
+// (ImageMagick: `convert ico_*.png tray.ico`).
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/presentation/design/brand.dart';
+
+/// Black & Ice: the mark's ice on black.
+const _ice = Color(0xFF7FD6FF);
 
 /// The app icon's tile: black, 22 % corners, the ice mark at 62 %.
 void _paintTile(Canvas canvas, double size) {
@@ -24,9 +29,7 @@ void _paintTile(Canvas canvas, double size) {
   canvas
     ..save()
     ..translate(size * 0.19, size * 0.19);
-  const RondoMarkPainter(
-    Color(0xFFF3F6F8),
-  ).paint(canvas, Size.square(size * 0.62));
+  const RondoMarkPainter(_ice).paint(canvas, Size.square(size * 0.62));
   canvas.restore();
 }
 
@@ -60,6 +63,17 @@ void main() {
       // Windows: one image per size the taskbar asks for.
       for (final size in [16, 20, 24, 32, 40, 48, 64, 256]) {
         await _write('build/tray_icons/ico_$size.png', size, _paintTile);
+      }
+      // The app icon itself.
+      await _write('linux/packaging/org.arbeck03.rondo.png', 256, _paintTile);
+      const macIcons = 'macos/Runner/Assets.xcassets/AppIcon.appiconset';
+      for (final file in Directory(macIcons).listSync().whereType<File>()) {
+        final name = file.uri.pathSegments.last;
+        final size = int.tryParse(name.replaceAll('.png', ''));
+        if (size != null) await _write(file.path, size, _paintTile);
+      }
+      for (final size in [16, 24, 32, 48, 64, 256]) {
+        await _write('build/app_icons/ico_$size.png', size, _paintTile);
       }
     },
   );
