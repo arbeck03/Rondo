@@ -562,12 +562,44 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
                   .state =
               next,
     ),
+    more: _optionsButton(),
     onSearchChanged: (query) =>
         ref
                 .read(playlistSearchQueryProvider(widget.playlist.id).notifier)
                 .state =
             query,
   );
+
+  /// The playlist's own menu: pin, cover, download, delete…
+  Widget? _optionsButton() {
+    if (!hasContextMenu(widget.playlist, ContextMenuScope.playlistPage)) {
+      return null;
+    }
+    return Builder(
+      builder: (context) => HoverIconButton(
+        icon: RondoIcon(
+          RondoIcons.more,
+          size: 22,
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
+        tooltip: 'Playlist options',
+        onPressed: () => unawaited(
+          showContextMenuSheet(
+            context,
+            actions: contextMenuActions(
+              context,
+              ref,
+              widget.playlist,
+              scope: ContextMenuScope.playlistPage,
+              onDeleted: () {
+                if (mounted) Navigator.of(this.context).maybePop();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Future<void> _onPlayPlaylistPressed() async {
     try {

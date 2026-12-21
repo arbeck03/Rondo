@@ -171,42 +171,6 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     ),
   );
 
-  Future<void> _onDeletePlaylist(LibraryItem playlist) async {
-    final shouldDelete = await showAppDialog<bool>(
-      context,
-      builder: (context) => AlertDialog.adaptive(
-        title: Text.rich(
-          TextSpan(
-            text: 'Delete ',
-            children: [
-              TextSpan(
-                text: '"${playlist.name}"',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const TextSpan(text: '?'),
-            ],
-          ),
-          textAlign: TextAlign.center,
-        ),
-        actions: [
-          AdaptiveDialogAction(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('No'),
-          ),
-          AdaptiveDialogAction(
-            onPressed: () => Navigator.of(context).pop(true),
-            isDestructiveAction: true,
-            child: const Text('Yes'),
-          ),
-        ],
-      ),
-    );
-    if ((shouldDelete ?? false) && mounted) {
-      await ref.read(mediaServerClientProvider).deletePlaylist(playlist.id);
-      ref.invalidate(playlistsProvider);
-    }
-  }
-
   double get _navigationBarHeight => _device.isMobile
       ? _iconRowHeight + _chipsRowHeight + _sortRowHeight
       : 100;
@@ -613,13 +577,6 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
               BuildContext context,
               LibraryItem item,
             ) => [
-              if (value == ItemList.playlists)
-                ContextMenuAction(
-                  entry: ContextMenuEntry.deletePlaylist,
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Delete playlist'),
-                  run: () => _onDeletePlaylist(item),
-                ),
               ...contextMenuActions(
                 context,
                 ref,

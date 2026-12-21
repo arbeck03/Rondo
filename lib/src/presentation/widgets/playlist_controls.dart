@@ -31,6 +31,7 @@ class PlaylistControls extends StatefulWidget {
     this.resume,
     this.download,
     this.sort,
+    this.more,
     this.onSearchChanged,
     super.key,
   });
@@ -41,6 +42,9 @@ class PlaylistControls extends StatefulWidget {
   final Widget? resume;
   final Widget? download;
   final Widget? sort;
+
+  /// The playlist's options (⋯), last in the row.
+  final Widget? more;
   final ValueChanged<String>? onSearchChanged;
 
   @override
@@ -159,6 +163,7 @@ class _PlaylistControlsState extends State<PlaylistControls>
             const Spacer(),
           if (searchable && device.isMobile) _searchButton(),
           ?widget.sort,
+          ?widget.more,
         ],
       ),
     );
