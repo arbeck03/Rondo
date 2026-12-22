@@ -5,6 +5,7 @@ import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/input_mode.dart';
 import 'package:jplayer/src/presentation/desktop/design/menu.dart';
+import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
 double _contrast(Color a, Color b) {
@@ -33,6 +34,32 @@ void main() {
     expect(p.elevated, const Color(0xFF171A1D));
     expect(p.dim, const Color(0xFF3A4047));
     expect(p.selection, const Color(0xFF14303D));
+  });
+
+  testWidgets('a toast is set in the app font, not unstyled', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showDeskToast(context, 'Deleted "Mix"'),
+            child: const Text('go'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pump();
+
+    final text = tester.widget<RichText>(
+      find.descendant(
+        of: find.text('Deleted "Mix"'),
+        matching: find.byType(RichText),
+      ),
+    );
+    final style = text.text.style!;
+    expect(style.decoration, isNot(TextDecoration.underline));
+    expect(style.fontFamily, isNot('monospace'));
+    await tester.pump(const Duration(seconds: 4));
   });
 
   testWidgets('a menu works from the keyboard, submenu included', (

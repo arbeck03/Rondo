@@ -153,46 +153,52 @@ void showDeskToast(
       right: 0,
       bottom: DeskMetrics.playerBarHeight + 3 * DeskMetrics.floatGap,
       child: Center(
-        child: Semantics(
-          liveRegion: true,
-          child: Container(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              onAction == null ? 10 : 6,
-              onAction == null ? 16 : 6,
-              onAction == null ? 10 : 6,
-            ),
-            decoration: BoxDecoration(
-              color: palette.text,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 10,
-              children: [
-                DeskIcon(
-                  problem ? DeskIcons.warning : DeskIcons.check,
-                  size: 16,
-                  color: palette.background,
-                ),
-                Flexible(
-                  child: Text(
-                    message,
-                    style: DeskText.chip.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: palette.background,
+        // An overlay entry sits outside the page's Material: without one the
+        // text falls back to Flutter's unstyled look (monospace, yellow
+        // underline).
+        child: Material(
+          type: MaterialType.transparency,
+          child: Semantics(
+            liveRegion: true,
+            child: Container(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                onAction == null ? 10 : 6,
+                onAction == null ? 16 : 6,
+                onAction == null ? 10 : 6,
+              ),
+              decoration: BoxDecoration(
+                color: palette.text,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 10,
+                children: [
+                  DeskIcon(
+                    problem ? DeskIcons.warning : DeskIcons.check,
+                    size: 16,
+                    color: palette.background,
+                  ),
+                  Flexible(
+                    child: Text(
+                      message,
+                      style: DeskText.chip.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: palette.background,
+                      ),
                     ),
                   ),
-                ),
-                if (onAction != null)
-                  _ToastAction(
-                    label: actionLabel ?? 'Retry',
-                    onPressed: () {
-                      close();
-                      onAction();
-                    },
-                  ),
-              ],
+                  if (onAction != null)
+                    _ToastAction(
+                      label: actionLabel ?? 'Retry',
+                      onPressed: () {
+                        close();
+                        onAction();
+                      },
+                    ),
+                ],
+              ),
             ),
           ),
         ),
