@@ -87,6 +87,32 @@ class SubsonicApi {
     return envelope;
   }
 
+  /// Like [_command], with the parameters in the body (the `formPost`
+  /// extension), for more of them than fit in an address.
+  Future<Map<String, dynamic>> _post(
+    String method,
+    Map<String, Object?> params,
+  ) async {
+    final query = location(method, params).queryParametersAll;
+    final response = await _dio.postUri<Object?>(
+      resolve(Uri(path: 'rest/$method')),
+      data: Uri(queryParameters: query).query,
+      options: Options(
+        responseType: ResponseType.json,
+        contentType: Headers.formUrlEncodedContentType,
+      ),
+    );
+    final envelope = envelopeOf(response.data);
+    if (envelope == null) {
+      throw const MediaServerException(MediaServerErrorKind.unavailable);
+    }
+    return envelope;
+  }
+
+  /// Makes [songId] the whole contents of a playlist, in one request.
+  Future<void> replacePlaylist(String playlistId, List<String> songId) =>
+      _post('createPlaylist', {'playlistId': playlistId, 'songId': songId});
+
   Map<String, dynamic> _section(Map<String, dynamic> body, String key) {
     final section = body[key];
     return section is Map ? Map<String, dynamic>.from(section) : const {};

@@ -49,6 +49,7 @@ class SubsonicClient implements MediaServerClient {
   static const songLyricsExtension = 'songLyrics';
   static const topSongsByArtistIdExtension = 'topSongsByArtistId';
   static const playbackReportExtension = 'playbackReport';
+  static const formPostExtension = 'formPost';
   static const directPlayFormat = 'raw';
   static const lossyTranscodeFormat = 'mp3';
   static const losslessTranscodeFormat = 'flac';
@@ -1054,6 +1055,10 @@ class SubsonicClient implements MediaServerClient {
         songIndexToRemove: [for (var i = 0; i < count; i++) i],
       );
       return;
+    }
+    // In one go, so a lost connection can't leave half a playlist.
+    if (await _supports(formPostExtension)) {
+      return _api.replacePlaylist(playlistId, itemIds);
     }
     await _api.createPlaylist(
       playlistId: playlistId,

@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/downloads/download_paths.dart';
 import 'package:jplayer/src/core/offline/pending_changes.dart';
 import 'package:jplayer/src/data/providers/pending_changes_provider.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/data/storages/instant_mix_database.dart';
+import 'package:jplayer/src/data/storages/kept_library_file.dart';
 import 'package:jplayer/src/data/storages/pins_database.dart';
 import 'package:jplayer/src/data/storages/play_history_database.dart';
 import 'package:jplayer/src/data/storages/playback_storage.dart';
@@ -73,6 +75,11 @@ class ServerDataCleaner {
     await SmartPlaylistDatabase(_database).deleteAll();
     await PlaybackStorage().clear(_database.serverId);
     await _forgetOfflineEdits();
+    try {
+      await KeptLibraryFile.deleteServer(_database.serverId);
+    } on Object catch (error) {
+      debugPrint('[Keeper] deleting kept songs failed: $error');
+    }
     try {
       await _coverFiles.deleteServer(_database.serverId);
     } on Object {
