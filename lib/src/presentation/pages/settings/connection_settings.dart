@@ -138,6 +138,15 @@ class ConnectionSettings extends ConsumerWidget {
           'How often the home page refreshes and downloaded '
           'playlists check your server for changes.',
         ),
+        const SettingCheckbox(
+          setting: AppSetting.keepLikes,
+          label: 'Keep likes when files are replaced',
+        ),
+        const SettingNote(
+          'When a better file takes the place of a song on your server '
+          '(Lidarr upgrades do this), the new one gets your like. Playlists '
+          'that lost songs this way offer to put them back.',
+        ),
       ],
     );
   }

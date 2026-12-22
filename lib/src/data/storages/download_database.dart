@@ -137,7 +137,8 @@ class DownloadDatabase {
     db,
     table: 'ResumePoints',
     column: 'LibraryId',
-    sql: "ALTER TABLE ResumePoints ADD COLUMN LibraryId TEXT NOT NULL DEFAULT ''",
+    sql:
+        "ALTER TABLE ResumePoints ADD COLUMN LibraryId TEXT NOT NULL DEFAULT ''",
   );
 
   Future<void> _migrateToV17(Database db) => _addColumn(

@@ -22,6 +22,7 @@ import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
 import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
 import 'package:jplayer/src/domain/providers/forward_cache_provider.dart';
 import 'package:jplayer/src/domain/providers/infinite_play_provider.dart';
+import 'package:jplayer/src/domain/providers/library_keeper_provider.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/domain/providers/skip_recorder_provider.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
@@ -382,6 +383,23 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       ..listen(recommenderProvider, (_, _) {})
       ..listen(downloadSyncProvider, (_, _) {})
       ..listen(offlineEditsSenderProvider, (_, _) {})
+      ..listen(libraryKeeperProvider, (_, _) {})
+      ..listen(likesMovedProvider, (previous, next) {
+        if (next == 0) return;
+        ref.read(likesMovedProvider.notifier).state = 0;
+        _scaffoldMessengerKey.currentState?.showSnackBar(
+          SnackBar(
+            content: Text(
+              next == 1
+                  ? 'A liked song was replaced on the server. '
+                        'The new file has your like.'
+                  : '$next liked songs were replaced on the server. '
+                        'The new files have your likes.',
+            ),
+            duration: const Duration(seconds: 6),
+          ),
+        );
+      })
       ..listen(smartPlaylistPrefetchProvider, (_, _) {})
       ..listen(downloadProblemProvider, (previous, next) {
         if (next == null) return;

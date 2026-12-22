@@ -52,10 +52,12 @@ void main() {
   });
 
   void holds(String playlistId, List<String> downloaded, [List<String>? all]) {
-    when(() => downloads.getDownloadedPlaylistSongs(playlistId))
-        .thenAnswer((_) async => downloaded.map(_downloaded).toList());
-    when(() => downloads.getPlaylistSongIds(playlistId))
-        .thenAnswer((_) async => all ?? downloaded);
+    when(
+      () => downloads.getDownloadedPlaylistSongs(playlistId),
+    ).thenAnswer((_) async => downloaded.map(_downloaded).toList());
+    when(
+      () => downloads.getPlaylistSongIds(playlistId),
+    ).thenAnswer((_) async => all ?? downloaded);
   }
 
   ProviderContainer container([List<Override> more = const []]) =>

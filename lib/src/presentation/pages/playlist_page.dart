@@ -10,6 +10,7 @@ import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
+import 'package:jplayer/src/domain/providers/library_keeper_provider.dart';
 import 'package:jplayer/src/domain/providers/offline_edits_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
@@ -23,6 +24,7 @@ import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
+import 'package:jplayer/src/presentation/widgets/replaced_songs_banner.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_bar.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
@@ -99,8 +101,9 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     );
     if (_smart) {
       ref.listenManual<DateTime?>(
-        smartPlaylistProvider(widget.playlist.id)
-            .select((playlist) => playlist?.updatedAt),
+        smartPlaylistProvider(
+          widget.playlist.id,
+        ).select((playlist) => playlist?.updatedAt),
         (previous, next) {
           if (!mounted || previous == next) return;
           if (next == null) {
@@ -126,8 +129,15 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       _songsLoading = true;
       _expectedTotal = null;
     });
-    void finish() {
+    void finish({bool whole = true}) {
       if (!mounted) return;
+      if (whole && !widget.playlist.readOnly) {
+        unawaited(
+          ref
+              .read(libraryKeeperProvider)
+              .notePlaylist(widget.playlist.id, List.of(loaded)),
+        );
+      }
       setState(() {
         songs = loaded;
         _songsLoaded = true;
@@ -160,7 +170,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
               });
               unawaited(_getDownloadedSongs());
             } else {
-              finish();
+              finish(whole: false);
             }
           },
           onDone: finish,
@@ -304,6 +314,12 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
             8,
           ),
           sliver: SliverToBoxAdapter(child: _controls()),
+        ),
+        SliverToBoxAdapter(
+          child: ReplacedSongsBanner(
+            playlistId: widget.playlist.id,
+            onRepaired: () => unawaited(_getSongs()),
+          ),
         ),
         if (_smart)
           SliverPadding(

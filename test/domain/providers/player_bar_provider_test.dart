@@ -74,8 +74,9 @@ void main() {
   );
 
   test('the remote queue keeps every track at its position', () async {
-    when(() => client.getItemsByIds(['b', 'a', 'c']))
-        .thenAnswer((_) async => [_song('a'), _song('b')]);
+    when(
+      () => client.getItemsByIds(['b', 'a', 'c']),
+    ).thenAnswer((_) async => [_song('a'), _song('b')]);
     final container = containerWith(
       const SessionDoc(itemIds: ['b', 'a', 'c'], queuePosition: 1),
     );
@@ -124,8 +125,9 @@ void main() {
         );
 
     test('saves the like and marks the track', () async {
-      when(() => client.setFavorite('a', favorite: true))
-          .thenAnswer((_) async {});
+      when(
+        () => client.setFavorite('a', favorite: true),
+      ).thenAnswer((_) async {});
       final container = localWith(offline: false);
 
       final saved = await container
@@ -138,8 +140,9 @@ void main() {
     });
 
     test('works offline: the client keeps the like for later', () async {
-      when(() => client.setFavorite('a', favorite: true))
-          .thenAnswer((_) async {});
+      when(
+        () => client.setFavorite('a', favorite: true),
+      ).thenAnswer((_) async {});
       final container = localWith(offline: true);
 
       final saved = await container
@@ -151,8 +154,9 @@ void main() {
     });
 
     test('reports failure when the server refuses', () async {
-      when(() => client.setFavorite('a', favorite: true))
-          .thenThrow(Exception('offline'));
+      when(
+        () => client.setFavorite('a', favorite: true),
+      ).thenThrow(Exception('offline'));
       final container = localWith(offline: false);
 
       final saved = await container

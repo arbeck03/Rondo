@@ -71,6 +71,9 @@ enum AppSetting {
   ),
   downloadQuality('download_quality', defaultValue: 'original'),
   downloadSyncOnCellular('download_sync_on_cellular'),
+
+  /// Likes follow a song whose file was replaced on the server.
+  keepLikes('keep_likes', defaultValue: true),
   offlineModeToggle('offline_mode_toggle'),
   manualOffline('manual_offline'),
   hideContinuityInCastPicker('hide_continuity_in_cast_picker'),

@@ -970,8 +970,9 @@ class _ContextMenuActions {
   void _showSnackBar(String message) {
     if (host case final host?) return host.notify(message);
     if (!_mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   bool _guardOffline() {
