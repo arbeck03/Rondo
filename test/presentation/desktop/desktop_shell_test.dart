@@ -384,6 +384,32 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('keys work in Stage and after it closes', (tester) async {
+    container = build(
+      playing: const MediaItem(id: 's1', title: 'Harbor'),
+    );
+    await pumpApp(tester);
+    // A window control has the focus when Stage opens.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Harbor'));
+    await tester.pumpAndSettle();
+    expect(container.read(stageViewProvider), isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    verify(controls.togglePlay).called(1);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(container.read(stageViewProvider), isFalse);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    verify(controls.togglePlay).called(1);
+    await chord(tester, LogicalKeyboardKey.digit4);
+    expect(title('Stats'), findsOneWidget);
+    await chord(tester, LogicalKeyboardKey.keyL);
+    expect(container.read(nowPanelProvider), NowTab.lyrics);
+  });
+
   testWidgets('a click on a recent search runs it', (tester) async {
     await pumpApp(tester);
     container.read(searchHistoryProvider.notifier).addQuery('harbor');
