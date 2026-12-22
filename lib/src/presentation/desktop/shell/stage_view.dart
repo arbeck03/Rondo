@@ -41,11 +41,23 @@ class _DeskStageViewState extends ConsumerState<DeskStageView> {
   /// While the panel's edge is dragged, so the width follows without easing.
   var _resizing = false;
 
+  /// The last song's tint, kept while the next cover's colour is worked
+  /// out, so a skip goes from one colour to the next and not through black.
+  Color? _lastTint;
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
     final item = ref.watch(barMediaItemProvider);
-    final tint = artworkTint(context, ref, item?.artUri) ?? palette.background;
+    final art = item?.artUri;
+    final fresh = artworkTint(context, ref, art);
+    final pending =
+        fresh == null &&
+        art != null &&
+        ref.watch(settingProvider(AppSetting.albumArtTint)) &&
+        ref.watch(artworkEdgeColorProvider(art)).isLoading;
+    if (fresh != null || !pending) _lastTint = fresh;
+    final tint = fresh ?? (pending ? _lastTint : null) ?? palette.background;
     final tab = ref.watch(stagePanelProvider);
     void leave() => ref.read(stageViewProvider.notifier).state = false;
 

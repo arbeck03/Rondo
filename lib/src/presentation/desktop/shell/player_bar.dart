@@ -126,8 +126,9 @@ class _Song extends ConsumerWidget {
                 Expanded(
                   child: AnimatedSwitcher(
                     duration: DeskMotion.standard,
-                    switchInCurve: DeskMotion.curve,
-                    switchOutCurve: DeskMotion.curve,
+                    // Linear here: deskFadeThrough splits the time in halves,
+                    // and an eased out-curve would keep the old title visible
+                    // well into the new one's half.
                     // The old title is gone before the new one shows.
                     transitionBuilder: deskFadeThrough,
                     layoutBuilder: (current, previous) => Stack(

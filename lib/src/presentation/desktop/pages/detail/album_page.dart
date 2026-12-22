@@ -122,8 +122,8 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
         _failed = false;
       });
     } on Object {
-      unawaited(ref.read(connectivityProvider.notifier).refresh());
       if (!mounted) return;
+      unawaited(ref.read(connectivityProvider.notifier).refresh());
       setState(() {
         _loading = false;
         if (!silent) _failed = true;
@@ -133,11 +133,13 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
 
   /// The server's latest word on the album: its description and genres.
   Future<void> _refreshAlbum() async {
-    if (ref.read(isOfflineProvider)) return;
+    // Runs after the songs load: the page may have closed meanwhile.
+    if (!mounted || ref.read(isOfflineProvider)) return;
     try {
       final fresh = await ref
           .read(mediaServerClientProvider)
           .getItem(_album.id, kind: ItemKind.album);
+      if (!mounted) return;
       unawaited(
         ref.read(downloadDatabaseProvider).updateDownloadedAlbum(fresh),
       );

@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/main.dart';
+import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
@@ -118,29 +122,37 @@ void main() {
   late ProviderContainer container;
 
   /// [playing] puts a song in the player bar; [liked] gives Liked songs.
-  ProviderContainer build({MediaItem? playing, LibraryItem? liked}) =>
-      createProviderContainer(
-        overrides: [
-          desktopWindowProvider.overrideWithValue(window),
-          barControlsProvider.overrideWithValue(controls),
-          barMediaItemProvider.overrideWithValue(playing),
-          barSongProvider.overrideWithValue(null),
-          barHasQueueProvider.overrideWithValue(true),
-          barPlayingProvider.overrideWithValue(false),
-          barShuffleProvider.overrideWithValue(false),
-          barRepeatProvider.overrideWithValue(LoopMode.off),
-          barProgressProvider.overrideWithValue(
-            const BarProgress(position: Duration.zero, duration: Duration.zero),
-          ),
-          volumeProvider.overrideWith((ref) => _Volume()),
-          pinsProvider.overrideWith((ref) => _Pins()),
-          authProvider.overrideWith(_SignedIn.new),
-          currentLibraryProvider.overrideWith(_Library.new),
-          for (final override in quietHome)
-            if (!identical(override, _noLikedSongs)) override,
-          likedSongsPlaylistProvider.overrideWithValue(liked),
-        ],
-      );
+  ProviderContainer build({
+    MediaItem? playing,
+    LibraryItem? liked,
+    StateProvider<MediaItem?>? playingFrom,
+    List<Override> extra = const [],
+  }) => createProviderContainer(
+    overrides: [
+      desktopWindowProvider.overrideWithValue(window),
+      barControlsProvider.overrideWithValue(controls),
+      if (playingFrom != null)
+        barMediaItemProvider.overrideWith((ref) => ref.watch(playingFrom))
+      else
+        barMediaItemProvider.overrideWithValue(playing),
+      barSongProvider.overrideWithValue(null),
+      barHasQueueProvider.overrideWithValue(true),
+      barPlayingProvider.overrideWithValue(false),
+      barShuffleProvider.overrideWithValue(false),
+      barRepeatProvider.overrideWithValue(LoopMode.off),
+      barProgressProvider.overrideWithValue(
+        const BarProgress(position: Duration.zero, duration: Duration.zero),
+      ),
+      volumeProvider.overrideWith((ref) => _Volume()),
+      pinsProvider.overrideWith((ref) => _Pins()),
+      authProvider.overrideWith(_SignedIn.new),
+      currentLibraryProvider.overrideWith(_Library.new),
+      for (final override in quietHome)
+        if (!identical(override, _noLikedSongs)) override,
+      likedSongsPlaylistProvider.overrideWithValue(liked),
+      ...extra,
+    ],
+  );
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -408,6 +420,89 @@ void main() {
     expect(title('Stats'), findsOneWidget);
     await chord(tester, LogicalKeyboardKey.keyL);
     expect(container.read(nowPanelProvider), NowTab.lyrics);
+  });
+
+  testWidgets('a skipped title is gone before the next one shows', (
+    tester,
+  ) async {
+    final song = StateProvider<MediaItem?>(
+      (ref) => const MediaItem(id: 's1', title: 'Harbor'),
+    );
+    container = build(playingFrom: song);
+    await pumpApp(tester);
+
+    double opacityOf(String text) {
+      final found = find.text(text);
+      if (found.evaluate().isEmpty) return 0;
+      final fades = tester.widgetList<FadeTransition>(
+        find.ancestor(of: found, matching: find.byType(FadeTransition)),
+      );
+      return fades.fold(1, (value, fade) => value * fade.opacity.value);
+    }
+
+    container.read(song.notifier).state = const MediaItem(
+      id: 's2',
+      title: 'Lighthouse',
+    );
+    await tester.pump();
+    var sawNew = false;
+    for (var i = 0; i < 30; i++) {
+      final old = opacityOf('Harbor');
+      final next = opacityOf('Lighthouse');
+      expect(old > 0.01 && next > 0.01, isFalse, reason: 'frame $i');
+      sawNew |= next > 0.5;
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(sawNew, isTrue);
+    await tester.pumpAndSettle();
+    expect(opacityOf('Lighthouse'), 1);
+  });
+
+  testWidgets('Stage keeps its colour while the next cover loads', (
+    tester,
+  ) async {
+    final first = Uri.parse('https://example.com/a.jpg');
+    final second = Uri.parse('https://example.com/b.jpg');
+    const red = Color(0xFFCC2020);
+    deviceId = 'test-device';
+    final pending = Completer<Color?>();
+    final song = StateProvider<MediaItem?>(
+      (ref) => MediaItem(id: 's1', title: 'Harbor', artUri: first),
+    );
+    container = build(
+      playingFrom: song,
+      extra: [
+        artworkEdgeColorProvider.overrideWith(
+          (ref, art) => art == first ? Future.value(red) : pending.future,
+        ),
+      ],
+    );
+    await pumpApp(tester);
+    container.read(stageViewProvider.notifier).state = true;
+    await tester.pumpAndSettle();
+
+    Color stageColour() =>
+        (tester
+                    .widget<AnimatedContainer>(
+                      find
+                          .descendant(
+                            of: find.byType(DeskStageView),
+                            matching: find.byType(AnimatedContainer),
+                          )
+                          .first,
+                    )
+                    .decoration!
+                as BoxDecoration)
+            .color!;
+    final before = stageColour();
+
+    container.read(song.notifier).state = MediaItem(
+      id: 's2',
+      title: 'Lighthouse',
+      artUri: second,
+    );
+    await tester.pumpAndSettle();
+    expect(stageColour(), before);
   });
 
   testWidgets('a click on a recent search runs it', (tester) async {
