@@ -270,11 +270,7 @@ class ContextMenuAction {
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(
             children: [
-              RondoIcon(
-                rondoIcon,
-                size: 22,
-                color: iconColor,
-              ),
+              RondoIcon(rondoIcon, size: 22, color: iconColor),
               const SizedBox(width: 16),
               Expanded(
                 child: DefaultTextStyle.merge(
@@ -974,9 +970,8 @@ class _ContextMenuActions {
   void _showSnackBar(String message) {
     if (host case final host?) return host.notify(message);
     if (!_mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   bool _guardOffline() {
@@ -1046,7 +1041,7 @@ class _ContextMenuActions {
     icon: const Icon(CupertinoIcons.text_badge_plus),
     label: const Text('Add to playlist'),
     run: () async {
-      if (_guardOffline()) return;
+      if (item.octoExternal && _guardOffline()) return;
       final playlists =
           await (host?.pickPlaylists(context, item) ??
               _pickOnePlaylist(context));
@@ -1108,7 +1103,12 @@ class _ContextMenuActions {
         _showSnackBar('Nothing to add from "${item.name}"');
         return;
       }
+      final edits = ref.read(pendingChangesProvider.notifier);
+      final waiting = playlists.any(
+        (playlist) => edits.hasPlaylistEdits(playlist.id),
+      );
       _showSnackBar(switch (playlists.length) {
+        _ when waiting => 'Added. The server gets it when it is back.',
         1 when item.kind == ItemKind.song => 'Successfully added to playlist',
         1 => 'Added $added songs to playlist',
         final count => 'Added to $count playlists',
@@ -1375,11 +1375,10 @@ class _ContextMenuActions {
       entry: ContextMenuEntry.like,
       active: isFavorite,
       icon: Icon(isFavorite ? Icons.favorite : Icons.favorite_border),
-      label: Text(
-        isFavorite ? 'Remove from favourites' : 'Add to favourites',
-      ),
+      label: Text(isFavorite ? 'Remove from favourites' : 'Add to favourites'),
       run: () async {
-        if (_guardOffline()) return;
+        // A song from Octo is saved by its server at once.
+        if (item.octoExternal && _guardOffline()) return;
         await onLike(item);
       },
     );
@@ -1388,10 +1387,7 @@ class _ContextMenuActions {
   ContextMenuAction pin() => ContextMenuAction(
     entry: ContextMenuEntry.pin,
     icon: _PinState(item: item, builder: _pinIcon),
-    label: _PinState(
-      item: item,
-      builder: _pinLabel,
-    ),
+    label: _PinState(item: item, builder: _pinLabel),
     run: () => ref.read(pinsProvider.notifier).toggle(item),
   );
 

@@ -113,7 +113,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   void showOfflineSnackBar() {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Not available offline')),
+      const SnackBar(content: Text('Could not save this on the server')),
     );
   }
 
@@ -314,10 +314,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           if (loading) ...[
             SizedBox.square(
               dimension: 14,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: p.accent,
-              ),
+              child: CircularProgressIndicator(strokeWidth: 2, color: p.accent),
             ),
             const SizedBox(width: 10),
           ],
@@ -603,7 +600,6 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     EdgeInsets padding = const EdgeInsets.only(left: 10),
   }) {
     if (!ref.watch(ratingsEnabledProvider)) return const SizedBox.shrink();
-    final isOffline = ref.watch(isOfflineProvider);
     return Padding(
       padding: padding,
       child: RatingStars(
@@ -612,16 +608,12 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         spacing: spacing,
         color: theme.colorScheme.primary,
         emptyColor: theme.colorScheme.onSurface.withValues(alpha: 0.35),
-        onChanged: isOffline ? null : _onRateAlbum,
+        onChanged: _onRateAlbum,
       ),
     );
   }
 
   Future<void> _onRateAlbum(int rating) async {
-    if (ref.read(isOfflineProvider)) {
-      showOfflineSnackBar();
-      return;
-    }
     final previous = albumRating;
     setState(() => albumRating = rating);
     try {
@@ -633,10 +625,6 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 
   Future<void> onLikeAlbumPressed() async {
-    if (ref.read(isOfflineProvider)) {
-      showOfflineSnackBar();
-      return;
-    }
     final next = !isFavorite;
     setState(() => isFavorite = next);
     try {
@@ -852,11 +840,17 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     if (key != null) ref.invalidate(moreFromArtistProvider(key));
   }
 
+  void _showSong(LibraryItem updated) {
+    if (!mounted) return;
+    setState(
+      () => songs = [
+        for (final song in songs)
+          if (song.id == updated.id) updated else song,
+      ],
+    );
+  }
+
   Future<void> onSongLikePressed(LibraryItem song) async {
-    if (ref.read(isOfflineProvider)) {
-      showOfflineSnackBar();
-      return;
-    }
     try {
       await ref
           .read(mediaServerClientProvider)
@@ -867,16 +861,17 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       return;
     }
     ref.invalidate(favouriteSongsProvider);
+    _showSong(
+      song.copyWith(
+        userData: song.userData.copyWith(isFavorite: !song.userData.isFavorite),
+      ),
+    );
     unawaited(_getSongs());
   }
 
   Future<void> _onSongRated(LibraryItem song, int rating) async {
-    if (ref.read(isOfflineProvider)) {
-      showOfflineSnackBar();
-      return;
-    }
     try {
-      await rateItem(ref, song, rating);
+      _showSong(await rateItem(ref, song, rating));
     } on Object {
       showOfflineSnackBar();
       rethrow;

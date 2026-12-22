@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
+import 'package:jplayer/src/data/providers/pending_changes_provider.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/server_address_settings.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -22,6 +23,9 @@ class OfflineNotice extends ConsumerWidget {
     final theme = Theme.of(context);
     final isOffline = ref.watch(isOfflineProvider);
     final addresses = ref.watch(serverAddressesProvider);
+    final waiting = ref.watch(
+      pendingChangesProvider.select((changes) => changes.length),
+    );
     final buttonStyle = ButtonStyle(
       overlayColor: const WidgetStatePropertyAll(Colors.transparent),
       splashFactory: NoSplash.splashFactory,
@@ -70,6 +74,19 @@ class OfflineNotice extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 16, height: 1.3),
           ),
+          if (waiting > 0) ...[
+            const SizedBox(height: 8),
+            Text(
+              waiting == 1
+                  ? '1 change waits for the server.'
+                  : '$waiting changes wait for the server.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13,
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Column(
             mainAxisSize: MainAxisSize.min,

@@ -25,6 +25,7 @@ import 'package:jplayer/src/domain/providers/infinite_play_provider.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/domain/providers/skip_recorder_provider.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
+import 'package:jplayer/src/domain/providers/offline_edits_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/system_volume_provider.dart';
@@ -38,11 +39,7 @@ import 'package:jplayer/src/providers/base_url_provider.dart';
 import 'package:jplayer/src/screen_factory.dart';
 
 class App extends ConsumerStatefulWidget {
-  const App({
-    required this.screenFactory,
-    this.initialRoute,
-    super.key,
-  });
+  const App({required this.screenFactory, this.initialRoute, super.key});
 
   final ScreenFactory screenFactory;
   final String? initialRoute;
@@ -126,10 +123,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       initialLocation: '/',
       navigatorKey: _rootNavigatorKey,
       routes: [
-        GoRoute(
-          path: '/',
-          pageBuilder: widget.screenFactory.initialPage,
-        ),
+        GoRoute(path: '/', pageBuilder: widget.screenFactory.initialPage),
         GoRoute(
           path: Routes.login.path,
           name: Routes.login.name,
@@ -387,6 +381,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       ..listen(skipRecorderProvider, (_, _) {})
       ..listen(recommenderProvider, (_, _) {})
       ..listen(downloadSyncProvider, (_, _) {})
+      ..listen(offlineEditsSenderProvider, (_, _) {})
       ..listen(smartPlaylistPrefetchProvider, (_, _) {})
       ..listen(downloadProblemProvider, (previous, next) {
         if (next == null) return;
@@ -448,12 +443,10 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       builder: (context, child) {
         final theme = Theme.of(context);
 
-        SystemChrome.setSystemUIOverlayStyle(
-          switch (theme.brightness) {
-            Brightness.dark => SystemUiOverlayStyle.light,
-            Brightness.light => SystemUiOverlayStyle.dark,
-          },
-        );
+        SystemChrome.setSystemUIOverlayStyle(switch (theme.brightness) {
+          Brightness.dark => SystemUiOverlayStyle.light,
+          Brightness.light => SystemUiOverlayStyle.dark,
+        });
 
         final body = supportsLandscapePlayer
             ? LandscapePlayerScope(child: child!)

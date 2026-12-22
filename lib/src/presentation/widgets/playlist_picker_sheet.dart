@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/data/providers/pending_changes_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
@@ -16,7 +17,11 @@ class PlaylistPickerSheet extends ConsumerWidget {
     final data = ref.watch(playlistsProvider);
     final formKey = GlobalKey<FormState>();
 
-    if (data.isLoading) {
+    final listed = data.valueOrNull?.items;
+    final List<LibraryItem> playlists =
+        listed ?? ref.watch(knownPlaylistsProvider);
+
+    if (data.isLoading && playlists.isEmpty) {
       return _shell(
         context,
         child: const Padding(
@@ -62,14 +67,9 @@ class PlaylistPickerSheet extends ConsumerWidget {
                 style: TextStyle(fontSize: 14),
               ),
               onChanged: (_) {},
-              items: data.value?.items
+              items: playlists
                   .where((p) => !p.readOnly)
-                  .map(
-                    (p) => DropdownMenuItem(
-                      value: p,
-                      child: Text(p.name),
-                    ),
-                  )
+                  .map((p) => DropdownMenuItem(value: p, child: Text(p.name)))
                   .toList(),
             ),
           ),
@@ -110,10 +110,7 @@ class PlaylistPickerSheet extends ConsumerWidget {
     child: Padding(
       padding: const EdgeInsets.all(12),
       child: SingleChildScrollView(
-        child: SizedBox(
-          width: double.infinity,
-          child: child,
-        ),
+        child: SizedBox(width: double.infinity, child: child),
       ),
     ),
   );

@@ -74,9 +74,8 @@ void main() {
   );
 
   test('the remote queue keeps every track at its position', () async {
-    when(
-      () => client.getItemsByIds(['b', 'a', 'c']),
-    ).thenAnswer((_) async => [_song('a'), _song('b')]);
+    when(() => client.getItemsByIds(['b', 'a', 'c']))
+        .thenAnswer((_) async => [_song('a'), _song('b')]);
     final container = containerWith(
       const SessionDoc(itemIds: ['b', 'a', 'c'], queuePosition: 1),
     );
@@ -125,9 +124,8 @@ void main() {
         );
 
     test('saves the like and marks the track', () async {
-      when(
-        () => client.setFavorite('a', favorite: true),
-      ).thenAnswer((_) async {});
+      when(() => client.setFavorite('a', favorite: true))
+          .thenAnswer((_) async {});
       final container = localWith(offline: false);
 
       final saved = await container
@@ -139,24 +137,22 @@ void main() {
       expect(playback.updated.single.userData.isFavorite, isTrue);
     });
 
-    test('reports failure without calling the server when offline', () async {
+    test('works offline: the client keeps the like for later', () async {
+      when(() => client.setFavorite('a', favorite: true))
+          .thenAnswer((_) async {});
       final container = localWith(offline: true);
 
       final saved = await container
           .read(barControlsProvider)
           .toggleFavourite(_song('a'));
 
-      expect(saved, isFalse);
-      verifyNever(
-        () => client.setFavorite(any(), favorite: any(named: 'favorite')),
-      );
-      expect(playback.updated, isEmpty);
+      expect(saved, isTrue);
+      expect(playback.updated.single.userData.isFavorite, isTrue);
     });
 
     test('reports failure when the server refuses', () async {
-      when(
-        () => client.setFavorite('a', favorite: true),
-      ).thenThrow(Exception('offline'));
+      when(() => client.setFavorite('a', favorite: true))
+          .thenThrow(Exception('offline'));
       final container = localWith(offline: false);
 
       final saved = await container
@@ -193,16 +189,16 @@ void main() {
       expect(playback.updated.single.userData.rating, 3);
     });
 
-    test('reports failure without calling the server when offline', () async {
+    test('works offline: the client keeps the rating for later', () async {
+      when(() => client.setRating('a', 3)).thenAnswer((_) async {});
       final container = localWith(offline: true);
 
       final saved = await container
           .read(barControlsProvider)
           .rate(_song('a'), 3);
 
-      expect(saved, isFalse);
-      verifyNever(() => client.setRating(any(), any()));
-      expect(playback.updated, isEmpty);
+      expect(saved, isTrue);
+      expect(playback.updated.single.userData.rating, 3);
     });
 
     test('reports failure when the server refuses', () async {

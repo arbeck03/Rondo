@@ -10,11 +10,13 @@ import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
+import 'package:jplayer/src/domain/providers/offline_edits_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_filter.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
+import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
@@ -91,11 +93,14 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       );
     });
     _scrollController.addListener(_onScroll);
+    ref.listenManual<int>(
+      offlineEditsSentProvider,
+      (_, _) => unawaited(_getSongs()),
+    );
     if (_smart) {
       ref.listenManual<DateTime?>(
-        smartPlaylistProvider(
-          widget.playlist.id,
-        ).select((playlist) => playlist?.updatedAt),
+        smartPlaylistProvider(widget.playlist.id)
+            .select((playlist) => playlist?.updatedAt),
         (previous, next) {
           if (!mounted || previous == next) return;
           if (next == null) {
@@ -219,11 +224,11 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
 
   Future<void> _getDownloadedSongs() async {
     final downloaded = await ref
-        .read(downloadDatabaseProvider)
-        .getDownloadedPlaylistSongs(widget.playlist.id);
+        .read(playlistSongsSourceProvider)
+        .downloadedSnapshot(widget.playlist.id);
     if (!mounted) return;
     setState(() {
-      songs = downloaded.map((s) => s.item).toList();
+      songs = downloaded;
       _songsLoaded = true;
     });
   }
@@ -272,9 +277,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       ),
       slivers: [
         SliverPadding(
-          padding: EdgeInsets.symmetric(
-            horizontal: _device.isMobile ? 20 : 30,
-          ),
+          padding: EdgeInsets.symmetric(horizontal: _device.isMobile ? 20 : 30),
           sliver: SliverPersistentHeader(
             pinned: true,
             delegate: _FadeOutImageDelegate(
@@ -291,9 +294,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
             right: _device.isMobile ? 20 : 30,
             bottom: _device.isMobile ? 0 : 18,
           ),
-          sliver: SliverToBoxAdapter(
-            child: _albumPanelMobile(),
-          ),
+          sliver: SliverToBoxAdapter(child: _albumPanelMobile()),
         ),
         SliverPadding(
           padding: EdgeInsets.fromLTRB(
@@ -423,7 +424,15 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     unawaited(_getSongs());
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Successfully removed item from playlist')),
+      SnackBar(
+        content: Text(
+          ref
+                  .read(pendingChangesProvider.notifier)
+                  .hasPlaylistEdits(widget.playlist.id)
+              ? 'Removed. The server gets it when it is back.'
+              : 'Successfully removed item from playlist',
+        ),
+      ),
     );
   }
 

@@ -13,10 +13,8 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 class DownloadDatabase {
-  DownloadDatabase({
-    this.serverId = '',
-    @visibleForTesting Database? db,
-  }) : _db = db;
+  DownloadDatabase({this.serverId = '', @visibleForTesting Database? db})
+    : _db = db;
 
   static const _schemaVersion = 20;
 
@@ -139,8 +137,7 @@ class DownloadDatabase {
     db,
     table: 'ResumePoints',
     column: 'LibraryId',
-    sql:
-        "ALTER TABLE ResumePoints ADD COLUMN LibraryId TEXT NOT NULL DEFAULT ''",
+    sql: "ALTER TABLE ResumePoints ADD COLUMN LibraryId TEXT NOT NULL DEFAULT ''",
   );
 
   Future<void> _migrateToV17(Database db) => _addColumn(
@@ -519,6 +516,59 @@ class DownloadDatabase {
     return _songsFromRows(results);
   }
 
+  /// The downloaded ones among [ids], in the order asked for.
+  Future<List<DownloadedSong>> getSongsByIds(List<String> ids) async {
+    if (ids.isEmpty) return const [];
+    final db = await database;
+    final found = <String, DownloadedSong>{};
+    for (final chunk in ids.toSet().slices(500)) {
+      final rows = await db.query(
+        'Downloads',
+        where:
+            'ServerId = ? AND Id IN (${List.filled(chunk.length, '?').join(',')})',
+        whereArgs: [serverId, ...chunk],
+      );
+      for (final song in await _songsFromRows(rows)) {
+        found[song.item.id] = song;
+      }
+    }
+    return [for (final id in ids) ?found[id]];
+  }
+
+  /// Notes a like or rating on the downloaded song or album [id], so it also
+  /// shows while the server is away. False when nothing here changed.
+  Future<bool> updateUserData(String id, {bool? favorite, int? rating}) async {
+    final db = await database;
+    var changed = false;
+    for (final table in const ['Downloads', 'Albums']) {
+      final rows = await db.query(
+        table,
+        columns: ['Data'],
+        where: 'Id = ? AND ServerId = ?',
+        whereArgs: [id, serverId],
+      );
+      if (rows.isEmpty) continue;
+      final item = LibraryItem.fromJson(
+        jsonDecode(rows.first['Data']! as String) as Map<String, dynamic>,
+      );
+      final updated = item.copyWith(
+        userData: item.userData.copyWith(
+          isFavorite: favorite ?? item.userData.isFavorite,
+          rating: rating ?? item.userData.rating,
+        ),
+      );
+      if (updated == item) continue;
+      changed = true;
+      await db.update(
+        table,
+        {'Data': jsonEncode(updated.toJson())},
+        where: 'Id = ? AND ServerId = ?',
+        whereArgs: [id, serverId],
+      );
+    }
+    return changed;
+  }
+
   Future<List<String>> getPlaylistSongIds(String playlistId) async {
     final db = await database;
     final rows = await db.query(
@@ -588,9 +638,7 @@ class DownloadDatabase {
     return count! > 0;
   }
 
-  Future<List<DownloadedSong>> getDownloadedSongs([
-    String? albumId,
-  ]) async {
+  Future<List<DownloadedSong>> getDownloadedSongs([String? albumId]) async {
     final db = await database;
     final results = (albumId == null)
         ? await db.query(
