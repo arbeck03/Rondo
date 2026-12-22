@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:jplayer/src/presentation/widgets/blurred_cover_art.dart';
-import 'package:jplayer/src/presentation/widgets/custom_scrollbar.dart';
 import 'package:jplayer/src/presentation/widgets/gradient_background.dart';
 import 'package:jplayer/src/presentation/widgets/scroll_title_fade.dart';
 
@@ -132,31 +131,28 @@ class _MobileCoverScaffoldState extends State<MobileCoverScaffold> {
           ),
         ),
         _cover(base),
-        CustomScrollbar(
+        CustomScrollView(
           controller: widget.controller,
-          child: CustomScrollView(
-            controller: widget.controller,
-            physics: const BouncingScrollPhysics(
-              parent: AlwaysScrollableScrollPhysics(),
-            ),
-            slivers: [
-              SliverToBoxAdapter(
-                child: SizedBox(height: _coverExtent - _panelOverlap),
-              ),
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(
-                  widget.edgePadding,
-                  _panelTopPadding,
-                  widget.edgePadding,
-                  0,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: KeyedSubtree(key: _panelKey, child: widget.panel),
-                ),
-              ),
-              ...widget.slivers,
-            ],
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
           ),
+          slivers: [
+            SliverToBoxAdapter(
+              child: SizedBox(height: _coverExtent - _panelOverlap),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(
+                widget.edgePadding,
+                _panelTopPadding,
+                widget.edgePadding,
+                0,
+              ),
+              sliver: SliverToBoxAdapter(
+                child: KeyedSubtree(key: _panelKey, child: widget.panel),
+              ),
+            ),
+            ...widget.slivers,
+          ],
         ),
         Positioned(
           top: 0,

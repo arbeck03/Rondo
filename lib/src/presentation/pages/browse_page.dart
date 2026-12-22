@@ -437,7 +437,6 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     child: ScrollablePageScaffold(
       controller: _scrollController,
       useGradientBackground: true,
-      showScrollbar: !rulerVisible,
       navigationBar: PageNavigationBar(
         height: _barHeight,
         horizontalPadding: _edge,

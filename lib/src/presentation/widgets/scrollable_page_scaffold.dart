@@ -15,14 +15,12 @@ class ScrollablePageScaffold extends StatefulWidget {
     this.background,
     this.backgroundColor,
     this.slivers = const [],
-    this.showScrollbar = true,
     this.barOpacity,
     super.key,
   });
 
   final ScrollController? controller;
   final bool useGradientBackground;
-  final bool showScrollbar;
   final ValueListenable<double>? barOpacity;
   final Future<void> Function()? loadMoreData;
   final PreferredSizeWidget? navigationBar;
@@ -149,29 +147,25 @@ class _ScrollablePageScaffoldState extends State<ScrollablePageScaffold> {
   Widget _scrollLayer(double top) => SafeArea(
     child: MediaQuery(
       data: _mediaQuery.copyWith(padding: EdgeInsets.only(top: top)),
-      child: CustomScrollbar(
+      child: CustomScrollView(
         key: GlobalObjectKey(_effectiveScrollController),
         controller: _effectiveScrollController,
-        enabled: widget.showScrollbar,
-        child: CustomScrollView(
-          controller: _effectiveScrollController,
-          slivers: [
-            SliverToBoxAdapter(
-              child: SizedBox(height: top + widget.contentPadding.top),
-            ),
-            for (final sliver in widget.slivers!)
-              SliverPadding(
-                padding: EdgeInsets.only(
-                  left: widget.contentPadding.left,
-                  right: widget.contentPadding.right,
-                ),
-                sliver: sliver,
+        slivers: [
+          SliverToBoxAdapter(
+            child: SizedBox(height: top + widget.contentPadding.top),
+          ),
+          for (final sliver in widget.slivers!)
+            SliverPadding(
+              padding: EdgeInsets.only(
+                left: widget.contentPadding.left,
+                right: widget.contentPadding.right,
               ),
-            SliverToBoxAdapter(
-              child: SizedBox(height: widget.contentPadding.bottom),
+              sliver: sliver,
             ),
-          ],
-        ),
+          SliverToBoxAdapter(
+            child: SizedBox(height: widget.contentPadding.bottom),
+          ),
+        ],
       ),
     ),
   );

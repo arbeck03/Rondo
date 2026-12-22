@@ -25,7 +25,6 @@ export 'collection_download_button.dart';
 export 'context_menu.dart';
 export 'cover_mosaic.dart';
 export 'create_playlist_form.dart';
-export 'custom_scrollbar.dart';
 export 'desktop_page_column.dart';
 export 'disc_header.dart';
 export 'download_badge_icon.dart';
