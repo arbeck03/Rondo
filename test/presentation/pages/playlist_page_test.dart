@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:faker_dart/faker_dart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/main.dart';
 import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
@@ -7,6 +10,7 @@ import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/backend/playlist_songs_batch.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/pages/pages.dart' hide LibraryPage;
@@ -19,6 +23,8 @@ import '../../app_wrapper.dart';
 import '../../provider_container.dart';
 
 class MockMediaServerClient extends Mock implements MediaServerClient {}
+
+class MockDownloadDatabase extends Mock implements DownloadDatabase {}
 
 class MockUser extends Mock implements User {}
 
@@ -62,7 +68,10 @@ void main() {
   );
   final mockUserId = faker.datatype.uuid();
 
-  Widget getWidgetUT({required LibraryItem playlist}) => createTestApp(
+  Widget getWidgetUT({
+    required LibraryItem playlist,
+    List<Override> extra = const [],
+  }) => createTestApp(
     providerContainer: createProviderContainer(
       overrides: [
         mediaServerClientProvider.overrideWith((_) => mockMediaServerClient),
@@ -70,6 +79,7 @@ void main() {
         currentUserProvider.overrideWith((_) => mockUser),
         downloadManagerProvider.overrideWithValue(mockDownloadManager),
         isOfflineProvider.overrideWithValue(false),
+        ...extra,
       ],
     ),
     home: PlaylistPage(playlist: playlist),
@@ -128,6 +138,48 @@ void main() {
   );
 
   group('PlaylistPage', () {
+    testWidgets('- lists downloaded songs while the server is silent', (
+      widgetTester,
+    ) async {
+      final server = StreamController<PlaylistSongsBatch>();
+      addTearDown(server.close);
+      when(
+        () => mockGetPlaylistSongs(playlistId: mockPlaylist.id),
+      ).thenAnswer((_) => server.stream);
+      final downloads = MockDownloadDatabase();
+      final saved = mockSongs.items.first;
+      when(
+        () => downloads.getDownloadedPlaylistSongs(mockPlaylist.id),
+      ).thenAnswer(
+        (_) async => [
+          DownloadedSong(
+            item: saved,
+            filePath: '/song',
+            sizeInBytes: 1,
+            downloadDate: DateTime.utc(2026),
+          ),
+        ],
+      );
+      when(
+        () => downloads.isPlaylistDownloaded(any()),
+      ).thenAnswer((_) async => true);
+      when(
+        () => downloads.isSongDownloaded(any()),
+      ).thenAnswer((_) async => true);
+
+      await widgetTester.pumpWidget(
+        getWidgetUT(
+          playlist: mockPlaylist,
+          extra: [downloadDatabaseProvider.overrideWithValue(downloads)],
+        ),
+      );
+      await widgetTester.pump(Duration.zero);
+      await widgetTester.pump(Duration.zero);
+
+      expect(find.byType(SongRowView), findsOneWidget);
+      expect(find.text(saved.name), findsOneWidget);
+    });
+
     testWidgets(
       '- displays playlist details',
       (widgetTester) async {

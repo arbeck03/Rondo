@@ -116,6 +116,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       await _getDownloadedSongs();
       return;
     }
+    if (songs.isEmpty) unawaited(_showDownloadedMeanwhile());
     final loaded = <LibraryItem>[];
     final progressive = songs.isEmpty;
     setState(() {
@@ -164,7 +165,25 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         );
   }
 
+  /// Lists the downloaded songs until the server answers: one that is down can
+  /// keep the page waiting.
+  Future<void> _showDownloadedMeanwhile() async {
+    final List<DownloadedSong> downloaded;
+    try {
+      downloaded = await ref
+          .read(downloadDatabaseProvider)
+          .getDownloadedPlaylistSongs(widget.playlist.id);
+    } on Object catch (error) {
+      debugPrint('[PlaylistPage] could not read downloaded songs: $error');
+      return;
+    }
+    if (!mounted || !_songsLoading || songs.isNotEmpty) return;
+    if (downloaded.isEmpty) return;
+    setState(() => songs = [for (final song in downloaded) song.item]);
+  }
+
   Future<void> _getSmartSongs({bool force = false}) async {
+    if (songs.isEmpty) unawaited(_showDownloadedMeanwhile());
     setState(() {
       _songsLoading = true;
       _refreshing = force;

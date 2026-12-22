@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
-import 'package:jplayer/src/data/providers/download_database_provider.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -14,6 +13,7 @@ import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
+import 'package:jplayer/src/domain/providers/server_or_saved_songs.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 const _setSongsLimit = 300;
@@ -38,20 +38,14 @@ class SetPlaybackNotifier extends StateNotifier<String?> {
     fetchSongs: () => albumSongs(album.id),
   );
 
-  Future<List<LibraryItem>> albumSongs(String albumId) async {
-    if (!_ref.read(isOfflineProvider)) {
-      try {
-        final resp = await _ref
-            .read(mediaServerClientProvider)
-            .getSongs(albumId);
-        return _byIndexNumber(resp.items);
-      } on Object {}
-    }
-    final downloaded = await _ref
-        .read(downloadDatabaseProvider)
-        .getDownloadedSongs(albumId);
-    return _byIndexNumber(downloaded.map((s) => s.item).toList());
-  }
+  Future<List<LibraryItem>> albumSongs(String albumId) async => _byIndexNumber(
+    await serverOrSavedSongs(
+      _ref,
+      server: () async =>
+          (await _ref.read(mediaServerClientProvider).getSongs(albumId)).items,
+      saved: () => savedAlbumSongs(_ref, albumId),
+    ),
+  );
 
   List<LibraryItem> _byIndexNumber(List<LibraryItem> songs) =>
       [...songs]..sort(LibraryItem.compareAlbumOrder);
@@ -129,23 +123,41 @@ class SetPlaybackNotifier extends StateNotifier<String?> {
         fetchSongs: () => generatedPlaylistSongs(playlist.id),
       );
 
-  Future<List<LibraryItem>> generatedPlaylistSongs(String playlistId) =>
-      _ref.read(playlistSongsSourceProvider).songsOf(playlistId);
+  Future<List<LibraryItem>> generatedPlaylistSongs(String playlistId) async {
+    final source = _ref.read(playlistSongsSourceProvider);
+    // Offline the source still has the day's stored songs.
+    if (_ref.read(isOfflineProvider)) return source.songsOf(playlistId);
+    Object? failure;
+    final songs = await serverOrSavedSongs(
+      _ref,
+      server: () async {
+        try {
+          return await source.songsOf(playlistId);
+        } on Object catch (error) {
+          failure = error;
+          rethrow;
+        }
+      },
+      saved: () => savedPlaylistSongs(_ref, playlistId),
+    );
+    if (songs.isEmpty && failure != null) {
+      throw StateError('Could not load the playlist: $failure');
+    }
+    return songs;
+  }
 
   Future<SetPlaybackResult> playPlaylist(LibraryItem playlist) => _play(
     setItem: playlist,
     fetchSongs: () => playlistSongs(playlist.id),
   );
 
-  Future<List<LibraryItem>> playlistSongs(String playlistId) async {
-    final source = _ref.read(playlistSongsSourceProvider);
-    if (!_ref.read(isOfflineProvider)) {
-      try {
-        return await source.songsOf(playlistId);
-      } on Object {}
-    }
-    return source.downloadedSnapshot(playlistId);
-  }
+  Future<List<LibraryItem>> playlistSongs(String playlistId) =>
+      serverOrSavedSongs(
+        _ref,
+        server: () =>
+            _ref.read(playlistSongsSourceProvider).songsOf(playlistId),
+        saved: () => savedPlaylistSongs(_ref, playlistId),
+      );
 
   Future<SetPlaybackResult> playSongs(
     LibraryItem setItem,
@@ -164,29 +176,30 @@ class SetPlaybackNotifier extends StateNotifier<String?> {
   Future<SetPlaybackResult> playFavouriteSongs(LibraryItem placeholder) =>
       _play(setItem: placeholder, fetchSongs: favouriteSongs);
 
-  Future<List<LibraryItem>> favouriteSongs() async {
-    if (!_ref.read(isOfflineProvider)) {
-      try {
-        final resp = await _ref
-            .read(mediaServerClientProvider)
-            .getAllSongs(
-              LibraryQuery(
-                libraryId: _ref.read(currentLibraryProvider).valueOrNull?.id,
-                sort: likedSongsSortField(
-                  _ref.read(serverCapabilitiesProvider),
-                ).itemSort,
-                direction: SortDirection.descending,
-                filters: const {ItemFilterFlag.favorite},
-                limit: _favouriteSongsLimit,
-              ),
-            );
-        return resp.items;
-      } on Object {}
-    }
-    final liked = _ref.read(likedSongsPlaylistProvider);
-    if (liked == null) return const [];
-    return _ref.read(playlistSongsSourceProvider).downloadedSnapshot(liked.id);
-  }
+  Future<List<LibraryItem>> favouriteSongs() => serverOrSavedSongs(
+    _ref,
+    server: () async {
+      final resp = await _ref
+          .read(mediaServerClientProvider)
+          .getAllSongs(
+            LibraryQuery(
+              libraryId: _ref.read(currentLibraryProvider).valueOrNull?.id,
+              sort: likedSongsSortField(
+                _ref.read(serverCapabilitiesProvider),
+              ).itemSort,
+              direction: SortDirection.descending,
+              filters: const {ItemFilterFlag.favorite},
+              limit: _favouriteSongsLimit,
+            ),
+          );
+      return resp.items;
+    },
+    saved: () async {
+      final liked = _ref.read(likedSongsPlaylistProvider);
+      if (liked == null) return (songs: const <LibraryItem>[], whole: false);
+      return savedPlaylistSongs(_ref, liked.id);
+    },
+  );
 
   Future<SetPlaybackResult> _play({
     required LibraryItem setItem,

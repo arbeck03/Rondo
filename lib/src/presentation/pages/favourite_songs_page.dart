@@ -66,8 +66,18 @@ class _FavouriteSongsPageState extends ConsumerState<FavouriteSongsPage> {
     final isOffline = ref.watch(isOfflineProvider);
     final liked = ref.watch(likedSongsPlaylistProvider);
     final online = ref.watch(favouriteSongsListProvider(filter));
-    final songs = isOffline && liked != null
-        ? ref.watch(downloadedPlaylistSongsProvider(liked.id))
+    final downloaded = liked == null
+        ? null
+        : ref.watch(downloadedPlaylistSongsProvider(liked.id));
+    // Until the server answers, the downloaded songs are listed: one that is
+    // down can keep the page waiting.
+    final showDownloaded =
+        downloaded != null &&
+        (isOffline ||
+            (!online.hasValue &&
+                (downloaded.valueOrNull?.isNotEmpty ?? false)));
+    final songs = showDownloaded
+        ? downloaded
         : online.whenData((page) => page.items);
     final loadingRest = !isOffline && !(online.valueOrNull?.complete ?? true);
     final items = songs.valueOrNull ?? const <LibraryItem>[];
@@ -143,12 +153,12 @@ class _FavouriteSongsPageState extends ConsumerState<FavouriteSongsPage> {
             else
               SongListSliver(
                 songs: list,
-                set: isOffline ? liked : null,
+                set: showDownloaded ? liked : null,
                 showPosition: true,
                 showAlbum: true,
                 showCover: true,
                 edgePadding: edgePadding,
-                onItemUpdated: isOffline
+                onItemUpdated: showDownloaded
                     ? (_) {}
                     : ref
                           .read(favouriteSongsListProvider(filter).notifier)
