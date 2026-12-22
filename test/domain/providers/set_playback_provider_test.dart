@@ -300,7 +300,12 @@ void main() {
 
         const wait = Duration(seconds: 3);
         expect(after(async, playback.albumSongs(album.id), wait), songs);
-        expect(after(async, playback.playlistSongs('pl'), wait), songs);
+        // Each playlist song also carries its place in the playlist.
+        final playlist = after(async, playback.playlistSongs('pl'), wait);
+        expect(
+          [for (final song in playlist!) song.id],
+          [for (final song in songs) song.id],
+        );
       });
     });
 
