@@ -357,6 +357,9 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           )
         else ...[
+          SliverToBoxAdapter(
+            child: ContinueCard(horizontalPadding: _horizontalPadding),
+          ),
           if (!ref.watch(settingProvider(AppSetting.recentlyAddedHidden)))
             SliverToBoxAdapter(
               child: ItemCarousel(

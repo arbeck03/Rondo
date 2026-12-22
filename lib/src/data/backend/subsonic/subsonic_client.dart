@@ -24,6 +24,14 @@ import 'package:jplayer/src/data/dto/subsonic/subsonic_dto.dart';
 import 'package:jplayer/src/data/params/params.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 
+typedef SavedPlayQueue = ({
+  List<LibraryItem> songs,
+  String? currentId,
+  Duration position,
+  DateTime changed,
+  String changedBy,
+});
+
 class SubsonicClient implements MediaServerClient {
   SubsonicClient({
     required Dio dio,
@@ -1074,6 +1082,50 @@ class SubsonicClient implements MediaServerClient {
         songIdToAdd: itemIds.skip(start).take(_playlistEditBatch).toList(),
       );
     }
+  }
+
+  /// Songs saved around the playing one: all but endless queues, or as many
+  /// as fit in an address.
+  static const _queueInBody = 1000;
+  static const _queueInAddress = 200;
+
+  /// Saves the queue on the server, under the name of this [device].
+  Future<void> savePlayQueue({
+    required List<String> songIds,
+    required int index,
+    required Duration position,
+    required String device,
+  }) async {
+    final inBody = await _supports(formPostExtension);
+    final most = inBody ? _queueInBody : _queueInAddress;
+    final from = max(0, min(index - 20, songIds.length - most));
+    await _api.savePlayQueue(
+      id: songIds.skip(from).take(most).toList(),
+      current: songIds[index],
+      position: position,
+      device: device,
+      inBody: inBody,
+    );
+  }
+
+  /// The queue last saved on the server by any device or app.
+  Future<SavedPlayQueue?> getPlayQueue() async {
+    final queue = await _api.getPlayQueue();
+    final entries = queue['entry'];
+    final changed = DateTime.tryParse('${queue['changed']}');
+    if (entries is! List || entries.isEmpty || changed == null) return null;
+    return (
+      songs: _songItems([
+        for (final entry in entries)
+          SubsonicChildDTO.fromJson(Map<String, dynamic>.from(entry as Map)),
+      ]),
+      currentId: queue['current']?.toString(),
+      position: Duration(
+        milliseconds: (queue['position'] as num?)?.toInt() ?? 0,
+      ),
+      changed: changed,
+      changedBy: queue['changedBy']?.toString() ?? '',
+    );
   }
 
   @override

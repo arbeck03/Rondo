@@ -113,6 +113,32 @@ class SubsonicApi {
   Future<void> replacePlaylist(String playlistId, List<String> songId) =>
       _post('createPlaylist', {'playlistId': playlistId, 'songId': songId});
 
+  /// Saves what is playing, for other devices. [device] stands in for the
+  /// app's name: the server repeats it to them as `changedBy`.
+  Future<void> savePlayQueue({
+    required List<String> id,
+    required String current,
+    required Duration position,
+    required String device,
+    required bool inBody,
+  }) async {
+    final params = {
+      'c': device,
+      'id': id,
+      'current': current,
+      'position': position.inMilliseconds,
+    };
+    if (inBody) {
+      await _post('savePlayQueue', params);
+    } else {
+      await _command('savePlayQueue', params);
+    }
+  }
+
+  /// The `playQueue` section; empty when nothing was saved yet.
+  Future<Map<String, dynamic>> getPlayQueue() async =>
+      _section(await call('getPlayQueue'), 'playQueue');
+
   Map<String, dynamic> _section(Map<String, dynamic> body, String key) {
     final section = body[key];
     return section is Map ? Map<String, dynamic>.from(section) : const {};

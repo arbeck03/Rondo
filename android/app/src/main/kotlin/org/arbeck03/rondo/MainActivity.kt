@@ -1,6 +1,8 @@
 package org.arbeck03.rondo
 
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.KeyEvent
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -10,6 +12,7 @@ class MainActivity : AudioServiceActivity() {
     companion object {
         private const val VOLUME_KEYS_CHANNEL = "org.arbeck03.rondo/volume_keys"
         private const val APP_ICON_CHANNEL = "org.arbeck03.rondo/app_icon"
+        private const val DEVICE_CHANNEL = "org.arbeck03.rondo/device"
     }
 
     private var volumeKeysChannel: MethodChannel? = null
@@ -43,7 +46,20 @@ class MainActivity : AudioServiceActivity() {
                     result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DEVICE_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == "name") {
+                    result.success(runCatching { deviceName() }.getOrDefault(Build.MODEL))
+                } else {
+                    result.notImplemented()
+                }
+            }
     }
+
+    /** The name the user gave the device, or its model. */
+    private fun deviceName(): String =
+        Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)
+            ?.takeIf { it.isNotBlank() } ?: Build.MODEL
 
     override fun onStop() {
         super.onStop()
