@@ -137,8 +137,6 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
   }
 
   Future<void> _like() async {
-    final s = S.of(context);
-    if (ref.read(isOfflineProvider)) return _say(s.notAvailableOffline);
     final next = !_favourite;
     setState(() => _favourite = next);
     try {
@@ -149,7 +147,7 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
       ref.invalidate(favouriteArtistsProvider);
     } on Object {
       if (mounted) setState(() => _favourite = !next);
-      _say(s.notAvailableOffline);
+      _say('Could not save this on the server');
     }
   }
 

@@ -25,6 +25,7 @@ import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart'
 import 'package:jplayer/src/presentation/desktop/pages/detail/download_button.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
+import 'package:jplayer/src/presentation/desktop/pages/detail/replaced_songs.dart';
 import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
 import 'package:jplayer/src/presentation/desktop/pages/playlist/cover_editor_dialog.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
@@ -64,6 +65,10 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
   void initState() {
     super.initState();
     unawaited(_load());
+    // Edits made offline have reached the server.
+    ref.listenManual<int>(offlineEditsSentProvider, (_, _) {
+      if (mounted && !_smart) unawaited(_load());
+    });
     if (_smart) {
       ref.listenManual<DateTime?>(
         smartPlaylistProvider(_id).select((playlist) => playlist?.updatedAt),
@@ -105,8 +110,13 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
       _loading = true;
       _expected = null;
     });
-    void finish() {
+    void finish({bool whole = true}) {
       if (!mounted || id != _id) return;
+      if (whole && !_playlist.readOnly) {
+        unawaited(
+          ref.read(libraryKeeperProvider).notePlaylist(id, List.of(loaded)),
+        );
+      }
       setState(() {
         _songs = loaded;
         _loaded = true;
@@ -136,7 +146,7 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
               setState(() => _loading = false);
               unawaited(_loadDownloaded());
             } else {
-              finish();
+              finish(whole: false);
             }
           },
           onDone: finish,
@@ -179,19 +189,16 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
 
   Future<void> _loadDownloaded() async {
     final downloaded = await ref
-        .read(downloadDatabaseProvider)
-        .getDownloadedPlaylistSongs(_id);
+        .read(playlistSongsSourceProvider)
+        .downloadedSnapshot(_id);
     if (!mounted) return;
     setState(() {
-      _songs = [for (final song in downloaded) song.item];
+      _songs = downloaded;
       _loaded = true;
     });
   }
 
   Future<void> _likeSong(LibraryItem song) async {
-    if (ref.read(isOfflineProvider)) {
-      return showDeskToast(context, S.of(context).notAvailableOffline);
-    }
     final updated = await toggleFavourite(ref, song);
     if (!mounted) return;
     setState(() {
@@ -218,10 +225,8 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
     }
   }
 
-  /// Songs can be removed and reordered: the user's own, not a smart
-  /// playlist, and online.
-  bool get _editable =>
-      !_smart && !_playlist.readOnly && !ref.watch(isOfflineProvider);
+  /// Songs can be removed: the user's own, not a smart playlist.
+  bool get _editable => !_smart && !_playlist.readOnly;
 
   /// Saves [next] as the playlist's order, showing it at once.
   Future<void> _saveOrder(List<LibraryItem> next) async {
@@ -407,6 +412,12 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
           sliver: SliverMainAxisGroup(
             slivers: [
               SliverToBoxAdapter(child: hero),
+              SliverToBoxAdapter(
+                child: DeskReplacedSongs(
+                  playlistId: _id,
+                  onRepaired: () => unawaited(_load()),
+                ),
+              ),
               if (smart != null)
                 SliverToBoxAdapter(
                   child: _SmartRow(
@@ -491,6 +502,7 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
     // Dragging needs the playlist's own order, unfiltered and all loaded.
     final reorderable =
         editable &&
+        !ref.watch(isOfflineProvider) &&
         !_loading &&
         query.isEmpty &&
         ref.watch(playlistSongOrderProvider(_id)).isDefault;

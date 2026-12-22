@@ -169,6 +169,20 @@ class ConnectionSection extends ConsumerWidget {
                 ContentUpdateInterval.never: s.never,
               },
             ),
+            const DeskSettingSwitch(
+              setting: AppSetting.queueSync,
+              title: 'Continue on another device',
+              subtitle:
+                  'Saves what you play on your server. Rondo on your other '
+                  'devices offers to go on from there.',
+            ),
+            const DeskSettingSwitch(
+              setting: AppSetting.keepLikes,
+              title: 'Keep likes when files are replaced',
+              subtitle:
+                  'When a better file takes the place of a song on your '
+                  'server, the new one gets your like.',
+            ),
             DeskSettingsRow(
               title: s.refreshNow,
               trailing: DeskRowButton(

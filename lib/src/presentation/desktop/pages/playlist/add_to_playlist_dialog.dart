@@ -135,7 +135,8 @@ class _AddToPlaylistDialogState extends ConsumerState<AddToPlaylistDialog> {
     final all = [
       for (final playlist
           in ref.watch(playlistsProvider).valueOrNull?.items ??
-              const <LibraryItem>[])
+              // The server is away: the ones it listed last.
+              ref.watch(knownPlaylistsProvider))
         // Other people's playlists can't take songs, as on the phone.
         if (!playlist.readOnly || EphemeralPlaylistId.isSmart(playlist.id))
           playlist,

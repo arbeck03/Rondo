@@ -16,6 +16,7 @@ import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/continue_card.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
 import 'package:jplayer/src/presentation/desktop/pages/offline_banner.dart';
@@ -254,6 +255,7 @@ class _DeskHomePageState extends ConsumerState<DeskHomePage> {
                       ],
                     ],
                   ),
+                  if (!offline) const DeskContinueCard(),
                   if (offline && !manualOffline) ...[
                     const SizedBox(height: 20),
                     DeskNotice(

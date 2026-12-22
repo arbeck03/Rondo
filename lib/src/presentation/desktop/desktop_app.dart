@@ -115,6 +115,12 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
   }
 
   Future<AppExitResponse> _onExit() async {
+    if (widget.backgroundWork && ref.read(playbackProvider).status.isPlaying) {
+      await ref
+          .read(playQueueSyncProvider)
+          .save()
+          .timeout(const Duration(seconds: 2), onTimeout: () {});
+    }
     await ref
         .read(playbackProvider.notifier)
         .reportExit()
@@ -154,6 +160,20 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
     ..listen(skipRecorderProvider, (_, _) {})
     ..listen(recommenderProvider, (_, _) {})
     ..listen(downloadSyncProvider, (_, _) {})
+    ..listen(offlineEditsSenderProvider, (_, _) {})
+    ..listen(libraryKeeperProvider, (_, _) {})
+    ..listen(playQueueSyncProvider, (_, _) {})
+    ..listen(likesMovedProvider, (_, next) {
+      if (next == 0) return;
+      ref.read(likesMovedProvider.notifier).state = 0;
+      _notice(
+        next == 1
+            ? 'A liked song was replaced on the server. '
+                  'The new file has your like.'
+            : '$next liked songs were replaced on the server. '
+                  'The new files have your likes.',
+      );
+    })
     ..listen(smartPlaylistPrefetchProvider, (_, _) {})
     ..listen(downloadProblemProvider, (_, next) {
       if (next == null) return;
