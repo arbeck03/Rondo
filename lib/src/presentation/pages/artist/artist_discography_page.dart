@@ -122,7 +122,7 @@ class _ArtistDiscographyPageState extends ConsumerState<ArtistDiscographyPage> {
     final List<CatalogAlbum> missing;
     final bool loading;
     if (catalog != null) {
-      final releases = ref.watch(catalogAlbumsProvider(catalog.key));
+      final releases = ref.watch(catalogArtistReleasesProvider(catalog.key));
       albums = const [];
       appearsOn = const [];
       missing = [...?releases.valueOrNull]..sort(newestCatalogAlbumFirst);

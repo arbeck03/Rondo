@@ -240,6 +240,7 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
       );
     }
     final latest = _latest(deezer, albums, albumsLoaded, songs);
+    ref.watch(preparedPopularProvider(_key));
 
     final content = <Widget>[
       if (latest != null) SliverToBoxAdapter(child: latest),

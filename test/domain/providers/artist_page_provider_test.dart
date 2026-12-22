@@ -183,4 +183,75 @@ void main() {
       });
     });
   });
+
+  group('withDeezerCovers', () {
+    CatalogAlbum release(
+      String source,
+      String title, {
+      String? cover,
+      CatalogReleaseType type = CatalogReleaseType.album,
+    }) => CatalogAlbum(
+      source: source,
+      id: '$source:$title',
+      title: title,
+      releaseType: type,
+      coverUrl: cover,
+    );
+
+    test('gives MusicBrainz releases the cover Deezer has', () {
+      final mb = [
+        release(
+          'musicbrainz',
+          'Десятилетие (live at Adrenaline Stadium)',
+          cover: 'https://coverartarchive.org/release-group/a/front-500',
+          type: CatalogReleaseType.live,
+        ),
+        release('musicbrainz', 'Лід', cover: 'https://coverartarchive.org/b'),
+        release(
+          'musicbrainz',
+          'Nowhere',
+          cover: 'https://coverartarchive.org/c',
+        ),
+      ];
+      final deezer = [
+        release('deezer', 'Лід', cover: 'https://dz/lid.jpg'),
+        release(
+          'deezer',
+          'Десятилетие (Live At Adrenaline Stadium)',
+          cover: 'https://dz/live.jpg',
+        ),
+      ];
+      final result = withDeezerCovers(mb, deezer);
+      expect(result.map((a) => a.coverUrl), [
+        'https://dz/live.jpg',
+        'https://dz/lid.jpg',
+        'https://coverartarchive.org/c',
+      ]);
+      expect(result.first.id, mb.first.id);
+      expect(result.first.releaseType, CatalogReleaseType.live);
+    });
+
+    test('takes the cover of another edition when no title matches', () {
+      final result = withDeezerCovers(
+        [release('musicbrainz', 'Homework (25th Anniversary Edition)')],
+        [release('deezer', 'Homework', cover: 'https://dz/homework.jpg')],
+      );
+      expect(result.single.coverUrl, 'https://dz/homework.jpg');
+    });
+
+    test('prefers the exact title over another edition', () {
+      final result = withDeezerCovers(
+        [release('musicbrainz', 'Слэм и депрессия')],
+        [
+          release(
+            'deezer',
+            'Слэм и депрессия (Deluxe Edition)',
+            cover: 'https://dz/deluxe.jpg',
+          ),
+          release('deezer', 'Слэм и депрессия', cover: 'https://dz/slam.jpg'),
+        ],
+      );
+      expect(result.single.coverUrl, 'https://dz/slam.jpg');
+    });
+  });
 }

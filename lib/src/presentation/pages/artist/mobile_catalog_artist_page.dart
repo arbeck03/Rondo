@@ -76,7 +76,7 @@ class _MobileCatalogArtistPageState
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
-    final releases = ref.watch(catalogAlbumsProvider(_key));
+    final releases = ref.watch(catalogArtistReleasesProvider(_key));
     final list = [...?releases.valueOrNull]..sort(newestCatalogAlbumFirst);
     final grouped = <ReleaseGroup, List<ArtistRelease>>{
       for (final group in [
@@ -91,6 +91,7 @@ class _MobileCatalogArtistPageState
         ],
     };
     final latest = _latest(releases);
+    ref.watch(preparedCatalogPopularProvider(_key));
 
     return Scaffold(
       backgroundColor: p.background,

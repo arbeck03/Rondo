@@ -142,7 +142,12 @@ class OctoClient {
         },
       );
 
-  Uri streamUri(String id) => uri('stream', {'id': id});
+  /// The stream of [id]; with [maxBitRate] (kbps) transcoded to MP3 at most
+  /// that rate, else the file as it is (often lossless).
+  Uri streamUri(String id, {int? maxBitRate}) => uri('stream', {
+    'id': id,
+    if (maxBitRate != null) ...{'format': 'mp3', 'maxBitRate': '$maxBitRate'},
+  });
 
   /// The whole of a track, for saving. Carries the credentials.
   Uri downloadUri(String id) => uri('download', {'id': id});
