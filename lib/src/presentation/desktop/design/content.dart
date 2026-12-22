@@ -55,6 +55,12 @@ class DeskCover extends StatelessWidget {
                   image: image!,
                   fit: BoxFit.cover,
                   gaplessPlayback: true,
+                  // The tile's ground while the picture loads, so a grid
+                  // never looks empty; the icon only if there is none.
+                  frameBuilder: (_, child, frame, synchronous) =>
+                      synchronous || frame != null
+                      ? child
+                      : ColoredBox(color: palette.raised),
                   errorBuilder: (_, _, _) => placeholder,
                 ),
         ),
