@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/utils/device_type.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
@@ -70,9 +71,8 @@ class ArtistHeaderAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final mobile = DeviceType.fromScreenSize(
-      MediaQuery.sizeOf(context),
-    ).isMobile;
+    final mobile = DeviceType.fromScreenSize(MediaQuery.sizeOf(context))
+        .isMobile;
     return SliverAppBar(
       centerTitle: true,
       title: FadingNavTitle(
@@ -119,7 +119,14 @@ class _ArtistTitle extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       ClipOval(
-        child: Image(image: image, width: 32, height: 32, fit: BoxFit.cover),
+        child: Image(
+          image: image,
+          width: 32,
+          height: 32,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) =>
+              Image.asset(Images.artist, width: 32, height: 32),
+        ),
       ),
       const SizedBox(width: 12),
       Flexible(

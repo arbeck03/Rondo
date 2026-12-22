@@ -87,6 +87,27 @@ void main() {
       expect(isServerPlaceholderCover(placeholderHeader()), isTrue);
     });
 
+    test('- knows Navidrome\'s artist star (546 bytes, 300 px)', () {
+      final star = File(
+        'test/fixtures/navidrome/artist_placeholder.webp',
+      ).readAsBytesSync();
+      expect(isServerPlaceholderCover(star), isTrue);
+      // A real lossy WebP photo is far bigger than a kilobyte.
+      expect(
+        isServerPlaceholderCover(
+          Uint8List(4096)..setAll(0, star.sublist(0, 30)),
+        ),
+        isFalse,
+      );
+      // A tiny thumbnail can be small and real.
+      final thumb = Uint8List.fromList(star);
+      thumb[26] = 48;
+      thumb[27] = 0;
+      thumb[28] = 48;
+      thumb[29] = 0;
+      expect(isServerPlaceholderCover(thumb), isFalse);
+    });
+
     test('- leaves real covers alone', () {
       expect(isServerPlaceholderCover(png), isFalse);
       expect(isServerPlaceholderCover(placeholderHeader(side: 300)), isFalse);

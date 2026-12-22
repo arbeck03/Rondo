@@ -64,7 +64,7 @@ class _WideCatalogArtistPageState extends ConsumerState<WideCatalogArtistPage> {
 
   ImageProvider get _picture => switch (_artist.pictureUrl) {
     final url? => CachedNetworkImageProvider(url),
-    null => const AssetImage(Images.artistSample),
+    null => const AssetImage(Images.artist),
   };
 
   double get _horizontalPadding => 16;

@@ -24,7 +24,7 @@ class SingerView extends StatelessWidget {
     return SimpleListTile(
       onTap: onTap,
       leading: Image(
-        image: const AssetImage(Images.artistSample),
+        image: const AssetImage(Images.artist),
         width: isMobile ? 42 : 80,
         height: isMobile ? 42 : 80,
       ),

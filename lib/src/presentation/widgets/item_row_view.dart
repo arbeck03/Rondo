@@ -115,7 +115,7 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
                         fit: BoxFit.cover,
                         errorBuilder: (context, error, stackTrace) =>
                             Image.asset(
-                              Images.album,
+                              isRound ? Images.artist : Images.album,
                               width: imageSize,
                               height: imageSize,
                               fit: BoxFit.cover,

@@ -163,6 +163,15 @@ class ImageService {
         shared: () => _sharedPicture(item),
       );
     }
+    // An artist without a photo gets the server's star: checked too, so
+    // the app's own artist placeholder shows in its place.
+    if (item != null && !item.octoExternal && item.kind == ItemKind.artist) {
+      return ServerCoverImage(
+        url,
+        cacheKey: ArtworkCache.cacheKeyFor(url),
+        cacheManager: _cacheManager?.call(),
+      );
+    }
     return CachedNetworkImageProvider(
       url,
       cacheKey: ArtworkCache.cacheKeyFor(url),

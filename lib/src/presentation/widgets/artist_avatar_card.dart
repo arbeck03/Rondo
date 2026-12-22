@@ -79,12 +79,12 @@ class ArtistAvatarCard extends StatelessWidget {
                 children: [
                   ClipOval(
                     child: Image(
-                      image: image ?? const AssetImage(Images.artistSample),
+                      image: image ?? const AssetImage(Images.artist),
                       width: size,
                       height: size,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) => Image.asset(
-                        Images.artistSample,
+                        Images.artist,
                         width: size,
                         height: size,
                         fit: BoxFit.cover,
