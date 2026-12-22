@@ -21,6 +21,11 @@ class RondoAudioHandler extends BaseAudioHandler with SeekHandler {
 
   static const positionInterval = Duration(milliseconds: 250);
 
+  /// Asked before a media-key "next" or "previous" reaches the player. Returns
+  /// true when the app takes care of the skip itself, such as while the song
+  /// it leads to is still being looked up.
+  static bool Function({required bool forward})? skipHandler;
+
   final AudioPlayer _player;
   final _sinceUpdate = Stopwatch();
 
@@ -72,10 +77,16 @@ class RondoAudioHandler extends BaseAudioHandler with SeekHandler {
   Future<void> seek(Duration position) => _player.seek(position);
 
   @override
-  Future<void> skipToNext() => _player.seekToNext();
+  Future<void> skipToNext() async {
+    if (skipHandler?.call(forward: true) ?? false) return;
+    await _player.seekToNext();
+  }
 
   @override
-  Future<void> skipToPrevious() => _player.smartSeekToPrevious();
+  Future<void> skipToPrevious() async {
+    if (skipHandler?.call(forward: false) ?? false) return;
+    await _player.smartSeekToPrevious();
+  }
 
   @override
   Future<void> stop() => VolumeFade.of(_player).stop();

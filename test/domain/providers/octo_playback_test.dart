@@ -19,9 +19,11 @@ import 'package:jplayer/src/data/backend/playback_report.dart';
 import 'package:jplayer/src/data/backend/server_type.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/data/storages/playback_storage.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/playback/playback_target.dart';
 import 'package:jplayer/src/domain/playback/playback_target_provider.dart';
+import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/external_playback_provider.dart';
@@ -104,7 +106,25 @@ class _RecordingTarget implements PlaybackTarget {
   }
 
   @override
-  Future<void> skipTo(int index, {bool autoPlay = false}) async {}
+  Future<void> skipTo(int index, {bool autoPlay = false}) async {
+    _state = TargetPlaybackState(
+      status: _state.status,
+      position: Duration.zero,
+      currentIndex: index,
+    );
+    _controller.add(_state);
+  }
+
+  @override
+  Future<void> seekToNext() async {
+    final next = (_state.currentIndex ?? 0) + 1;
+    if (next < tracks.length) await skipTo(next);
+  }
+
+  @override
+  Future<void> seekToPrevious() => skipTo(
+    ((_state.currentIndex ?? 0) - 1).clamp(0, tracks.length),
+  );
 
   @override
   Future<void> stop() async {}
@@ -396,6 +416,145 @@ void main() {
     expect(queue.songs.last.octoExternal, isTrue);
     expect(target.tracks.last.uri.host, '127.0.0.1');
     expect(octo.count('ping'), checks, reason: 'the check is remembered');
+  });
+
+  group('popular tracks', () {
+    const artist = LibraryItem(
+      id: 'ar',
+      name: 'Harbor Static',
+      kind: ItemKind.artist,
+    );
+    late List<PopularTrack> tracks;
+    late Map<String, Completer<void>> lookups;
+
+    setUp(() {
+      library.clear();
+      lookups = {};
+      tracks = [
+        for (final title in ['One', 'Two', 'Three', 'Four', 'Five'])
+          PopularTrack(
+            top: CatalogTopTrack(
+              track: CatalogTrack(
+                source: 'catalog',
+                id: title,
+                title: title,
+                duration: const Duration(minutes: 3),
+              ),
+              album: CatalogAlbum(
+                source: 'catalog',
+                id: 'al-$title',
+                title: 'Single $title',
+                artistName: 'Harbor Static',
+                releaseType: CatalogReleaseType.single,
+              ),
+            ),
+          ),
+      ];
+      for (final track in tracks) {
+        final title = track.top!.track.title;
+        octo.songSearches['Harbor Static $title'] = [
+          octoSong(title, title, album: 'Single $title'),
+        ];
+      }
+      // Each lookup waits until the test lets it through.
+      when(() => client.searchSongs(any())).thenAnswer((call) async {
+        final term = (call.positionalArguments.single as SearchQuery).term;
+        for (final MapEntry(:key, :value) in lookups.entries) {
+          if (term.startsWith('$key ')) await value.future;
+        }
+        return const LibraryPage(items: []);
+      });
+    });
+
+    Future<void> until(bool Function() done) async {
+      for (var i = 0; i < 200 && !done(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+      expect(done(), isTrue);
+    }
+
+    List<String> queue(ProviderContainer app) => [
+      for (final song in app.read(playbackProvider).songs) song.id,
+    ];
+    String playing(ProviderContainer app) {
+      final state = app.read(playbackProvider);
+      return state.songs[state.currentMediaIndex!].id;
+    }
+
+    test('- queue the neighbours first and keep the order', () async {
+      lookups['Five'] = Completer();
+      final app = container();
+      await enable(app);
+      final done = app
+          .read(popularPlaybackProvider.notifier)
+          .play(artist, tracks, 2);
+
+      await until(() => queue(app).length == 3);
+      expect(queue(app), ['Two', 'Three', 'Four']);
+      expect(playing(app), 'Three');
+
+      lookups['Five']!.complete();
+      await done;
+      expect(queue(app), ['One', 'Two', 'Three', 'Four', 'Five']);
+      expect(target.tracks.map((t) => t.itemId), queue(app));
+      expect(playing(app), 'Three');
+    });
+
+    for (final (forward, title) in [(true, 'Four'), (false, 'Two')]) {
+      test('- a skip to $title waits until it is found', () async {
+        lookups[title] = Completer();
+        final app = container();
+        await enable(app);
+        final playback = app.read(playbackProvider.notifier);
+        final done = app
+            .read(popularPlaybackProvider.notifier)
+            .play(artist, tracks, 2);
+        await until(() => target.loads.isNotEmpty);
+        await pumpEventQueue();
+
+        // What the notification and the home-screen widget ask first.
+        expect(playback.skipOnceFilled(forward: forward), isTrue);
+        expect(playing(app), 'Three');
+
+        lookups[title]!.complete();
+        await done;
+        await pumpEventQueue();
+        expect(playing(app), title);
+        expect(queue(app), ['One', 'Two', 'Three', 'Four', 'Five']);
+        expect(playback.skipOnceFilled(forward: forward), isFalse);
+      });
+    }
+
+    test('- "previous" on the first track does not wait', () async {
+      lookups['Two'] = Completer();
+      final app = container();
+      await enable(app);
+      final done = app
+          .read(popularPlaybackProvider.notifier)
+          .play(artist, tracks, 0);
+      await until(() => target.loads.isNotEmpty);
+      await pumpEventQueue();
+
+      final playback = app.read(playbackProvider.notifier);
+      expect(playback.skipOnceFilled(forward: false), isFalse);
+      lookups['Two']!.complete();
+      await done;
+      expect(playing(app), 'One');
+    });
+
+    test('- turning shuffle off restores their order', () async {
+      final app = container();
+      await enable(app);
+      final playback = app.read(playbackProvider.notifier)
+        ..adoptShuffle(enabled: true);
+      await app.read(popularPlaybackProvider.notifier).play(artist, tracks, 2);
+      expect(queue(app).first, 'Three');
+      expect(queue(app).toSet(), hasLength(5));
+
+      final saved = await PlaybackStorage().load('server');
+      expect(saved!.unshuffledOrder, ['One', 'Two', 'Three', 'Four', 'Five']);
+      expect(playback.state.shuffleEnabled, isTrue);
+    });
   });
 
   test('- an unmatched track says it cannot be streamed', () async {

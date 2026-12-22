@@ -38,6 +38,15 @@ import 'package:jplayer/src/providers/network_type_provider.dart';
 
 const _connectionRefused = -1004;
 
+/// A queue that started with one song and is still being filled in around it.
+class QueueFill {
+  /// Whether songs may still turn up before or after what is queued.
+  bool before = true;
+  bool after = true;
+
+  final _done = Completer<void>();
+}
+
 class PlaybackNotifier extends StateNotifier<PlaybackState> {
   PlaybackNotifier(
     this._ref, {
@@ -126,6 +135,10 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   var _startReported = false;
   var _preparingQueue = false;
   var _queueGeneration = 0;
+  QueueFill? _fill;
+
+  /// A skip pressed before its song was queued, and the song it was pressed on.
+  ({bool forward, String from})? _awaitedSkip;
   var _queueEditsInFlight = 0;
   Completer<void>? _queueEditsSettled;
   var _fallingBack = false;
@@ -789,6 +802,8 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     _queueLibraryId = _currentLibraryId;
     _setSongIds = (setSongIds ?? [for (final song in songs) song.id]).toSet();
     final generation = ++_queueGeneration;
+    _fill = null;
+    _awaitedSkip = null;
     try {
       final resolved = await _resolveQueue(
         songs,
@@ -1293,11 +1308,47 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   }
 
   Future<void> next() async {
-    await _target.seekToNext();
+    if (!skipOnceFilled(forward: true)) await _target.seekToNext();
     if (!_targetState.status.isPlaying) await _target.play();
   }
 
-  Future<void> prev() => _target.seekToPrevious();
+  Future<void> prev() async {
+    if (!skipOnceFilled(forward: false)) await _target.seekToPrevious();
+  }
+
+  /// Keeps a skip for when the song it leads to is queued. False when there is
+  /// nothing to wait for and the player can skip now.
+  bool skipOnceFilled({required bool forward}) {
+    _awaitedSkip = null;
+    final fill = _fill;
+    final index = state.currentMediaIndex;
+    final song = index == null ? null : state.songs.elementAtOrNull(index);
+    if (fill == null || song == null) return false;
+    if (forward) {
+      if (!fill.after || index! + 1 < state.songs.length) return false;
+    } else {
+      // Shuffled, everything found is queued after the current song. Well into
+      // a song, "previous" restarts it.
+      if (!fill.before || index! > 0 || state.shuffleEnabled) return false;
+      if (_targetState.position > const Duration(seconds: 3)) return false;
+    }
+    _awaitedSkip = (forward: forward, from: song.id);
+    return true;
+  }
+
+  Future<void> _skipIfAwaited() async {
+    final skip = _awaitedSkip;
+    final index = state.currentMediaIndex;
+    if (skip == null || index == null) return;
+    if (state.songs.elementAtOrNull(index)?.id != skip.from) {
+      _awaitedSkip = null;
+      return;
+    }
+    final to = skip.forward ? index + 1 : index - 1;
+    if (to < 0 || to >= state.songs.length) return;
+    _awaitedSkip = null;
+    await _target.skipTo(to);
+  }
 
   Future<void> skipTo(int index, {bool autoPlay = false}) async {
     await _target.skipTo(index);
@@ -1639,6 +1690,28 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   /// Changes whenever another queue is started.
   int get queueGeneration => _queueGeneration;
 
+  /// Runs [fill], which adds the rest of the queue started as [generation]
+  /// with [completeQueue]. Skips pressed meanwhile wait for their song.
+  Future<void> fillQueue(
+    int generation,
+    Future<void> Function(QueueFill progress) fill,
+  ) async {
+    if (generation != _queueGeneration) return;
+    final progress = _fill = QueueFill();
+    try {
+      await fill(progress);
+    } finally {
+      progress._done.complete();
+      if (identical(_fill, progress)) {
+        _fill = null;
+        _awaitedSkip = null;
+      }
+    }
+  }
+
+  /// Completes once the queue is no longer being filled in.
+  Future<void> get queueFilled => _fill?._done.future ?? Future<void>.value();
+
   /// Fills in the rest of a set around [anchor], the track that was started on
   /// its own so as not to wait. Does nothing once another queue has started.
   Future<void> completeQueue(
@@ -1652,9 +1725,14 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     var first = [...before];
     var last = [...after];
     if (state.shuffleEnabled) {
-      _unshuffledOrder = [
-        for (final song in [...before, anchor, ...after]) song.id,
-      ];
+      // A set may come in several parts: keep the order of the earlier ones.
+      final order = [...?_unshuffledOrder];
+      if (!order.contains(anchor.id)) order.add(anchor.id);
+      _unshuffledOrder = order
+        ..insertAll(order.indexOf(anchor.id), [
+          for (final song in before) song.id,
+        ])
+        ..addAll([for (final song in after) song.id]);
       first = [];
       last = [...before, ...after]..shuffle();
     }
@@ -1701,6 +1779,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
 
     await insert(head, ahead: true);
     await insert(tail, ahead: false);
+    if (generation == _queueGeneration) await _skipIfAwaited();
 
     final index = state.currentMediaIndex;
     final playing = index == null ? null : state.songs.elementAtOrNull(index);

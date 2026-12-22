@@ -7,6 +7,7 @@ import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/playback/playback_toggles.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/providers/audio_handler.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/player_provider.dart';
 import 'package:just_audio/just_audio.dart' show LoopMode;
@@ -26,9 +27,16 @@ class MediaNotificationHandler {
   final ProviderContainer _ref;
 
   static void initialize(ProviderContainer ref) {
+    // Desktop media keys (MPRIS, the Windows overlay) wait for a song still
+    // being looked up, as the app's own buttons do.
+    RondoAudioHandler.skipHandler = ({required forward}) =>
+        ref.read(playbackProvider.notifier).skipOnceFilled(forward: forward);
     if (!Platform.isAndroid) return;
     final handler = MediaNotificationHandler(ref);
     JustAudioBackground.shuffleModeHandler = handler.setShuffleMode;
+    JustAudioBackground.skipHandler = ref
+        .read(playbackProvider.notifier)
+        .skipOnceFilled;
     JustAudioBackground.customActionHandler = handler.customAction;
     JustAudioBackground.customControls = handler.customControls;
     const MethodChannel(coverArtChannel).setMethodCallHandler((call) async {

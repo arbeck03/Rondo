@@ -125,6 +125,13 @@ class JustAudioBackground {
     _audioHandler.playHandler = handler;
   }
 
+  /// Asked before a media-session "next" or "previous" reaches the player. Returns
+  /// true when the app takes care of the skip itself, such as while the song it
+  /// leads to is still being looked up.
+  static set skipHandler(bool Function({required bool forward})? handler) {
+    _playerAudioHandler.skipHandler = handler;
+  }
+
   /// Hands the media session to [handler] while audio plays on another
   /// device (a renderer, a Cast receiver, another JellyBox); null gives it
   /// back to the local player.
@@ -617,6 +624,7 @@ class _PlayerAudioHandler extends BaseAudioHandler
   AudioServiceShuffleMode _shuffleMode = AudioServiceShuffleMode.none;
   AudioServiceShuffleMode? _reportedShuffleMode;
   List<MediaControl> Function()? customControls;
+  bool Function({required bool forward})? skipHandler;
 
   void reportShuffleMode(AudioServiceShuffleMode mode) {
     if (_reportedShuffleMode == mode) return;
@@ -893,6 +901,7 @@ class _PlayerAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> skipToNext() async {
+    if (skipHandler?.call(forward: true) ?? false) return;
     if (hasNext) {
       await skipToQueueItem(nextIndex!);
     }
@@ -905,6 +914,7 @@ class _PlayerAudioHandler extends BaseAudioHandler
     // track. Matches the in-app prev button (SmartPrevious.smartSeekToPrevious)
     // so lock-screen / media-control "previous" behaves the same everywhere.
     // Upstream just called skipToQueueItem(previousIndex!) unconditionally.
+    if (skipHandler?.call(forward: false) ?? false) return;
     const restartThreshold = Duration(seconds: 3);
     if (currentPosition > restartThreshold || !hasPrevious) {
       await seek(Duration.zero);

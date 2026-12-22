@@ -80,9 +80,18 @@ class InfinitePlayNotifier extends StateNotifier<Set<String>> {
     if (current == null || current.isRadioStream) return;
 
     _extending = true;
-    final anchor = playback.songs.last.id;
-    final length = playback.songs.length;
     try {
+      await notifier.queueFilled;
+      if (!mounted) return;
+      playback = _ref.read(playbackProvider);
+      final index = playback.currentMediaIndex;
+      if (index == null ||
+          playback.songs.isEmpty ||
+          playback.songs.length - 1 - index > infinitePlayLookahead) {
+        return;
+      }
+      final anchor = playback.songs.last.id;
+      final length = playback.songs.length;
       var fresh = await _recommended(playback, offline: offline);
       var source = 'your taste';
       if (fresh == null || fresh.isEmpty) {

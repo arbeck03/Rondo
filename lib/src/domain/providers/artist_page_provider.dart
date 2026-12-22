@@ -443,35 +443,64 @@ class PopularPlaybackNotifier extends StateNotifier<String?> {
     final playback = _ref.read(playbackProvider.notifier);
     bool stale() => !mounted || playback.queueGeneration != generation;
     final queued = {anchor.id};
+    final after = tracks.skip(index + 1).iterator;
+    final before = tracks.take(index).toList().reversed.iterator;
+    var first = anchor;
 
-    Future<List<LibraryItem>> resolve(Iterable<PopularTrack> part) async {
+    /// The next [count] tracks that can be played, and whether there are more.
+    Future<(List<LibraryItem>, bool)> resolve(
+      Iterator<PopularTrack> from,
+      int count,
+    ) async {
       final items = <LibraryItem>[];
-      for (final track in part) {
-        if (stale()) return items;
-        final item = await _itemOf(track, quiet: true);
+      while (items.length < count) {
+        if (stale() || !from.moveNext()) return (items, false);
+        final item = await _itemOf(from.current, quiet: true);
         if (item != null && queued.add(item.id)) items.add(item);
       }
-      return items;
+      return (items, true);
     }
 
-    try {
-      final after = tracks.skip(index + 1).toList();
-      for (var start = 0; start < after.length; start += _fillChunk) {
-        final chunk = await resolve(after.skip(start).take(_fillChunk));
-        if (stale()) return;
-        await playback.completeQueue(
-          anchor,
-          generation: generation,
-          after: chunk,
-        );
-      }
-      final before = await resolve(tracks.take(index));
-      if (stale()) return;
+    Future<void> addAfter(QueueFill fill, int count) async {
+      final (items, more) = await resolve(after, count);
       await playback.completeQueue(
         anchor,
         generation: generation,
-        before: before,
+        after: items,
       );
+      fill.after = more;
+    }
+
+    Future<void> addBefore(QueueFill fill, int count) async {
+      final (items, more) = await resolve(before, count);
+      await playback.completeQueue(
+        first,
+        generation: generation,
+        before: items.reversed.toList(),
+      );
+      fill.before = more;
+      final songs = {
+        for (final song in _ref.read(playbackProvider).songs) song.id,
+      };
+      first =
+          items.where((item) => songs.contains(item.id)).lastOrNull ?? first;
+    }
+
+    try {
+      await playback.fillQueue(generation, (fill) async {
+        fill
+          ..after = index + 1 < tracks.length
+          ..before = index > 0;
+        // The songs "next" and "previous" lead to come first.
+        await addAfter(fill, 1);
+        await addBefore(fill, 1);
+        while (fill.after && !stale()) {
+          await addAfter(fill, _fillChunk);
+        }
+        while (fill.before && !stale()) {
+          await addBefore(fill, _fillChunk);
+        }
+      });
     } on Object catch (error) {
       debugPrint('[Artist] filling the queue failed: ${error.runtimeType}');
     }

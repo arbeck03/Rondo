@@ -39,6 +39,7 @@ void main() {
   });
 
   tearDown(() async {
+    RondoAudioHandler.skipHandler = null;
     await events.close();
     await playerStates.close();
     await sequences.close();
@@ -99,4 +100,36 @@ void main() {
 
     expect(items, [item]);
   });
+
+  test(
+    '- media keys leave a skip to the app while its song is looked up',
+    () async {
+      when(() => player.seekToNext()).thenAnswer((_) async {});
+      when(() => player.seekToPrevious()).thenAnswer((_) async {});
+      final asked = <bool>[];
+      RondoAudioHandler.skipHandler = ({required forward}) {
+        asked.add(forward);
+        return true;
+      };
+
+      await handler.skipToNext();
+      await handler.skipToPrevious();
+
+      expect(asked, [true, false]);
+      verifyNever(() => player.seekToNext());
+      verifyNever(() => player.seekToPrevious());
+    },
+  );
+
+  test(
+    '- media keys skip at once when the app has nothing to wait for',
+    () async {
+      when(() => player.seekToNext()).thenAnswer((_) async {});
+      RondoAudioHandler.skipHandler = ({required forward}) => false;
+
+      await handler.skipToNext();
+
+      verify(() => player.seekToNext()).called(1);
+    },
+  );
 }
