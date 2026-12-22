@@ -8,6 +8,7 @@ export 'animated_cover_video.dart';
 export 'app_chip.dart';
 export 'app_dropdown.dart';
 export 'artist_avatar_card.dart';
+export 'continue_card.dart';
 export 'artist_header_app_bar.dart';
 export 'audio_quality_badge.dart';
 export 'aurora_background.dart';

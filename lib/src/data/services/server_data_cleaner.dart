@@ -6,6 +6,7 @@ import 'package:jplayer/src/data/providers/pending_changes_provider.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/data/storages/instant_mix_database.dart';
 import 'package:jplayer/src/data/storages/kept_library_file.dart';
+import 'package:jplayer/src/domain/providers/play_queue_sync_provider.dart';
 import 'package:jplayer/src/data/storages/pins_database.dart';
 import 'package:jplayer/src/data/storages/play_history_database.dart';
 import 'package:jplayer/src/data/storages/playback_storage.dart';
@@ -46,6 +47,7 @@ class ServerDataCleaner {
     final prefixes = [
       PendingChanges.storageKeyFor(_database.serverId, ''),
       KnownPlaylists.keyFor(_database.serverId, ''),
+      '${PlayQueueSync.keyPrefix}.${_database.serverId}.',
     ];
     for (final key in prefs.getKeys().toList()) {
       if (prefixes.any(key.startsWith)) await prefs.remove(key);

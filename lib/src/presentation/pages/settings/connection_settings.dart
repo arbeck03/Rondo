@@ -139,6 +139,14 @@ class ConnectionSettings extends ConsumerWidget {
           'playlists check your server for changes.',
         ),
         const SettingCheckbox(
+          setting: AppSetting.queueSync,
+          label: 'Continue on another device',
+        ),
+        const SettingNote(
+          'Saves what you play on your server. Rondo on your other devices '
+          'offers to go on from there, on their home page.',
+        ),
+        const SettingCheckbox(
           setting: AppSetting.keepLikes,
           label: 'Keep likes when files are replaced',
         ),

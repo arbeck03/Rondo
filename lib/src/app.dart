@@ -27,6 +27,7 @@ import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/domain/providers/skip_recorder_provider.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/domain/providers/offline_edits_provider.dart';
+import 'package:jplayer/src/domain/providers/play_queue_sync_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/system_volume_provider.dart';
@@ -391,6 +392,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       ..listen(downloadSyncProvider, (_, _) {})
       ..listen(offlineEditsSenderProvider, (_, _) {})
       ..listen(libraryKeeperProvider, (_, _) {})
+      ..listen(playQueueSyncProvider, (_, _) {})
       ..listen(likesMovedProvider, (previous, next) {
         if (next == 0) return;
         ref.read(likesMovedProvider.notifier).state = 0;
