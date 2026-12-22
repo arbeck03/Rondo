@@ -245,10 +245,13 @@ extension SubsonicPlaylistMapping on SubsonicPlaylistDTO {
     kind: ItemKind.playlist,
     duration: Duration(seconds: duration ?? 0),
     overview: _presence(comment),
+    // An empty playlist's picture is the server's stand-in (Navidrome's blue
+    // record), not a cover: the app's own placeholder shows instead.
     images: ImageRefs(
-      primary:
-          _presence(coverArt) ??
-          subsonicArtIdFor(id, prefix: subsonicPlaylistArtPrefix),
+      primary: songCount == 0
+          ? null
+          : _presence(coverArt) ??
+                subsonicArtIdFor(id, prefix: subsonicPlaylistArtPrefix),
     ),
     readOnly: readonly,
   );

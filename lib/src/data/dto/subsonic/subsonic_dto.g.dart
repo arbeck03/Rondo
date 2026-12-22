@@ -382,7 +382,7 @@ _SubsonicPlaylistDTO _$SubsonicPlaylistDTOFromJson(Map<String, dynamic> json) =>
       owner: json['owner'] as String?,
       public: json['public'] as bool? ?? false,
       readonly: json['readonly'] as bool? ?? false,
-      songCount: (json['songCount'] as num?)?.toInt() ?? 0,
+      songCount: (json['songCount'] as num?)?.toInt(),
       duration: (json['duration'] as num?)?.toInt(),
       created: json['created'] == null
           ? null
