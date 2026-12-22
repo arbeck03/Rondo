@@ -5,6 +5,7 @@ import 'package:jplayer/src/presentation/pages/artist_page.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/config/routes.dart';
+import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
@@ -79,7 +80,7 @@ class _CatalogArtistPageState extends ConsumerState<CatalogArtistPage> {
 
   @override
   Widget build(BuildContext context) {
-    final albums = ref.watch(catalogAlbumsProvider(widget.artist.key));
+    final albums = ref.watch(catalogArtistReleasesProvider(widget.artist.key));
     final header = artistHeaderBars(
       context,
       controller: _scrollController,

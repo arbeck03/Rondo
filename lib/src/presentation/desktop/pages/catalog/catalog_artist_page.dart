@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
@@ -58,7 +59,7 @@ class _DeskCatalogueArtistPageState
       );
     }
     final albums =
-        ref.watch(catalogAlbumsProvider(_key)).valueOrNull ??
+        ref.watch(catalogArtistReleasesProvider(_key)).valueOrNull ??
         const <CatalogAlbum>[];
     final grouped = {
       for (final type in CatalogReleaseType.values)

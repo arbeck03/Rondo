@@ -103,12 +103,115 @@ deezerReleasesProvider = FutureProvider.autoDispose
       if (deezer == null) return const [];
       final id = await ref.watch(deezerArtistIdProvider(key).future);
       if (id == null) return const [];
-      final albums = await deezer.albums(id);
-      return [
-        for (final album in albums)
-          if (album.releaseType != CatalogReleaseType.compilation) album,
-      ]..sort(newestCatalogAlbumFirst);
+      return _deezerReleases(deezer, id);
     });
+
+DeezerCatalogSource? _deezerOf(Ref ref) => ref
+    .watch(catalogSourcesProvider)
+    .whereType<DeezerCatalogSource>()
+    .firstOrNull;
+
+Future<List<CatalogAlbum>> _deezerReleases(
+  DeezerCatalogSource deezer,
+  String id,
+) async {
+  final albums = await deezer.albums(id);
+  return [
+    for (final album in albums)
+      if (album.releaseType != CatalogReleaseType.compilation) album,
+  ]..sort(newestCatalogAlbumFirst);
+}
+
+/// The Deezer ID of an artist the library lacks: its own when Deezer is the
+/// catalogue, the Deezer link of the MusicBrainz artist, else the Deezer
+/// artist with the same name and the most releases in common.
+final AutoDisposeFutureProviderFamily<String?, CatalogKey>
+catalogDeezerArtistIdProvider = FutureProvider.autoDispose
+    .family<String?, CatalogKey>((ref, key) async {
+      final deezer = _deezerOf(ref);
+      if (deezer == null) return null;
+      if (key.source == DeezerCatalogSource.sourceId) return key.id;
+      final artist = await ref.watch(catalogArtistProvider(key).future);
+      if (artist == null) return null;
+      if (artist.additionalData['deezerId'] case final String id) return id;
+      List<CatalogAlbum> releases;
+      try {
+        releases = await ref.watch(catalogAlbumsProvider(key).future);
+      } on Object {
+        releases = const [];
+      }
+      final found = await deezer.findArtist(
+        artist.name,
+        albumTitles: [for (final album in releases) album.title],
+      );
+      return found?.id;
+    });
+
+/// The releases on Deezer of an artist the library lacks, newest first,
+/// without compilations.
+final AutoDisposeFutureProviderFamily<List<CatalogAlbum>, CatalogKey>
+catalogDeezerReleasesProvider = FutureProvider.autoDispose
+    .family<List<CatalogAlbum>, CatalogKey>((ref, key) async {
+      final deezer = _deezerOf(ref);
+      if (deezer == null) return const [];
+      final id = await ref.watch(catalogDeezerArtistIdProvider(key).future);
+      if (id == null) return const [];
+      return _deezerReleases(deezer, id);
+    });
+
+/// The releases of an artist the library lacks, as the catalogue lists them,
+/// each with Deezer's cover where Deezer has the release: the Cover Art
+/// Archive has no picture for many MusicBrainz releases. Shows the
+/// catalogue's covers until Deezer answers.
+final AutoDisposeProviderFamily<AsyncValue<List<CatalogAlbum>>, CatalogKey>
+catalogArtistReleasesProvider = Provider.autoDispose
+    .family<AsyncValue<List<CatalogAlbum>>, CatalogKey>((ref, key) {
+      final releases = ref.watch(catalogAlbumsProvider(key));
+      if (key.source == DeezerCatalogSource.sourceId) return releases;
+      final deezer =
+          ref.watch(catalogDeezerReleasesProvider(key)).valueOrNull ??
+          const <CatalogAlbum>[];
+      return releases.whenData((list) => withDeezerCovers(list, deezer));
+    });
+
+/// [releases] with the cover of the Deezer release of the same title (else
+/// the same release in another edition) from [deezer].
+@visibleForTesting
+List<CatalogAlbum> withDeezerCovers(
+  List<CatalogAlbum> releases,
+  List<CatalogAlbum> deezer,
+) {
+  if (releases.isEmpty || deezer.isEmpty) return releases;
+  final exact = <String, String>{};
+  final edition = <String, String>{};
+  // Newest first, so the oldest release of a title wins: the original
+  // rather than a later reissue.
+  for (final album in deezer) {
+    final url = album.coverUrl;
+    if (url == null || url.isEmpty) continue;
+    exact[normalizeCatalogName(album.title)] = url;
+    edition[releaseKeyOf(album.title)] = url;
+  }
+  return [
+    for (final album in releases)
+      switch (exact[normalizeCatalogName(album.title)] ??
+          edition[releaseKeyOf(album.title)]) {
+        final url? when url != album.coverUrl => CatalogAlbum(
+          source: album.source,
+          id: album.id,
+          title: album.title,
+          releaseType: album.releaseType,
+          coverUrl: url,
+          releaseDate: album.releaseDate,
+          artistName: album.artistName,
+          upc: album.upc,
+          url: album.url,
+          additionalData: album.additionalData,
+        ),
+        _ => album,
+      },
+  ];
+}
 
 /// What a cover picture is known by: Navidrome names an album's cover
 /// `al-<album id>_<picture version>`, so two albums showing one picture share
@@ -293,6 +396,12 @@ typedef ArtistPopular = ({List<PopularTrack> tracks, PopularSource source});
 final AutoDisposeFutureProviderFamily<ArtistPopular, LibraryArtistKey>
 artistPopularProvider = FutureProvider.autoDispose
     .family<ArtistPopular, LibraryArtistKey>((ref, key) async {
+      // Matched to the library once its songs are in, which can take a while
+      // for an artist with many albums: the list is shown before that.
+      final songs = ref.watch(currentUserProvider) == null
+          ? const <LibraryItem>[]
+          : ref.watch(artistSongsProvider(key.artistId)).valueOrNull ??
+                const <LibraryItem>[];
       final deezer = ref
           .watch(catalogSourcesProvider)
           .whereType<DeezerCatalogSource>()
@@ -303,9 +412,6 @@ artistPopularProvider = FutureProvider.autoDispose
           if (id != null) {
             final top = await deezer.topTracks(id);
             if (top.isNotEmpty) {
-              final songs = ref.watch(currentUserProvider) == null
-                  ? const <LibraryItem>[]
-                  : await ref.watch(artistSongsProvider(key.artistId).future);
               return (
                 tracks: popularTracks(top, songs),
                 source: PopularSource.deezer,
@@ -316,7 +422,7 @@ artistPopularProvider = FutureProvider.autoDispose
           debugPrint('[Artist] Deezer top tracks failed: ${error.runtimeType}');
         }
       }
-      final songs = await ref
+      final top = await ref
           .watch(mediaServerClientProvider)
           .getTopSongs(
             LibraryItem(
@@ -327,9 +433,38 @@ artistPopularProvider = FutureProvider.autoDispose
             limit: 50,
           );
       return (
-        tracks: [for (final song in songs) PopularTrack(song: song)],
+        tracks: [for (final song in top) PopularTrack(song: song)],
         source: PopularSource.server,
       );
+    });
+
+/// How many popular tracks have their albums looked up on Octo while the
+/// artist page is open.
+const preparedPopularCount = 10;
+
+/// Looks up on Octo the albums of the artist's first popular tracks the
+/// library lacks while the page is open, so that a tap need not wait for it.
+/// Watched by the page.
+final AutoDisposeFutureProviderFamily<void, LibraryArtistKey>
+preparedPopularProvider = FutureProvider.autoDispose
+    .family<void, LibraryArtistKey>((ref, key) async {
+      if (!ref.watch(octoProvider.select((octo) => octo.isReady))) return;
+      var cancelled = false;
+      ref.onDispose(() => cancelled = true);
+      if (ref.watch(currentUserProvider) != null) {
+        // Not before the library's songs are in: those play from the server.
+        try {
+          await ref.watch(artistSongsProvider(key.artistId).future);
+        } on Object {
+          return;
+        }
+      }
+      if (cancelled) return;
+      final popular = await ref.watch(artistPopularProvider(key).future);
+      if (cancelled || popular.source != PopularSource.deezer) return;
+      await ref
+          .read(popularPlaybackProvider.notifier)
+          .prepare(popular.tracks, () => cancelled);
     });
 
 /// [top] without repeats of one song (a single and its album cut), each
@@ -503,6 +638,45 @@ class PopularPlaybackNotifier extends StateNotifier<String?> {
       });
     } on Object catch (error) {
       debugPrint('[Artist] filling the queue failed: ${error.runtimeType}');
+    }
+  }
+
+  /// Looks up on Octo, one album at a time, the albums of the first
+  /// [preparedPopularCount] of [tracks] the library lacks. Stops once
+  /// [cancelled] says so or a track is pressed, so a tap never waits behind
+  /// more than the one lookup under way.
+  Future<void> prepare(
+    List<PopularTrack> tracks,
+    bool Function() cancelled,
+  ) async {
+    final request = _request;
+    bool stop() => cancelled() || !mounted || request != _request || !_octo;
+    final albums = <CatalogKey>{};
+    for (final track in tracks.take(preparedPopularCount)) {
+      final top = track.top;
+      if (track.inLibrary || top == null || !albums.add(top.album.key)) {
+        continue;
+      }
+      if (stop()) return;
+      final session = _ref.read(octoProvider.notifier).session;
+      if (session == null) return;
+      final (detail, _) = await _albumOf(top);
+      if (stop()) return;
+      final album = detail.album;
+      try {
+        await session.resolver.prepare(
+          album: album.title,
+          albumArtist: album.artistName ?? '',
+          tracks: ExternalPlaybackNotifier.queriesOf(detail),
+        );
+      } on Object catch (error) {
+        // The tap will try again, and say so if it fails too.
+        debugPrint(
+          '[Artist] preparing popular tracks failed: '
+          '${error.runtimeType}',
+        );
+        return;
+      }
     }
   }
 

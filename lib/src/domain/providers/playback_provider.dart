@@ -1176,7 +1176,12 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
         // Other devices fetch for themselves, so they get Octo's own address.
         uri: local
             ? await session.relay.register(song, octoId: found)
-            : session.client.streamUri(found ?? song.id),
+            : session.client.streamUri(
+                found ?? song.id,
+                maxBitRate: _ref
+                    .read(activeStreamPreferenceProvider)
+                    .maxBitRate,
+              ),
         // The player goes by the response's Content-Type. A renderer must be
         // told something before there is a response.
         mimeType: local ? 'application/octet-stream' : 'audio/mpeg',

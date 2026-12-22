@@ -245,6 +245,7 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
       );
     }
     final latest = _latest(p, deezer, albums, albumsLoaded, songs);
+    ref.watch(preparedPopularProvider(_key));
 
     return Scaffold(
       backgroundColor: p.background,

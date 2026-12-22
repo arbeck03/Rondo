@@ -357,6 +357,8 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
     final missing = _loaded
         ? releasesOutsideLibrary(deezer.valueOrNull ?? const [], _albums)
         : const <CatalogAlbum>[];
+    // A tap on a track the library lacks then starts sooner.
+    ref.watch(preparedPopularProvider(key));
     final tracks =
         ref.watch(artistPopularProvider(key)).valueOrNull?.tracks ??
         const <PopularTrack>[];

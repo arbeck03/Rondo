@@ -16,6 +16,7 @@ import 'package:jplayer/src/data/storages/keychain_access.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/domain/providers/stream_preference_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:jplayer/src/providers/current_server_type_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -406,7 +407,11 @@ class OctoNotifier extends StateNotifier<OctoState> {
       client: client,
       resolver: resolver,
       relay: OctoRelay(
-        streamUri: client.streamUri,
+        // The quality chosen for the network the phone is on now.
+        streamUri: (id) => client.streamUri(
+          id,
+          maxBitRate: _ref.read(activeStreamPreferenceProvider).maxBitRate,
+        ),
         findAgain: (item, failed) => resolver.refresh(
           TrackQuery.ofItem(item),
           failed: failed,
