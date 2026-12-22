@@ -248,7 +248,8 @@ abstract class SubsonicPlaylistDTO with _$SubsonicPlaylistDTO {
     String? owner,
     @Default(false) bool public,
     @Default(false) bool readonly,
-    @Default(0) int songCount,
+    // Null when the server leaves it out; 0 means the playlist is empty.
+    int? songCount,
     int? duration,
     DateTime? created,
     DateTime? changed,

@@ -3821,7 +3821,8 @@ as List<SubsonicIndexDTO>,
 /// @nodoc
 mixin _$SubsonicPlaylistDTO {
 
-@JsonKey(fromJson: subsonicIdFromJson) String get id; String get name; String? get comment; String? get owner; bool get public; bool get readonly; int get songCount; int? get duration; DateTime? get created; DateTime? get changed;@JsonKey(fromJson: subsonicOptionalIdFromJson) String? get coverArt; List<SubsonicChildDTO> get entry;
+@JsonKey(fromJson: subsonicIdFromJson) String get id; String get name; String? get comment; String? get owner; bool get public; bool get readonly;// Null when the server leaves it out; 0 means the playlist is empty.
+ int? get songCount; int? get duration; DateTime? get created; DateTime? get changed;@JsonKey(fromJson: subsonicOptionalIdFromJson) String? get coverArt; List<SubsonicChildDTO> get entry;
 /// Create a copy of SubsonicPlaylistDTO
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -3854,7 +3855,7 @@ abstract mixin class $SubsonicPlaylistDTOCopyWith<$Res>  {
   factory $SubsonicPlaylistDTOCopyWith(SubsonicPlaylistDTO value, $Res Function(SubsonicPlaylistDTO) _then) = _$SubsonicPlaylistDTOCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(fromJson: subsonicIdFromJson) String id, String name, String? comment, String? owner, bool public, bool readonly, int songCount, int? duration, DateTime? created, DateTime? changed,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? coverArt, List<SubsonicChildDTO> entry
+@JsonKey(fromJson: subsonicIdFromJson) String id, String name, String? comment, String? owner, bool public, bool readonly, int? songCount, int? duration, DateTime? created, DateTime? changed,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? coverArt, List<SubsonicChildDTO> entry
 });
 
 
@@ -3871,7 +3872,7 @@ class _$SubsonicPlaylistDTOCopyWithImpl<$Res>
 
 /// Create a copy of SubsonicPlaylistDTO
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? comment = freezed,Object? owner = freezed,Object? public = null,Object? readonly = null,Object? songCount = null,Object? duration = freezed,Object? created = freezed,Object? changed = freezed,Object? coverArt = freezed,Object? entry = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? comment = freezed,Object? owner = freezed,Object? public = null,Object? readonly = null,Object? songCount = freezed,Object? duration = freezed,Object? created = freezed,Object? changed = freezed,Object? coverArt = freezed,Object? entry = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -3879,8 +3880,8 @@ as String,comment: freezed == comment ? _self.comment : comment // ignore: cast_
 as String?,owner: freezed == owner ? _self.owner : owner // ignore: cast_nullable_to_non_nullable
 as String?,public: null == public ? _self.public : public // ignore: cast_nullable_to_non_nullable
 as bool,readonly: null == readonly ? _self.readonly : readonly // ignore: cast_nullable_to_non_nullable
-as bool,songCount: null == songCount ? _self.songCount : songCount // ignore: cast_nullable_to_non_nullable
-as int,duration: freezed == duration ? _self.duration : duration // ignore: cast_nullable_to_non_nullable
+as bool,songCount: freezed == songCount ? _self.songCount : songCount // ignore: cast_nullable_to_non_nullable
+as int?,duration: freezed == duration ? _self.duration : duration // ignore: cast_nullable_to_non_nullable
 as int?,created: freezed == created ? _self.created : created // ignore: cast_nullable_to_non_nullable
 as DateTime?,changed: freezed == changed ? _self.changed : changed // ignore: cast_nullable_to_non_nullable
 as DateTime?,coverArt: freezed == coverArt ? _self.coverArt : coverArt // ignore: cast_nullable_to_non_nullable
@@ -3970,7 +3971,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: subsonicIdFromJson)  String id,  String name,  String? comment,  String? owner,  bool public,  bool readonly,  int songCount,  int? duration,  DateTime? created,  DateTime? changed, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? coverArt,  List<SubsonicChildDTO> entry)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: subsonicIdFromJson)  String id,  String name,  String? comment,  String? owner,  bool public,  bool readonly,  int? songCount,  int? duration,  DateTime? created,  DateTime? changed, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? coverArt,  List<SubsonicChildDTO> entry)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SubsonicPlaylistDTO() when $default != null:
 return $default(_that.id,_that.name,_that.comment,_that.owner,_that.public,_that.readonly,_that.songCount,_that.duration,_that.created,_that.changed,_that.coverArt,_that.entry);case _:
@@ -3991,7 +3992,7 @@ return $default(_that.id,_that.name,_that.comment,_that.owner,_that.public,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: subsonicIdFromJson)  String id,  String name,  String? comment,  String? owner,  bool public,  bool readonly,  int songCount,  int? duration,  DateTime? created,  DateTime? changed, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? coverArt,  List<SubsonicChildDTO> entry)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: subsonicIdFromJson)  String id,  String name,  String? comment,  String? owner,  bool public,  bool readonly,  int? songCount,  int? duration,  DateTime? created,  DateTime? changed, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? coverArt,  List<SubsonicChildDTO> entry)  $default,) {final _that = this;
 switch (_that) {
 case _SubsonicPlaylistDTO():
 return $default(_that.id,_that.name,_that.comment,_that.owner,_that.public,_that.readonly,_that.songCount,_that.duration,_that.created,_that.changed,_that.coverArt,_that.entry);case _:
@@ -4011,7 +4012,7 @@ return $default(_that.id,_that.name,_that.comment,_that.owner,_that.public,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: subsonicIdFromJson)  String id,  String name,  String? comment,  String? owner,  bool public,  bool readonly,  int songCount,  int? duration,  DateTime? created,  DateTime? changed, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? coverArt,  List<SubsonicChildDTO> entry)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: subsonicIdFromJson)  String id,  String name,  String? comment,  String? owner,  bool public,  bool readonly,  int? songCount,  int? duration,  DateTime? created,  DateTime? changed, @JsonKey(fromJson: subsonicOptionalIdFromJson)  String? coverArt,  List<SubsonicChildDTO> entry)?  $default,) {final _that = this;
 switch (_that) {
 case _SubsonicPlaylistDTO() when $default != null:
 return $default(_that.id,_that.name,_that.comment,_that.owner,_that.public,_that.readonly,_that.songCount,_that.duration,_that.created,_that.changed,_that.coverArt,_that.entry);case _:
@@ -4026,7 +4027,7 @@ return $default(_that.id,_that.name,_that.comment,_that.owner,_that.public,_that
 @JsonSerializable()
 
 class _SubsonicPlaylistDTO implements SubsonicPlaylistDTO {
-  const _SubsonicPlaylistDTO({@JsonKey(fromJson: subsonicIdFromJson) required this.id, this.name = '', this.comment, this.owner, this.public = false, this.readonly = false, this.songCount = 0, this.duration, this.created, this.changed, @JsonKey(fromJson: subsonicOptionalIdFromJson) this.coverArt, final  List<SubsonicChildDTO> entry = const []}): _entry = entry;
+  const _SubsonicPlaylistDTO({@JsonKey(fromJson: subsonicIdFromJson) required this.id, this.name = '', this.comment, this.owner, this.public = false, this.readonly = false, this.songCount, this.duration, this.created, this.changed, @JsonKey(fromJson: subsonicOptionalIdFromJson) this.coverArt, final  List<SubsonicChildDTO> entry = const []}): _entry = entry;
   factory _SubsonicPlaylistDTO.fromJson(Map<String, dynamic> json) => _$SubsonicPlaylistDTOFromJson(json);
 
 @override@JsonKey(fromJson: subsonicIdFromJson) final  String id;
@@ -4035,7 +4036,8 @@ class _SubsonicPlaylistDTO implements SubsonicPlaylistDTO {
 @override final  String? owner;
 @override@JsonKey() final  bool public;
 @override@JsonKey() final  bool readonly;
-@override@JsonKey() final  int songCount;
+// Null when the server leaves it out; 0 means the playlist is empty.
+@override final  int? songCount;
 @override final  int? duration;
 @override final  DateTime? created;
 @override final  DateTime? changed;
@@ -4081,7 +4083,7 @@ abstract mixin class _$SubsonicPlaylistDTOCopyWith<$Res> implements $SubsonicPla
   factory _$SubsonicPlaylistDTOCopyWith(_SubsonicPlaylistDTO value, $Res Function(_SubsonicPlaylistDTO) _then) = __$SubsonicPlaylistDTOCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(fromJson: subsonicIdFromJson) String id, String name, String? comment, String? owner, bool public, bool readonly, int songCount, int? duration, DateTime? created, DateTime? changed,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? coverArt, List<SubsonicChildDTO> entry
+@JsonKey(fromJson: subsonicIdFromJson) String id, String name, String? comment, String? owner, bool public, bool readonly, int? songCount, int? duration, DateTime? created, DateTime? changed,@JsonKey(fromJson: subsonicOptionalIdFromJson) String? coverArt, List<SubsonicChildDTO> entry
 });
 
 
@@ -4098,7 +4100,7 @@ class __$SubsonicPlaylistDTOCopyWithImpl<$Res>
 
 /// Create a copy of SubsonicPlaylistDTO
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? comment = freezed,Object? owner = freezed,Object? public = null,Object? readonly = null,Object? songCount = null,Object? duration = freezed,Object? created = freezed,Object? changed = freezed,Object? coverArt = freezed,Object? entry = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? comment = freezed,Object? owner = freezed,Object? public = null,Object? readonly = null,Object? songCount = freezed,Object? duration = freezed,Object? created = freezed,Object? changed = freezed,Object? coverArt = freezed,Object? entry = null,}) {
   return _then(_SubsonicPlaylistDTO(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -4106,8 +4108,8 @@ as String,comment: freezed == comment ? _self.comment : comment // ignore: cast_
 as String?,owner: freezed == owner ? _self.owner : owner // ignore: cast_nullable_to_non_nullable
 as String?,public: null == public ? _self.public : public // ignore: cast_nullable_to_non_nullable
 as bool,readonly: null == readonly ? _self.readonly : readonly // ignore: cast_nullable_to_non_nullable
-as bool,songCount: null == songCount ? _self.songCount : songCount // ignore: cast_nullable_to_non_nullable
-as int,duration: freezed == duration ? _self.duration : duration // ignore: cast_nullable_to_non_nullable
+as bool,songCount: freezed == songCount ? _self.songCount : songCount // ignore: cast_nullable_to_non_nullable
+as int?,duration: freezed == duration ? _self.duration : duration // ignore: cast_nullable_to_non_nullable
 as int?,created: freezed == created ? _self.created : created // ignore: cast_nullable_to_non_nullable
 as DateTime?,changed: freezed == changed ? _self.changed : changed // ignore: cast_nullable_to_non_nullable
 as DateTime?,coverArt: freezed == coverArt ? _self.coverArt : coverArt // ignore: cast_nullable_to_non_nullable
