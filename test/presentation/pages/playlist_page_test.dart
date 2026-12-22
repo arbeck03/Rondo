@@ -149,6 +149,9 @@ void main() {
       final downloads = MockDownloadDatabase();
       final saved = mockSongs.items.first;
       when(
+        () => downloads.getPlaylistSongIds(mockPlaylist.id),
+      ).thenAnswer((_) async => [saved.id]);
+      when(
         () => downloads.getDownloadedPlaylistSongs(mockPlaylist.id),
       ).thenAnswer(
         (_) async => [

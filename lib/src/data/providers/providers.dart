@@ -8,6 +8,7 @@ export 'play_history_database_provider.dart';
 export 'song_skips_database_provider.dart';
 export 'resume_point_database_provider.dart';
 export 'media_server_client_provider.dart';
+export 'pending_changes_provider.dart';
 export 'queue_cache_database_provider.dart';
 export 'queue_cache_service_provider.dart';
 export 'search_provider.dart';

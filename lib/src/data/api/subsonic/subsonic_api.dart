@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:jplayer/src/config/app_identity.dart';
 import 'package:jplayer/src/core/network/server_location.dart';
+import 'package:jplayer/src/data/backend/media_server_exception.dart';
 import 'package:jplayer/src/data/backend/subsonic/subsonic_credentials.dart';
 import 'package:jplayer/src/data/dto/subsonic/subsonic_dto.dart';
 
@@ -67,6 +68,23 @@ class SubsonicApi {
       options: Options(responseType: ResponseType.json),
     );
     return envelopeOf(response.data) ?? const {};
+  }
+
+  /// Like [call], for a change that must not get lost: an answer that isn't
+  /// the server's own (a proxy's error page, a Wi-Fi login page) is an error.
+  Future<Map<String, dynamic>> _command(
+    String method, [
+    Map<String, Object?> params = const {},
+  ]) async {
+    final response = await _dio.getUri<Object?>(
+      uri(method, params),
+      options: Options(responseType: ResponseType.json),
+    );
+    final envelope = envelopeOf(response.data);
+    if (envelope == null) {
+      throw const MediaServerException(MediaServerErrorKind.unavailable);
+    }
+    return envelope;
   }
 
   Map<String, dynamic> _section(Map<String, dynamic> body, String key) {
@@ -260,7 +278,7 @@ class SubsonicApi {
     bool? public,
     List<String> songIdToAdd = const [],
     List<int> songIndexToRemove = const [],
-  }) => call('updatePlaylist', {
+  }) => _command('updatePlaylist', {
     'playlistId': playlistId,
     'name': name,
     'public': public,
@@ -270,9 +288,9 @@ class SubsonicApi {
 
   Future<void> deletePlaylist(String id) => call('deletePlaylist', {'id': id});
 
-  Future<void> star(String id) => call('star', {'id': id});
+  Future<void> star(String id) => _command('star', {'id': id});
 
-  Future<void> unstar(String id) => call('unstar', {'id': id});
+  Future<void> unstar(String id) => _command('unstar', {'id': id});
 
   /// The `user` section of `getUser` for [username] (roles such as
   /// `adminRole`).
@@ -283,7 +301,7 @@ class SubsonicApi {
   Future<void> startScan() => call('startScan');
 
   Future<void> setRating(String id, int rating) =>
-      call('setRating', {'id': id, 'rating': rating});
+      _command('setRating', {'id': id, 'rating': rating});
 
   Future<void> scrobble({
     required String id,

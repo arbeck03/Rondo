@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/src/data/providers/download_database_provider.dart';
 import 'package:jplayer/src/data/providers/generated_playlist_database_provider.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
+import 'package:jplayer/src/data/providers/pending_changes_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/current_day_provider.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
@@ -9,6 +9,7 @@ import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/downloads_revision_provider.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
 import 'package:jplayer/src/domain/providers/instant_mix_provider.dart';
+import 'package:jplayer/src/domain/providers/offline_edits_provider.dart';
 import 'package:jplayer/src/domain/providers/on_repeat_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/todays_playlists_provider.dart';
@@ -52,12 +53,8 @@ class PlaylistSongsSource {
     }
   }
 
-  Future<List<LibraryItem>> downloadedSnapshot(String playlistId) async {
-    final downloaded = await _ref
-        .read(downloadDatabaseProvider)
-        .getDownloadedPlaylistSongs(playlistId);
-    return [for (final song in downloaded) song.item];
-  }
+  Future<List<LibraryItem>> downloadedSnapshot(String playlistId) =>
+      downloadedPlaylistWithEdits(_ref, playlistId);
 
   Future<List<LibraryItem>> _generatedSnapshot(String playlistId) async {
     final userId = _ref.read(currentUserProvider)?.userId;
@@ -118,6 +115,8 @@ downloadedPlaylistSongsProvider = FutureProvider.autoDispose.family((
   ref,
   playlistId,
 ) {
-  ref.watch(downloadsRevisionProvider);
+  ref
+    ..watch(downloadsRevisionProvider)
+    ..watch(pendingChangesProvider);
   return ref.watch(playlistSongsSourceProvider).downloadedSnapshot(playlistId);
 });

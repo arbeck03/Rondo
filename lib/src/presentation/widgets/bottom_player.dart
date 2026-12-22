@@ -21,7 +21,6 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
 import 'package:jplayer/src/presentation/widgets/position_slider.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
@@ -922,7 +921,6 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
       if (!ref.watch(ratingsEnabledProvider) || (song?.octoExternal ?? false)) {
         return const SizedBox.shrink();
       }
-      final isOffline = ref.watch(isOfflineProvider);
       final stars = RatingStars(
         rating: song?.userData.rating ?? 0,
         size: size,
@@ -930,7 +928,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
         touchPadding: touchPadding,
         color: _theme.colorScheme.primary,
         emptyColor: AppPalette.from(context).raised,
-        onChanged: song == null || isOffline
+        onChanged: song == null
             ? null
             : (rating) => _onRateCurrent(song, rating),
       );

@@ -988,7 +988,7 @@ class _ContextMenuActions {
     icon: const Icon(CupertinoIcons.text_badge_plus),
     label: const Text('Add to playlist'),
     run: () async {
-      if (_guardOffline()) return;
+      if (item.octoExternal && _guardOffline()) return;
       final playlist = await showPlaylistPicker(context);
       if (playlist == null || !_mounted) return;
       final List<List<LibraryItem>> batches;
@@ -1040,8 +1040,13 @@ class _ContextMenuActions {
         return;
       }
       ref.read(downloadSyncProvider).syncPlaylist(playlist.id);
+      final waiting = ref
+          .read(pendingChangesProvider.notifier)
+          .hasPlaylistEdits(playlist.id);
       _showSnackBar(
-        item.kind == ItemKind.song
+        waiting
+            ? 'Added. The server gets it when it is back.'
+            : item.kind == ItemKind.song
             ? 'Successfully added to playlist'
             : 'Added $added songs to playlist',
       );
@@ -1326,7 +1331,8 @@ class _ContextMenuActions {
         isFavorite ? 'Remove from favourites' : 'Add to favourites',
       ),
       run: () async {
-        if (_guardOffline()) return;
+        // A song from Octo is saved by its server at once.
+        if (item.octoExternal && _guardOffline()) return;
         await onLike(item);
       },
     );

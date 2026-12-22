@@ -19,6 +19,7 @@ export 'downloaded_playlists_provider.dart';
 export 'downloaded_songs_provider.dart';
 export 'downloads_revision_provider.dart';
 export 'favourites_provider.dart';
+export 'offline_edits_provider.dart';
 export 'forward_cache_provider.dart';
 export 'full_album_provider.dart';
 export 'genre_albums_provider.dart';

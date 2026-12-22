@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/downloads/download_paths.dart';
+import 'package:jplayer/src/core/offline/pending_changes.dart';
+import 'package:jplayer/src/data/providers/pending_changes_provider.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/data/storages/instant_mix_database.dart';
 import 'package:jplayer/src/data/storages/pins_database.dart';
@@ -10,6 +12,7 @@ import 'package:jplayer/src/data/storages/playlist_cover_files.dart';
 import 'package:jplayer/src/data/storages/queue_cache_database.dart';
 import 'package:jplayer/src/data/storages/resume_point_database.dart';
 import 'package:jplayer/src/data/storages/smart_playlist_database.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 typedef DownloadSummary = ({int songs, int bytes});
 
@@ -35,6 +38,18 @@ class ServerDataCleaner {
     );
   }
 
+  /// The changes that still waited for this server, for every user of it.
+  Future<void> _forgetOfflineEdits() async {
+    final prefs = await SharedPreferences.getInstance();
+    final prefixes = [
+      PendingChanges.storageKeyFor(_database.serverId, ''),
+      KnownPlaylists.keyFor(_database.serverId, ''),
+    ];
+    for (final key in prefs.getKeys().toList()) {
+      if (prefixes.any(key.startsWith)) await prefs.remove(key);
+    }
+  }
+
   Future<void> deleteAll() async {
     if (!_scoped) return;
     await DownloadPaths.init();
@@ -57,6 +72,7 @@ class ServerDataCleaner {
     await PlaylistCoverDatabase(_database).deleteAll();
     await SmartPlaylistDatabase(_database).deleteAll();
     await PlaybackStorage().clear(_database.serverId);
+    await _forgetOfflineEdits();
     try {
       await _coverFiles.deleteServer(_database.serverId);
     } on Object {

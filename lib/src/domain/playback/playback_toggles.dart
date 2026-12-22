@@ -34,7 +34,7 @@ class PlaybackToggles {
     final state = _ref.read(playbackProvider);
     final index = state.currentMediaIndex;
     final song = index == null ? null : state.songs.elementAtOrNull(index);
-    if (song == null || _ref.read(isOfflineProvider)) return;
+    if (song == null) return;
     if (song.octoExternal) {
       await _ref.read(barControlsProvider).toggleFavourite(song);
       return;
