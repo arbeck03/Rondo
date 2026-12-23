@@ -83,7 +83,7 @@ void main() {
         await widgetTester.tap(
           find.descendant(
             of: confirmationDialogFinder,
-            matching: find.widgetWithText(AdaptiveDialogAction, 'Yes'),
+            matching: find.text('Remove'),
           ),
         );
         await widgetTester.pumpAndSettle();
@@ -101,7 +101,7 @@ void main() {
         await widgetTester.tap(find.byKey(keys.deleteButton));
         await widgetTester.pumpAndSettle();
         await widgetTester.tap(
-          find.widgetWithText(AdaptiveDialogAction, 'Yes'),
+          find.text('Remove'),
         );
         await widgetTester.pumpAndSettle();
 

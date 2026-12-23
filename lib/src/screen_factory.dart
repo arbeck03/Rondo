@@ -150,7 +150,7 @@ class ScreenFactory {
     BuildContext context,
     GoRouterState router,
   ) {
-    return const NoTransitionPage(
+    return const CupertinoPage(
       child: DownloadsPage(),
     );
   }
@@ -179,6 +179,15 @@ class ScreenFactory {
   ) {
     return const NoTransitionPage(
       child: BrowsePage(),
+    );
+  }
+
+  Page<void> searchPage(
+    BuildContext context,
+    GoRouterState router,
+  ) {
+    return const NoTransitionPage(
+      child: SearchPage(),
     );
   }
 
@@ -259,7 +268,7 @@ class ScreenFactory {
     BuildContext context,
     GoRouterState router,
   ) {
-    return const NoTransitionPage(
+    return const CupertinoPage(
       child: QueueCachePage(),
     );
   }
@@ -268,7 +277,7 @@ class ScreenFactory {
     BuildContext context,
     GoRouterState router,
   ) {
-    return const NoTransitionPage(
+    return const CupertinoPage(
       child: TasteProfilePage(),
     );
   }
@@ -277,7 +286,7 @@ class ScreenFactory {
     BuildContext context,
     GoRouterState router,
   ) {
-    return const NoTransitionPage(
+    return const CupertinoPage(
       child: DevQueuesPage(),
     );
   }
@@ -286,7 +295,7 @@ class ScreenFactory {
     BuildContext context,
     GoRouterState router,
   ) {
-    return const NoTransitionPage(
+    return const CupertinoPage(
       child: ColorPalettePage(),
     );
   }
@@ -321,7 +330,7 @@ class ScreenFactory {
     BuildContext context,
     GoRouterState router,
   ) {
-    return const NoTransitionPage(
+    return const CupertinoPage(
       child: SettingsPage(),
     );
   }

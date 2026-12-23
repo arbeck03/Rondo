@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 
@@ -105,39 +106,18 @@ class _DownloadedItemViewState extends ConsumerState<DownloadedItemView> {
   var _isBusy = false;
 
   Future<void> _onDeletePressed() async {
-    final shouldDelete = await showAppDialog<bool>(
+    final shouldDelete = await showConfirmDialog(
       context,
-      builder: (context) => AlertDialog.adaptive(
-        key: widget.testKeys?.confirmationDialog,
-        title: Text.rich(
-          TextSpan(
-            text: 'Delete ',
-            children: [
-              TextSpan(
-                text: '"${widget.item.name}"',
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const TextSpan(text: '?'),
-            ],
-          ),
-          textAlign: TextAlign.center,
-        ),
-        actions: [
-          AdaptiveDialogAction(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('No'),
-          ),
-          AdaptiveDialogAction(
-            onPressed: () => Navigator.of(context).pop(true),
-            isDestructiveAction: true,
-            child: const Text('Yes'),
-          ),
-        ],
-      ),
+      dialogKey: widget.testKeys?.confirmationDialog,
+      title: 'Remove ${widget.item.name} from this phone?',
+      message:
+          'It stays in your library and on your server, and plays whenever '
+          'you’re connected.',
+      cancelLabel: 'Keep it',
+      confirmLabel: 'Remove',
+      destructive: true,
     );
-    if ((shouldDelete ?? false) && mounted) {
+    if (shouldDelete && mounted) {
       final messenger = ScaffoldMessenger.maybeOf(context);
       setState(() => _isBusy = true);
       await widget.onDelete?.call();

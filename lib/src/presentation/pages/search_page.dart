@@ -1,0 +1,164 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/config/routes.dart';
+import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
+import 'package:jplayer/src/presentation/widgets/search/search_filter_bar.dart';
+import 'package:jplayer/src/presentation/widgets/search/search_history_sliver.dart';
+import 'package:jplayer/src/presentation/widgets/search/search_scope_results_sliver.dart';
+import 'package:jplayer/src/presentation/widgets/widgets.dart';
+
+/// The Search tab: the field, then what was looked for before, or the
+/// results of what is typed (`Search`, `Results`).
+class SearchPage extends ConsumerStatefulWidget {
+  const SearchPage({super.key});
+
+  @override
+  ConsumerState<SearchPage> createState() => _SearchPageState();
+}
+
+class _SearchPageState extends ConsumerState<SearchPage> {
+  final _controller = TextEditingController();
+  final _focus = FocusNode();
+  final _scroll = ScrollController();
+  Timer? _debounce;
+  var _query = '';
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller.dispose();
+    _focus.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Runs [query] now, without the typing delay.
+  void _run(String query) {
+    final trimmed = query.trim();
+    _debounce?.cancel();
+    setState(() => _query = trimmed);
+    ref.read(searchProvider.notifier).state = trimmed;
+    ref.read(searchHistoryProvider.notifier).addQuery(trimmed);
+  }
+
+  void _onChanged(String text) {
+    setState(() => _query = text.trim());
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 500), () {
+      if (mounted) ref.read(searchProvider.notifier).state = text.trim();
+    });
+  }
+
+  /// A recent search: tapping the row searches it, the arrow puts it in the
+  /// field to keep typing.
+  void _onRecentPicked(String query, {required bool run}) {
+    _controller.value = TextEditingValue(
+      text: query,
+      selection: TextSelection.collapsed(offset: query.length),
+    );
+    if (run) {
+      _focus.unfocus();
+      _run(query);
+    } else {
+      _focus.requestFocus();
+      _onChanged(query);
+    }
+  }
+
+  void _clear() {
+    _debounce?.cancel();
+    _controller.clear();
+    setState(() => _query = '');
+    ref.read(searchProvider.notifier).state = null;
+    ref.read(searchScopeProvider.notifier).state = SearchScope.all;
+    ref.read(searchFiltersProvider.notifier).state = const SearchFilters();
+  }
+
+  /// Back empties the field first, then leaves for Home.
+  void _onBack() {
+    if (_controller.text.isNotEmpty) return _clear();
+    _focus.unfocus();
+    StatefulNavigationShell.maybeOf(
+      context,
+    )?.goBranch(ShellBranch.home.index);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(searchTabReselectedProvider, (_, _) {
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+      _focus.requestFocus();
+    });
+    final s = S.of(context);
+    final edge = TabletLayout.of(context) ? TabletLayout.edge : 20.0;
+    final pending = _query != (ref.watch(searchProvider)?.trim() ?? '');
+    final category = ref.watch(searchScopeProvider).category;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBack();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_query.isEmpty)
+                ScreenTitle(s.tabSearch)
+              else
+                const SizedBox(height: 24),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: edge),
+                child: RondoSearchField(
+                  controller: _controller,
+                  focusNode: _focus,
+                  hint: s.searchHint,
+                  onChanged: _onChanged,
+                  onSubmitted: _run,
+                  onCleared: _clear,
+                ),
+              ),
+              Expanded(
+                child: CustomScrollView(
+                  controller: _scroll,
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  slivers: [
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(edge, 10, edge, 0),
+                      sliver: _query.isEmpty
+                          ? SearchHistorySliver(onQueryPicked: _onRecentPicked)
+                          : SliverMainAxisGroup(
+                              slivers: [
+                                const SliverToBoxAdapter(
+                                  child: SearchFilterBar(),
+                                ),
+                                if (category == null)
+                                  SearchResultsSliver(isPending: pending)
+                                else
+                                  SearchScopeResultsSliver(
+                                    category: category,
+                                    isPending: pending,
+                                  ),
+                              ],
+                            ),
+                    ),
+                    const SliverBarInset(),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

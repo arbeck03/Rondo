@@ -147,6 +147,7 @@ class _ScrollablePageScaffoldState extends State<ScrollablePageScaffold> {
   };
 
   Widget _scrollLayer(double top) => SafeArea(
+    bottom: false,
     child: MediaQuery(
       data: _mediaQuery.copyWith(padding: EdgeInsets.only(top: top)),
       child: CustomScrollbar(
@@ -168,7 +169,10 @@ class _ScrollablePageScaffoldState extends State<ScrollablePageScaffold> {
                 sliver: sliver,
               ),
             SliverToBoxAdapter(
-              child: SizedBox(height: widget.contentPadding.bottom),
+              child: SizedBox(
+                height:
+                    widget.contentPadding.bottom + _mediaQuery.padding.bottom,
+              ),
             ),
           ],
         ),
@@ -196,7 +200,9 @@ class _ScrollablePageScaffoldState extends State<ScrollablePageScaffold> {
             right: 0,
             height: _appBarHeight,
             child: MediaQuery(
-              data: _mediaQuery.copyWith(textScaler: TextScaler.noScaling),
+              data: _mediaQuery.copyWith(
+                textScaler: _mediaQuery.textScaler.clamp(maxScaleFactor: 1.3),
+              ),
               child: _appBar(),
             ),
           ),

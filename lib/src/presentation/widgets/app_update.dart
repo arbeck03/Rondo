@@ -85,11 +85,12 @@ class AppUpdateBanner extends ConsumerWidget {
     if (release == null) return const SizedBox.shrink();
     return SafeArea(
       bottom: false,
+      top: false,
       child: NoticeBanner(
-        icon: Icons.system_update_rounded,
-        message: update.phase == UpdatePhase.downloading
+        icon: RondoIcons.download,
+        title: update.phase == UpdatePhase.downloading
             ? 'Downloading Rondo ${release.version}'
-            : 'Rondo ${release.version} is available',
+            : 'Rondo ${release.version} is ready',
         actions: [
           if (!update.busy)
             (
@@ -129,7 +130,7 @@ class AppUpdateSheet extends ConsumerWidget {
           SheetTitle(
             release == null
                 ? 'Rondo is up to date'
-                : 'Rondo ${release.version} is available',
+                : 'Rondo ${release.version} is ready',
           ),
           if (release != null && release.notes.isNotEmpty)
             Flexible(

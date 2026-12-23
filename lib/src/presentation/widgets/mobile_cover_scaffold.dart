@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/widgets/blurred_cover_art.dart';
 import 'package:jplayer/src/presentation/widgets/custom_scrollbar.dart';
 import 'package:jplayer/src/presentation/widgets/gradient_background.dart';
@@ -155,6 +156,7 @@ class _MobileCoverScaffoldState extends State<MobileCoverScaffold> {
                 ),
               ),
               ...widget.slivers,
+              const SliverBarInset(),
             ],
           ),
         ),

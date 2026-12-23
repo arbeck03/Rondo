@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/presentation/widgets/top_messenger.dart';
+import 'package:jplayer/src/presentation/widgets/bar_messenger.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
@@ -155,78 +155,8 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
                   name: Routes.home.name,
                   pageBuilder: widget.screenFactory.homePage,
                   routes: [
-                    GoRoute(
-                      path: Routes.homeAlbum.path,
-                      name: Routes.homeAlbum.name,
-                      pageBuilder: widget.screenFactory.albumPage,
-                    ),
-                    GoRoute(
-                      path: Routes.homeArtist.path,
-                      name: Routes.homeArtist.name,
-                      pageBuilder: widget.screenFactory.artistPage,
-                    ),
-                    GoRoute(
-                      path: Routes.homeArtistPopular.path,
-                      name: Routes.homeArtistPopular.name,
-                      pageBuilder: widget.screenFactory.artistPopularPage,
-                    ),
-                    GoRoute(
-                      path: Routes.homeArtistDiscography.path,
-                      name: Routes.homeArtistDiscography.name,
-                      pageBuilder: widget.screenFactory.artistDiscographyPage,
-                    ),
-                    GoRoute(
-                      path: Routes.homeCatalogArtist.path,
-                      name: Routes.homeCatalogArtist.name,
-                      pageBuilder: widget.screenFactory.catalogArtistPage,
-                    ),
-                    GoRoute(
-                      path: Routes.homeCatalogAlbum.path,
-                      name: Routes.homeCatalogAlbum.name,
-                      pageBuilder: widget.screenFactory.catalogAlbumPage,
-                    ),
-                    GoRoute(
-                      path: Routes.homePlaylist.path,
-                      name: Routes.homePlaylist.name,
-                      pageBuilder: widget.screenFactory.playlistPage,
-                    ),
-                    GoRoute(
-                      path: Routes.homeGenre.path,
-                      name: Routes.homeGenre.name,
-                      pageBuilder: widget.screenFactory.genrePage,
-                    ),
-                    GoRoute(
-                      path: Routes.homeGeneratedPlaylist.path,
-                      name: Routes.homeGeneratedPlaylist.name,
-                      pageBuilder: widget.screenFactory.generatedPlaylistPage,
-                    ),
-                    GoRoute(
-                      path: Routes.homeInstantMix.path,
-                      name: Routes.homeInstantMix.name,
-                      pageBuilder: widget.screenFactory.instantMixPage,
-                    ),
-                    GoRoute(
-                      path: Routes.homeOnRepeat.path,
-                      name: Routes.homeOnRepeat.name,
-                      pageBuilder: widget.screenFactory.onRepeatPage,
-                    ),
-                    GoRoute(
-                      path: Routes.homeStats.path,
-                      name: Routes.homeStats.name,
-                      pageBuilder: widget.screenFactory.statsPage,
-                    ),
-                    GoRoute(
-                      path: Routes.homeFavourites.path,
-                      name: Routes.homeFavourites.name,
-                      pageBuilder: widget.screenFactory.favouritesPage,
-                      routes: [
-                        GoRoute(
-                          path: Routes.homeFavouriteSongs.path,
-                          name: Routes.homeFavouriteSongs.name,
-                          pageBuilder: widget.screenFactory.favouriteSongsPage,
-                        ),
-                      ],
-                    ),
+                    ..._contentRoutes(ShellBranch.home),
+                    _settingsRoute(),
                   ],
                 ),
               ],
@@ -238,55 +168,11 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
                   name: Routes.browse.name,
                   pageBuilder: widget.screenFactory.browsePage,
                   routes: [
+                    ..._contentRoutes(ShellBranch.library),
                     GoRoute(
-                      path: Routes.album.path,
-                      name: Routes.album.name,
-                      pageBuilder: widget.screenFactory.albumPage,
-                    ),
-                    GoRoute(
-                      path: Routes.artist.path,
-                      name: Routes.artist.name,
-                      pageBuilder: widget.screenFactory.artistPage,
-                    ),
-                    GoRoute(
-                      path: Routes.artistPopular.path,
-                      name: Routes.artistPopular.name,
-                      pageBuilder: widget.screenFactory.artistPopularPage,
-                    ),
-                    GoRoute(
-                      path: Routes.artistDiscography.path,
-                      name: Routes.artistDiscography.name,
-                      pageBuilder: widget.screenFactory.artistDiscographyPage,
-                    ),
-                    GoRoute(
-                      path: Routes.catalogArtist.path,
-                      name: Routes.catalogArtist.name,
-                      pageBuilder: widget.screenFactory.catalogArtistPage,
-                    ),
-                    GoRoute(
-                      path: Routes.catalogAlbum.path,
-                      name: Routes.catalogAlbum.name,
-                      pageBuilder: widget.screenFactory.catalogAlbumPage,
-                    ),
-                    GoRoute(
-                      path: Routes.playlist.path,
-                      name: Routes.playlist.name,
-                      pageBuilder: widget.screenFactory.playlistPage,
-                    ),
-                    GoRoute(
-                      path: Routes.genre.path,
-                      name: Routes.genre.name,
-                      pageBuilder: widget.screenFactory.genrePage,
-                    ),
-                    GoRoute(
-                      path: Routes.instantMix.path,
-                      name: Routes.instantMix.name,
-                      pageBuilder: widget.screenFactory.instantMixPage,
-                    ),
-                    GoRoute(
-                      path: Routes.searchResults.path,
-                      name: Routes.searchResults.name,
-                      pageBuilder: widget.screenFactory.searchResultsPage,
+                      path: Routes.downloads.path,
+                      name: Routes.downloads.name,
+                      pageBuilder: widget.screenFactory.downloadsPage,
                     ),
                   ],
                 ),
@@ -295,45 +181,10 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
             StatefulShellBranch(
               routes: [
                 GoRoute(
-                  path: Routes.settings.path,
-                  name: Routes.settings.name,
-                  pageBuilder: widget.screenFactory.settingsPage,
-                  routes: [
-                    GoRoute(
-                      path: Routes.settingsSection.path,
-                      name: Routes.settingsSection.name,
-                      pageBuilder: widget.screenFactory.settingsSectionPage,
-                    ),
-                    GoRoute(
-                      path: Routes.palette.path,
-                      name: Routes.palette.name,
-                      pageBuilder: widget.screenFactory.palettePage,
-                    ),
-                    GoRoute(
-                      path: Routes.queueCache.path,
-                      name: Routes.queueCache.name,
-                      pageBuilder: widget.screenFactory.queueCachePage,
-                    ),
-                    GoRoute(
-                      path: Routes.tasteProfile.path,
-                      name: Routes.tasteProfile.name,
-                      pageBuilder: widget.screenFactory.tasteProfilePage,
-                    ),
-                    GoRoute(
-                      path: Routes.devQueues.path,
-                      name: Routes.devQueues.name,
-                      pageBuilder: widget.screenFactory.devQueuesPage,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            StatefulShellBranch(
-              routes: [
-                GoRoute(
-                  path: Routes.downloads.path,
-                  name: Routes.downloads.name,
-                  pageBuilder: widget.screenFactory.downloadsPage,
+                  path: Routes.search.path,
+                  name: Routes.search.name,
+                  pageBuilder: widget.screenFactory.searchPage,
+                  routes: _contentRoutes(ShellBranch.search),
                 ),
               ],
             ),
@@ -363,6 +214,61 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
         return null;
       },
       refreshListenable: _authState,
+    );
+  }
+
+  /// The pages every tab can open, named for [branch].
+  List<GoRoute> _contentRoutes(ShellBranch branch) {
+    final screens = widget.screenFactory;
+    GoRoute page(
+      Routes route,
+      GoRouterPageBuilder builder, [
+      List<GoRoute> routes = const [],
+    ]) => GoRoute(
+      path: route.path,
+      name: branch.nameOf(route),
+      pageBuilder: builder,
+      routes: routes,
+    );
+    return [
+      page(Routes.album, screens.albumPage),
+      page(Routes.artist, screens.artistPage),
+      page(Routes.artistPopular, screens.artistPopularPage),
+      page(Routes.artistDiscography, screens.artistDiscographyPage),
+      page(Routes.catalogArtist, screens.catalogArtistPage),
+      page(Routes.catalogAlbum, screens.catalogAlbumPage),
+      page(Routes.playlist, screens.playlistPage),
+      page(Routes.genre, screens.genrePage),
+      page(Routes.generatedPlaylist, screens.generatedPlaylistPage),
+      page(Routes.instantMix, screens.instantMixPage),
+      page(Routes.onRepeat, screens.onRepeatPage),
+      page(Routes.stats, screens.statsPage),
+      page(Routes.searchResults, screens.searchResultsPage),
+      page(Routes.favourites, screens.favouritesPage, [
+        page(Routes.favouriteSongs, screens.favouriteSongsPage),
+      ]),
+    ];
+  }
+
+  /// Settings open from Home and stay in its tab.
+  GoRoute _settingsRoute() {
+    final screens = widget.screenFactory;
+    GoRoute page(Routes route, GoRouterPageBuilder builder) => GoRoute(
+      path: route.path,
+      name: route.name,
+      pageBuilder: builder,
+    );
+    return GoRoute(
+      path: Routes.settings.path,
+      name: Routes.settings.name,
+      pageBuilder: screens.settingsPage,
+      routes: [
+        page(Routes.settingsSection, screens.settingsSectionPage),
+        page(Routes.palette, screens.palettePage),
+        page(Routes.queueCache, screens.queueCachePage),
+        page(Routes.tasteProfile, screens.tasteProfilePage),
+        page(Routes.devQueues, screens.devQueuesPage),
+      ],
     );
   }
 
@@ -458,7 +364,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
         final body = supportsLandscapePlayer
             ? LandscapePlayerScope(child: child!)
             : child!;
-        return TopMessenger(
+        return BarMessenger(
           key: _scaffoldMessengerKey,
           child: !ref.watch(usesSystemVolumeProvider) && !kDebugMode
               ? body

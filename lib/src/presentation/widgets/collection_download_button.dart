@@ -3,13 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/download_activity_provider.dart';
 import 'package:jplayer/src/domain/providers/download_badge_provider.dart';
 import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
 import 'package:jplayer/src/domain/providers/downloads_revision_provider.dart';
-import 'package:jplayer/src/presentation/widgets/adaptive_dialog_action.dart';
-import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
@@ -251,37 +250,18 @@ class _CollectionDownloadButtonState
   Future<void> _cancel() => _delete();
 
   Future<void> _remove() async {
-    final shouldDelete = await showAppDialog<bool>(
+    final shouldDelete = await showConfirmDialog(
       context,
-      builder: (context) => AlertDialog.adaptive(
-        key: widget.testKeys?.confirmationDialog,
-        title: Text.rich(
-          TextSpan(
-            text: 'Delete downloaded ',
-            children: [
-              TextSpan(
-                text: '"${item.name}"',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const TextSpan(text: '?'),
-            ],
-          ),
-          textAlign: TextAlign.center,
-        ),
-        actions: [
-          AdaptiveDialogAction(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('No'),
-          ),
-          AdaptiveDialogAction(
-            onPressed: () => Navigator.of(context).pop(true),
-            isDestructiveAction: true,
-            child: const Text('Yes'),
-          ),
-        ],
-      ),
+      dialogKey: widget.testKeys?.confirmationDialog,
+      title: 'Remove ${item.name} from this phone?',
+      message:
+          'It stays in your library and on your server, and plays whenever '
+          'you’re connected.',
+      cancelLabel: 'Keep it',
+      confirmLabel: 'Remove',
+      destructive: true,
     );
-    if (!(shouldDelete ?? false) || !mounted) return;
+    if (!shouldDelete || !mounted) return;
     await _delete();
     if (mounted) _notify('Successfully deleted $_noun');
   }

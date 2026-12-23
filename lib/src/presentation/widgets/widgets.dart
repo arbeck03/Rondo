@@ -11,6 +11,7 @@ export 'artist_avatar_card.dart';
 export 'artist_header_app_bar.dart';
 export 'audio_quality_badge.dart';
 export 'aurora_background.dart';
+export 'bar_messenger.dart';
 export 'blurred_cover_art.dart';
 export 'bottom_player.dart';
 export 'catalog_actions.dart';

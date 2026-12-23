@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/src/presentation/widgets/adaptive_dialog_action.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 
 class QuickConnectDialog extends ConsumerStatefulWidget {
@@ -47,8 +47,8 @@ class _QuickConnectDialogState extends ConsumerState<QuickConnectDialog> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return AlertDialog.adaptive(
-      title: const Text('Quick Connect'),
+    return RondoDialog(
+      title: 'Quick Connect',
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -109,11 +109,7 @@ class _QuickConnectDialogState extends ConsumerState<QuickConnectDialog> {
         ],
       ),
       actions: [
-        AdaptiveDialogAction(
-          onPressed: _cancel,
-          isDefaultAction: true,
-          child: const Text('Cancel'),
-        ),
+        SecondaryButton(label: 'Cancel', expand: true, onPressed: _cancel),
       ],
     );
   }

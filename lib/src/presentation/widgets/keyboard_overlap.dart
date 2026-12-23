@@ -35,10 +35,47 @@ class _RenderSizeReporter extends RenderProxyBox {
   }
 }
 
+/// Gives [child], the pages, its bottom padding while the bar floats over
+/// them: [barExtent] of the screen's bottom is covered by the bar. An open
+/// keyboard covers the bar, so then only what the bar sticks out remains.
+class BarOverlap extends StatelessWidget {
+  const BarOverlap({
+    required this.barExtent,
+    required this.child,
+    this.removeTop = false,
+    super.key,
+  });
+
+  final ValueListenable<double> barExtent;
+  final Widget child;
+
+  /// Drops the top padding, when a banner above already covers the status
+  /// bar.
+  final bool removeTop;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: barExtent,
+    builder: (context, bar, child) {
+      final media = MediaQuery.of(context);
+      final adjusted = media.copyWith(
+        padding: media.padding.copyWith(
+          bottom: max(0, bar - media.viewInsets.bottom),
+        ),
+      );
+      return MediaQuery(
+        data: removeTop ? adjusted.removePadding(removeTop: true) : adjusted,
+        child: child!,
+      );
+    },
+    child: child,
+  );
+}
+
 /// Tells [child] only about the part of the keyboard that covers it.
 ///
-/// The shell does not resize for the keyboard: the keyboard slides over the
-/// tab bar and mini player, which sit below the pages. Pages still need to
+/// For the tablet layout, where the player bar sits below the pages. The
+/// shell does not resize for the keyboard: it slides over that bar. Pages still need to
 /// make room for the rest of the keyboard, so their bottom view inset becomes
 /// the keyboard height minus [coveredBelow], the height of what sits under
 /// them. Resizing the whole shell instead squeezed a page between the

@@ -38,7 +38,9 @@ class MessageLookup extends MessageLookupByLibrary {
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "addFavourite": MessageLookupByLibrary.simpleMessage("Add to favourites"),
+    "back": MessageLookupByLibrary.simpleMessage("Back"),
     "cancel": MessageLookupByLibrary.simpleMessage("Cancel"),
+    "clear": MessageLookupByLibrary.simpleMessage("Clear"),
     "close": MessageLookupByLibrary.simpleMessage("Close"),
     "closePlayer": MessageLookupByLibrary.simpleMessage("Close player"),
     "couldNotLoadLibraries": MessageLookupByLibrary.simpleMessage(
@@ -47,11 +49,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "couldNotLoadLyrics": MessageLookupByLibrary.simpleMessage(
       "Couldn\'t load lyrics",
     ),
+    "dismiss": MessageLookupByLibrary.simpleMessage("Dismiss"),
     "dragToReorder": m0,
     "enterServerAddress": MessageLookupByLibrary.simpleMessage(
       "Enter a server address",
     ),
     "goOffline": MessageLookupByLibrary.simpleMessage("Go offline"),
+    "goOnline": MessageLookupByLibrary.simpleMessage("Go online"),
     "hideLyrics": MessageLookupByLibrary.simpleMessage("Hide lyrics"),
     "infinitePlayback": MessageLookupByLibrary.simpleMessage(
       "Infinite playback",
@@ -79,8 +83,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "notInLibraryHint": MessageLookupByLibrary.simpleMessage(
       "This item is not hosted in your Navidrome library. It streams on demand.",
     ),
+    "offlineByChoice": MessageLookupByLibrary.simpleMessage(
+      "You’re offline by choice",
+    ),
     "offlineLibraries": MessageLookupByLibrary.simpleMessage(
       "You\'re offline, so your libraries can\'t be loaded.",
+    ),
+    "onThisPhone": MessageLookupByLibrary.simpleMessage("On this phone"),
+    "onlySavedPlays": MessageLookupByLibrary.simpleMessage(
+      "Only saved music plays",
     ),
     "openPlayer": MessageLookupByLibrary.simpleMessage("Open player"),
     "optionsFor": m1,
@@ -112,10 +123,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "retry": MessageLookupByLibrary.simpleMessage("Retry"),
     "save": MessageLookupByLibrary.simpleMessage("Save"),
     "saved": MessageLookupByLibrary.simpleMessage("Saved"),
+    "savedStillPlays": MessageLookupByLibrary.simpleMessage(
+      "What’s on this phone still plays",
+    ),
     "scanAgain": MessageLookupByLibrary.simpleMessage("Scan again"),
+    "searchHint": MessageLookupByLibrary.simpleMessage(
+      "Songs, albums, lyrics, artists",
+    ),
     "seeAll": MessageLookupByLibrary.simpleMessage("See all"),
     "selectLibrary": MessageLookupByLibrary.simpleMessage("Select Library"),
     "serverFound": m3,
+    "serverSilentNotice": MessageLookupByLibrary.simpleMessage(
+      "Your server isn’t answering",
+    ),
     "serverUrl": MessageLookupByLibrary.simpleMessage("Server URL"),
     "serverUrlAndLoginRequired": MessageLookupByLibrary.simpleMessage(
       "Server URL and login are required",
@@ -126,6 +146,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "serverUrlRequired": MessageLookupByLibrary.simpleMessage(
       "Server URL is required",
     ),
+    "settings": MessageLookupByLibrary.simpleMessage("Settings"),
     "shuffle": MessageLookupByLibrary.simpleMessage("Shuffle"),
     "signIn": MessageLookupByLibrary.simpleMessage("Sign In"),
     "signInSubtitle": MessageLookupByLibrary.simpleMessage(
@@ -143,10 +164,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "stopIn": MessageLookupByLibrary.simpleMessage("Stop in"),
     "stopTimer": MessageLookupByLibrary.simpleMessage("Stop timer"),
     "switchServer": MessageLookupByLibrary.simpleMessage("Switch server"),
-    "tabBrowse": MessageLookupByLibrary.simpleMessage("Browse"),
-    "tabDownloads": MessageLookupByLibrary.simpleMessage("Downloads"),
     "tabHome": MessageLookupByLibrary.simpleMessage("Home"),
-    "tabSettings": MessageLookupByLibrary.simpleMessage("Settings"),
+    "tabLibrary": MessageLookupByLibrary.simpleMessage("Library"),
+    "tabSearch": MessageLookupByLibrary.simpleMessage("Search"),
     "trackOfCount": m6,
   };
 }

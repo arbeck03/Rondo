@@ -31,7 +31,7 @@ class SearchHistorySliver extends ConsumerWidget {
             child: SizedBox(
               height: 320,
               child: StateMessage(
-                icon: Icons.search,
+                icon: RondoIcons.search,
                 title: 'Search everything',
                 message: 'Playlists, albums, artists and songs.',
               ),
@@ -244,7 +244,7 @@ class _OpenedRow extends StatelessWidget {
               child: TitleLines(
                 title: item.name,
                 subtitle: _subtitle,
-                titleStyle: RondoText.rowTitleStrong,
+                titleStyle: RondoText.rowTitle,
                 titleColor: p.text,
               ),
             ),

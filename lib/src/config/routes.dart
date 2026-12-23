@@ -5,9 +5,9 @@ enum Routes {
   login('/login'),
   addServer('/add-server'),
   library('/library'),
-  settings('/settings'),
+  settings('settings'),
   settingsSection('section/:section'),
-  downloads('/downloads'),
+  downloads('downloads'),
   home('/home'),
   browse('/browse'),
   album('album'),
@@ -27,45 +27,61 @@ enum Routes {
   favouriteSongs('favourite-songs'),
   onRepeat('on-repeat'),
   instantMix('instant-mix'),
-  homeAlbum('album'),
-  homeArtist('artist'),
-  homeArtistPopular('artist-popular'),
-  homeArtistDiscography('artist-discography'),
-  homeCatalogArtist('catalog-artist'),
-  homeCatalogAlbum('catalog-album'),
-  homeGenre('genre'),
-  homeGeneratedPlaylist('generated-playlist'),
-  homeInstantMix('instant-mix'),
-  homePlaylist('playlist'),
-  homeFavourites('favourites'),
-  homeFavouriteSongs('favourite-songs'),
-  homeOnRepeat('on-repeat'),
-  homeStats('stats');
+  generatedPlaylist('generated-playlist'),
+  stats('stats'),
+  search('/search');
 
   const Routes(this.path);
 
   final String path;
 }
 
-String branchAwareName(BuildContext context, Routes route) {
-  final inHomeBranch = GoRouterState.of(
-    context,
-  ).matchedLocation.startsWith(Routes.home.path);
-  if (!inHomeBranch) return route.name;
+/// The three tabs of the bar, in their order there. Each keeps its own
+/// stack of pages.
+enum ShellBranch {
+  home(Routes.home),
+  library(Routes.browse),
+  search(Routes.search);
 
-  return switch (route) {
-    Routes.album => Routes.homeAlbum.name,
-    Routes.artist => Routes.homeArtist.name,
-    Routes.artistPopular => Routes.homeArtistPopular.name,
-    Routes.artistDiscography => Routes.homeArtistDiscography.name,
-    Routes.catalogArtist => Routes.homeCatalogArtist.name,
-    Routes.catalogAlbum => Routes.homeCatalogAlbum.name,
-    Routes.genre => Routes.homeGenre.name,
-    Routes.playlist => Routes.homePlaylist.name,
-    Routes.favourites => Routes.homeFavourites.name,
-    Routes.favouriteSongs => Routes.homeFavouriteSongs.name,
-    Routes.onRepeat => Routes.homeOnRepeat.name,
-    Routes.instantMix => Routes.homeInstantMix.name,
-    _ => route.name,
+  const ShellBranch(this.root);
+
+  final Routes root;
+
+  /// The tab a [location] belongs to; Library for pages outside the tabs.
+  static ShellBranch of(String location) => values.firstWhere(
+    (branch) => location.startsWith(branch.root.path),
+    orElse: () => library,
+  );
+
+  /// The name of a [contentRoutes] page inside this tab: a route name can
+  /// exist only once.
+  String nameOf(Routes route) => switch (this) {
+    library => route.name,
+    _ => '$name${route.name[0].toUpperCase()}${route.name.substring(1)}',
   };
 }
+
+/// The pages that open inside whichever tab they are reached from.
+const contentRoutes = {
+  Routes.album,
+  Routes.artist,
+  Routes.artistPopular,
+  Routes.artistDiscography,
+  Routes.catalogArtist,
+  Routes.catalogAlbum,
+  Routes.playlist,
+  Routes.genre,
+  Routes.generatedPlaylist,
+  Routes.instantMix,
+  Routes.onRepeat,
+  Routes.stats,
+  Routes.searchResults,
+  Routes.favourites,
+  Routes.favouriteSongs,
+};
+
+/// The name of [route] in the tab [context] is in.
+String branchAwareName(BuildContext context, Routes route) =>
+    contentRoutes.contains(route)
+    ? ShellBranch.of(GoRouterState.of(context).matchedLocation).nameOf(route)
+    : route.name;

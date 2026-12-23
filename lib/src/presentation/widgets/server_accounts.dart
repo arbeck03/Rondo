@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/data/backend/server_type.dart';
 import 'package:jplayer/src/data/services/server_data_cleaner.dart';
 import 'package:jplayer/src/data/storages/account_store.dart';
 import 'package:jplayer/src/presentation/pages/queue_cache_page.dart';
 import 'package:jplayer/src/presentation/utils/server_logo.dart';
-import 'package:jplayer/src/presentation/widgets/adaptive_dialog_action.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
@@ -93,37 +93,20 @@ Future<void> confirmRemoveAccount(
   final auth = ref.read(authProvider.notifier);
   final summary = await ServerDataCleaner(account.serverId).downloads();
   if (!context.mounted) return;
-  final downloads = summary.songs == 0
-      ? ''
-      : ' Its ${summary.songs} downloaded '
-            '${summary.songs == 1 ? 'song' : 'songs'} '
-            '(${QueueCachePage.formatBytes(summary.bytes)}) '
-            'will be deleted from this device.';
-  final confirmed = await showAdaptiveDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog.adaptive(
-      title: Text(
-        'Log out of ${account.displayName}?',
-        textAlign: TextAlign.center,
-      ),
-      content: Text(
-        'You will be signed out of this server.$downloads',
-        textAlign: TextAlign.center,
-      ),
-      actions: [
-        AdaptiveDialogAction(
-          onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
-        ),
-        AdaptiveDialogAction(
-          onPressed: () => Navigator.of(context).pop(true),
-          isDestructiveAction: true,
-          child: const Text('Log out'),
-        ),
-      ],
-    ),
+  final confirmed = await showConfirmDialog(
+    context,
+    title: 'Log out of ${account.displayName}?',
+    message: summary.songs == 0
+        ? 'Nothing on the server changes.'
+        : '${summary.songs} ${summary.songs == 1 ? 'song' : 'songs'} saved '
+              'from it (${QueueCachePage.formatBytes(summary.bytes)}) '
+              '${summary.songs == 1 ? 'leaves' : 'leave'} this phone. '
+              'Nothing on the server changes.',
+    cancelLabel: 'Stay',
+    confirmLabel: 'Log out',
+    destructive: true,
   );
-  if (confirmed ?? false) await auth.removeAccount(account.serverId);
+  if (confirmed) await auth.removeAccount(account.serverId);
 }
 
 class _AccountRow extends StatelessWidget {

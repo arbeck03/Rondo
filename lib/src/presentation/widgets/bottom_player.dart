@@ -579,7 +579,6 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                   playing: isPlaying,
                   cover: image,
                   onOpen: _onExpand,
-                  onPrevious: ref.read(barControlsProvider).previous,
                   onPlayPause: ref.read(barControlsProvider).togglePlay,
                   onNext: ref.read(barControlsProvider).next,
                 ),

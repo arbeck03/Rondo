@@ -34,18 +34,6 @@
   "@tabHome": {
     "description": "Bottom tab: home page."
   },
-  "tabBrowse": "Browse",
-  "@tabBrowse": {
-    "description": "Bottom tab: the library browser."
-  },
-  "tabDownloads": "Downloads",
-  "@tabDownloads": {
-    "description": "Bottom tab: downloaded music."
-  },
-  "tabSettings": "Settings",
-  "@tabSettings": {
-    "description": "Bottom tab: settings."
-  },
   "play": "Play",
   "@play": {
     "description": "Button that starts playback."
@@ -345,5 +333,57 @@
   "notInLibraryHint": "This item is not hosted in your Navidrome library. It streams on demand.",
   "@notInLibraryHint": {
     "description": "Tooltip of the Not in library badge."
+  },
+  "tabLibrary": "Library",
+  "@tabLibrary": {
+    "description": "Tab of the bar: the music library."
+  },
+  "tabSearch": "Search",
+  "@tabSearch": {
+    "description": "Tab of the bar: search."
+  },
+  "settings": "Settings",
+  "@settings": {
+    "description": "Title of the settings and the button that opens them."
+  },
+  "onThisPhone": "On this phone",
+  "@onThisPhone": {
+    "description": "Page with saved music, and the button that opens it."
+  },
+  "searchHint": "Songs, albums, lyrics, artists",
+  "@searchHint": {
+    "description": "Hint of the empty search field."
+  },
+  "clear": "Clear",
+  "@clear": {
+    "description": "Empties a search field."
+  },
+  "back": "Back",
+  "@back": {
+    "description": "Button that goes back one page."
+  },
+  "serverSilentNotice": "Your server isn’t answering",
+  "@serverSilentNotice": {
+    "description": "Notice: the server cannot be reached."
+  },
+  "savedStillPlays": "What’s on this phone still plays",
+  "@savedStillPlays": {
+    "description": "Second line of the notice that the server is silent."
+  },
+  "offlineByChoice": "You’re offline by choice",
+  "@offlineByChoice": {
+    "description": "Notice while offline was switched on by hand."
+  },
+  "onlySavedPlays": "Only saved music plays",
+  "@onlySavedPlays": {
+    "description": "Second line of the offline-by-choice notice."
+  },
+  "goOnline": "Go online",
+  "@goOnline": {
+    "description": "Ends offline by choice."
+  },
+  "dismiss": "Dismiss",
+  "@dismiss": {
+    "description": "Closes a notice."
   }
 }

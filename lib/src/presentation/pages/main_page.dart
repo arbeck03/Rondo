@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/update/app_update.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
@@ -24,41 +25,45 @@ class MainPage extends ConsumerStatefulWidget {
 }
 
 class _MainPageState extends ConsumerState<MainPage> {
-  /// Branch index for each tab, in the design's order: Home, Browse,
-  /// Downloads, Settings. The router keeps Settings before Downloads.
-  static const _branchOfTab = [0, 1, 3, 2];
-
-  /// Heights of the mini player and tab bar, which the keyboard covers.
-  double _playerHeight = 0;
-  double _tabBarHeight = 0;
+  /// Height of the tablet's player bar, which the keyboard covers.
   final _coveredBelow = ValueNotifier<double>(0);
-
-  void _updateCovered() => _coveredBelow.value = _playerHeight + _tabBarHeight;
 
   @override
   void dispose() {
     _coveredBelow.dispose();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => rondoBarExtent.value = 0,
+    );
     super.dispose();
   }
 
   List<RondoTab> _tabs(S s) => [
     RondoTab(icon: RondoIcons.home, label: s.tabHome),
-    RondoTab(icon: RondoIcons.disc, label: s.tabBrowse),
-    RondoTab(icon: RondoIcons.download, label: s.tabDownloads),
-    RondoTab(icon: RondoIcons.sliders, label: s.tabSettings),
+    RondoTab(icon: RondoIcons.library, label: s.tabLibrary),
+    RondoTab(icon: RondoIcons.search, label: s.tabSearch),
   ];
 
   void _navigateToItem(int index) {
     ref.read(lyricsVisibleProvider.notifier).state = false;
-    if (index == 1) ref.read(browseTabSelectedProvider.notifier).state++;
-    widget.shell.goBranch(
-      index,
-      initialLocation: index == widget.shell.currentIndex,
-    );
+    final reselected = index == widget.shell.currentIndex;
+    if (index == ShellBranch.search.index && reselected) {
+      ref.read(searchTabReselectedProvider.notifier).state++;
+    }
+    widget.shell.goBranch(index, initialLocation: reselected);
   }
 
+  /// Android's back button on the first page of another tab goes to Home,
+  /// and from there out of the app. The Search page handles its own.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: widget.shell.currentIndex == ShellBranch.home.index,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) widget.shell.goBranch(ShellBranch.home.index);
+    },
+    child: _shell(context),
+  );
+
+  Widget _shell(BuildContext context) {
     final currentIndex = widget.shell.currentIndex;
     final isOffline = ref.watch(isOfflineProvider);
     final manualOffline = ref.watch(manualOfflineProvider);
@@ -77,12 +82,17 @@ class _MainPageState extends ConsumerState<MainPage> {
         : pluginNotice != null
         ? PluginNoticeBanner(notice: pluginNotice)
         : null;
+    final notice = banner == null
+        ? null
+        : SafeArea(
+            bottom: false,
+            minimum: const EdgeInsets.only(top: 8),
+            child: banner,
+          );
 
-    final selected = _branchOfTab.indexOf(currentIndex).clamp(0, 3);
     if (TabletLayout.of(context)) {
       // Tablet landscape: the rail on the left, the player bar under the
       // pages (`design/tablet/`).
-      _tabBarHeight = 0;
       return Scaffold(
         resizeToAvoidBottomInset: false,
         body: Row(
@@ -93,13 +103,13 @@ class _MainPageState extends ConsumerState<MainPage> {
                 for (final tab in _tabs(S.of(context)))
                   TabletRailItem(icon: tab.icon, label: tab.label),
               ],
-              selected: selected,
-              onSelected: (tab) => _navigateToItem(_branchOfTab[tab]),
+              selected: currentIndex,
+              onSelected: _navigateToItem,
             ),
             Expanded(
               child: Column(
                 children: [
-                  ?banner,
+                  ?notice,
                   Expanded(
                     child: KeyboardOverlap(
                       coveredBelow: _coveredBelow,
@@ -109,8 +119,8 @@ class _MainPageState extends ConsumerState<MainPage> {
                   ),
                   SizeReporter(
                     onHeight: (height) {
-                      _playerHeight = height;
-                      _updateCovered();
+                      _coveredBelow.value = height;
+                      if (mounted) rondoBarExtent.value = height;
                     },
                     child: const BottomPlayer(),
                   ),
@@ -122,39 +132,54 @@ class _MainPageState extends ConsumerState<MainPage> {
       );
     }
 
+    // The bar floats over the pages, which get its height as bottom padding
+    // and scroll behind it. The keyboard covers the bar.
     return Scaffold(
-      // The keyboard covers the mini player and tab bar; pages make room
-      // for the rest of it (KeyboardOverlap).
       resizeToAvoidBottomInset: false,
-      body: Column(
+      body: Stack(
         children: [
-          ?banner,
-          Expanded(
-            child: KeyboardOverlap(
-              coveredBelow: _coveredBelow,
-              removeTop: hasBanner,
-              child: AppUpdateHost(child: widget.shell),
+          Positioned.fill(
+            child: Column(
+              children: [
+                ?notice,
+                Expanded(
+                  child: BarOverlap(
+                    barExtent: rondoBarExtent,
+                    removeTop: hasBanner,
+                    child: AppUpdateHost(child: widget.shell),
+                  ),
+                ),
+              ],
             ),
           ),
-          SizeReporter(
-            onHeight: (height) {
-              _playerHeight = height;
-              _updateCovered();
-            },
-            child: const BottomPlayer(),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Stack(
+              children: [
+                const Positioned.fill(child: RondoBarFade()),
+                Padding(
+                  padding: const EdgeInsets.only(top: RondoBarFade.above),
+                  child: SizeReporter(
+                    onHeight: (height) {
+                      if (!mounted) return;
+                      rondoBarExtent.value = height;
+                    },
+                    child: RondoBar(
+                      player: const BottomPlayer(),
+                      tabs: RondoTabs(
+                        tabs: _tabs(S.of(context)),
+                        selected: currentIndex,
+                        onSelected: _navigateToItem,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
-      ),
-      bottomNavigationBar: SizeReporter(
-        onHeight: (height) {
-          _tabBarHeight = height;
-          _updateCovered();
-        },
-        child: RondoTabBar(
-          tabs: _tabs(S.of(context)),
-          selected: selected,
-          onSelected: (tab) => _navigateToItem(_branchOfTab[tab]),
-        ),
       ),
     );
   }

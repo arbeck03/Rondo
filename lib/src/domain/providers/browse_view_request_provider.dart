@@ -3,4 +3,5 @@ import 'package:jplayer/src/core/enums/enums.dart';
 
 final browseViewRequestProvider = StateProvider<ItemList?>((ref) => null);
 
-final browseTabSelectedProvider = StateProvider<int>((ref) => 0);
+/// Counts taps on the Search tab while it is open: they focus the field.
+final searchTabReselectedProvider = StateProvider<int>((ref) => 0);

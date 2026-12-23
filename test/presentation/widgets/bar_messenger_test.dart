@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jplayer/src/presentation/widgets/top_messenger.dart';
+import 'package:jplayer/src/presentation/widgets/bar_messenger.dart';
 
 void main() {
-  testWidgets('a message shows at the top and its action works', (
+  testWidgets('a message shows above the bar and its action works', (
     tester,
   ) async {
     var retried = 0;
     await tester.pumpWidget(
       MaterialApp(
-        builder: (context, child) => TopMessenger(child: child!),
+        builder: (context, child) => BarMessenger(child: child!),
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
@@ -35,7 +35,7 @@ void main() {
     final screen = tester.getSize(find.byType(MaterialApp));
     expect(
       tester.getCenter(find.text('Not available')).dy,
-      lessThan(screen.height / 4),
+      inExclusiveRange(screen.height * 0.75, screen.height - 40),
     );
     expect(find.byType(SnackBar), findsNothing);
 

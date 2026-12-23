@@ -27,7 +27,6 @@ import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart'
     as smart_actions;
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/adaptive_dialog_action.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_picker_sheet.dart';
@@ -266,33 +265,20 @@ class ContextMenuAction {
             : run?.call().ignore();
       },
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 50),
+        constraints: const BoxConstraints(minHeight: 52),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
           child: Row(
             children: [
-              RondoIcon(
-                rondoIcon,
-                size: 22,
-                color: iconColor,
-              ),
+              RondoIcon(rondoIcon, size: 22, color: iconColor),
               const SizedBox(width: 16),
               Expanded(
                 child: DefaultTextStyle.merge(
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: color,
-                  ),
+                  style: RondoText.menuRow.copyWith(color: color),
                   child: label,
                 ),
               ),
-              if (isSubmenu)
-                RondoIcon(
-                  RondoIcons.chevronRight,
-                  size: 20,
-                  color: palette.muted,
-                ),
+              if (isSubmenu) const RowChevron(),
             ],
           ),
         ),
@@ -767,7 +753,6 @@ Future<void> showContextMenuSheet(
   ContextMenuHeader? header,
 }) async {
   if (actions.isEmpty) return;
-  final palette = AppPalette.from(context);
   await showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
@@ -784,34 +769,23 @@ Future<void> showContextMenuSheet(
           mainAxisSize: MainAxisSize.min,
           children: [
             const SheetHandle(),
-            if (header != null) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
-                child: Row(
-                  children: [
-                    if (header.artwork case final artwork?)
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: SizedBox.square(dimension: 52, child: artwork),
-                      )
-                    else
-                      CoverArt(size: 52, image: header.image, radius: 6),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: TitleLines(
-                        title: header.title,
-                        subtitle: header.subtitle,
-                        titleStyle: RondoText.itemTitle,
+            if (header != null)
+              SheetItemHeader(
+                leading: header.artwork == null
+                    ? CoverArt(size: 56, image: header.image, radius: 12)
+                    : ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox.square(
+                          dimension: 56,
+                          child: header.artwork,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                title: header.title,
+                subtitle: header.subtitle,
               ),
-              Divider(height: 1, color: palette.divider),
-            ],
             Flexible(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(vertical: 6),
+                padding: const EdgeInsets.only(bottom: 20),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -831,7 +805,7 @@ Future<void> showContextMenuSheet(
   );
 }
 
-/// The ⋯ button of a row or header (design: 22 px dots, muted, 44 px).
+/// The ⋯ button of a row or header (22 px dots, muted, 48 px target).
 class ContextMenuButton extends StatelessWidget {
   const ContextMenuButton({
     required this.actionsBuilder,
@@ -851,7 +825,7 @@ class ContextMenuButton extends StatelessWidget {
     return IconButton(
       tooltip: title == null ? s.moreOptions : s.optionsFor(title),
       padding: EdgeInsets.zero,
-      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
       icon: RondoIcon(
         RondoIcons.more,
         size: 22,
@@ -1120,28 +1094,16 @@ class _ContextMenuActions {
     label: const Text('Delete playlist'),
     run: () async {
       if (!_mounted || _guardOffline()) return;
-      final confirmed = await showAppDialog<bool>(
+      final confirmed = await showConfirmDialog(
         context,
-        builder: (context) => AlertDialog.adaptive(
-          title: Text('Delete "${item.name}"?'),
-          content: const Text(
+        title: 'Delete ${item.name}?',
+        message:
             'The playlist is deleted from the server. '
             'The songs stay in your library.',
-          ),
-          actions: [
-            AdaptiveDialogAction(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
-            ),
-            AdaptiveDialogAction(
-              onPressed: () => Navigator.of(context).pop(true),
-              isDestructiveAction: true,
-              child: const Text('Delete'),
-            ),
-          ],
-        ),
+        confirmLabel: 'Delete',
+        destructive: true,
       );
-      if (!(confirmed ?? false)) return;
+      if (!confirmed) return;
       try {
         await deleteServerPlaylist(ref, item);
       } on Object {

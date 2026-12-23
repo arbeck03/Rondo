@@ -125,36 +125,6 @@ class S {
     );
   }
 
-  /// `Browse`
-  String get tabBrowse {
-    return Intl.message(
-      'Browse',
-      name: 'tabBrowse',
-      desc: 'Bottom tab: the library browser.',
-      args: [],
-    );
-  }
-
-  /// `Downloads`
-  String get tabDownloads {
-    return Intl.message(
-      'Downloads',
-      name: 'tabDownloads',
-      desc: 'Bottom tab: downloaded music.',
-      args: [],
-    );
-  }
-
-  /// `Settings`
-  String get tabSettings {
-    return Intl.message(
-      'Settings',
-      name: 'tabSettings',
-      desc: 'Bottom tab: settings.',
-      args: [],
-    );
-  }
-
   /// `Play`
   String get play {
     return Intl.message(
@@ -804,6 +774,136 @@ class S {
       'This item is not hosted in your Navidrome library. It streams on demand.',
       name: 'notInLibraryHint',
       desc: 'Tooltip of the Not in library badge.',
+      args: [],
+    );
+  }
+
+  /// `Library`
+  String get tabLibrary {
+    return Intl.message(
+      'Library',
+      name: 'tabLibrary',
+      desc: 'Tab of the bar: the music library.',
+      args: [],
+    );
+  }
+
+  /// `Search`
+  String get tabSearch {
+    return Intl.message(
+      'Search',
+      name: 'tabSearch',
+      desc: 'Tab of the bar: search.',
+      args: [],
+    );
+  }
+
+  /// `Settings`
+  String get settings {
+    return Intl.message(
+      'Settings',
+      name: 'settings',
+      desc: 'Title of the settings and the button that opens them.',
+      args: [],
+    );
+  }
+
+  /// `On this phone`
+  String get onThisPhone {
+    return Intl.message(
+      'On this phone',
+      name: 'onThisPhone',
+      desc: 'Page with saved music, and the button that opens it.',
+      args: [],
+    );
+  }
+
+  /// `Songs, albums, lyrics, artists`
+  String get searchHint {
+    return Intl.message(
+      'Songs, albums, lyrics, artists',
+      name: 'searchHint',
+      desc: 'Hint of the empty search field.',
+      args: [],
+    );
+  }
+
+  /// `Clear`
+  String get clear {
+    return Intl.message(
+      'Clear',
+      name: 'clear',
+      desc: 'Empties a search field.',
+      args: [],
+    );
+  }
+
+  /// `Back`
+  String get back {
+    return Intl.message(
+      'Back',
+      name: 'back',
+      desc: 'Button that goes back one page.',
+      args: [],
+    );
+  }
+
+  /// `Your server isn’t answering`
+  String get serverSilentNotice {
+    return Intl.message(
+      'Your server isn’t answering',
+      name: 'serverSilentNotice',
+      desc: 'Notice: the server cannot be reached.',
+      args: [],
+    );
+  }
+
+  /// `What’s on this phone still plays`
+  String get savedStillPlays {
+    return Intl.message(
+      'What’s on this phone still plays',
+      name: 'savedStillPlays',
+      desc: 'Second line of the notice that the server is silent.',
+      args: [],
+    );
+  }
+
+  /// `You’re offline by choice`
+  String get offlineByChoice {
+    return Intl.message(
+      'You’re offline by choice',
+      name: 'offlineByChoice',
+      desc: 'Notice while offline was switched on by hand.',
+      args: [],
+    );
+  }
+
+  /// `Only saved music plays`
+  String get onlySavedPlays {
+    return Intl.message(
+      'Only saved music plays',
+      name: 'onlySavedPlays',
+      desc: 'Second line of the offline-by-choice notice.',
+      args: [],
+    );
+  }
+
+  /// `Go online`
+  String get goOnline {
+    return Intl.message(
+      'Go online',
+      name: 'goOnline',
+      desc: 'Ends offline by choice.',
+      args: [],
+    );
+  }
+
+  /// `Dismiss`
+  String get dismiss {
+    return Intl.message(
+      'Dismiss',
+      name: 'dismiss',
+      desc: 'Closes a notice.',
       args: [],
     );
   }

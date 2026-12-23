@@ -97,7 +97,7 @@ class SearchResultsSliver extends ConsumerWidget {
             SizedBox(
               height: filtering ? 240 : 320,
               child: StateMessage(
-                icon: Icons.search,
+                icon: RondoIcons.search,
                 title: hasError
                     ? 'Search failed'
                     : filtering

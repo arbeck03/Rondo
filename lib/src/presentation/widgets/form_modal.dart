@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
-import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
 
 Widget dismissOnEscape(BuildContext context, Widget child) =>
     _DismissOnEscape(child: child);
@@ -66,10 +66,6 @@ Future<T?> showFormModal<T>(
       maxHeight: MediaQuery.sizeOf(context).height * 0.9,
     ),
     backgroundColor: AppColors.from(context).sheet,
-    shape: RoundedRectangleBorder(
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      side: BorderSide(color: AppPalette.from(context).divider),
-    ),
     builder: (context) => Padding(
       padding: EdgeInsets.only(
         bottom: 16 + MediaQuery.viewInsetsOf(context).bottom,
@@ -94,32 +90,11 @@ class ModalFormHeader extends StatelessWidget {
   final String title;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-          ),
-        ),
-        HoverIconButton(
-          onPressed: () => Navigator.of(context).pop(),
-          tooltip: 'Close',
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-          hoverColor: theme.colorScheme.onSurface,
-          iconSize: 24,
-          style: const ButtonStyle(visualDensity: VisualDensity.compact),
-          icon: const Icon(Icons.close),
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) =>
+      SheetTitle(title, padding: EdgeInsets.zero);
 }
 
+/// The buttons under a form: a quiet Cancel and the main one.
 class ModalFormActions extends StatelessWidget {
   const ModalFormActions({
     required this.submitLabel,
@@ -132,37 +107,41 @@ class ModalFormActions extends StatelessWidget {
   final VoidCallback? onSubmit;
   final bool busy;
 
+  /// The look of these buttons, for forms that lay out their own row.
   static ButtonStyle buttonStyle(
     BuildContext context, {
     bool primary = false,
-  }) => TextButton.styleFrom(
-    backgroundColor: primary ? Theme.of(context).colorScheme.primary : null,
-    foregroundColor: primary ? AppColors.from(context).onPrimaryFill : null,
-    disabledForegroundColor: primary
-        ? AppColors.from(context).onPrimaryFill.withValues(alpha: 0.6)
-        : null,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-  );
+  }) {
+    final p = AppPalette.from(context);
+    return TextButton.styleFrom(
+      backgroundColor: primary ? p.text : p.raised,
+      foregroundColor: primary ? p.background : p.text,
+      disabledForegroundColor: (primary ? p.background : p.text).withValues(
+        alpha: 0.6,
+      ),
+      minimumSize: const Size(48, 48),
+      shape: const StadiumBorder(),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    spacing: 10,
     children: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        style: buttonStyle(context),
-        child: const Text('Cancel'),
+      Expanded(
+        child: SecondaryButton(
+          label: S.of(context).cancel,
+          expand: true,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
       ),
-      TextButton(
-        onPressed: busy ? null : onSubmit,
-        style: buttonStyle(context, primary: true),
-        child: busy
-            ? const SizedBox.square(
-                dimension: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Text(submitLabel),
+      Expanded(
+        child: PrimaryButton(
+          label: submitLabel,
+          busy: busy,
+          onPressed: onSubmit,
+        ),
       ),
     ],
   );

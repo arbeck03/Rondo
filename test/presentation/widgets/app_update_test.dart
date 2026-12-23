@@ -74,7 +74,7 @@ void main() {
     tester,
   ) async {
     final updates = await pump(tester, available, const AppUpdateBanner());
-    expect(find.text('Rondo 1.3.0 is available'), findsOneWidget);
+    expect(find.text('Rondo 1.3.0 is ready'), findsOneWidget);
     await tester.tap(find.text('Update'));
     await tester.pumpAndSettle();
     expect(find.byType(AppUpdateSheet), findsOneWidget);
