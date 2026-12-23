@@ -44,11 +44,13 @@ Future<Lyrics?> resolveLyrics(
   Object? error;
   StackTrace? stackTrace;
   var resolved = false;
+  var instrumental = false;
   for (final source in sources) {
     try {
       final lyrics = await source.fetch(request);
       resolved = true;
       if (lyrics != null && lyrics.lines.isNotEmpty) return lyrics;
+      if (lyrics?.instrumental ?? false) instrumental = true;
     } catch (e, s) {
       error ??= e;
       stackTrace ??= s;
@@ -57,5 +59,5 @@ Future<Lyrics?> resolveLyrics(
   if (!resolved && error != null) {
     Error.throwWithStackTrace(error, stackTrace!);
   }
-  return null;
+  return instrumental ? const Lyrics(instrumental: true) : null;
 }

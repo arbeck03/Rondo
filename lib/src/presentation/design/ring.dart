@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -52,6 +53,63 @@ class ProgressRing extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The ring while it isn't known how long something takes: a part of it turns
+/// slowly, or stands still when animations are reduced.
+class WaitingRing extends StatefulWidget {
+  const WaitingRing({
+    this.size = 30,
+    this.color,
+    this.semanticLabel,
+    super.key,
+  });
+
+  final double size;
+  final Color? color;
+  final String? semanticLabel;
+
+  @override
+  State<WaitingRing> createState() => _WaitingRingState();
+}
+
+class _WaitingRingState extends State<WaitingRing>
+    with SingleTickerProviderStateMixin {
+  late final _turn = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _turn.stop();
+    } else if (!_turn.isAnimating) {
+      unawaited(_turn.repeat().orCancel.catchError((Object _) {}));
+    }
+  }
+
+  @override
+  void dispose() {
+    _turn.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: widget.semanticLabel,
+    child: ExcludeSemantics(
+      child: RotationTransition(
+        turns: _turn,
+        child: ProgressRing(
+          value: 0.3,
+          size: widget.size,
+          color: widget.color,
+        ),
+      ),
+    ),
+  );
 }
 
 /// The measures of a ring of one size, taken from `design/v2/RingUse`.

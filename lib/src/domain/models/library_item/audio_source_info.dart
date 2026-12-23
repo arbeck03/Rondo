@@ -15,6 +15,9 @@ abstract class AudioSourceInfo with _$AudioSourceInfo {
     int? bitDepth,
     int? channels,
     String? channelLayout,
+
+    /// The file's size in bytes.
+    int? size,
   }) = _AudioSourceInfo;
 
   factory AudioSourceInfo.fromJson(Map<String, dynamic> json) =>

@@ -41,7 +41,7 @@ enum AppSetting {
     defaultValue: 'allArtists',
     syncs: true,
   ),
-  lyricsAlignment('lyrics_alignment', defaultValue: 'center'),
+  lyricsAlignment('lyrics_alignment', defaultValue: 'left'),
   lyricsBlur('lyrics_blur', defaultValue: 'medium'),
   lyricsTextSize('lyrics_text_size', defaultValue: 100.0),
   lrclibLyrics('lrclib_lyrics', defaultValue: true, syncs: true),

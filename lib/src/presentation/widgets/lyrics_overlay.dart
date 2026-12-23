@@ -13,9 +13,8 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
-import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
 import 'package:jplayer/src/presentation/widgets/loading_icon.dart';
+import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 class LyricsLookupIndicator extends StatelessWidget {
   const LyricsLookupIndicator({required this.icon, super.key});
@@ -38,147 +37,40 @@ class LyricsLookupIndicator extends StatelessWidget {
 class LyricsView extends ConsumerWidget {
   const LyricsView({
     this.padding = const EdgeInsets.symmetric(vertical: 24),
-    this.color = Colors.white,
+    this.stage = false,
     super.key,
   });
 
   final EdgeInsets padding;
-  final Color color;
+
+  /// Three large lines instead of the whole text: just heard, now, next
+  /// (`LandLyrics`). Lyrics without times still show as a text to scroll.
+  final bool stage;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
     final song = ref.watch(barSongProvider);
-
-    if (song == null) {
-      return _Message(
-        S.of(context).noLyrics,
-        icon: RondoIcons.chat,
-        color: color,
-      );
-    }
-
+    if (song == null) return const SizedBox.shrink();
     return _LyricsBody(
       key: ValueKey(song.id),
       songId: song.id,
-      device: device,
       padding: padding,
-      color: color,
+      stage: stage,
     );
   }
-}
-
-class LyricsOverlay extends ConsumerWidget {
-  const LyricsOverlay({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isVisible = ref.watch(lyricsShownProvider);
-
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 250),
-      child: isVisible
-          ? const _LyricsPanel(key: ValueKey(true))
-          : const SizedBox.expand(key: ValueKey(false)),
-    );
-  }
-}
-
-class _LyricsPanel extends ConsumerWidget {
-  const _LyricsPanel({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final song = ref.watch(barSongProvider);
-
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: ColoredBox(
-          color: Colors.black.withOpacity(0.45),
-          child: SafeArea(
-            child: Column(
-              children: [
-                _header(context, ref, song),
-                const Expanded(
-                  child: LyricsView(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 48,
-                      vertical: 24,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _header(BuildContext context, WidgetRef ref, LibraryItem? song) =>
-      Padding(
-        padding: const EdgeInsets.fromLTRB(32, 16, 12, 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    song?.name ?? '',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      height: 1.2,
-                    ),
-                  ),
-                  if (song?.albumArtist != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      song!.albumArtist!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.6),
-                        fontSize: 15,
-                        height: 1.2,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            HoverIconButton(
-              onPressed: () =>
-                  ref.read(lyricsVisibleProvider.notifier).state = false,
-              color: Colors.white,
-              iconSize: 24,
-              tooltip: 'Close lyrics',
-              icon: const Icon(Icons.close),
-            ),
-          ],
-        ),
-      );
 }
 
 class _LyricsBody extends ConsumerStatefulWidget {
   const _LyricsBody({
     required this.songId,
-    required this.device,
     required this.padding,
-    required this.color,
+    required this.stage,
     super.key,
   });
 
   final String songId;
-  final DeviceType device;
   final EdgeInsets padding;
-  final Color color;
+  final bool stage;
 
   @override
   ConsumerState<_LyricsBody> createState() => _LyricsBodyState();
@@ -301,6 +193,86 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
     );
   }
 
+  void _lookAgain() => ref.invalidate(lyricsProvider(widget.songId));
+
+  /// Just heard, now and next, the current line as large as fits.
+  Widget _stage(List<LyricLine> lines, Lyrics lyrics, double scale) {
+    final p = AppPalette.from(context);
+    String at(int index) {
+      if (index < 0 || index >= lines.length) return '';
+      final text = lines[index].text.trim();
+      return text.isEmpty ? '♪' : text;
+    }
+
+    final now = _activeLine < 0 ? '♪' : at(_activeLine);
+    Widget aside(String text, Color color) => Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: _textAlign,
+      style: TextStyle(
+        fontSize: 26 * scale,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.78 * scale,
+        height: 1.25,
+        color: color,
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scaler = MediaQuery.textScalerOf(context);
+        TextStyle style(double size) => TextStyle(
+          fontFamily: DefaultTextStyle.of(context).style.fontFamily,
+          fontSize: size,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.04 * size,
+          height: 1.1,
+          color: p.text,
+        );
+        // Two single lines and the gaps around the middle one.
+        final room =
+            constraints.maxHeight - 2 * scaler.scale(26 * scale) * 1.25 - 36;
+        var size = 50.0 * scale;
+        final painter = TextPainter(
+          textDirection: TextDirection.ltr,
+          textScaler: scaler,
+        );
+        while (size > 18) {
+          painter
+            ..text = TextSpan(text: now, style: style(size))
+            ..layout(maxWidth: constraints.maxWidth);
+          if (painter.height <= room) break;
+          size -= 2;
+        }
+        painter.dispose();
+        return Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 18,
+          children: [
+            aside(at(_activeLine - 1), p.chevron),
+            Flexible(
+              child: Semantics(
+                liveRegion: true,
+                child: AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 200),
+                  child: SizedBox(
+                    key: ValueKey(_activeLine),
+                    width: double.infinity,
+                    child: Text(now, textAlign: _textAlign, style: style(size)),
+                  ),
+                ),
+              ),
+            ),
+            aside(at(_activeLine + 1), p.muted),
+          ],
+        );
+      },
+    );
+  }
+
   TextAlign get _textAlign => switch (ref.watch(lyricsAlignmentProvider)) {
     LyricsAlignment.left => TextAlign.left,
     LyricsAlignment.center => TextAlign.center,
@@ -312,24 +284,14 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
     final lyrics = ref.watch(lyricsProvider(widget.songId));
 
     return lyrics.when(
-      loading: () => _Message(
-        S.of(context).lookingForLyrics,
-        icon: RondoIcons.refresh,
-        color: widget.color,
-      ),
-      error: (_, _) => _Message(
-        S.of(context).couldNotLoadLyrics,
-        icon: RondoIcons.warning,
-        color: widget.color,
-      ),
+      loading: () => const LyricsLoading(),
+      error: (_, _) => LyricsFailed(onRetry: _lookAgain),
       data: (lyrics) {
         final lines = lyrics?.lines ?? const <LyricLine>[];
         if (lines.isEmpty) {
-          return _Message(
-            S.of(context).noLyrics,
-            icon: RondoIcons.chat,
-            color: widget.color,
-          );
+          return lyrics?.instrumental ?? false
+              ? const LyricsInstrumental()
+              : LyricsMissing(onRetry: _lookAgain);
         }
 
         if (_lineKeys.length != lines.length) {
@@ -349,6 +311,7 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
         final textAlign = _textAlign;
         final blur = ref.watch(lyricsBlurProvider);
         final scale = ref.watch(lyricsTextSizeProvider) / 100;
+        if (widget.stage && isSynced) return _stage(lines, lyrics, scale);
 
         return ScrollConfiguration(
           behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
@@ -356,7 +319,15 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
             controller: _scrollController,
             child: NotificationListener<ScrollNotification>(
               onNotification: _onScroll,
-              child: SingleChildScrollView(
+              child: ShaderMask(
+                shaderCallback: (rect) => const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.black, Colors.black, Colors.transparent],
+                  stops: [0, 0.86, 1],
+                ).createShader(rect),
+                blendMode: BlendMode.dstIn,
+                child: SingleChildScrollView(
                 controller: _scrollController,
                 padding: widget.padding,
                 child: Column(
@@ -373,6 +344,7 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
                         scale: scale,
                       ),
                   ],
+                ),
                 ),
               ),
             ),
@@ -399,13 +371,18 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
         ? (index - _activeLine).abs()
         : 0;
     final blurSigma = distance == 0 ? 0.0 : blur.sigmaFor(distance);
-    final fade = distance == 0
-        ? 0.4
-        : (0.45 - 0.03 * distance).clamp(0.25, 0.45);
+    final p = AppPalette.from(context);
+    // Heard lines step back; the ones to come stay readable.
+    final color = !isSynced || isActive
+        ? p.text
+        : index < _activeLine
+        ? p.chevron
+        : p.muted;
+    final size = (isActive ? 30 : 25) * scale;
 
     return Padding(
       key: _lineKeys[index],
-      padding: EdgeInsets.symmetric(vertical: (isSynced ? 7 : 10) * scale),
+      padding: EdgeInsets.symmetric(vertical: 11 * scale),
       child: MouseRegion(
         cursor: isSynced && start != null
             ? SystemMouseCursors.click
@@ -430,12 +407,12 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
               curve: Curves.easeOut,
               textAlign: textAlign,
               style: TextStyle(
-                color: (!isSynced || isActive)
-                    ? widget.color
-                    : AppPalette.from(context).muted.withValues(alpha: fade),
-                fontSize: 24 * scale,
-                fontWeight: FontWeight.w800,
-                height: 1.3,
+                fontFamily: DefaultTextStyle.of(context).style.fontFamily,
+                color: color,
+                fontSize: size,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.025 * size,
+                height: 1.25,
               ),
               child: isActive
                   ? _ActiveLineText(
@@ -455,41 +432,143 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
   }
 }
 
-/// A lyrics state (`ice-N-LyricsNone`): a 32 px muted icon over a 15/700
-/// message.
-class _Message extends StatelessWidget {
-  const _Message(this.text, {required this.icon, required this.color});
-
-  final String text;
-  final RondoIcons icon;
-  final Color color;
+/// Lyrics are being looked for.
+class LyricsLoading extends ConsumerWidget {
+  const LyricsLoading({super.key});
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32),
-      child: Semantics(
-        liveRegion: true,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            RondoIcon(icon, size: 32, color: AppPalette.from(context).muted),
-            const SizedBox(height: 12),
-            Text(
-              text,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: color,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                height: 1.35,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    return LyricsState(
+      mark: const WaitingRing(size: 30),
+      title: s.lookingForLyrics,
+      message: ref.watch(settingProvider(AppSetting.lrclibLyrics))
+          ? s.lyricsLookupBoth
+          : s.lyricsLookupServer,
+    );
+  }
+}
+
+/// Nobody has lyrics for this song.
+class LyricsMissing extends ConsumerWidget {
+  const LyricsMissing({required this.onRetry, super.key});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    return LyricsState(
+      icon: RondoIcons.lyrics,
+      title: s.noLyrics,
+      message: ref.watch(isOfflineProvider)
+          ? s.noLyricsOffline
+          : ref.watch(settingProvider(AppSetting.lrclibLyrics))
+          ? s.noLyricsBoth
+          : s.noLyricsServer,
+      actionLabel: s.searchAgain,
+      onAction: onRetry,
+    );
+  }
+}
+
+/// A source marks the song as having no words.
+class LyricsInstrumental extends StatelessWidget {
+  const LyricsInstrumental({super.key});
+
+  @override
+  Widget build(BuildContext context) => LyricsState(
+    icon: RondoIcons.disc,
+    title: S.of(context).instrumental,
+    message: S.of(context).instrumentalHint,
+  );
+}
+
+/// The lookup failed.
+class LyricsFailed extends StatelessWidget {
+  const LyricsFailed({required this.onRetry, super.key});
+
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => LyricsState(
+    icon: RondoIcons.warning,
+    title: S.of(context).couldNotLoadLyrics,
+    message: S.of(context).lyricsErrorHint,
+    actionLabel: S.of(context).tryAgain,
+    onAction: onRetry,
+  );
+}
+
+/// One of the four states without lyrics (`LyricsNone`): a mark at the left,
+/// a line saying what is going on, why, and what can be done.
+class LyricsState extends StatelessWidget {
+  const LyricsState({
+    required this.title,
+    required this.message,
+    this.icon,
+    this.mark,
+    this.actionLabel,
+    this.onAction,
+    super.key,
+  });
+
+  final RondoIcons? icon;
+  final Widget? mark;
+  final String title;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.from(context);
+    final glyph = icon;
+    final label = actionLabel;
+    return Align(
+      alignment: Alignment.topLeft,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: 22),
+        child: Semantics(
+          liveRegion: true,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (glyph != null)
+                RondoIcon(glyph, size: 28, color: p.muted)
+              else
+                ?mark,
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: RondoText.itemTitle.copyWith(color: p.text),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      message,
+                      style: RondoText.caption.copyWith(
+                        fontSize: 14,
+                        height: 1.5,
+                        color: p.muted,
+                      ),
+                    ),
+                    if (label != null) ...[
+                      const SizedBox(height: 14),
+                      SecondaryButton(label: label, onPressed: onAction),
+                    ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _ActiveLineText extends StatefulWidget {

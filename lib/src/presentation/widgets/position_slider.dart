@@ -134,21 +134,12 @@ class SeekBarState extends State<SeekBar> {
 
     final palette = AppPalette.from(context);
     _sliderThemeData = SliderTheme.of(context).copyWith(
-      trackHeight: 4,
-      activeTrackColor: palette.accent,
-      thumbColor: palette.accent,
+      trackHeight: 5,
+      activeTrackColor: palette.text,
+      thumbColor: palette.text,
       overlayShape: SliderComponentShape.noOverlay,
-      trackShape: const RectangularSliderTrackShape(),
+      trackShape: const FullWidthSliderTrack(),
     );
-  }
-
-  double get _trackInset {
-    final overlay =
-        (_sliderThemeData.overlayShape ?? const RoundSliderOverlayShape())
-            .getPreferredSize(true, false)
-            .width;
-    const thumb = RoundSliderThumbShape(enabledThumbRadius: _hoverThumbRadius);
-    return max(overlay, thumb.getPreferredSize(true, false).width) / 2;
   }
 
   void _onHover(PointerHoverEvent event) {
@@ -179,8 +170,13 @@ class SeekBarState extends State<SeekBar> {
                   pressedElevation: 0,
                 ),
                 thumbColor: Colors.transparent,
-                activeTrackColor: AppPalette.from(context).raised,
-                inactiveTrackColor: AppPalette.from(context).raised,
+                // What is already loaded shows a little lighter.
+                activeTrackColor: Color.lerp(
+                  AppPalette.from(context).track,
+                  AppPalette.from(context).text,
+                  0.16,
+                ),
+                inactiveTrackColor: AppPalette.from(context).track,
               ),
               child: ExcludeSemantics(
                 child: Slider(
@@ -211,8 +207,13 @@ class SeekBarState extends State<SeekBar> {
             SliderTheme(
               data: _sliderThemeData.copyWith(
                 inactiveTrackColor: Colors.transparent,
-                thumbShape: const RoundSliderThumbShape(
-                  enabledThumbRadius: _hoverThumbRadius,
+                // The line is plain; the knob shows while it is dragged.
+                thumbShape: RoundSliderThumbShape(
+                  enabledThumbRadius: _dragValue == null
+                      ? 0
+                      : _hoverThumbRadius,
+                  elevation: 0,
+                  pressedElevation: 0,
                 ),
               ),
               child: SmoothPosition(
@@ -254,8 +255,8 @@ class SeekBarState extends State<SeekBar> {
   Widget _hoverPreview(double width) {
     final hoverX = _hoverX;
     final durationMs = widget.duration.inMilliseconds;
-    final inset = _trackInset;
-    final trackWidth = width - inset * 2;
+    const inset = 0.0;
+    final trackWidth = width;
     final active = hoverX != null && durationMs > 0 && trackWidth > 0;
 
     final fraction = !active
@@ -310,7 +311,56 @@ class SeekBarState extends State<SeekBar> {
     );
   }
 
-  Duration get _remaining => widget.duration - widget.position;
+}
+
+/// A rounded slider track that uses the whole width, so the line starts and
+/// ends where the text above and below it does.
+class FullWidthSliderTrack extends RoundedRectSliderTrackShape {
+  const FullWidthSliderTrack();
+
+  @override
+  Rect getPreferredRect({
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    Offset offset = Offset.zero,
+    bool isEnabled = false,
+    bool isDiscrete = false,
+  }) {
+    final height = sliderTheme.trackHeight ?? 5;
+    return Rect.fromLTWH(
+      offset.dx,
+      offset.dy + (parentBox.size.height - height) / 2,
+      parentBox.size.width,
+      height,
+    );
+  }
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset offset, {
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required Animation<double> enableAnimation,
+    required TextDirection textDirection,
+    required Offset thumbCenter,
+    Offset? secondaryOffset,
+    bool isDiscrete = false,
+    bool isEnabled = false,
+    double additionalActiveTrackHeight = 0,
+  }) => super.paint(
+    context,
+    offset,
+    parentBox: parentBox,
+    sliderTheme: sliderTheme,
+    enableAnimation: enableAnimation,
+    textDirection: textDirection,
+    thumbCenter: thumbCenter,
+    secondaryOffset: secondaryOffset,
+    isDiscrete: isDiscrete,
+    isEnabled: isEnabled,
+    additionalActiveTrackHeight: 0,
+  );
 }
 
 class _HoverTimeBubble extends StatelessWidget {

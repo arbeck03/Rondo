@@ -100,6 +100,14 @@ void stubScreenPlugins([Map<String, Object> prefs = const {}]) {
     (_) async => Directory.systemTemp.path,
   );
   addTearDown(() => messenger.setMockMethodCallHandler(pathProvider, null));
+  const wakelock =
+      'dev.flutter.pigeon.wakelock_plus_platform_interface.WakelockPlusApi'
+      '.toggle';
+  messenger.setMockMessageHandler(
+    wakelock,
+    (_) async => const StandardMessageCodec().encodeMessage([null]),
+  );
+  addTearDown(() => messenger.setMockMessageHandler(wakelock, null));
   for (final name in [
     'dev.fluttercommunity.plus/connectivity',
     'dev.fluttercommunity.plus/connectivity_status',
@@ -110,5 +118,37 @@ void stubScreenPlugins([Map<String, Object> prefs = const {}]) {
       (call) async => call.method == 'check' ? ['wifi'] : null,
     );
     addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  }
+}
+
+/// Lets goldens of this file differ in up to [fraction] of their pixels. For
+/// a playing song, whose line moves with the real clock.
+void allowTinyGoldenDifference(String testFile, {double fraction = 0.0002}) {
+  final before = goldenFileComparator;
+  goldenFileComparator = _TolerantComparator(
+    (before as LocalFileComparator).basedir.resolve(testFile),
+    fraction,
+  );
+  addTearDown(() => goldenFileComparator = before);
+}
+
+class _TolerantComparator extends LocalFileComparator {
+  _TolerantComparator(super.testFile, this.fraction);
+
+  final double fraction;
+
+  @override
+  Future<bool> compare(Uint8List imageBytes, Uri golden) async {
+    final result = await GoldenFileComparator.compareLists(
+      imageBytes,
+      await getGoldenBytes(golden),
+    );
+    if (result.passed || result.diffPercent <= fraction) {
+      result.dispose();
+      return true;
+    }
+    final error = await generateFailureOutput(result, golden, basedir);
+    result.dispose();
+    throw FlutterError(error);
   }
 }

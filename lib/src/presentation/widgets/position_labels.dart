@@ -41,27 +41,23 @@ class PositionLabels extends ConsumerWidget {
           );
     final position = Duration(seconds: positionSeconds);
     final remaining = total - position;
-    final style = TextStyle(
+    final style = RondoText.caption.copyWith(
       fontSize: fontSize,
-      fontWeight: FontWeight.w600,
       color: AppPalette.from(context).muted,
+      fontFeatures: const [FontFeature.tabularFigures()],
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
+      padding: EdgeInsets.zero,
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(formatPlaybackTime(position), style: style),
-            ),
-          ),
-          ?middle,
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Text('-${formatPlaybackTime(remaining)}', style: style),
-            ),
+          // The times keep their full width; what is between them gives way.
+          Text(formatPlaybackTime(position), maxLines: 1, style: style),
+          Expanded(child: Center(child: middle)),
+          Text(
+            '−${formatPlaybackTime(remaining)}',
+            maxLines: 1,
+            style: style,
           ),
         ],
       ),

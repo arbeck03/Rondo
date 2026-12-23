@@ -78,7 +78,7 @@
   "@hideLyrics": {
     "description": "Player action that hides lyrics."
   },
-  "noLyrics": "No lyrics for this track",
+  "noLyrics": "No lyrics for this song",
   "@noLyrics": {
     "description": "Tooltip when the song has no lyrics."
   },
@@ -140,7 +140,7 @@
   "@infinitePlayback": {
     "description": "Divider in the queue before songs added automatically."
   },
-  "dragToReorder": "Drag to reorder {name}",
+  "dragToReorder": "Move {name}",
   "@dragToReorder": {
     "description": "Screen-reader label of a queue row drag handle.",
     "placeholders": {
@@ -196,7 +196,7 @@
   "@removeFromQueue": {
     "description": "Song menu action in the queue."
   },
-  "couldNotLoadLyrics": "Couldn't load lyrics",
+  "couldNotLoadLyrics": "Couldn’t load lyrics",
   "@couldNotLoadLyrics": {
     "description": "Shown in the lyrics view when the lyrics request failed."
   },
@@ -385,5 +385,386 @@
   "dismiss": "Dismiss",
   "@dismiss": {
     "description": "Closes a notice."
+  },
+  "nextUp": "Next up",
+  "@nextUp": {
+    "description": "Heading over the songs after the current one in the queue."
+  },
+  "minutesLeft": "{time} left",
+  "@minutesLeft": {
+    "description": "How much of the queue is still to play.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "infinitePlaybackHint": "Keeps going with songs that fit",
+  "@infinitePlaybackHint": {
+    "description": "Under the Infinite playback switch in the queue."
+  },
+  "lyricsLookupBoth": "Your server first, then LRCLIB.",
+  "@lyricsLookupBoth": {
+    "description": "Where lyrics are being looked for."
+  },
+  "lyricsLookupServer": "Asking your server.",
+  "@lyricsLookupServer": {
+    "description": "Where lyrics are being looked for, LRCLIB off."
+  },
+  "noLyricsBoth": "Neither your server nor LRCLIB has them. If you do, add an .lrc file next to the song.",
+  "@noLyricsBoth": {
+    "description": "No lyrics were found."
+  },
+  "noLyricsServer": "Your server doesn’t have them. If you do, add an .lrc file next to the song.",
+  "@noLyricsServer": {
+    "description": "No lyrics were found, LRCLIB off."
+  },
+  "noLyricsOffline": "There are none saved on this phone, and your server can’t be asked right now.",
+  "@noLyricsOffline": {
+    "description": "No lyrics were found while offline."
+  },
+  "searchAgain": "Search again",
+  "@searchAgain": {
+    "description": "Looks for lyrics once more."
+  },
+  "instrumental": "Instrumental",
+  "@instrumental": {
+    "description": "The song has no words."
+  },
+  "instrumentalHint": "Marked as having no words. Nothing to read, just listen.",
+  "@instrumentalHint": {
+    "description": "The song has no words."
+  },
+  "lyricsErrorHint": "There was no answer. The music isn’t affected.",
+  "@lyricsErrorHint": {
+    "description": "Lyrics could not be fetched."
+  },
+  "tryAgain": "Try again",
+  "@tryAgain": {
+    "description": "Button that repeats what failed."
+  },
+  "sleepSongs": "Songs",
+  "@sleepSongs": {
+    "description": "Sleep timer: stop after a number of songs."
+  },
+  "startTimer": "Start timer",
+  "@startTimer": {
+    "description": "Starts the sleep timer."
+  },
+  "minutesWord": "{count, plural, one{minute} other{minutes}}",
+  "@minutesWord": {
+    "description": "Unit under the number on the sleep dial.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "songsWord": "{count, plural, one{song} other{songs}}",
+  "@songsWord": {
+    "description": "Unit under the number on the sleep dial.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onTheClock": "on the clock",
+  "@onTheClock": {
+    "description": "Unit under the time on the sleep dial."
+  },
+  "stopsAt": "Stops at {time}",
+  "@stopsAt": {
+    "description": "When the sleep timer stops the music.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "finishesEachSong": "Finishes each song",
+  "@finishesEachSong": {
+    "description": "The sleep timer in songs never cuts one off."
+  },
+  "inMinutes": "In {time}",
+  "@inMinutes": {
+    "description": "How far away the sleep time is.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sleepAmount": "Amount",
+  "@sleepAmount": {
+    "description": "Slider of the sleep timer."
+  },
+  "typeSongs": "How many songs?",
+  "@typeSongs": {
+    "description": "Dialog to type the number of songs."
+  },
+  "playingOn": "Playing on",
+  "@playingOn": {
+    "description": "Over the name of the speaker in use."
+  },
+  "change": "Change",
+  "@change": {
+    "description": "Opens the list of devices."
+  },
+  "thisPhone": "This phone",
+  "@thisPhone": {
+    "description": "The phone itself, as a playback device."
+  },
+  "thisTablet": "This tablet",
+  "@thisTablet": {
+    "description": "The tablet itself, as a playback device."
+  },
+  "playingHere": "Playing here",
+  "@playingHere": {
+    "description": "Under the device that plays now."
+  },
+  "otherOutputs": "Bluetooth and other outputs",
+  "@otherOutputs": {
+    "description": "Opens the output switcher of Android."
+  },
+  "otherOutputsHint": "Opens Android’s output switcher",
+  "@otherOutputsHint": {
+    "description": "Under Bluetooth and other outputs."
+  },
+  "otherOutputsFailed": "Android has no output switcher here",
+  "@otherOutputsFailed": {
+    "description": "The output switcher could not be opened."
+  },
+  "groupWith": "Group with {name}",
+  "@groupWith": {
+    "description": "Button that adds a speaker to the group.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupHint": "{count, plural, =2{Both play the same thing. Move the top slider and they change together.} other{They all play the same thing. Move the top slider and they change together.}}",
+  "@groupHint": {
+    "description": "Explains a speaker group.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "together": "Together",
+  "@together": {
+    "description": "The volume of the whole speaker group."
+  },
+  "ungroup": "Ungroup",
+  "@ungroup": {
+    "description": "Lets each speaker play for itself again."
+  },
+  "leaveGroup": "Take {name} out of the group",
+  "@leaveGroup": {
+    "description": "Button that removes one speaker from the group.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "volumeOf": "Volume of {name}",
+  "@volumeOf": {
+    "description": "Slider label.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "and": "{first} and {second}",
+  "@and": {
+    "description": "Joins two names.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "done": "Done",
+  "@done": {
+    "description": "Closes a sheet."
+  },
+  "noDevices": "{cast, select, yes{No Cast or DLNA devices found on this network.} other{No DLNA devices found on this network.}}",
+  "@noDevices": {
+    "description": "Nothing to play on.",
+    "placeholders": {
+      "cast": {
+        "type": "String"
+      }
+    }
+  },
+  "loved": "Loved",
+  "@loved": {
+    "description": "Menu tile: this is a favourite."
+  },
+  "love": "Love",
+  "@love": {
+    "description": "Menu tile: make this a favourite."
+  },
+  "playNext": "Play next",
+  "@playNext": {
+    "description": "Menu tile."
+  },
+  "addTo": "Add to",
+  "@addTo": {
+    "description": "Menu tile: add to a playlist."
+  },
+  "yourRating": "Your rating",
+  "@yourRating": {
+    "description": "Menu row with stars."
+  },
+  "playSongsLikeThis": "Play songs like this",
+  "@playSongsLikeThis": {
+    "description": "Menu row: starts a mix from this song."
+  },
+  "aboutThisFile": "About this file",
+  "@aboutThisFile": {
+    "description": "Menu row and sheet title."
+  },
+  "hearOriginal": "You hear the original.",
+  "@hearOriginal": {
+    "description": "The file is played as it is."
+  },
+  "hearOriginalHint": "Rondo plays the file as it is, without converting it.",
+  "@hearOriginalHint": {
+    "description": "The file is played as it is."
+  },
+  "hearCopy": "You hear a smaller copy.",
+  "@hearCopy": {
+    "description": "The server converts the file while streaming."
+  },
+  "hearCopyHint": "Your server converts it to {quality} on the way.",
+  "@hearCopyHint": {
+    "description": "The server converts the file while streaming.",
+    "placeholders": {
+      "quality": {
+        "type": "String"
+      }
+    }
+  },
+  "fileFormat": "Format",
+  "@fileFormat": {
+    "description": "File detail."
+  },
+  "fileBitrate": "Bitrate",
+  "@fileBitrate": {
+    "description": "File detail."
+  },
+  "fileSize": "Size",
+  "@fileSize": {
+    "description": "File detail."
+  },
+  "fileLoudness": "Loudness",
+  "@fileLoudness": {
+    "description": "File detail: volume change."
+  },
+  "perSong": "per song",
+  "@perSong": {
+    "description": "Loudness mode."
+  },
+  "perAlbum": "per album",
+  "@perAlbum": {
+    "description": "Loudness mode."
+  },
+  "filePlaysFrom": "Where it plays from",
+  "@filePlaysFrom": {
+    "description": "File detail."
+  },
+  "playsFromPhone": "This phone, saved copy",
+  "@playsFromPhone": {
+    "description": "File detail."
+  },
+  "playsFromServer": "Your server",
+  "@playsFromServer": {
+    "description": "File detail."
+  },
+  "playsFromOcto": "Octo, not in your library",
+  "@playsFromOcto": {
+    "description": "File detail."
+  },
+  "fileOnServer": "On your server",
+  "@fileOnServer": {
+    "description": "File detail: path."
+  },
+  "fileAdded": "Added",
+  "@fileAdded": {
+    "description": "File detail: date."
+  },
+  "filePlayed": "Played",
+  "@filePlayed": {
+    "description": "File detail: count."
+  },
+  "timesPlayed": "{count, plural, =0{Not yet} one{Once} other{{count} times}}",
+  "@timesPlayed": {
+    "description": "File detail.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewOnMusicBrainz": "View on MusicBrainz",
+  "@viewOnMusicBrainz": {
+    "description": "Opens the recording there."
+  },
+  "removeSongFromPhone": "Remove {name} from this phone?",
+  "@removeSongFromPhone": {
+    "description": "Dialog title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeFromPhoneHint": "It stays in your library and on your server, and plays whenever you’re connected.",
+  "@removeFromPhoneHint": {
+    "description": "Dialog text."
+  },
+  "keepIt": "Keep it",
+  "@keepIt": {
+    "description": "Dialog button."
+  },
+  "remove": "Remove",
+  "@remove": {
+    "description": "Dialog button."
+  },
+  "mute": "Mute",
+  "@mute": {
+    "description": "Button."
+  },
+  "unmute": "Unmute",
+  "@unmute": {
+    "description": "Button."
+  },
+  "volume": "Volume",
+  "@volume": {
+    "description": "Slider label."
+  },
+  "thisDevice": "This device",
+  "@thisDevice": {
+    "description": "The computer itself, as a playback device."
+  },
+  "lookingForDevices": "Looking for devices",
+  "@lookingForDevices": {
+    "description": "While scanning the network."
+  },
+  "speakerGroup": "Speaker group",
+  "@speakerGroup": {
+    "description": "Button that opens the volumes of a group."
+  },
+  "closeLyrics": "Close lyrics",
+  "@closeLyrics": {
+    "description": "Button."
   }
 }

@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -8,11 +8,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/resources/resources.dart';
+import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/lyrics_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/about_file_sheet.dart';
+import 'package:jplayer/src/presentation/widgets/bottom_player.dart'
+    show songMenuSubtitle;
+import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/keep_screen_awake.dart';
 import 'package:jplayer/src/presentation/widgets/lyrics_overlay.dart';
 import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
@@ -32,8 +37,8 @@ final landscapePlayerCollapsedProvider = StateProvider<bool>((ref) => false);
 
 enum _Panel { player, lyrics, queue }
 
-/// Transport row (264 px: shuffle and repeat get 48 px tap targets) plus
-/// the player column's side padding.
+/// What the controls need: shuffle, previous, play, next and repeat side by
+/// side, 300 px, and a little air.
 const double _minPlayerWidth = 312;
 
 class LandscapePlayerScope extends ConsumerStatefulWidget {
@@ -177,66 +182,77 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
     final song = ref.watch(barMediaItemProvider);
     final palette = AppPalette.from(context);
 
-    // ice-N-Landscape: the cover centred in a square column as tall as the
-    // screen, the player on the right.
+    final lyrics = _panel == _Panel.lyrics;
     return ColoredBox(
       color: palette.background,
       child: Stack(
         fit: StackFit.expand,
         children: [
           KeepScreenAwake(
-            force:
-                _panel == _Panel.lyrics &&
-                ref.watch(currentSongHasLyricsProvider),
+            force: lyrics && ref.watch(currentSongHasLyricsProvider),
           ),
           Material(
             type: MaterialType.transparency,
-            child: SafeArea(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  // A square column as tall as the screen (390 px on an
-                  // 844 x 390 phone, 300 px cover), narrowed so the player
-                  // keeps the 312 px its transport row needs.
-                  final side = min(
-                    constraints.maxHeight,
-                    constraints.maxWidth - _minPlayerWidth,
-                  ).clamp(0.0, double.infinity);
-                  final cover = min(
-                    constraints.maxHeight * 0.77,
-                    side - 32,
-                  ).clamp(0.0, double.infinity);
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        width: side,
-                        child: Center(child: _artwork(song, cover)),
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(8, 16, 40, 8),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _panelButtons(),
-                              Expanded(child: _body(song)),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
+            child: lyrics ? _lyricsFace(song) : _playerFace(song),
           ),
+          if (lyrics)
+            const Align(
+              alignment: Alignment.bottomCenter,
+              child: _ThinProgress(),
+            ),
         ],
       ),
     );
   }
 
-  Widget _artwork(MediaItem? song, double size) => ClipRRect(
-    borderRadius: BorderRadius.circular(16),
+  /// The cover beside the controls or the queue (`Land`).
+  Widget _playerFace(MediaItem? song) => SafeArea(
+    minimum: const EdgeInsets.fromLTRB(32, 28, 36, 28),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final cover = math
+            .min(
+              constraints.maxHeight,
+              constraints.maxWidth - _minPlayerWidth - 36,
+            )
+            .clamp(0.0, 347.0);
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(child: _artwork(song, cover, 16)),
+            const SizedBox(width: 36),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _topRow(song),
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
+                      child: _panel == _Panel.queue
+                          ? const NowPlayingQueueView(
+                              key: ValueKey(_Panel.queue),
+                              padding: EdgeInsets.only(top: 8),
+                            )
+                          : KeyedSubtree(
+                              key: const ValueKey(_Panel.player),
+                              child: _controls(song),
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+
+  Widget _artwork(MediaItem? song, double size, double radius) => ClipRRect(
+    borderRadius: BorderRadius.circular(radius),
     child: SizedBox.square(
       dimension: size,
       child: Image(
@@ -252,134 +268,211 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
   void _showPanel(_Panel panel) =>
       setState(() => _panel = _panel == panel ? _Panel.player : panel);
 
-  Widget _body(MediaItem? song) => AnimatedSwitcher(
-    duration: const Duration(milliseconds: 200),
-    child: switch (_panel) {
-      _Panel.player => KeyedSubtree(
-        key: const ValueKey(_Panel.player),
-        child: _nowPlayingFace(song),
-      ),
-      _Panel.lyrics => LyricsView(
-        key: const ValueKey(_Panel.lyrics),
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        color: AppPalette.from(context).text,
-      ),
-      _Panel.queue => const NowPlayingQueueView(
-        key: ValueKey(_Panel.queue),
-        padding: EdgeInsets.symmetric(vertical: 8),
-      ),
-    },
-  );
+  void _collapse() =>
+      ref.read(landscapePlayerCollapsedProvider.notifier).state = true;
 
-  Widget _nowPlayingFace(MediaItem? song) {
-    final palette = AppPalette.from(context);
-    final subtitle = [
-      song?.artist,
-      song?.album,
-    ].whereType<String>().where((part) => part.isNotEmpty).join(' · ');
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: 12),
-          Text(
-            song?.title ?? '',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-              height: 1.45,
-              color: palette.text,
-            ),
-          ),
-          Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              height: 1.45,
-              color: palette.muted,
-            ),
-          ),
-          Consumer(
-            builder: (context, ref, _) =>
-                ref.watch(barSongProvider)?.octoExternal ?? false
-                ? const Padding(
-                    padding: EdgeInsets.only(top: 4),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: NotInLibraryBadge(),
-                    ),
-                  )
-                : const SizedBox.shrink(),
-          ),
-          const SizedBox(height: 12),
-          PlayerSeek(extras: song?.extras),
-          const SizedBox(height: 12),
-          PlayerTransport(
-            playing: _isPlaying,
-            playSize: 64,
-            playRadius: 22,
-            skipBox: 52,
-          ),
-          const SizedBox(height: 12),
-          Center(child: _likeButton()),
-        ],
+  Future<void> _openMenu(MediaItem? shown) async {
+    final song = ref.read(barSongProvider);
+    if (song == null) return;
+    await showContextMenuSheet(
+      context,
+      actions: contextMenuActions(
+        context,
+        ref,
+        song,
+        scope: ContextMenuScope.nowPlaying,
+        onLike: _like,
+      ),
+      header: ContextMenuHeader(
+        title: shown?.title ?? song.name,
+        subtitle: songMenuSubtitle(shown),
+        image: ref.read(imageServiceProvider).artworkImage(shown?.artUri),
       ),
     );
   }
 
-  Widget _panelButtons() {
-    final palette = AppPalette.from(context);
+  Future<void> _like(LibraryItem song) async {
+    await ref.read(barControlsProvider).toggleFavourite(song);
+  }
+
+  /// The album, and the ways to the lyrics, the queue, the song's menu and
+  /// back to the app.
+  Widget _topRow(MediaItem? song) {
+    final p = AppPalette.from(context);
     final s = S.of(context);
-    Color toggle(_Panel panel) =>
-        _panel == panel ? palette.accent : palette.muted;
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Consumer(
-          builder: (context, ref, _) {
-            final hasLyrics = ref.watch(currentSongHasLyricsProvider);
-            final isLookingUp = ref.watch(lyricsLookupPendingProvider);
-            final button = PlayerIconButton(
-              icon: RondoIcons.lyrics,
-              tooltip: switch ((hasLyrics, isLookingUp)) {
-                (true, _) => s.lyrics,
-                (false, true) => s.lookingForLyrics,
-                (false, false) => s.noLyrics,
-              },
-              color: toggle(_Panel.lyrics),
-              onTap: hasLyrics || _panel == _Panel.lyrics
-                  ? () => _showPanel(_Panel.lyrics)
-                  : null,
-            );
-            return Semantics(
-              toggled: _panel == _Panel.lyrics,
-              child: isLookingUp ? LyricsLookupIndicator(icon: button) : button,
-            );
-          },
+        Expanded(
+          child: Text(
+            _panel == _Panel.queue ? s.queue : song?.album ?? '',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: RondoText.caption.copyWith(fontSize: 14, color: p.muted),
+          ),
         ),
-        PlayerIconButton(
-          icon: RondoIcons.chevronDown,
-          size: 24,
-          tooltip: s.closePlayer,
-          color: palette.text,
-          onTap: () =>
-              ref.read(landscapePlayerCollapsedProvider.notifier).state = true,
+        Consumer(
+          builder: (context, ref, _) => ref.watch(lyricsLookupPendingProvider)
+              ? InkResponse(
+                  onTap: () => _showPanel(_Panel.lyrics),
+                  child: SizedBox.square(
+                    dimension: 48,
+                    child: Center(
+                      child: WaitingRing(
+                        size: 24,
+                        semanticLabel: s.lookingForLyrics,
+                      ),
+                    ),
+                  ),
+                )
+              : RondoIconButton(
+                  icon: RondoIcons.lyrics,
+                  label: s.lyrics,
+                  onPressed: () => _showPanel(_Panel.lyrics),
+                ),
         ),
         Semantics(
           toggled: _panel == _Panel.queue,
-          child: PlayerIconButton(
+          child: RondoIconButton(
             icon: RondoIcons.queue,
-            tooltip: s.queue,
-            color: toggle(_Panel.queue),
-            onTap: () => _showPanel(_Panel.queue),
+            label: s.queue,
+            color: _panel == _Panel.queue ? p.accent : p.text,
+            onPressed: () => _showPanel(_Panel.queue),
           ),
         ),
+        RondoIconButton(
+          icon: RondoIcons.more,
+          label: s.songOptions,
+          onPressed: () => unawaited(_openMenu(song)),
+        ),
+        RondoIconButton(
+          icon: RondoIcons.chevronDown,
+          label: s.closePlayer,
+          onPressed: _collapse,
+        ),
       ],
+    );
+  }
+
+  Widget _controls(MediaItem? song) {
+    final p = AppPalette.from(context);
+    return LayoutBuilder(
+      // Spread over the height; with large text or a low screen it scrolls.
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          song?.title ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: RondoText.heroTitle.copyWith(
+                            height: 1.25,
+                            color: p.text,
+                          ),
+                        ),
+                        Text(
+                          song?.artist ?? '',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: RondoText.body.copyWith(
+                            fontSize: 17,
+                            height: 1.4,
+                            color: p.muted,
+                          ),
+                        ),
+                        if (ref.watch(barSongProvider)?.octoExternal ?? false)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 4),
+                            child: NotInLibraryBadge(),
+                          ),
+                      ],
+                    ),
+                  ),
+                  _likeButton(),
+                ],
+              ),
+              PlayerSeek(
+                extras: song?.extras,
+                onQuality: () {
+                  final current = ref.read(barSongProvider);
+                  if (current != null) {
+                    unawaited(showAboutFile(context, current));
+                  }
+                },
+              ),
+              PlayerTransport(playing: _isPlaying, playIcon: 52, skipIcon: 40),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The words over the whole screen, the song in a line under them
+  /// (`LandLyrics`).
+  Widget _lyricsFace(MediaItem? song) {
+    final p = AppPalette.from(context);
+    final s = S.of(context);
+    final controls = ref.read(barControlsProvider);
+    return SafeArea(
+      minimum: const EdgeInsets.fromLTRB(48, 28, 40, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Expanded(
+            child: LyricsView(
+              stage: true,
+              padding: EdgeInsets.symmetric(vertical: 8),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              _artwork(song, 48, 10),
+              const SizedBox(width: 14),
+              Expanded(
+                child: TitleLines(
+                  title: song?.title ?? '',
+                  subtitle: song?.artist,
+                ),
+              ),
+              PlayerIconButton(
+                icon: RondoIcons.previous,
+                size: 30,
+                tooltip: s.previousTrack,
+                color: p.text,
+                onTap: controls.previous,
+              ),
+              const SizedBox(width: 14),
+              PlayPauseShape(playing: _isPlaying, size: 34, box: 48),
+              const SizedBox(width: 14),
+              PlayerIconButton(
+                icon: RondoIcons.next,
+                size: 30,
+                tooltip: s.nextTrack,
+                color: p.text,
+                onTap: controls.next,
+              ),
+              const SizedBox(width: 14),
+              RondoIconButton(
+                icon: RondoIcons.close,
+                label: s.closeLyrics,
+                color: p.muted,
+                onPressed: () => _showPanel(_Panel.lyrics),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -393,6 +486,7 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
       final s = S.of(context);
       return PlayerIconButton(
         icon: liked ? RondoIcons.heartFilled : RondoIcons.heart,
+        size: 27,
         tooltip: liked ? s.removeFavourite : s.addFavourite,
         color: liked ? palette.favourite : palette.muted,
         onTap: isOffline
@@ -401,4 +495,26 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
       );
     },
   );
+}
+
+/// How far the song is, along the bottom edge of the lyrics.
+class _ThinProgress extends ConsumerWidget {
+  const _ThinProgress();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final progress = ref.watch(barProgressProvider);
+    final total = progress.duration.inMilliseconds;
+    return SizedBox(
+      height: 3,
+      width: double.infinity,
+      child: FractionallySizedBox(
+        alignment: Alignment.centerLeft,
+        widthFactor: total <= 0
+            ? 0
+            : (progress.position.inMilliseconds / total).clamp(0.0, 1.0),
+        child: ColoredBox(color: AppPalette.from(context).text),
+      ),
+    );
+  }
 }

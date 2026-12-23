@@ -293,7 +293,11 @@ void main() {
           ),
         );
         await widgetTester.pumpAndSettle();
-        await widgetTester.tap(find.text('Remove download'));
+        await widgetTester.tap(find.text('Saved'));
+        await widgetTester.pumpAndSettle();
+        verifyNever(() => manager.deleteSong(song.item.id));
+        expect(find.text('Remove Loose one from this phone?'), findsOneWidget);
+        await widgetTester.tap(find.text('Remove'));
         await widgetTester.pumpAndSettle();
 
         verify(() => manager.deleteSong(song.item.id)).called(1);

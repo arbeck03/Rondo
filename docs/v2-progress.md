@@ -5,7 +5,7 @@ Read this first after losing context. The brief is `docs/v2-brief.md`; the board
 ## Phases
 
 - [x] 1 Shared parts
-- [ ] 2 Player
+- [x] 2 Player
 - [ ] 3 Library, playlists, artist, album
 - [ ] 4 Search and music I don't own
 - [ ] 5 First run and Octo
@@ -98,6 +98,30 @@ Every entry of `ContextMenuEntry` stays. Drawn rows come first, the others below
   compares the app with it.
 - Phase 1: Back on the first page of Library or Search goes to Home. Back on
   Search empties the field first.
+- Phase 2: the stars moved from the player to the song menu ("Your rating");
+  on a tablet they stay under the title. The song menu now also has Play next
+  and Add to queue while the song plays, as drawn.
+- Phase 2: the queue has no ⋯ per row, as drawn. Holding a song opens its menu
+  (with Remove from queue), the handle moves it. Played songs are above the
+  current one, a scroll away.
+- Phase 2: Lyrics always opens, also without words, because the page now says
+  what is going on and can search again. Lyrics start at the left; a side
+  chosen in Settings stays.
+- Phase 2: "Instrumental" shows only when LRCLIB marks the song so.
+- Phase 2: Saved in the player and the menu now asks before removing the copy.
+- Phase 2: a speaker can only be added to a group while one that can group is
+  playing, so "Group with" shows only then. Ungroup and Done as drawn; with
+  three or more speakers each one also has its own way out.
+- Phase 2: "Bluetooth and other outputs" uses Android's own switcher (an API on
+  14, a settings panel on 10 to 13, else the Bluetooth settings). No package.
+- Phase 2: the unused button with the BETA badge (`PlaybackTargetButton`) is
+  gone and so are five tests of its icon and badge; the tests of the sheet it
+  opened stay.
+- Phase 2: About this file leaves out what the server doesn't say, and the
+  first line when the song isn't playing here. Loudness shows only when volume
+  levelling is on.
+- Phase 2: the picture tests of the playing song allow 0.02% difference,
+  because its seek line follows the real clock.
 
 ## Left out
 
@@ -112,18 +136,18 @@ Ticked when built and compared with its board.
 - [ ] `Map` (guide): The map
 - [ ] `Kit` (guide): The kit
 - [ ] `Plan` (guide): The plan
-- [ ] `Now` (look): Now playing
-- [ ] `Lyrics` (look): Lyrics
-- [ ] `Queue` (look): Queue
-- [ ] `PlayOn` (look): Play on
-- [ ] `Group` (look): Speaker group
-- [ ] `Casting` (look): Playing on a speaker
-- [ ] `Sleep` (look): Sleep timer
-- [ ] `SongMenu` (look): Song menu
-- [ ] `LyricsNone` (look): Lyrics: other states
-- [ ] `FileInfo` (new): About this file
-- [ ] `Land` (look): Landscape
-- [ ] `LandLyrics` (look): Landscape lyrics
+- [x] `Now` (look): Now playing
+- [x] `Lyrics` (look): Lyrics
+- [x] `Queue` (look): Queue
+- [x] `PlayOn` (look): Play on
+- [x] `Group` (look): Speaker group
+- [x] `Casting` (look): Playing on a speaker
+- [x] `Sleep` (look): Sleep timer
+- [x] `SongMenu` (look): Song menu
+- [x] `LyricsNone` (look): Lyrics: other states
+- [x] `FileInfo` (new): About this file
+- [x] `Land` (look): Landscape
+- [x] `LandLyrics` (look): Landscape lyrics
 - [ ] `Home` (look): Home
 - [ ] `ComesBack` (new): Comes back
 - [ ] `Journal` (new): Journal

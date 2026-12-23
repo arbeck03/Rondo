@@ -228,6 +228,14 @@ void main() {
             .length,
       );
       expect(find.byTooltip('Lyrics'), findsOneWidget);
+      final queueButton = find.descendant(
+        of: find.byTooltip('Queue'),
+        matching: find.byType(RondoIcon),
+      );
+      expect(
+        tester.widget<RondoIcon>(queueButton).color,
+        AppPalette.from(tester.element(queueButton)).accent,
+      );
 
       await tester.tap(find.byTooltip('Queue'));
       await tester.pumpAndSettle();
@@ -244,19 +252,13 @@ void main() {
       expect(find.byType(LyricsView), findsOneWidget);
       expect(find.byType(PositionSlider), findsNothing);
 
-      final palette = AppPalette.from(
-        tester.element(find.byType(LyricsView)),
-      );
-      Color? glyphColor(String tooltip) => tester
-          .widget<RondoIcon>(
-            find.descendant(
-              of: find.byTooltip(tooltip),
-              matching: find.byType(RondoIcon),
-            ),
-          )
-          .color;
-      expect(glyphColor('Queue'), palette.muted);
-      expect(glyphColor('Lyrics'), palette.accent);
+      // The lyrics fill the screen; play, skip and close stay in reach.
+      expect(find.byTooltip('Next track'), findsOneWidget);
+      expect(find.text('Roads'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close lyrics'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LyricsView), findsNothing);
+      expect(find.byType(PositionSlider), findsOneWidget);
     });
 
     testWidgets('- lays out without overflow on a small phone', (

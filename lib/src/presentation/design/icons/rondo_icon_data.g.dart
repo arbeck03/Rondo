@@ -192,6 +192,10 @@ const Map<RondoIcons, (bool, String)> _iconSvg = {
     false,
     '<path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.4l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/>',
   ),
+  RondoIcons.starFilled: (
+    true,
+    '<path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.4l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z"/>',
+  ),
   RondoIcons.trash: (
     false,
     '<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>',

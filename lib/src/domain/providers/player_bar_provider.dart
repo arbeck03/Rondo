@@ -146,6 +146,10 @@ final barRepeatProvider = Provider<LoopMode>((ref) {
       ref.read(playerProvider).loopMode;
 });
 
+/// Ratings given in a menu, by song ID: the page behind it still holds the
+/// song as it was loaded.
+final givenRatingsProvider = StateProvider<Map<String, int>>((ref) => const {});
+
 final barControlsProvider = Provider<BarControls>(BarControls.new);
 
 class BarControls {
@@ -241,6 +245,9 @@ class BarControls {
     } on Object {
       return false;
     }
+    _ref
+        .read(givenRatingsProvider.notifier)
+        .update((given) => {...given, song.id: rating});
     if (_remote) _ref.invalidate(remoteQueueProvider);
     _local.updateSong(
       song.copyWith(userData: song.userData.copyWith(rating: rating)),

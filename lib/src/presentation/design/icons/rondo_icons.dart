@@ -82,6 +82,7 @@ enum RondoIcons {
   sort,
   speaker,
   star,
+  starFilled,
   tag,
   trash,
   tv,

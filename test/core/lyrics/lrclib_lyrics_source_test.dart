@@ -58,6 +58,22 @@ void main() {
     );
   });
 
+  test('says a song is instrumental when nothing has words for it', () async {
+    when(
+      () => client.find(
+        trackName: any(named: 'trackName'),
+        artistName: any(named: 'artistName'),
+        albumName: any(named: 'albumName'),
+        duration: any(named: 'duration'),
+      ),
+    ).thenAnswer((_) async => const LrclibTrack(id: 1, instrumental: true));
+
+    final lyrics = await source.fetch(request);
+
+    expect(lyrics?.instrumental, isTrue);
+    expect(lyrics?.lines, isEmpty);
+  });
+
   test('falls back to search and prefers a synced duration match', () async {
     when(
       () => client.find(

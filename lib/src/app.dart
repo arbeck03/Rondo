@@ -362,7 +362,11 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
         );
 
         final body = supportsLandscapePlayer
-            ? LandscapePlayerScope(child: child!)
+            // Over the pages, but its menus lead to them.
+            ? InheritedGoRouter(
+                goRouter: _router,
+                child: LandscapePlayerScope(child: child!),
+              )
             : child!;
         return BarMessenger(
           key: _scaffoldMessengerKey,

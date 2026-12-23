@@ -166,6 +166,7 @@ extension SubsonicChildMapping on SubsonicChildDTO {
           sampleRate: samplingRate,
           bitDepth: (bitDepth ?? 0) > 0 ? bitDepth : null,
           channels: channelCount,
+          size: size,
         ),
       ],
       externalIds: _externalIds(

@@ -109,7 +109,7 @@ class TabletPlayerBar extends ConsumerWidget {
                     ),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 6),
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -176,58 +176,31 @@ class TabletPlayerBar extends ConsumerWidget {
                 icon: RondoIcons.shuffle,
                 tooltip: s.shuffle,
                 size: 20,
-                box: 40,
-                color: shuffle ? p.accent : p.muted,
+                color: shuffle ? p.accent : p.text,
                 onTap: () => controls.setShuffle(enabled: !shuffle),
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 6),
             PlayerIconButton(
               icon: RondoIcons.previous,
               tooltip: s.previousTrack,
-              size: 22,
-              box: 40,
+              size: 28,
+              box: 48,
               color: p.text,
               onTap: controls.previous,
             ),
-            const SizedBox(width: 14),
-            ValueListenableBuilder<bool>(
-              valueListenable: playing,
-              builder: (context, isPlaying, _) => Semantics(
-                button: true,
-                label: isPlaying ? s.pause : s.play,
-                excludeSemantics: true,
-                onTap: controls.togglePlay,
-                child: Material(
-                  color: p.accent,
-                  borderRadius: BorderRadius.circular(14),
-                  child: InkWell(
-                    onTap: controls.togglePlay,
-                    borderRadius: BorderRadius.circular(14),
-                    child: SizedBox.square(
-                      dimension: 44,
-                      child: Center(
-                        child: RondoIcon(
-                          isPlaying ? RondoIcons.pause : RondoIcons.play,
-                          size: 20,
-                          color: p.onAccent,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 6),
+            PlayPauseShape(playing: playing, size: 32, box: 48),
+            const SizedBox(width: 6),
             PlayerIconButton(
               icon: RondoIcons.next,
               tooltip: s.nextTrack,
-              size: 22,
-              box: 40,
+              size: 28,
+              box: 48,
               color: p.text,
               onTap: controls.next,
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 6),
             Semantics(
               toggled: repeat != LoopMode.off,
               child: PlayerIconButton(
@@ -236,7 +209,6 @@ class TabletPlayerBar extends ConsumerWidget {
                     : RondoIcons.repeat,
                 tooltip: s.repeat,
                 size: 20,
-                box: 40,
                 color: repeat == LoopMode.off ? p.muted : p.accent,
                 onTap: () => controls.setRepeat(switch (repeat) {
                   LoopMode.off => LoopMode.all,

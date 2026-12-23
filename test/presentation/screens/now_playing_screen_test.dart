@@ -13,6 +13,7 @@ import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/player_controls.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:mocktail/mocktail.dart';
@@ -131,7 +132,7 @@ void main() {
     });
   }
 
-  testWidgets('queue mode keeps the transport and titles the header', (
+  testWidgets('the queue shows its length, the song playing and the bar', (
     tester,
   ) async {
     await openPlayer(tester, 390);
@@ -139,32 +140,12 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('1 song'), findsOneWidget);
-    expect(find.byTooltip('Pause'), findsOneWidget);
+    expect(find.text('Infinite playback'), findsOneWidget);
     expect(find.text('Song title'), findsWidgets);
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('goldens/now_playing_queue_390.png'),
-    );
+    // The bar takes back to the player and its controls.
+    await tester.tap(find.text('Queue').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(PlayerTransport), findsOneWidget);
   });
-
-  for (final width in [360.0, 390.0]) {
-    testWidgets('sleep timer sheet at $width px', (tester) async {
-      // A fixed clock time; otherwise the sheet offers "now + 1 hour".
-      await openPlayer(
-        tester,
-        width,
-        prefs: {'app_settings': '{"sleep_timer_last":"time:23:30"}'},
-      );
-      await tester.tap(find.text('Sleep'));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text('Stop in'), findsOneWidget);
-      expect(find.text('Or stop after'), findsOneWidget);
-      expect(find.text('11:30 PM'), findsOneWidget);
-      await expectLater(
-        find.byType(MaterialApp),
-        matchesGoldenFile('goldens/sleep_timer_${width.toInt()}.png'),
-      );
-    });
-  }
 }

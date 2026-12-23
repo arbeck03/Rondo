@@ -3,7 +3,11 @@ class Lyrics {
     this.lines = const [],
     this.isSynced = false,
     this.offset = Duration.zero,
+    this.instrumental = false,
   });
+
+  /// Marked as having no words, by a source that knows.
+  final bool instrumental;
 
   final List<LyricLine> lines;
   final bool isSynced;

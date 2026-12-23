@@ -17,6 +17,7 @@ _AudioSourceInfo _$AudioSourceInfoFromJson(Map<String, dynamic> json) =>
       bitDepth: (json['bitDepth'] as num?)?.toInt(),
       channels: (json['channels'] as num?)?.toInt(),
       channelLayout: json['channelLayout'] as String?,
+      size: (json['size'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$AudioSourceInfoToJson(_AudioSourceInfo instance) =>
@@ -30,4 +31,5 @@ Map<String, dynamic> _$AudioSourceInfoToJson(_AudioSourceInfo instance) =>
       'bitDepth': instance.bitDepth,
       'channels': instance.channels,
       'channelLayout': instance.channelLayout,
+      'size': instance.size,
     };

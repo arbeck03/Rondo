@@ -5,6 +5,7 @@ import 'package:jplayer/src/data/backend/mappers/lyrics_dto_mapper.dart';
 import 'package:jplayer/src/data/dto/dto.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -115,11 +116,16 @@ void main() {
       final active = styleOf(tester, 'second line');
       final inactive = styleOf(tester, 'third line');
 
-      expect(active.fontWeight, FontWeight.w800);
-      expect(active.color, Colors.white);
-      expect(inactive.fontWeight, FontWeight.w800);
-      expect(inactive.color, isNot(Colors.white));
-      expect(active.fontSize, inactive.fontSize);
+      expect(active.fontWeight, FontWeight.w600);
+      final palette = AppPalette.from(
+        tester.element(find.text('third line')),
+      );
+      expect(active.color, palette.text);
+      expect(inactive.fontWeight, FontWeight.w600);
+      expect(inactive.color, palette.muted);
+      expect(styleOf(tester, 'first line').color, palette.chevron);
+      // The line being sung is the larger one.
+      expect(active.fontSize! / inactive.fontSize!, closeTo(30 / 25, 0.001));
     });
 
     testWidgets('- leaves unsynced lyrics solid white with no active line', (
@@ -133,8 +139,11 @@ void main() {
 
       for (final line in ['plain one', 'plain two']) {
         final style = styleOf(tester, line);
-        expect(style.color, Colors.white);
-        expect(style.fontWeight, FontWeight.w800);
+        expect(
+          style.color,
+          AppPalette.from(tester.element(find.text(line))).text,
+        );
+        expect(style.fontWeight, FontWeight.w600);
       }
     });
 
@@ -173,7 +182,7 @@ void main() {
         lyrics: null,
       );
 
-      expect(find.text('No lyrics for this track'), findsOneWidget);
+      expect(find.text('No lyrics for this song'), findsOneWidget);
     });
 
     testWidgets('- reports when the server returns nothing', (tester) async {
@@ -183,7 +192,7 @@ void main() {
         lyrics: null,
       );
 
-      expect(find.text('No lyrics for this track'), findsOneWidget);
+      expect(find.text('No lyrics for this song'), findsOneWidget);
     });
 
     testWidgets('- resizes the open lyrics when the text size changes', (
@@ -208,7 +217,7 @@ void main() {
       );
       expect(
         styleOf(tester, 'second line').fontSize,
-        moreOrLessEquals(normal * 1.5),
+        moreOrLessEquals(normal * 1.5 * 30 / 25),
       );
       expect(
         tester.getSize(find.text('third line')).height,

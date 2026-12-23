@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,8 +19,11 @@ import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:jplayer/src/presentation/tablet/tablet_player_bar.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/file_facts.dart';
+import 'package:jplayer/src/presentation/widgets/about_file_sheet.dart';
 import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
-import 'package:jplayer/src/presentation/widgets/position_slider.dart';
+import 'package:jplayer/src/presentation/widgets/remove_saved_song.dart';
+import 'package:jplayer/src/presentation/widgets/volume_control.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
@@ -27,7 +31,8 @@ import 'package:just_audio_background/just_audio_background.dart';
 import 'package:modal_bottom_sheet/modal_bottom_sheet.dart';
 import 'package:responsive_builder/responsive_builder.dart';
 
-const _sheetHorizontalPadding = 32.0;
+/// The side margin of everything on the player but the cover and the bar.
+const _side = 28.0;
 
 class BottomPlayer extends ConsumerStatefulWidget {
   const BottomPlayer({super.key});
@@ -47,7 +52,6 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
   final _tabletPanel = ValueNotifier<TabletPlayerPanel>(
     TabletPlayerPanel.queue,
   );
-  late ThemeData _theme;
   late MaterialLocalizations _localizations;
   late Size _screenSize;
   late bool _isMobile;
@@ -62,89 +66,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     final route = _sheetRoute = ModalSheetRoute<void>(
       builder: (context) => TabletLayout.of(context)
           ? _tabletSheet(context)
-          : SafeArea(
-              minimum: EdgeInsets.only(
-                top: _isMobile ? 0 : 20,
-                bottom: _isMobile ? 20 : 60,
-              ),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 518),
-                child: Consumer(
-                  builder: (context, ref, _) {
-                    final coveredByLandscapePlayer =
-                        _isMobile &&
-                        MediaQuery.orientationOf(context) ==
-                            Orientation.landscape;
-                    if (coveredByLandscapePlayer ||
-                        !ref.watch(barHasQueueProvider)) {
-                      return const SizedBox.shrink();
-                    }
-                    final currentSong = ref.watch(barMediaItemProvider);
-                    final lyricsExpanded =
-                        _isMobile && ref.watch(lyricsShownProvider);
-                    return Column(
-                      mainAxisSize: MainAxisSize.max,
-                      children: [
-                        _sheetHeader(context, currentSong),
-                        Expanded(
-                          child: ValueListenableBuilder<bool>(
-                            valueListenable: _queueShown,
-                            builder: (context, showQueue, _) => AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 200),
-                              child: KeyedSubtree(
-                                key: ValueKey(
-                                  showQueue
-                                      ? 'queue'
-                                      : lyricsExpanded
-                                      ? 'lyrics'
-                                      : 'player',
-                                ),
-                                child: Column(
-                                  children: [
-                                    if (showQueue)
-                                      const Expanded(
-                                        child: NowPlayingQueueView(),
-                                      )
-                                    else if (lyricsExpanded)
-                                      Expanded(child: _artworkArea())
-                                    else ...[
-                                      // The cover sits under the header (326 px on
-                                      // a 390 px phone) and shrinks on short
-                                      // screens; spare room goes below the controls.
-                                      Flexible(
-                                        child: ConstrainedBox(
-                                          constraints: BoxConstraints(
-                                            maxHeight:
-                                                MediaQuery.sizeOf(
-                                                  context,
-                                                ).width -
-                                                2 * _sheetHorizontalPadding +
-                                                16,
-                                          ),
-                                          child: Padding(
-                                            padding: const EdgeInsets.only(
-                                              top: 12,
-                                            ),
-                                            child: _artworkArea(),
-                                          ),
-                                        ),
-                                      ),
-                                      _titleBlock(context, currentSong),
-                                    ],
-                                    _transport(currentSong),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        _extraControls(),
-                      ],
-                    );
-                  },
-                ),
-              ),
-            ),
+          : _phoneSheet(context),
       containerBuilder: (context, animation, child) => LayoutBuilder(
         builder: (context, constraints) => BottomSheet(
           animationController: _animationController,
@@ -177,154 +99,244 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     if (mounted) ref.read(lyricsVisibleProvider.notifier).state = false;
   }
 
-  Widget _artworkArea() => Consumer(
-    builder: (context, ref, child) => AnimatedSwitcher(
-      duration: const Duration(milliseconds: 250),
-      child: ref.watch(lyricsShownProvider)
-          ? Padding(
-              key: const ValueKey('lyrics'),
-              padding: const EdgeInsets.symmetric(
-                horizontal: _sheetHorizontalPadding,
+  /// The player on a phone: the cover, the lyrics or the queue between the
+  /// header and the floating bar (`Now`, `Lyrics`, `Queue`, `Casting`).
+  Widget _phoneSheet(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 518),
+      child: Consumer(
+        builder: (context, ref, _) {
+          final coveredByLandscapePlayer =
+              _isMobile &&
+              MediaQuery.orientationOf(context) == Orientation.landscape;
+          if (coveredByLandscapePlayer || !ref.watch(barHasQueueProvider)) {
+            return const SizedBox.shrink();
+          }
+          final song = ref.watch(barMediaItemProvider);
+          final lyricsShown = ref.watch(lyricsShownProvider);
+          final still = MediaQuery.disableAnimationsOf(context);
+          final insets = MediaQuery.viewPaddingOf(context);
+          return ValueListenableBuilder<bool>(
+            valueListenable: _queueShown,
+            builder: (context, showQueue, _) => Padding(
+              padding: EdgeInsets.fromLTRB(
+                insets.left,
+                insets.top,
+                insets.right,
+                math.max(22, insets.bottom),
               ),
-              child: Stack(
-                fit: StackFit.expand,
+              child: Column(
                 children: [
-                  LyricsView(color: AppColors.from(context).text),
-                  if (_isMobile && supportsLandscapePlayer)
-                    const KeepScreenAwake(force: true),
+                  _sheetHeader(context, song, showQueue: showQueue),
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: still
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
+                      child: showQueue
+                          ? const NowPlayingQueueView(
+                              key: ValueKey('queue'),
+                              padding: EdgeInsets.fromLTRB(_side, 10, 16, 18),
+                            )
+                          : lyricsShown
+                          ? KeyedSubtree(
+                              key: const ValueKey('lyrics'),
+                              child: _lyricsFace(song),
+                            )
+                          : KeyedSubtree(
+                              key: const ValueKey('player'),
+                              child: _coverFace(context, song),
+                            ),
+                    ),
+                  ),
+                  _toolBar(),
                 ],
               ),
-            )
-          : child,
+            ),
+          );
+        },
+      ),
     ),
-    child: ValueListenableBuilder<bool>(
+  );
+
+  Widget _coverFace(BuildContext context, MediaItem? song) => Consumer(
+    builder: (context, ref, _) {
+      final casting = ref.watch(activeDeviceProvider) != null;
+      // The cover reaches a little further out than the text; while another
+      // device plays it makes room for the volume.
+      final margin = casting ? 40.0 : 20.0;
+      return LayoutBuilder(
+        builder: (context, constraints) => Padding(
+          padding: EdgeInsets.only(top: 14, bottom: casting ? 8 : 14),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: math.max(0, constraints.maxWidth - 2 * margin),
+                  ),
+                  child: _artworkArea(margin),
+                ),
+              ),
+              _titleBlock(
+                context,
+                song,
+                padding: const EdgeInsets.fromLTRB(_side, 8, 16, 0),
+              ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _transport(song),
+                  if (casting) const _CastVolume(),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+
+  Widget _lyricsFace(MediaItem? song) => Column(
+    children: [
+      Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: _side),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const LyricsView(),
+              if (_isMobile && supportsLandscapePlayer)
+                Consumer(
+                  builder: (context, ref, _) => KeepScreenAwake(
+                    force: ref.watch(currentSongHasLyricsProvider),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 8),
+      _transport(song, playIcon: 46, skipIcon: 34),
+      const SizedBox(height: 14),
+    ],
+  );
+
+  Widget _artworkArea(double margin) => Consumer(
+    builder: (context, ref, _) => ValueListenableBuilder<bool>(
       key: const ValueKey('artwork'),
       valueListenable: _isPlaying,
       builder: (context, isPlaying, child) => SwipeableArtwork(
         queue: ref.watch(barMediaQueueProvider),
         currentIndex: ref.watch(barQueueIndexProvider),
-        borderRadius: 14,
+        borderRadius: 16,
         artworkBuilder: _artwork,
-        horizontalPadding: _sheetHorizontalPadding,
+        horizontalPadding: margin,
         scale: isPlaying ? 1 : 0.82,
       ),
     ),
   );
 
-  /// Close, "Playing from album" and the song menu (`ice-N-Playing`).
-  Widget _sheetHeader(BuildContext context, MediaItem? currentSong) {
-    final palette = AppPalette.from(context);
-    final s = S.of(context);
-    final album = currentSong?.album ?? '';
-    return ValueListenableBuilder<bool>(
-      valueListenable: _queueShown,
-      builder: (context, showQueue, _) => Consumer(
-        builder: (context, ref, _) {
-          final lyricsShown = ref.watch(lyricsShownProvider);
-          final (label, value) = showQueue
-              ? (s.queue, s.songCount(ref.watch(barMediaQueueProvider).length))
-              : lyricsShown
-              ? (s.lyrics, currentSong?.title ?? '')
-              : album.isEmpty
-              ? ('', '')
-              : (s.playingFromAlbum, album);
-          return _headerRow(context, palette, s, currentSong, label, value);
-        },
-      ),
-    );
-  }
+  /// Close, what is shown, and the song menu.
+  Widget _sheetHeader(
+    BuildContext context,
+    MediaItem? currentSong, {
+    required bool showQueue,
+  }) => Consumer(
+    builder: (context, ref, _) {
+      final p = AppPalette.from(context);
+      final s = S.of(context);
+      final album = currentSong?.album ?? '';
+      final device = ref.watch(activeDeviceProvider);
+      final (label, value, on) = showQueue
+          ? (s.queue, queueSummary(s, ref), false)
+          : ref.watch(lyricsShownProvider)
+          ? (s.lyrics, currentSong?.title ?? '', false)
+          : device != null
+          ? (s.playingOn, device.name, true)
+          : album.isEmpty
+          ? ('', '', false)
+          : (s.playingFromAlbum, album, false);
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+        child: _headerRow(
+          context,
+          currentSong,
+          label: label,
+          labelColor: on ? p.accent : p.muted,
+          value: value,
+        ),
+      );
+    },
+  );
 
   Widget _headerRow(
     BuildContext context,
-    AppPalette palette,
-    S s,
-    MediaItem? currentSong,
-    String label,
-    String value,
-  ) {
-    return SizedBox(
-      height: 48,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Row(
-          children: [
-            _square(
-              icon: RondoIcons.chevronDown,
-              size: 24,
-              tooltip: s.closePlayer,
-              color: palette.text,
-              onTap: () => Navigator.of(context).maybePop(),
-            ),
-            Expanded(
-              child: value.isEmpty
-                  ? const SizedBox.shrink()
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            height: 1.35,
-                            color: palette.muted,
-                          ),
+    MediaItem? currentSong, {
+    required String label,
+    required Color labelColor,
+    required String value,
+  }) {
+    final p = AppPalette.from(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Row(
+        children: [
+          RondoIconButton(
+            icon: RondoIcons.chevronDown,
+            size: 26,
+            label: S.of(context).closePlayer,
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+          Expanded(
+            child: value.isEmpty
+                ? const SizedBox.shrink()
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: RondoText.caption.copyWith(
+                          fontSize: 12,
+                          height: 1.35,
+                          color: labelColor,
                         ),
-                        Text(
-                          value,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w800,
-                            height: 1.35,
-                            color: palette.text,
-                          ),
+                      ),
+                      Text(
+                        value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: RondoText.chip.copyWith(
+                          fontSize: 14,
+                          height: 1.35,
+                          color: p.text,
                         ),
-                      ],
-                    ),
-            ),
-            Consumer(
-              builder: (context, ref, _) => ref.watch(barSongProvider) == null
-                  ? const SizedBox.square(dimension: 44)
-                  : _moreButton(currentSong),
-            ),
-          ],
-        ),
+                      ),
+                    ],
+                  ),
+          ),
+          Consumer(
+            builder: (context, ref, _) => ref.watch(barSongProvider) == null
+                ? const SizedBox.square(dimension: 48)
+                : _moreButton(currentSong),
+          ),
+        ],
       ),
     );
   }
 
-  /// A 44 px (or [box]) icon button in the design's style.
-  Widget _square({
-    required RondoIcons icon,
-    required String tooltip,
-    required Color color,
-    VoidCallback? onTap,
-    double size = 22,
-    double box = 44,
-  }) => IconButton(
-    onPressed: onTap,
-    tooltip: tooltip,
-    padding: EdgeInsets.zero,
-    constraints: BoxConstraints.tightFor(width: box, height: box),
-    icon: RondoIcon(
-      icon,
-      size: size,
-      color: onTap == null ? color.withValues(alpha: 0.4) : color,
-    ),
-  );
-
-  /// Title, artist, heart and stars (`ice-N-Playing`).
+  /// Title, artist and heart; with [stars] the rating under them (on a
+  /// phone it is in the song's menu).
   Widget _titleBlock(
     BuildContext context,
     MediaItem? currentSong, {
-    double titleSize = 23,
-    double artistSize = 14,
-    EdgeInsets padding = const EdgeInsets.fromLTRB(24, 10, 16, 0),
-    bool starsAtStart = false,
+    double titleSize = 28,
+    double artistSize = 17,
+    EdgeInsets padding = EdgeInsets.zero,
+    bool stars = false,
   }) {
     final palette = AppPalette.from(context);
     return Column(
@@ -362,10 +374,9 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                       child: MarqueeText(
                         currentSong?.title ?? '',
                         bounce: true,
-                        style: TextStyle(
+                        style: RondoText.heroTitle.copyWith(
                           fontSize: titleSize,
-                          fontWeight: FontWeight.w800,
-                          height: 1.3,
+                          height: 1.25,
                           color: palette.text,
                         ),
                       ),
@@ -386,10 +397,9 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                               );
                             }
                           : null,
-                      textStyle: TextStyle(
+                      textStyle: RondoText.body.copyWith(
                         fontSize: artistSize,
-                        fontWeight: FontWeight.w600,
-                        height: 1.35,
+                        height: 1.4,
                         color: palette.muted,
                       ),
                       child: Text(
@@ -407,85 +417,100 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
             ],
           ),
         ),
-        if (starsAtStart)
+        if (stars)
           _ratingStars(
             size: 22,
             spacing: 18,
             padding: const EdgeInsets.only(top: 14),
             touchPadding: const EdgeInsets.symmetric(vertical: 9),
-          )
-        else
-          _sheetRatingStars(),
-      ],
-    );
-  }
-
-  /// Seek bar, times, quality and the transport row; shown in every mode.
-  Widget _transport(MediaItem? currentSong) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        PlayerSeek(extras: currentSong?.extras),
-        SizedBox(
-          height: 88,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: PlayerTransport(playing: _isPlaying),
           ),
-        ),
       ],
     );
   }
 
-  /// Lyrics, Play on, Sleep, Queue and Save (`ice-N-Playing`).
-  Widget _extraControls() {
+  /// Seek line, times, quality and the transport row.
+  Widget _transport(
+    MediaItem? song, {
+    double playIcon = 58,
+    double skipIcon = 44,
+  }) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      PlayerSeek(
+        extras: song?.extras,
+        onQuality: _aboutCurrent,
+        padding: const EdgeInsets.symmetric(horizontal: _side),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: PlayerTransport(
+          playing: _isPlaying,
+          playIcon: playIcon,
+          skipIcon: skipIcon,
+        ),
+      ),
+    ],
+  );
+
+  void _aboutCurrent() {
+    final song = _currentQueueSong;
+    if (song != null) unawaited(showAboutFile(context, song));
+  }
+
+  /// Lyrics, Play on, Sleep, Queue and Saved in the floating bar.
+  Widget _toolBar() {
     final s = S.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Row(
-        children: [
-          Expanded(child: _lyricsButton()),
-          Expanded(
-            child: Consumer(
-              builder: (context, ref, _) {
-                final target = ref.watch(playbackTargetProvider);
-                return PlaybackTargetMenuAnchor(
-                  builder: (open) => _ActionTab(
-                    icon: RondoIcons.device,
-                    label: s.playOn,
-                    active: target.kind != PlaybackTargetKind.local,
-                    onTap: open,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Material(
+        color: AppPalette.from(context).surface,
+        borderRadius: BorderRadius.circular(26),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Row(
+            children: [
+              Expanded(child: _lyricsButton()),
+              Expanded(child: _playOnButton()),
+              Expanded(child: _sleepButton()),
+              Expanded(
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: _queueShown,
+                  builder: (context, isShown, _) => _ActionTab(
+                    icon: RondoIcons.queue,
+                    label: s.queue,
+                    active: isShown,
+                    onTap: () => _queueShown.value = !isShown,
                   ),
-                );
-              },
-            ),
-          ),
-          Expanded(
-            child: Consumer(
-              builder: (context, ref, _) => _ActionTab(
-                icon: RondoIcons.moon,
-                label: s.sleep,
-                active: ref.watch(sleepTimerProvider) != null,
-                onTap: () => unawaited(showSleepTimerModal(context)),
+                ),
               ),
-            ),
+              Expanded(child: _downloadTrackButton()),
+            ],
           ),
-          Expanded(
-            child: ValueListenableBuilder<bool>(
-              valueListenable: _queueShown,
-              builder: (context, isShown, _) => _ActionTab(
-                icon: RondoIcons.queue,
-                label: s.queue,
-                active: isShown,
-                onTap: () => _queueShown.value = !isShown,
-              ),
-            ),
-          ),
-          Expanded(child: _downloadTrackButton()),
-        ],
+        ),
       ),
     );
   }
+
+  Widget _playOnButton() => Consumer(
+    builder: (context, ref, _) => PlaybackTargetMenuAnchor(
+      builder: (open) => _ActionTab(
+        icon: RondoIcons.device,
+        label: S.of(context).playOn,
+        active: ref.watch(activeDeviceProvider) != null,
+        onTap: open,
+      ),
+    ),
+  );
+
+  Widget _sleepButton() => Consumer(
+    builder: (context, ref, _) => _ActionTab(
+      icon: RondoIcons.moon,
+      label: S.of(context).sleep,
+      active: ref.watch(sleepTimerProvider) != null,
+      onTap: () => unawaited(showSleepTimerModal(context)),
+    ),
+  );
 
   @override
   void initState() {
@@ -499,7 +524,6 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _theme = Theme.of(context);
     _localizations = MaterialLocalizations.of(context);
     _screenSize = MediaQuery.sizeOf(context);
 
@@ -621,51 +645,12 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
             children: [
               SizedBox(
                 height: 64,
-                child: Row(
-                  children: [
-                    _square(
-                      icon: RondoIcons.chevronDown,
-                      size: 24,
-                      box: 48,
-                      tooltip: s.closePlayer,
-                      color: palette.text,
-                      onTap: () => Navigator.of(context).maybePop(),
-                    ),
-                    Expanded(
-                      child: album.isEmpty
-                          ? const SizedBox.shrink()
-                          : Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  s.playingFromAlbum,
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
-                                    height: 1.4,
-                                    color: palette.muted,
-                                  ),
-                                ),
-                                Text(
-                                  album,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w800,
-                                    height: 1.4,
-                                    color: palette.text,
-                                  ),
-                                ),
-                              ],
-                            ),
-                    ),
-                    if (ref.watch(barSongProvider) == null)
-                      const SizedBox.square(dimension: 48)
-                    else
-                      _moreButton(song),
-                  ],
+                child: _headerRow(
+                  context,
+                  song,
+                  label: s.playingFromAlbum,
+                  labelColor: palette.muted,
+                  value: album,
                 ),
               ),
               const SizedBox(height: 16),
@@ -731,19 +716,11 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
           song,
           titleSize: 36,
           artistSize: 18,
-          padding: EdgeInsets.zero,
-          starsAtStart: true,
+          stars: true,
         ),
         const SizedBox(height: 14),
-        // PlayerSeek pads itself by 24 px; this one lines up with the title.
-        _SeekWithoutInset(extras: song?.extras),
-        const SizedBox(height: 20),
-        PlayerTransport(
-          playing: _isPlaying,
-          playSize: 84,
-          playRadius: 24,
-          skipBox: 52,
-        ),
+        PlayerSeek(extras: song?.extras, onQuality: _aboutCurrent),
+        PlayerTransport(playing: _isPlaying),
         const SizedBox(height: 28),
         ValueListenableBuilder<TabletPlayerPanel>(
           valueListenable: _tabletPanel,
@@ -760,31 +737,8 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                   ),
                 ),
               ),
-              Expanded(
-                child: Consumer(
-                  builder: (context, ref, _) {
-                    final target = ref.watch(playbackTargetProvider);
-                    return PlaybackTargetMenuAnchor(
-                      builder: (open) => _ActionTab(
-                        icon: RondoIcons.device,
-                        label: s.playOn,
-                        active: target.kind != PlaybackTargetKind.local,
-                        onTap: open,
-                      ),
-                    );
-                  },
-                ),
-              ),
-              Expanded(
-                child: Consumer(
-                  builder: (context, ref, _) => _ActionTab(
-                    icon: RondoIcons.moon,
-                    label: s.sleep,
-                    active: ref.watch(sleepTimerProvider) != null,
-                    onTap: () => unawaited(showSleepTimerModal(context)),
-                  ),
-                ),
-              ),
+              Expanded(child: _playOnButton()),
+              Expanded(child: _sleepButton()),
               Expanded(
                 child: _ActionTab(
                   icon: RondoIcons.queue,
@@ -846,7 +800,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          LyricsView(color: palette.text),
+                          const LyricsView(),
                           if (supportsLandscapePlayer)
                             Consumer(
                               builder: (context, ref, _) => KeepScreenAwake(
@@ -860,7 +814,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                     ),
                     TabletPlayerPanel.queue => const NowPlayingQueueView(
                       key: ValueKey(TabletPlayerPanel.queue),
-                      padding: EdgeInsets.fromLTRB(0, 4, 0, 12),
+                      padding: EdgeInsets.fromLTRB(16, 4, 8, 12),
                     ),
                   },
                 ),
@@ -892,22 +846,13 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     );
   }
 
-  Widget _moreButton(MediaItem? currentSong) => _square(
+  Widget _moreButton(MediaItem? currentSong) => RondoIconButton(
     icon: RondoIcons.more,
-    tooltip: S.of(context).songOptions,
-    color: AppPalette.from(context).text,
-    onTap: () => _onMorePressed(currentSong),
+    label: S.of(context).songOptions,
+    onPressed: () => _onMorePressed(currentSong),
   );
 
   LibraryItem? get _currentQueueSong => ref.read(barSongProvider);
-
-  Widget _sheetRatingStars() => _ratingStars(
-    size: 22,
-    spacing: 20,
-    padding: EdgeInsets.zero,
-    touchPadding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
-    alignment: Alignment.center,
-  );
 
   Widget _ratingStars({
     required double size,
@@ -927,8 +872,8 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
         size: size,
         spacing: spacing,
         touchPadding: touchPadding,
-        color: _theme.colorScheme.primary,
-        emptyColor: AppPalette.from(context).raised,
+        color: AppPalette.from(context).text,
+        emptyColor: AppPalette.from(context).muted,
         onChanged: song == null || isOffline
             ? null
             : (rating) => _onRateCurrent(song, rating),
@@ -977,7 +922,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
       actions: actions,
       header: ContextMenuHeader(
         title: currentSong?.title ?? song.name,
-        subtitle: currentSong?.artist,
+        subtitle: songMenuSubtitle(currentSong),
         image: ref.read(imageServiceProvider).artworkImage(currentSong?.artUri),
       ),
     );
@@ -985,28 +930,19 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
 
   Widget _lyricsButton() => Consumer(
     builder: (context, ref, _) {
-      final hasLyrics = ref.watch(currentSongHasLyricsProvider);
       final isShown = ref.watch(lyricsShownProvider);
-      final isLookingUp = ref.watch(lyricsLookupPendingProvider);
-      final s = S.of(context);
-      return Tooltip(
-        message: switch ((hasLyrics, isShown)) {
-          (_, true) => s.hideLyrics,
-          (true, false) => s.lyrics,
-          (false, false) when isLookingUp => s.lookingForLyrics,
-          (false, false) => s.noLyrics,
-        },
-        child: _ActionTab(
+      return ValueListenableBuilder<bool>(
+        valueListenable: _queueShown,
+        builder: (context, queueShown, _) => _ActionTab(
           icon: RondoIcons.lyrics,
-          label: s.lyrics,
-          active: isShown,
-          busy: isLookingUp,
-          onTap: hasLyrics || isShown
-              ? () {
-                  _queueShown.value = false;
-                  ref.read(lyricsVisibleProvider.notifier).state = !isShown;
-                }
-              : null,
+          label: S.of(context).lyrics,
+          active: isShown && !queueShown,
+          busy: ref.watch(lyricsLookupPendingProvider),
+          onTap: () {
+            _queueShown.value = false;
+            ref.read(lyricsVisibleProvider.notifier).state =
+                !isShown || queueShown;
+          },
         ),
       );
     },
@@ -1029,6 +965,8 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
           icon: RondoIcons.checkCircle,
           label: s.saved,
           active: true,
+          onTap: () =>
+              unawaited(confirmRemoveSavedSong(context, ref, currentSong)),
         );
       }
       void download() =>
@@ -1078,19 +1016,77 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
       final liked = song?.userData.isFavorite ?? false;
       final palette = AppPalette.from(context);
       final s = S.of(context);
-      return _square(
+      return RondoIconButton(
         icon: liked ? RondoIcons.heartFilled : RondoIcons.heart,
-        size: 26,
-        tooltip: liked ? s.removeFavourite : s.addFavourite,
+        size: 27,
+        label: liked ? s.removeFavourite : s.addFavourite,
         color: liked ? palette.favourite : palette.muted,
-        onTap: song == null ? null : () => _onLikeCurrent(song),
+        onPressed: song == null ? null : () => _onLikeCurrent(song),
       );
     },
   );
 }
 
-/// One of the five actions under the player controls: 22 px icon over an
-/// 11 px label, muted; accent while its panel or mode is on.
+/// "Artist, Album" over the menu of the song that plays.
+String songMenuSubtitle(MediaItem? song) => [
+  song?.artist,
+  song?.album,
+].nonNulls.where((part) => part.isNotEmpty).join(', ');
+
+/// "10 songs, 38 min left": the queue's length and what is still to play.
+String queueSummary(S s, WidgetRef ref) {
+  final songs = ref.watch(barQueueProvider);
+  final index = math.max(0, ref.watch(barQueueIndexProvider) ?? 0);
+  var left = Duration.zero;
+  for (final song in songs.skip(index)) {
+    // One without a length would make the total wrong.
+    if (song.duration <= Duration.zero) return s.songCount(songs.length);
+    left += song.duration;
+  }
+  final played = ref.watch(
+    barProgressProvider.select((progress) => progress.position.inMinutes),
+  );
+  left -= Duration(minutes: played);
+  return songs.isEmpty || left <= Duration.zero
+      ? s.songCount(songs.length)
+      : '${s.songCount(songs.length)}, ${s.minutesLeft(formatMinutes(left))}';
+}
+
+/// The volume of the speaker that plays, and the way to another one.
+class _CastVolume extends StatelessWidget {
+  const _CastVolume();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.from(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(_side, 0, 16, 0),
+      child: DeviceVolumeSlider(
+        leading: Padding(
+          padding: const EdgeInsets.only(right: 14),
+          child: RondoIcon(RondoIcons.device, size: 22, color: p.accent),
+        ),
+        trailing: PlaybackTargetMenuAnchor(
+          builder: (open) => TextButton(
+            onPressed: open,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              foregroundColor: p.text,
+            ),
+            child: Text(
+              S.of(context).change,
+              style: RondoText.chip.copyWith(fontSize: 14),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One of the five tools of the player: a 22 px icon over a 12 px label;
+/// accent while its panel or mode is on.
 class _ActionTab extends StatelessWidget {
   const _ActionTab({
     required this.icon,
@@ -1113,23 +1109,20 @@ class _ActionTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
-    final base = active ? palette.accent : palette.muted;
+    final base = active ? palette.accent : palette.soft;
     final color = onTap == null && !active ? base.withValues(alpha: 0.4) : base;
-    Widget glyph = RondoIcon(icon, size: 22, color: color);
     final value = progress;
-    if (value != null || busy) {
+    final ringed = value != null || busy;
+    Widget glyph = RondoIcon(icon, size: ringed ? 14 : 22, color: color);
+    if (ringed) {
       glyph = Stack(
         alignment: Alignment.center,
         children: [
           glyph,
-          SizedBox.square(
-            dimension: 28,
-            child: CircularProgressIndicator(
-              value: busy ? null : value,
-              strokeWidth: 2,
-              color: palette.accent,
-            ),
-          ),
+          if (busy)
+            WaitingRing(size: 34, color: palette.accent)
+          else
+            ProgressRing(value: value!, size: 34, color: palette.accent),
         ],
       );
     }
@@ -1145,13 +1138,21 @@ class _ActionTab extends StatelessWidget {
         containedInkWell: true,
         highlightShape: BoxShape.rectangle,
         borderRadius: BorderRadius.circular(12),
-        child: SizedBox(
-          height: 52,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 70),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              SizedBox.square(dimension: 28, child: Center(child: glyph)),
-              const SizedBox(height: 1),
+              SizedBox(
+                height: 24,
+                child: OverflowBox(
+                  maxWidth: 34,
+                  maxHeight: 34,
+                  child: Center(child: glyph),
+                ),
+              ),
+              const SizedBox(height: 4),
               Text(
                 label,
                 maxLines: 1,
@@ -1159,8 +1160,8 @@ class _ActionTab extends StatelessWidget {
                 textScaler: MediaQuery.textScalerOf(
                   context,
                 ).clamp(maxScaleFactor: 1.3),
-                style: TextStyle(
-                  fontSize: 11,
+                style: RondoText.label.copyWith(
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: color,
                 ),
@@ -1215,27 +1216,4 @@ class _PanelTab extends StatelessWidget {
       ),
     );
   }
-}
-
-/// [PlayerSeek] without its 24 px side inset, to line up with the title.
-class _SeekWithoutInset extends StatelessWidget {
-  const _SeekWithoutInset({required this.extras});
-
-  final Map<String, dynamic>? extras;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      const SizedBox(height: 12, child: PositionSlider.bar()),
-      const SizedBox(height: 6),
-      Stack(
-        alignment: Alignment.center,
-        children: [
-          const PositionLabels.bar(fontSize: 12),
-          AudioQualityBadge.heard(extras),
-        ],
-      ),
-    ],
-  );
 }

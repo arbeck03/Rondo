@@ -28,8 +28,12 @@ import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart'
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
+import 'package:jplayer/src/presentation/widgets/landscape_player.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_picker_sheet.dart';
+import 'package:jplayer/src/presentation/widgets/about_file_sheet.dart';
+import 'package:jplayer/src/presentation/widgets/rating_stars.dart';
+import 'package:jplayer/src/presentation/widgets/remove_saved_song.dart';
 import 'package:jplayer/src/presentation/widgets/resume_set_button.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:optional_features/lidarr.dart' show LidarrException;
@@ -65,65 +69,18 @@ enum ContextMenuEntry {
   showFullAlbum,
   downloadToServer,
   deleteFromServer,
+  rate,
+  aboutFile,
 }
 
 const contextMenuLayout =
     <ItemKind, Map<ContextMenuScope, List<ContextMenuEntry>>>{
       ItemKind.song: {
-        ContextMenuScope.browse: [
-          ContextMenuEntry.instantMix,
-          ContextMenuEntry.addToPlaylist,
-          ContextMenuEntry.playNext,
-          ContextMenuEntry.addToQueue,
-          ContextMenuEntry.download,
-          ContextMenuEntry.like,
-          ContextMenuEntry.pin,
-          ContextMenuEntry.goToArtist,
-          ContextMenuEntry.goToAlbum,
-          ContextMenuEntry.metadataLinks,
-        ],
-        ContextMenuScope.albumPage: [
-          ContextMenuEntry.instantMix,
-          ContextMenuEntry.addToPlaylist,
-          ContextMenuEntry.playNext,
-          ContextMenuEntry.addToQueue,
-          ContextMenuEntry.download,
-          ContextMenuEntry.like,
-          ContextMenuEntry.pin,
-          ContextMenuEntry.goToArtist,
-          ContextMenuEntry.metadataLinks,
-        ],
-        ContextMenuScope.playlistPage: [
-          ContextMenuEntry.instantMix,
-          ContextMenuEntry.playNext,
-          ContextMenuEntry.addToQueue,
-          ContextMenuEntry.download,
-          ContextMenuEntry.like,
-          ContextMenuEntry.pin,
-          ContextMenuEntry.goToArtist,
-          ContextMenuEntry.goToAlbum,
-          ContextMenuEntry.metadataLinks,
-        ],
-        ContextMenuScope.nowPlaying: [
-          ContextMenuEntry.instantMix,
-          ContextMenuEntry.addToPlaylist,
-          ContextMenuEntry.download,
-          ContextMenuEntry.like,
-          ContextMenuEntry.pin,
-          ContextMenuEntry.goToArtist,
-          ContextMenuEntry.goToAlbum,
-          ContextMenuEntry.metadataLinks,
-        ],
-        ContextMenuScope.queue: [
-          ContextMenuEntry.instantMix,
-          ContextMenuEntry.addToPlaylist,
-          ContextMenuEntry.download,
-          ContextMenuEntry.like,
-          ContextMenuEntry.pin,
-          ContextMenuEntry.goToArtist,
-          ContextMenuEntry.goToAlbum,
-          ContextMenuEntry.metadataLinks,
-        ],
+        ContextMenuScope.browse: _songEntries,
+        ContextMenuScope.albumPage: _albumSongEntries,
+        ContextMenuScope.playlistPage: _songEntries,
+        ContextMenuScope.nowPlaying: _songEntries,
+        ContextMenuScope.queue: _songEntries,
       },
       ItemKind.album: {
         ContextMenuScope.browse: [
@@ -164,6 +121,44 @@ const contextMenuLayout =
       },
     };
 
+/// A song's menu (`SongMenu`): the first four are the big tiles.
+const _songEntries = [
+  ContextMenuEntry.like,
+  ContextMenuEntry.playNext,
+  ContextMenuEntry.addToPlaylist,
+  ContextMenuEntry.download,
+  ContextMenuEntry.rate,
+  ContextMenuEntry.addToQueue,
+  ContextMenuEntry.instantMix,
+  ContextMenuEntry.goToAlbum,
+  ContextMenuEntry.goToArtist,
+  ContextMenuEntry.pin,
+  ContextMenuEntry.metadataLinks,
+  ContextMenuEntry.aboutFile,
+];
+
+const _albumSongEntries = [
+  ContextMenuEntry.like,
+  ContextMenuEntry.playNext,
+  ContextMenuEntry.addToPlaylist,
+  ContextMenuEntry.download,
+  ContextMenuEntry.rate,
+  ContextMenuEntry.addToQueue,
+  ContextMenuEntry.instantMix,
+  ContextMenuEntry.goToArtist,
+  ContextMenuEntry.pin,
+  ContextMenuEntry.metadataLinks,
+  ContextMenuEntry.aboutFile,
+];
+
+/// Shown as big tiles at the top of a menu, in this order.
+const _tileEntries = [
+  ContextMenuEntry.like,
+  ContextMenuEntry.playNext,
+  ContextMenuEntry.addToPlaylist,
+  ContextMenuEntry.download,
+];
+
 const _playlistEntries = [
   ContextMenuEntry.play,
   ContextMenuEntry.resume,
@@ -191,7 +186,15 @@ class ContextMenuAction {
     this.run,
     this.children = const [],
     this.active = false,
+    this.tile,
+    this.row,
   });
+
+  /// How the action looks as one of the tiles at the top of a sheet.
+  final Widget Function(VoidCallback onTap)? tile;
+
+  /// Drawn in place of the usual row; such an action is only in sheets.
+  final WidgetBuilder? row;
 
   /// Draws the row in the accent (a song that is already a favourite).
   final bool active;
@@ -218,17 +221,17 @@ class ContextMenuAction {
   /// The design's icon for this kind of action.
   RondoIcons get rondoIcon => switch (entry) {
     ContextMenuEntry.play || ContextMenuEntry.resume => RondoIcons.play,
-    ContextMenuEntry.addToPlaylist => RondoIcons.queue,
-    ContextMenuEntry.playNext ||
+    ContextMenuEntry.addToPlaylist => RondoIcons.plus,
+    ContextMenuEntry.addToQueue => RondoIcons.queue,
+    ContextMenuEntry.playNext => RondoIcons.chevronUp,
     ContextMenuEntry.preview => RondoIcons.playOutline,
-    ContextMenuEntry.addToQueue ||
     ContextMenuEntry.addToLibrary ||
     ContextMenuEntry.addToLidarr => RondoIcons.plus,
     ContextMenuEntry.instantMix || ContextMenuEntry.genreMix => RondoIcons.mix,
     ContextMenuEntry.download ||
     ContextMenuEntry.downloadToServer => RondoIcons.download,
     ContextMenuEntry.like => active ? RondoIcons.heartFilled : RondoIcons.heart,
-    ContextMenuEntry.goToArtist => RondoIcons.speaker,
+    ContextMenuEntry.goToArtist => RondoIcons.user,
     ContextMenuEntry.goToAlbum => RondoIcons.disc,
     ContextMenuEntry.metadataLinks => RondoIcons.external,
     ContextMenuEntry.removeFromQueue ||
@@ -242,6 +245,8 @@ class ContextMenuAction {
     ContextMenuEntry.editSmartRules => RondoIcons.sliders,
     ContextMenuEntry.saveSmartAsPlaylist => RondoIcons.playlist,
     ContextMenuEntry.showFullAlbum => RondoIcons.list,
+    ContextMenuEntry.rate => RondoIcons.star,
+    ContextMenuEntry.aboutFile => RondoIcons.file,
   };
 
   /// A row of the design's action sheet: 22 px icon, 15 px label.
@@ -289,7 +294,9 @@ class ContextMenuAction {
   Widget get menuIcon =>
       Padding(padding: const EdgeInsetsDirectional.only(end: 4), child: icon);
 
-  Widget toMenuItem(MenuController root) => isSubmenu
+  Widget toMenuItem(MenuController root) => row != null
+      ? const SizedBox.shrink()
+      : isSubmenu
       ? _HoverSubmenu(action: this, root: root)
       : MenuItemButton(
           leadingIcon: menuIcon,
@@ -446,6 +453,7 @@ const _externalEntries = {
   ContextMenuEntry.like,
   ContextMenuEntry.goToArtist,
   ContextMenuEntry.goToAlbum,
+  ContextMenuEntry.aboutFile,
 };
 
 List<ContextMenuAction> contextMenuActions(
@@ -506,6 +514,12 @@ List<ContextMenuAction> contextMenuActions(
                 ? actions.goToAlbum()
                 : null,
           ContextMenuEntry.metadataLinks => actions.metadataLinks(),
+          ContextMenuEntry.rate =>
+            ref.read(ratingsEnabledProvider) && !item.isRadioStream
+                ? actions.rate()
+                : null,
+          ContextMenuEntry.aboutFile =>
+            item.isRadioStream ? null : actions.aboutFile(),
           ContextMenuEntry.pin =>
             ref.read(settingProvider(AppSetting.pinsEnabled)) &&
                     PinsNotifier.canPin(item)
@@ -753,6 +767,22 @@ Future<void> showContextMenuSheet(
   ContextMenuHeader? header,
 }) async {
   if (actions.isEmpty) return;
+  var tiles = [
+    for (final entry in _tileEntries)
+      ...actions.where((action) => action.entry == entry && action.tile != null),
+  ];
+  // One or two would be stretched to the whole width; those stay rows.
+  if (tiles.length < 3) tiles = const [];
+  final rows = [
+    for (final action in actions)
+      if (!tiles.contains(action)) action,
+  ];
+  // Under the tiles, and under the stars when there are any.
+  final dividerAt = tiles.isEmpty
+      ? -1
+      : rows.firstOrNull?.entry == ContextMenuEntry.rate
+      ? 1
+      : 0;
   await showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
@@ -789,11 +819,24 @@ Future<void> showContextMenuSheet(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    for (final action in actions)
-                      action.toSheetRow(
-                        context,
-                        onSelected: () => Navigator.of(sheetContext).pop(),
+                    if (tiles.isNotEmpty)
+                      SheetTiles(
+                        children: [
+                          for (final action in tiles)
+                            action.tile!(() {
+                              Navigator.of(sheetContext).pop();
+                              action.run?.call().ignore();
+                            }),
+                        ],
                       ),
+                    for (final (index, action) in rows.indexed) ...[
+                      if (index == dividerAt) const SheetDivider(),
+                      action.row?.call(sheetContext) ??
+                          action.toSheetRow(
+                            context,
+                            onSelected: () => Navigator.of(sheetContext).pop(),
+                          ),
+                    ],
                   ],
                 ),
               ),
@@ -905,7 +948,11 @@ class _ContextMenuActions {
   void _navigate(Routes route, String key, Object target) {
     if (!_mounted) return;
     final extra = {key: target};
-    if (_insidePlayer) {
+    if (context.findAncestorWidgetOfExactType<LandscapePlayer>() != null) {
+      // The landscape player lies over the app's pages, not on one of them.
+      ref.read(landscapePlayerCollapsedProvider.notifier).state = true;
+      GoRouter.of(context).goNamed(route.name, extra: extra);
+    } else if (_insidePlayer) {
       final router = GoRouter.of(context);
       Navigator.of(context).pop();
       router.goNamed(route.name, extra: extra);
@@ -961,6 +1008,11 @@ class _ContextMenuActions {
     entry: ContextMenuEntry.addToPlaylist,
     icon: const Icon(CupertinoIcons.text_badge_plus),
     label: const Text('Add to playlist'),
+    tile: (onTap) => SheetTile(
+      icon: RondoIcons.plus,
+      label: S.of(context).addTo,
+      onTap: onTap,
+    ),
     run: () async {
       if (_guardOffline()) return;
       final playlist = await showPlaylistPicker(context);
@@ -1129,6 +1181,11 @@ class _ContextMenuActions {
     entry: ContextMenuEntry.playNext,
     icon: const Icon(Icons.playlist_play),
     label: const Text('Play next'),
+    tile: (onTap) => SheetTile(
+      icon: RondoIcons.chevronUp,
+      label: S.of(context).playNext,
+      onTap: onTap,
+    ),
     run: () => _enqueue(playNext: true),
   );
 
@@ -1181,7 +1238,7 @@ class _ContextMenuActions {
     label: Text(switch (item.kind) {
       ItemKind.album => 'Start album mix',
       ItemKind.artist => 'Start artist mix',
-      _ => 'Start song mix',
+      _ => S.of(context).playSongsLikeThis,
     }),
     run: () async {
       if (_guardOffline()) return;
@@ -1229,6 +1286,15 @@ class _ContextMenuActions {
     entry: ContextMenuEntry.download,
     icon: _DownloadState(item: item, builder: _downloadIcon),
     label: _DownloadState(item: item, builder: _downloadLabel),
+    tile: (onTap) => _DownloadState(
+      item: item,
+      builder: (saved) => SheetTile(
+        icon: saved ? RondoIcons.checkCircle : RondoIcons.download,
+        label: saved ? S.of(context).saved : S.of(context).save,
+        on: saved,
+        onTap: onTap,
+      ),
+    ),
     run: () async {
       final manager = ref.read(downloadManagerProvider);
       final database = ref.read(downloadDatabaseProvider);
@@ -1241,8 +1307,8 @@ class _ContextMenuActions {
       switch (item.kind) {
         case ItemKind.song:
           if (await database.isSongDownloaded(item.id)) {
-            await manager.deleteSong(item.id);
-            removed();
+            if (!_mounted) return;
+            if (await confirmRemoveSavedSong(context, ref, item)) removed();
           } else {
             await manager.downloadSong(item);
           }
@@ -1287,12 +1353,35 @@ class _ContextMenuActions {
       label: Text(
         isFavorite ? 'Remove from favourites' : 'Add to favourites',
       ),
+      tile: (onTap) => SheetTile(
+        icon: isFavorite ? RondoIcons.heartFilled : RondoIcons.heart,
+        label: isFavorite ? S.of(context).loved : S.of(context).love,
+        on: isFavorite,
+        onTap: onTap,
+      ),
       run: () async {
         if (_guardOffline()) return;
         await onLike(item);
       },
     );
   }
+
+  /// "Your rating" with its stars, which work without closing the menu.
+  ContextMenuAction rate() => ContextMenuAction(
+    entry: ContextMenuEntry.rate,
+    icon: const Icon(Icons.star_border),
+    label: Text(S.of(context).yourRating),
+    row: (context) => _RatingRow(item: item),
+  );
+
+  ContextMenuAction aboutFile() => ContextMenuAction(
+    entry: ContextMenuEntry.aboutFile,
+    icon: const Icon(Icons.info_outline),
+    label: Text(S.of(context).aboutThisFile),
+    run: () async {
+      if (_mounted) await showAboutFile(context, item);
+    },
+  );
 
   ContextMenuAction pin() => ContextMenuAction(
     entry: ContextMenuEntry.pin,
@@ -1471,6 +1560,67 @@ class _ContextMenuActions {
             },
           ),
       ],
+    );
+  }
+}
+
+class _RatingRow extends ConsumerStatefulWidget {
+  const _RatingRow({required this.item});
+
+  final LibraryItem item;
+
+  @override
+  ConsumerState<_RatingRow> createState() => _RatingRowState();
+}
+
+class _RatingRowState extends ConsumerState<_RatingRow> {
+  late var _rating =
+      ref.read(givenRatingsProvider)[widget.item.id] ??
+      widget.item.userData.rating;
+
+  Future<void> _rate(int rating) async {
+    final saved = await ref
+        .read(barControlsProvider)
+        .rate(widget.item.copyWith.userData(rating: _rating), rating);
+    if (saved) {
+      if (mounted) setState(() => _rating = rating);
+      return;
+    }
+    if (mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: Text('This action needs a connection')),
+      );
+    }
+    throw StateError('Rating not saved');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.from(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                S.of(context).yourRating,
+                style: RondoText.menuRow.copyWith(color: p.text),
+              ),
+            ),
+            RatingStars(
+              rating: _rating,
+              size: 24,
+              spacing: 6,
+              color: p.text,
+              emptyColor: p.muted,
+              touchPadding: const EdgeInsets.symmetric(vertical: 12),
+              onChanged: ref.watch(isOfflineProvider) ? null : _rate,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

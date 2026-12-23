@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/main.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/catalog_downloads_provider.dart';
 import 'package:jplayer/src/domain/providers/external_library_provider.dart';
 import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
@@ -709,6 +710,11 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
+          localizationsDelegates: const [
+            DefaultWidgetsLocalizations.delegate,
+            DefaultMaterialLocalizations.delegate,
+            S.delegate,
+          ],
           home: Consumer(
             builder: (context, ref, _) {
               entries = [
@@ -737,13 +743,14 @@ void main() {
 
     expect(entries, [
       ContextMenuEntry.addToLibrary,
-      ContextMenuEntry.addToPlaylist,
-      ContextMenuEntry.playNext,
-      ContextMenuEntry.addToQueue,
-      ContextMenuEntry.download,
       ContextMenuEntry.like,
-      ContextMenuEntry.goToArtist,
+      ContextMenuEntry.playNext,
+      ContextMenuEntry.addToPlaylist,
+      ContextMenuEntry.download,
+      ContextMenuEntry.addToQueue,
       ContextMenuEntry.goToAlbum,
+      ContextMenuEntry.goToArtist,
+      ContextMenuEntry.aboutFile,
     ]);
   });
 

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io' show Platform;
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
@@ -8,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/cast/cast_runtime.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/core/platform/system_outputs.dart';
 import 'package:jplayer/src/core/upnp/upnp_renderer.dart';
 import 'package:jplayer/src/domain/playback/cast_playback_target.dart';
 import 'package:jplayer/src/domain/playback/control_point_host_provider.dart';
@@ -18,24 +18,17 @@ import 'package:jplayer/src/domain/playback/speaker_clusters.dart';
 import 'package:jplayer/src/domain/playback/upnp_playback_target.dart';
 import 'package:jplayer/src/domain/providers/cast_devices_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
+import 'package:jplayer/src/domain/providers/device_volume_provider.dart';
 import 'package:jplayer/src/domain/providers/speaker_groups_provider.dart';
 import 'package:jplayer/src/domain/providers/upnp_renderers_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
-import 'package:jplayer/src/presentation/widgets/anchored_dropdown.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
-import 'package:jplayer/src/presentation/widgets/frosted_panel.dart';
-import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
-import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
+import 'package:jplayer/src/presentation/widgets/line_slider.dart';
 import 'package:jplayer/src/presentation/widgets/volume_control.dart';
-import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:optional_features/jellybox_cloud.dart';
 import 'package:optional_features/upnp_quirks.dart';
 
-const _menuWidth = 320.0;
-const _menuMaxHeight = 360.0;
-const IconData _castBadge = Icons.cast;
-const IconData _dlnaBadge = Icons.settings_input_antenna;
 
 typedef ActiveDevice = ({String name, IconData icon});
 
@@ -74,236 +67,34 @@ String _speakerGroupName(Ref ref, UpnpPlaybackTarget target) {
   return others > 0 ? '${target.name} + $others' : target.name;
 }
 
-class PlaybackTargetButton extends ConsumerStatefulWidget {
-  const PlaybackTargetButton({
-    super.key,
-    this.size,
-    this.color,
-    this.activeColor,
-    this.showsDeviceName = false,
-  });
-
-  final double? size;
-  final Color? color;
-  final Color? activeColor;
-  final bool showsDeviceName;
-
-  @override
-  ConsumerState<PlaybackTargetButton> createState() =>
-      _PlaybackTargetButtonState();
-}
-
-class PlaybackTargetMenuAnchor extends StatefulWidget {
+/// Hands [builder] a callback that opens the "Play on" sheet.
+class PlaybackTargetMenuAnchor extends StatelessWidget {
   const PlaybackTargetMenuAnchor({required this.builder, super.key});
 
   final Widget Function(VoidCallback open) builder;
 
   @override
-  State<PlaybackTargetMenuAnchor> createState() =>
-      _PlaybackTargetMenuAnchorState();
+  Widget build(BuildContext context) =>
+      builder(() => unawaited(PlaybackTargetMenu.showSheet(context)));
 }
 
-class _PlaybackTargetMenuAnchorState extends State<PlaybackTargetMenuAnchor> {
-  final _dropdown = AnchoredDropdownController();
-
-  void _open() {
-    unawaited(PlaybackTargetMenu.showSheet(context));
-  }
-
-  @override
-  Widget build(BuildContext context) => AnchoredDropdown(
-    controller: _dropdown,
-    direction: DropDirection.up,
-    menuBuilder: (context) => PlaybackTargetMenu(onDone: _dropdown.close),
-    child: widget.builder(_open),
-  );
-}
-
-class _PlaybackTargetButtonState extends ConsumerState<PlaybackTargetButton> {
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final target = ref.watch(playbackTargetProvider);
-    final casting = target.kind != PlaybackTargetKind.local;
-
-    final idleColor = widget.color ?? theme.colorScheme.onSurface;
-    final activeColor =
-        widget.activeColor ?? ref.watch<Color>(accentColorProvider);
-
-    final box = widget.size;
-    final glyph = box == null ? IconTheme.of(context).size ?? 24 : box * 0.55;
-
-    final device = ref.watch(activeDeviceProvider);
-
-    return PlaybackTargetMenuAnchor(
-      builder: (open) => widget.showsDeviceName && device != null
-          ? _deviceName(theme, device.name, device.icon, activeColor, open)
-          : _icon(
-              casting: casting,
-              target: target,
-              box: box,
-              glyph: glyph,
-              idleColor: idleColor,
-              activeColor: activeColor,
-              open: open,
-            ),
-    );
-  }
-
-  Widget _deviceName(
-    ThemeData theme,
-    String name,
-    IconData icon,
-    Color color,
-    VoidCallback open,
-  ) => Semantics(
-    button: true,
-    label: 'Playing on $name. Choose a device',
-    child: InkWell(
-      mouseCursor: WidgetStateMouseCursor.clickable,
-      onTap: open,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-        child: ExcludeSemantics(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 18, color: color),
-              const SizedBox(width: 6),
-              Flexible(
-                child: MarqueeText(
-                  name,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-
-  Widget _icon({
-    required bool casting,
-    required PlaybackTarget target,
-    required double? box,
-    required double glyph,
-    required Color idleColor,
-    required Color activeColor,
-    required VoidCallback open,
-  }) => Stack(
-    clipBehavior: Clip.none,
-    children: [
-      HoverIconButton(
-        tooltip: casting ? 'Playing on ${target.name}' : 'Play on a device',
-        style: box == null
-            ? null
-            : ButtonStyle(
-                padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-                minimumSize: WidgetStatePropertyAll(Size.square(box)),
-                maximumSize: WidgetStatePropertyAll(Size.square(box)),
-              ),
-        iconSize: glyph,
-        color: idleColor,
-        selectedColor: activeColor,
-        icon: const Icon(Icons.cast),
-        selectedIcon: const Icon(Icons.cast_connected),
-        isSelected: casting,
-        onPressed: open,
-      ),
-      Positioned(
-        top: 0,
-        right: 0,
-        child: IgnorePointer(
-          child: _BetaBadge(
-            scale: glyph / 24,
-            background: activeColor,
-            foreground: idleColor,
-          ),
-        ),
-      ),
-    ],
-  );
-}
-
-class _BetaBadge extends StatelessWidget {
-  const _BetaBadge({
-    required this.scale,
-    required this.background,
-    required this.foreground,
-  });
-
-  final double scale;
-  final Color background;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    final fontSize = 9 * scale;
-    final letterSpacing = 0.4 * scale;
-    final padding = 4 * scale;
-
-    return Container(
-      height: fontSize + 4 * scale,
-      alignment: Alignment.center,
-      padding: EdgeInsets.only(
-        left: padding + letterSpacing / 2,
-        right: padding,
-        top: fontSize * 0.2,
-      ),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(4 * scale),
-      ),
-      child: Text(
-        'BETA',
-        textAlign: TextAlign.center,
-        strutStyle: StrutStyle(
-          fontSize: fontSize,
-          height: 1,
-          forceStrutHeight: true,
-        ),
-        style: TextStyle(
-          fontSize: fontSize,
-          height: 1,
-          letterSpacing: letterSpacing,
-          fontWeight: FontWeight.bold,
-          color: foreground,
-        ),
-      ),
-    );
-  }
-}
-
+/// "Play on" (`PlayOn`): this phone, the speakers and TVs found on the
+/// network, and Android's own outputs.
 class PlaybackTargetMenu extends ConsumerStatefulWidget {
   const PlaybackTargetMenu({
     required this.onDone,
-    this.inSheet = false,
     super.key,
   });
 
   final VoidCallback onDone;
-  final bool inSheet;
 
-  static Future<void> showSheet(BuildContext context) =>
-      showModalBottomSheet<void>(
-        context: context,
-        useRootNavigator: true,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        builder: (sheetContext) => dismissOnEscape(
-          sheetContext,
-          PlaybackTargetMenu(
-            inSheet: true,
-            onDone: () => Navigator.of(sheetContext).pop(),
-          ),
-        ),
-      );
+  static Future<void> showSheet(BuildContext context) => showRondoSheet<void>(
+    context,
+    builder: (sheetContext) => dismissOnEscape(
+      sheetContext,
+      PlaybackTargetMenu(onDone: () => Navigator.of(sheetContext).pop()),
+    ),
+  );
 
   @override
   ConsumerState<PlaybackTargetMenu> createState() => _PlaybackTargetMenuState();
@@ -411,12 +202,6 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
     await _connectTo(UpnpPlaybackTarget(described));
   }
 
-  void _join(UpnpRenderer renderer) =>
-      unawaited(ref.read(speakerGroupsProvider.notifier).join(renderer.id));
-
-  void _leave(UpnpRenderer renderer) =>
-      unawaited(ref.read(speakerGroupsProvider.notifier).leave(renderer.id));
-
   void _rescan() {
     _cast?.refresh();
     unawaited(ref.read(upnpRenderersProvider.notifier).refresh());
@@ -424,7 +209,8 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final s = S.of(context);
+    final p = AppPalette.from(context);
     final active = ref.watch(playbackTargetProvider);
     final household = ref.watch(speakerGroupsProvider);
     final discovery = ref.watch(upnpRenderersProvider);
@@ -438,180 +224,168 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
       host: host,
       activeId: active.id,
     );
-    final width = math.min(_menuWidth, MediaQuery.sizeOf(context).width - 24);
     final elsewhere = ref.watch(remoteRendererProvider);
     final onThisDevice =
         active.kind == PlaybackTargetKind.local && elsewhere == null;
+    final sharedNames = _sharedNames(renderers);
+    final nothingFound =
+        renderers.isEmpty &&
+        cast.devices.isEmpty &&
+        conductor.targets.isEmpty &&
+        !scanning;
 
-    final list = SingleChildScrollView(
+    return SafeArea(
+      top: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const SheetHandle(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 12, 6),
+            padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
             child: Row(
               children: [
-                Text(
-                  S.of(context).playOn,
-                  style: RondoText.sectionTitle.copyWith(
-                    color: AppPalette.from(context).text,
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      s.playOn,
+                      style: RondoText.sheetTitle.copyWith(color: p.text),
+                    ),
                   ),
                 ),
-                const Spacer(),
                 if (scanning)
-                  const SizedBox.square(
-                    dimension: 44,
+                  SizedBox.square(
+                    dimension: 48,
                     child: Center(
-                      child: SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                      child: WaitingRing(
+                        size: 24,
+                        semanticLabel: s.lookingForDevices,
                       ),
                     ),
                   )
                 else
-                  IconButton(
-                    tooltip: S.of(context).scanAgain,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 44,
-                      height: 44,
-                    ),
-                    icon: RondoIcon(
-                      RondoIcons.refresh,
-                      size: 22,
-                      color: AppPalette.from(context).muted,
-                    ),
+                  RondoIconButton(
+                    icon: RondoIcons.refresh,
+                    label: s.scanAgain,
+                    color: p.muted,
                     onPressed: _rescan,
                   ),
+                const SheetCloseButton(),
               ],
             ),
           ),
-          _TargetTile(
-            icon: _thisDeviceIcon,
-            title: 'This device',
-            selected: onThisDevice,
-            onTap: _selectLocal,
-          ),
-          for (final device in conductor.targets) ...[
-            _TargetTile(
-              icon: conductorDeviceIcon(device.platform),
-              title: device.name,
-              subtitle: _deviceSubtitle(device, conductor),
-              selected: device.id == elsewhere?.id,
-              busy: conductor.handingOffTo == device.id,
-              onTap:
-                  device.isRenderer ||
-                      conductor.handingOffTo == device.id ||
-                      _onAnotherServer(device)
-                  ? null
-                  : () => unawaited(_handOffTo(device)),
-            ),
-            if (device.id == elsewhere?.id) _volume,
-          ],
-          for (final device in cast.devices) ...[
-            _TargetTile(
-              icon: castDeviceIcon(device),
-              badge: _castBadge,
-              title: device.friendlyName,
-              subtitle: ['Chromecast', ?device.modelName].join(' · '),
-              selected:
-                  elsewhere == null && active.id == 'cast:${device.deviceID}',
-              busy: _connecting == 'cast:${device.deviceID}',
-              onTap: _connecting != null
-                  ? null
-                  : () => _selectCastDevice(device),
-            ),
-            if (elsewhere == null && active.id == 'cast:${device.deviceID}')
-              _volume,
-          ],
-          ..._speakerSection(
-            renderers,
-            household,
-            active: elsewhere == null ? active : null,
-            host: host,
-            sharedNames: _sharedNames(renderers),
-          ),
-          for (final renderer in renderers)
-            if (!renderer.isGroupable) ...[
-              _rendererTile(
-                renderer,
-                selected: elsewhere == null && active.id == renderer.id,
-                host: host,
-                sharedNames: _sharedNames(renderers),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _TargetTile(
+                    icon: _thisDeviceIcon,
+                    title: _thisDeviceName(context),
+                    subtitle: onThisDevice ? s.playingHere : null,
+                    selected: onThisDevice,
+                    onTap: _selectLocal,
+                  ),
+                  if (onThisDevice) _volume,
+                  if (!nothingFound) const SheetDivider(),
+                  for (final device in conductor.targets) ...[
+                    _TargetTile(
+                      icon: conductorDeviceIcon(device.platform),
+                      title: device.name,
+                      subtitle: _deviceSubtitle(device, conductor),
+                      selected: device.id == elsewhere?.id,
+                      busy: conductor.handingOffTo == device.id,
+                      onTap:
+                          device.isRenderer ||
+                              conductor.handingOffTo == device.id ||
+                              _onAnotherServer(device)
+                          ? null
+                          : () => unawaited(_handOffTo(device)),
+                    ),
+                    if (device.id == elsewhere?.id) _volume,
+                  ],
+                  for (final device in cast.devices) ...[
+                    _TargetTile(
+                      icon: castDeviceIcon(device),
+                      title: device.friendlyName,
+                      subtitle: [
+                        'Chromecast',
+                        ?device.modelName,
+                      ].join(' · '),
+                      selected:
+                          elsewhere == null &&
+                          active.id == 'cast:${device.deviceID}',
+                      busy: _connecting == 'cast:${device.deviceID}',
+                      onTap: _connecting != null
+                          ? null
+                          : () => _selectCastDevice(device),
+                    ),
+                    if (elsewhere == null &&
+                        active.id == 'cast:${device.deviceID}')
+                      _volume,
+                  ],
+                  ..._speakerSection(
+                    renderers,
+                    household,
+                    active: elsewhere == null ? active : null,
+                    host: host,
+                    sharedNames: sharedNames,
+                  ),
+                  for (final renderer in renderers)
+                    if (!renderer.isGroupable) ...[
+                      _rendererTile(
+                        renderer,
+                        selected: elsewhere == null && active.id == renderer.id,
+                        host: host,
+                        sharedNames: sharedNames,
+                      ),
+                      if (elsewhere == null && active.id == renderer.id)
+                        _volume,
+                    ],
+                  if (nothingFound)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                      child: Text(
+                        s.noDevices(castSupported ? 'yes' : 'no'),
+                        style: RondoText.caption.copyWith(
+                          fontSize: 14,
+                          color: p.muted,
+                        ),
+                      ),
+                    ),
+                  if (Platform.isAndroid)
+                    _TargetTile(
+                      icon: Icons.volume_up,
+                      title: s.otherOutputs,
+                      subtitle: s.otherOutputsHint,
+                      selected: false,
+                      action: RondoIcon(
+                        RondoIcons.external,
+                        size: 18,
+                        color: p.muted,
+                      ),
+                      onTap: _openSystemOutputs,
+                    ),
+                ],
               ),
-              if (elsewhere == null && active.id == renderer.id) _volume,
-            ],
-          if (renderers.isEmpty &&
-              cast.devices.isEmpty &&
-              conductor.targets.isEmpty &&
-              !scanning)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Text(
-                castSupported
-                    ? 'No Cast or DLNA devices found on this network.'
-                    : 'No DLNA devices found on this network.',
-                style: theme.textTheme.bodySmall,
-              ),
             ),
+          ),
         ],
-      ),
-    );
-
-    final palette = ref.watch(artworkSchemeProvider).valueOrNull;
-
-    if (widget.inSheet) {
-      return FrostedPanel(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SheetHandle(),
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * 0.7,
-                ),
-                child: list,
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return Theme(
-      data: palette == null ? theme : theme.copyWith(colorScheme: palette),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x80000000),
-              blurRadius: 32,
-              offset: Offset(0, 12),
-            ),
-          ],
-        ),
-        child: FrostedPanel(
-          borderRadius: BorderRadius.circular(12),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: width,
-              minWidth: width,
-              maxHeight: _menuMaxHeight,
-            ),
-            child: list,
-          ),
-        ),
       ),
     );
   }
 
+  Future<void> _openSystemOutputs() async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final failed = S.of(context).otherOutputsFailed;
+    if (await SystemOutputs.open()) return;
+    messenger?.showSnackBar(SnackBar(content: Text(failed)));
+  }
+
   Widget get _volume => const DeviceVolumeSlider(
-    padding: EdgeInsets.only(left: 12, right: 16, bottom: 4),
+    padding: EdgeInsets.fromLTRB(8, 0, 20, 8),
   );
 
   static Set<String> _sharedNames(List<UpnpRenderer> renderers) {
@@ -663,81 +437,73 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
     required ControlPointHost host,
     required Set<String> sharedNames,
   }) {
+    final s = S.of(context);
+    final p = AppPalette.from(context);
+    final first = cluster.coordinator ?? cluster.members.first;
     final together = cluster.members.length > 1;
-    final children = <Widget>[
-      if (isActive && together)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-          child: Text(
-            'Group volume',
-            style: Theme.of(context).textTheme.labelSmall,
-          ),
-        ),
-      if (isActive && together) _volume,
-      for (final renderer in cluster.members) ...[
-        _speakerTile(
-          renderer,
-          cluster,
-          household,
-          selected: renderer.id == activeId,
-          isActive: isActive,
-          canJoin: activeId != null && !isActive,
-          host: host,
-          sharedNames: sharedNames,
-        ),
-        if (isActive && together) _SpeakerVolumeSlider(renderer.id),
-        if (isActive && !together && renderer.id == activeId) _volume,
-      ],
-    ];
-    if (!together) return Column(children: children);
-    return _ClusterCard(highlighted: isActive, children: children);
-  }
-
-  Widget _speakerTile(
-    UpnpRenderer renderer,
-    SpeakerCluster cluster,
-    SpeakerGroupsState household, {
-    required bool selected,
-    required bool isActive,
-    required bool canJoin,
-    required ControlPointHost host,
-    required Set<String> sharedNames,
-  }) {
     final blocked = castingBlockedReason(
-      deviceHoldsQueue: renderer.holdsQueue,
+      deviceHoldsQueue: first.holdsQueue,
       host: host,
     );
-    final busy =
-        _connecting == renderer.id || household.busy.contains(renderer.id);
-    final isCoordinator = renderer.id == cluster.coordinator?.id;
+    final busy = cluster.members.any(
+      (member) =>
+          _connecting == member.id || household.busy.contains(member.id),
+    );
 
     Widget? action;
-    if (!busy && canJoin && blocked == null) {
-      action = _GroupAction.join(onPressed: () => _join(renderer));
-    } else if (!busy && isActive && !selected) {
-      action = _GroupAction.leave(onPressed: () => _leave(renderer));
+    if (busy) {
+      action = null;
+    } else if (isActive && together) {
+      action = RondoIconButton(
+        icon: RondoIcons.group,
+        label: s.speakerGroup,
+        color: p.accent,
+        onPressed: _openGroup,
+      );
+    } else if (activeId != null && !isActive && blocked == null) {
+      action = RondoIconButton(
+        icon: RondoIcons.plus,
+        label: s.groupWith(first.name),
+        color: p.muted,
+        onPressed: () => _group(first),
+      );
     }
 
-    final subtitle = cluster.members.length > 1 || !isCoordinator
-        ? renderer.model
-        : _dlnaSubtitle(renderer, sharedNames);
-
-    return _TargetTile(
-      icon: rendererIcon(renderer),
-      image: renderer.iconUrl,
-      badge: _dlnaBadge,
-      title: renderer.name,
-      subtitle: blocked ?? subtitle,
-      selected: selected,
-      busy: busy,
-      action: action,
-      onTap: blocked != null || _connecting != null
-          ? null
-          : isActive
-          ? widget.onDone
-          : () => unawaited(_selectCluster(cluster)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _TargetTile(
+          icon: rendererIcon(first),
+          image: first.iconUrl,
+          title: groupTitle(s, [
+            for (final member in cluster.members) member.name,
+          ]),
+          subtitle: blocked ?? _dlnaSubtitle(first, sharedNames),
+          selected: isActive,
+          busy: busy,
+          action: action,
+          onTap: blocked != null || _connecting != null
+              ? null
+              : isActive
+              ? widget.onDone
+              : () => unawaited(_selectCluster(cluster)),
+        ),
+        if (isActive) _volume,
+      ],
     );
   }
+
+  /// Adds [renderer] to what plays now, then shows the group's volumes.
+  Future<void> _group(UpnpRenderer renderer) async {
+    final joined = await ref
+        .read(speakerGroupsProvider.notifier)
+        .join(renderer.id);
+    if (joined && mounted) _openGroup();
+  }
+
+  void _openGroup() => unawaited(
+    showRondoSheet<void>(context, builder: (_) => const SpeakerGroupSheet()),
+  );
 
   Widget _rendererTile(
     UpnpRenderer renderer, {
@@ -752,7 +518,6 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
 
     return _TargetTile(
       icon: rendererIcon(renderer),
-      badge: _dlnaBadge,
       title: renderer.name,
       subtitle: blocked ?? _dlnaSubtitle(renderer, sharedNames),
       selected: selected,
@@ -761,6 +526,13 @@ class _PlaybackTargetMenuState extends ConsumerState<PlaybackTargetMenu> {
           ? () => _selectRenderer(renderer)
           : null,
     );
+  }
+
+  String _thisDeviceName(BuildContext context) {
+    final s = S.of(context);
+    if (!Platform.isAndroid && !Platform.isIOS) return s.thisDevice;
+    final phone = MediaQuery.sizeOf(context).shortestSide < 600;
+    return phone ? s.thisPhone : s.thisTablet;
   }
 
   IconData get _thisDeviceIcon {
@@ -845,13 +617,204 @@ IconData rendererIcon(UpnpRenderer renderer) {
   return Icons.speaker;
 }
 
+/// "Kitchen and Hallway", "Kitchen, Hallway and Bath".
+String groupTitle(S s, List<String> names) => names.length < 2
+    ? names.join()
+    : s.and(names.sublist(0, names.length - 1).join(', '), names.last);
+
+/// The speakers playing together (`Group`): one line for all of them, one
+/// for each, and a way to let them go again.
+class SpeakerGroupSheet extends ConsumerWidget {
+  const SpeakerGroupSheet({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    final p = AppPalette.from(context);
+    final activeId = ref.watch(playbackTargetProvider).id;
+    final household = ref.watch(speakerGroupsProvider);
+    final members =
+        household.topology.groupOf(activeId)?.visibleMembers.toList() ??
+        const [];
+    final notifier = ref.read(speakerGroupsProvider.notifier);
+    final others = [
+      for (final member in members)
+        if (member.id != activeId) member,
+    ];
+
+    Future<void> ungroup() async {
+      final navigator = Navigator.of(context);
+      for (final member in others) {
+        await notifier.leave(member.id);
+      }
+      navigator.pop();
+    }
+
+    return SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SheetHandle(),
+          SheetTitle(
+            groupTitle(s, [for (final member in members) member.name]),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (others.isNotEmpty)
+                    Text(
+                      s.groupHint(members.length),
+                      style: RondoText.caption.copyWith(
+                        fontSize: 14,
+                        height: 1.5,
+                        color: p.muted,
+                      ),
+                    ),
+                  Consumer(
+                    builder: (context, ref, _) {
+                      final volume = ref.watch(deviceVolumeProvider);
+                      final all = ref.read(deviceVolumeProvider.notifier);
+                      return _NamedVolume(
+                        name: s.together,
+                        level: volume.effectiveLevel,
+                        onChanged: (value, {required settle}) =>
+                            all.setLevel(value, settle: settle),
+                      );
+                    },
+                  ),
+                  const SheetDivider(indent: 0),
+                  for (final member in members)
+                    _NamedVolume(
+                      name: member.name,
+                      level: switch (household.volumes[member.id]) {
+                        final volume? => volume / 100,
+                        null => null,
+                      },
+                      onChanged: (value, {required settle}) => notifier
+                          .setMemberVolume(member.id, value, settle: settle),
+                      // With two, "Ungroup" does the same.
+                      onLeave:
+                          others.length < 2 ||
+                              member.id == activeId ||
+                              household.busy.contains(member.id)
+                          ? null
+                          : () => unawaited(notifier.leave(member.id)),
+                    ),
+                  const SizedBox(height: 14),
+                  Row(
+                    spacing: 10,
+                    children: [
+                      if (others.isNotEmpty)
+                        Expanded(
+                          child: SecondaryButton(
+                            label: s.ungroup,
+                            expand: true,
+                            onPressed: household.busy.isEmpty ? ungroup : null,
+                          ),
+                        ),
+                      Expanded(
+                        child: PrimaryButton(
+                          label: s.done,
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NamedVolume extends StatelessWidget {
+  const _NamedVolume({
+    required this.name,
+    required this.level,
+    required this.onChanged,
+    this.onLeave,
+  });
+
+  final String name;
+
+  /// Null while the speaker hasn't said.
+  final double? level;
+  final Future<void> Function(double value, {required bool settle}) onChanged;
+  final VoidCallback? onLeave;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final p = AppPalette.from(context);
+    final known = level;
+    final leave = onLeave;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10, bottom: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: RondoText.button.copyWith(color: p.text),
+                ),
+              ),
+              if (known != null)
+                ExcludeSemantics(
+                  child: Text(
+                    '${(known * 100).round()}',
+                    style: RondoText.caption.copyWith(
+                      fontSize: 14,
+                      color: p.muted,
+                    ),
+                  ),
+                ),
+              if (leave != null)
+                RondoIconButton(
+                  icon: RondoIcons.minus,
+                  label: s.leaveGroup(name),
+                  size: 20,
+                  color: p.muted,
+                  onPressed: leave,
+                ),
+            ],
+          ),
+          SizedBox(
+            height: 48,
+            child: LineSlider(
+              value: known ?? 0,
+              semanticLabel: s.volumeOf(name),
+              onChanged: known == null
+                  ? null
+                  : (value) => unawaited(onChanged(value, settle: false)),
+              onChangeEnd: (value) => unawaited(onChanged(value, settle: true)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One device: its glyph in a 44 px box, its name and how it is reached.
 class _TargetTile extends StatelessWidget {
   const _TargetTile({
     required this.icon,
     required this.title,
     required this.selected,
     required this.onTap,
-    this.badge,
     this.image,
     this.subtitle,
     this.busy = false,
@@ -859,7 +822,6 @@ class _TargetTile extends StatelessWidget {
   });
 
   final IconData icon;
-  final IconData? badge;
   final Uri? image;
   final String title;
   final String? subtitle;
@@ -870,78 +832,89 @@ class _TargetTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = AppPalette.from(context);
+    final p = AppPalette.from(context);
     final disabled = onTap == null && !busy;
-    final tint = disabled
-        ? palette.muted.withValues(alpha: 0.5)
-        : (selected ? palette.accent : palette.text);
+    final tint = selected
+        ? p.accent
+        : disabled
+        ? p.muted
+        : p.text;
 
-    final tile = ListTile(
-      enabled: !disabled,
-      minTileHeight: 60,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-      horizontalTitleGap: 12,
-      hoverColor: palette.text.withValues(alpha: 0.06),
-      leading: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: palette.raised,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        alignment: Alignment.center,
-        child: _TileIcon(
-          icon: icon,
-          image: image,
-          badge: badge,
-          tint: selected ? palette.accent : palette.text,
-        ),
-      ),
-      title: Text(
-        title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-          height: 1.35,
-          color: tint,
-        ),
-      ),
-      subtitle: subtitle == null
-          ? null
-          : Text(
-              subtitle!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                height: 1.35,
-                color: palette.muted,
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            button: true,
+            enabled: !disabled,
+            selected: selected,
+            child: InkWell(
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 64),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 6, 8, 6),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: p.raised,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        alignment: Alignment.center,
+                        child: _TileIcon(icon: icon, image: image, tint: tint),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: TitleLines(
+                          title: title,
+                          subtitle: subtitle,
+                          titleColor: tint,
+                          titleLines: 2,
+                        ),
+                      ),
+                      if (busy)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 12),
+                          child: WaitingRing(size: 24),
+                        )
+                      else if (selected)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: action == null
+                              ? const ActiveDeviceMark()
+                              : null,
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
-      trailing: busy
-          ? const SizedBox.square(
-              dimension: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : action ?? (selected ? const ActiveDeviceMark() : null),
-      onTap: onTap,
+          ),
+        ),
+        if (action case final action? when !busy)
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: SizedBox.square(
+              dimension: 48,
+              child: Center(child: action),
+            ),
+          ),
+      ],
     );
-
-    return Material(type: MaterialType.transparency, child: tile);
   }
 }
 
-/// The accent bars on the device that is playing (`ice-N-PlayOn`).
+/// The tick on the device that is playing.
 class ActiveDeviceMark extends StatelessWidget {
   const ActiveDeviceMark({super.key});
 
   @override
   Widget build(BuildContext context) => RondoIcon(
-    RondoIcons.bars,
-    size: 20,
+    RondoIcons.check,
+    size: 22,
+    stroke: 2.4,
     color: AppPalette.from(context).accent,
   );
 }
@@ -963,173 +936,26 @@ class DeviceGlyph extends StatelessWidget {
   }
 }
 
-class _GroupAction extends StatelessWidget {
-  const _GroupAction.join({required this.onPressed})
-    : icon = Icons.add_circle_outline_rounded,
-      tooltip = 'Join group';
-
-  const _GroupAction.leave({required this.onPressed})
-    : icon = Icons.remove_circle_outline_rounded,
-      tooltip = 'Leave group';
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => HoverIconButton(
-    onPressed: onPressed,
-    tooltip: tooltip,
-    iconSize: 20,
-    color: Theme.of(context).colorScheme.onSurface,
-    icon: Icon(icon),
-  );
-}
-
-class _ClusterCard extends StatelessWidget {
-  const _ClusterCard({required this.children, required this.highlighted});
-
-  final List<Widget> children;
-  final bool highlighted;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final tint = highlighted ? scheme.primary : scheme.onSurface;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          color: tint.withValues(alpha: highlighted ? 0.06 : 0.04),
-          border: Border.all(
-            color: tint.withValues(alpha: highlighted ? 0.35 : 0.12),
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
-        ),
-      ),
-    );
-  }
-}
-
-class _SpeakerVolumeSlider extends ConsumerWidget {
-  const _SpeakerVolumeSlider(this.speakerId);
-
-  final String speakerId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final volume = ref.watch(
-      speakerGroupsProvider.select((state) => state.volumes[speakerId]),
-    );
-    final notifier = ref.read(speakerGroupsProvider.notifier);
-    final tint = theme.colorScheme.onSurface.withValues(alpha: 0.7);
-
-    return Padding(
-      padding: const EdgeInsets.only(left: 20, right: 16, bottom: 2),
-      child: Row(
-        children: [
-          Icon(Icons.volume_down_rounded, size: 16, color: tint),
-          Expanded(
-            child: SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                trackHeight: 3,
-                activeTrackColor: tint,
-                inactiveTrackColor: tint.withValues(alpha: 0.25),
-                thumbColor: tint,
-                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
-                overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-              ),
-              child: Slider(
-                value: (volume ?? 0) / 100,
-                onChanged: volume == null
-                    ? null
-                    : (value) => unawaited(
-                        notifier.setMemberVolume(
-                          speakerId,
-                          value,
-                          settle: false,
-                        ),
-                      ),
-                onChangeEnd: (value) =>
-                    unawaited(notifier.setMemberVolume(speakerId, value)),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _TileIcon extends StatelessWidget {
-  const _TileIcon({
-    required this.icon,
-    required this.badge,
-    required this.tint,
-    this.image,
-  });
+  const _TileIcon({required this.icon, required this.tint, this.image});
 
   final IconData icon;
-  final IconData? badge;
   final Uri? image;
-  final Color? tint;
+  final Color tint;
 
   @override
   Widget build(BuildContext context) {
     final fallback = DeviceGlyph(icon, color: tint);
     final picture = image;
-    final glyph = picture == null
+    return picture == null
         ? fallback
         : SizedBox.square(
-            dimension: 20,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.onSurface.withValues(
-                  alpha: 0.14,
-                ),
-                borderRadius: BorderRadius.circular(5),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(2),
-                child: Image.network(
-                  '$picture',
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => fallback,
-                ),
-              ),
+            dimension: 28,
+            child: Image.network(
+              '$picture',
+              errorBuilder: (_, _, _) => fallback,
             ),
           );
-    final mark = badge;
-    if (mark == null) return glyph;
-
-    return SizedBox.square(
-      dimension: 20,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          glyph,
-          Positioned(
-            right: -4,
-            bottom: -4,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                shape: BoxShape.circle,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(1),
-                child: Icon(mark, size: 11, color: tint),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 
@@ -1155,11 +981,12 @@ RondoIcons? _rondoDeviceIcon(IconData icon) {
       icon == Icons.headphones) {
     return RondoIcons.cast;
   }
+  if (icon == Icons.volume_up) return RondoIcons.volume;
   if (icon == Icons.speaker ||
       icon == Icons.speaker_group ||
       icon == Icons.speaker_outlined ||
       icon == Icons.surround_sound) {
-    return RondoIcons.speaker;
+    return RondoIcons.device;
   }
   return null;
 }

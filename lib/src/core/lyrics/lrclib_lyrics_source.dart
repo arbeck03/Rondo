@@ -40,14 +40,16 @@ class LrclibLyricsSource implements LyricsSource {
       albumName: album,
       duration: request.duration,
     );
-    if (track == null || track.instrumental) return null;
-    return track.hasSynced || track.hasPlain ? track : null;
+    if (track == null) return null;
+    return track.hasSynced || track.hasPlain || track.instrumental
+        ? track
+        : null;
   }
 
   LrclibTrack? _bestMatch(List<LrclibTrack> candidates, Duration duration) {
     final usable = [
       for (final track in candidates)
-        if (!track.instrumental && (track.hasSynced || track.hasPlain))
+        if (track.hasSynced || track.hasPlain || track.instrumental)
           if (duration <= Duration.zero ||
               track.duration == null ||
               (track.duration! - duration).abs() <= _durationTolerance)
@@ -56,7 +58,10 @@ class LrclibLyricsSource implements LyricsSource {
     if (usable.isEmpty) return null;
     return usable.firstWhere(
       (track) => track.hasSynced,
-      orElse: () => usable.first,
+      orElse: () => usable.firstWhere(
+        (track) => track.hasPlain,
+        orElse: () => usable.first,
+      ),
     );
   }
 
@@ -65,7 +70,9 @@ class LrclibLyricsSource implements LyricsSource {
       final lyrics = lyricsFromLrc(track.syncedLyrics!);
       if (lyrics != null) return lyrics;
     }
-    if (!track.hasPlain) return null;
+    if (!track.hasPlain) {
+      return track.instrumental ? const Lyrics(instrumental: true) : null;
+    }
     return Lyrics(
       lines: [
         for (final line in LineSplitter.split(track.plainLyrics!.trim()))

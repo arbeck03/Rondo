@@ -17,6 +17,7 @@ import 'package:jplayer/src/domain/playback/playback_target_provider.dart';
 import 'package:jplayer/src/domain/providers/cast_devices_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/upnp_renderers_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/widgets/playback_target_picker.dart';
 import 'package:jplayer/src/presentation/widgets/volume_control.dart';
 import 'package:mocktail/mocktail.dart';
@@ -310,18 +311,11 @@ void main() {
       ),
     );
 
-    final ticked = tester.widget<ListTile>(
-      find.ancestor(of: find.text('Kitchen'), matching: find.byType(ListTile)),
-    );
-    expect(ticked.trailing, isA<ActiveDeviceMark>());
+    final ticked = _row(tester, 'Kitchen');
+    expect(ticked.ticked, isTrue);
 
-    final local = tester.widget<ListTile>(
-      find.ancestor(
-        of: find.text('This device'),
-        matching: find.byType(ListTile),
-      ),
-    );
-    expect(local.trailing, isNull);
+    final local = _row(tester, 'This device');
+    expect(local.ticked, isFalse);
   });
 
   testWidgets('- ticks the device playing via continuity, not this device', (
@@ -348,18 +342,11 @@ void main() {
       ),
     );
 
-    final ticked = tester.widget<ListTile>(
-      find.ancestor(of: find.text('MacBook'), matching: find.byType(ListTile)),
-    );
-    expect(ticked.trailing, isA<ActiveDeviceMark>());
+    final ticked = _row(tester, 'MacBook');
+    expect(ticked.ticked, isTrue);
 
-    final local = tester.widget<ListTile>(
-      find.ancestor(
-        of: find.text('This device'),
-        matching: find.byType(ListTile),
-      ),
-    );
-    expect(local.trailing, isNull);
+    final local = _row(tester, 'This device');
+    expect(local.ticked, isFalse);
   });
 
   testWidgets('- ticks only the device playing, not a leftover speaker', (
@@ -392,12 +379,10 @@ void main() {
       ),
     );
 
-    ListTile tileOf(String title) => tester.widget<ListTile>(
-      find.ancestor(of: find.text(title), matching: find.byType(ListTile)),
-    );
-    expect(tileOf('MacBook').trailing, isA<ActiveDeviceMark>());
-    expect(tileOf('Kitchen').trailing, isNull);
-    expect(tileOf('This device').trailing, isNull);
+    _Row tileOf(String title) => _row(tester, title);
+    expect(tileOf('MacBook').ticked, isTrue);
+    expect(tileOf('Kitchen').ticked, isFalse);
+    expect(tileOf('This device').ticked, isFalse);
   });
 
   testWidgets('- the volume slider sets the ticked renderer volume', (
@@ -548,17 +533,7 @@ void main() {
     await tester.tap(find.text('Kitchen'));
     await tester.pump();
 
-    final tile = find.ancestor(
-      of: find.text('Kitchen'),
-      matching: find.byType(ListTile),
-    );
-    expect(
-      find.descendant(
-        of: tile,
-        matching: find.byType(CircularProgressIndicator),
-      ),
-      findsOneWidget,
-    );
+    expect(find.byType(WaitingRing), findsOneWidget);
     expect(closed, isFalse);
     expect(outputs.target?.id, 'cast:cast-Kitchen');
 
@@ -610,41 +585,21 @@ void main() {
     await tester.pump();
 
     expect(closed, isFalse);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-    final tile = tester.widget<ListTile>(
-      find.ancestor(of: find.text('Kitchen'), matching: find.byType(ListTile)),
-    );
+    expect(find.byType(WaitingRing), findsNothing);
+    final tile = _row(tester, 'Kitchen');
     expect(tile.onTap, isNotNull);
   });
 
-  testWidgets('- marks which protocol each device speaks', (tester) async {
+  testWidgets('- names the protocol each device speaks', (tester) async {
     await pumpPicker(
       tester,
       renderers: [rendererNamed('Lounge TV', model: 'QE85')],
       castDevices: [castNamed('Kitchen', model: 'Nest Audio')],
     );
 
-    Finder tile(String title) =>
-        find.ancestor(of: find.text(title), matching: find.byType(ListTile));
-
-    expect(
-      find.descendant(of: tile('Kitchen'), matching: find.byIcon(Icons.cast)),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: tile('Lounge TV'),
-        matching: find.byIcon(Icons.settings_input_antenna),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: tile('This device'),
-        matching: find.byIcon(Icons.settings_input_antenna),
-      ),
-      findsNothing,
-    );
+    expect(find.text('Chromecast · Nest Audio'), findsOneWidget);
+    expect(find.text('DLNA · QE85'), findsOneWidget);
+    expect(find.text('Playing here'), findsOneWidget);
   });
 
   testWidgets('- shows the address only when speakers share a name', (
@@ -681,15 +636,8 @@ void main() {
       ],
     );
 
-    final playable = tester.widget<ListTile>(
-      find.ancestor(of: find.text('Kitchen'), matching: find.byType(ListTile)),
-    );
-    final greyed = tester.widget<ListTile>(
-      find.ancestor(
-        of: find.text('Lounge TV'),
-        matching: find.byType(ListTile),
-      ),
-    );
+    final playable = _row(tester, 'Kitchen');
+    final greyed = _row(tester, 'Lounge TV');
 
     expect(playable.enabled, isTrue);
     expect(greyed.enabled, isFalse);
@@ -721,7 +669,7 @@ void main() {
     );
 
     expect(find.text('Kitchen'), findsOneWidget);
-    expect(find.byIcon(Icons.cast), findsOneWidget);
+    expect(find.textContaining('Chromecast'), findsOneWidget);
     expect(find.text('10.0.0.20 · LSX II LT'), findsNothing);
     expect(find.text('Lounge TV'), findsOneWidget);
     expect(
@@ -742,8 +690,8 @@ void main() {
     );
 
     expect(find.text('Kitchen'), findsNWidgets(2));
-    expect(find.byIcon(Icons.cast), findsOneWidget);
-    expect(find.byIcon(Icons.settings_input_antenna), findsOneWidget);
+    expect(find.textContaining('Chromecast'), findsOneWidget);
+    expect(_dlnaRows, findsOneWidget);
   });
 
   testWidgets('- matches the Cast twin by name when it has no address', (
@@ -758,7 +706,7 @@ void main() {
       castDevices: [castNamed('Living room', model: 'KEF LSX II LT')],
     );
 
-    expect(find.byIcon(Icons.settings_input_antenna), findsNothing);
+    expect(_dlnaRows, findsNothing);
     expect(find.text('Living room'), findsOneWidget);
   });
 
@@ -780,7 +728,10 @@ void main() {
     );
 
     expect(find.text('Kitchen'), findsNWidgets(2));
-    expect(find.byIcon(Icons.settings_input_antenna), findsOneWidget);
+    expect(
+      find.text('Needs a speaker that holds its own queue'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('- keeps the renderer it is playing on even with a twin', (
@@ -801,7 +752,10 @@ void main() {
     );
 
     expect(find.text('Kitchen'), findsNWidgets(2));
-    expect(find.byIcon(Icons.settings_input_antenna), findsOneWidget);
+    expect(
+      find.text('Needs a speaker that holds its own queue'),
+      findsOneWidget,
+    );
     expect(find.byType(ActiveDeviceMark), findsOneWidget);
   });
 
@@ -813,12 +767,7 @@ void main() {
       renderers: [rendererNamed('Lounge TV', model: 'QE85', hasQueue: false)],
     );
 
-    final tile = tester.widget<ListTile>(
-      find.ancestor(
-        of: find.text('Lounge TV'),
-        matching: find.byType(ListTile),
-      ),
-    );
+    final tile = _row(tester, 'Lounge TV');
 
     expect(tile.enabled, isTrue);
     expect(tile.onTap, isNotNull);
@@ -835,7 +784,7 @@ void main() {
     expect(find.text('No DLNA devices found on this network.'), findsOneWidget);
   });
 
-  group('PlaybackTargetButton', () {
+  group('PlaybackTargetMenuAnchor', () {
     Future<void> pumpBody(
       WidgetTester tester,
       Widget body, {
@@ -859,67 +808,6 @@ void main() {
         ),
       ),
     );
-
-    Future<void> pumpButton(
-      WidgetTester tester, {
-      double? size,
-      double iconThemeSize = 26,
-    }) => pumpBody(
-      tester,
-      IconTheme.merge(
-        data: IconThemeData(size: iconThemeSize),
-        child: PlaybackTargetButton(size: size),
-      ),
-    );
-
-    testWidgets('- matches the surrounding icon size in a player row', (
-      tester,
-    ) async {
-      await pumpButton(tester);
-
-      final button = tester.widget<IconButton>(find.byType(IconButton));
-      expect(button.iconSize, 26);
-    });
-
-    testWidgets('- carries a beta badge that does not eat the tap', (
-      tester,
-    ) async {
-      await pumpButton(tester);
-
-      expect(find.text('BETA'), findsOneWidget);
-
-      await tester.tapAt(tester.getCenter(find.text('BETA')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Play on'), findsOneWidget);
-    });
-
-    testWidgets('- centres the badge text in its pill', (tester) async {
-      await pumpButton(tester, iconThemeSize: 24);
-
-      final label = tester.widget<Text>(find.text('BETA'));
-      expect(label.style!.fontSize, 9);
-      expect(label.textAlign, TextAlign.center);
-      expect(label.strutStyle!.forceStrutHeight, isTrue);
-      expect(label.strutStyle!.fontSize, 9);
-
-      final pill = find
-          .ancestor(of: find.text('BETA'), matching: find.byType(Container))
-          .first;
-      final pillRect = tester.getRect(pill);
-      final textRect = tester.getRect(find.text('BETA'));
-
-      expect(
-        textRect.center.dx,
-        moreOrLessEquals(pillRect.center.dx, epsilon: 0.75),
-      );
-      expect(
-        textRect.center.dy - pillRect.center.dy,
-        moreOrLessEquals(0.9, epsilon: 0.3),
-      );
-      expect(textRect.height, lessThanOrEqualTo(pillRect.height));
-      expect(textRect.width, lessThanOrEqualTo(pillRect.width));
-    });
 
     testWidgets('- closes once the picked target is connected', (
       tester,
@@ -945,7 +833,7 @@ void main() {
               DefaultMaterialLocalizations.delegate,
               S.delegate,
             ],
-            home: Scaffold(body: Center(child: PlaybackTargetButton())),
+            home: Scaffold(body: Center(child: _openButton())),
           ),
         ),
       );
@@ -956,7 +844,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('Play on'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(WaitingRing), findsOneWidget);
 
       container.read(playbackTargetProvider.notifier).select(outputs.target!);
       outputs.connected.complete();
@@ -970,7 +858,7 @@ void main() {
         tester,
         Align(
           alignment: Alignment.bottomCenter,
-          child: PlaybackTargetButton(),
+          child: _openButton(),
         ),
       );
 
@@ -993,7 +881,7 @@ void main() {
         tester,
         Column(
           mainAxisAlignment: MainAxisAlignment.end,
-          children: [PlaybackTargetButton()],
+          children: [_openButton()],
         ),
       );
 
@@ -1004,56 +892,33 @@ void main() {
       expect(tester.getSize(find.byType(PlaybackTargetMenu)).width, 375);
     });
 
-    testWidgets('- tints the icon and badge with the colours it is given', (
-      tester,
-    ) async {
-      await pumpBody(
-        tester,
-        const PlaybackTargetButton(
-          color: Colors.white,
-          activeColor: Colors.amber,
-        ),
-        theme: ThemeData(
-          colorScheme: const ColorScheme.dark(
-            primary: Colors.blue,
-            onPrimary: Colors.blue,
-          ),
-        ),
-      );
-
-      expect(
-        IconTheme.of(tester.element(find.byIcon(Icons.cast))).color,
-        Colors.white,
-      );
-
-      final label = tester.widget<Text>(find.text('BETA'));
-      expect(label.style!.color, Colors.white);
-
-      final pill = tester.widget<Container>(
-        find
-            .ancestor(of: find.text('BETA'), matching: find.byType(Container))
-            .first,
-      );
-      expect(
-        (pill.decoration! as BoxDecoration).color,
-        Colors.amber,
-      );
-    });
-
-    testWidgets('- treats an explicit size as the button box, not the glyph', (
-      tester,
-    ) async {
-      await pumpButton(tester, size: 44);
-
-      final button = tester.widget<IconButton>(find.byType(IconButton));
-      expect(button.iconSize, lessThan(28));
-
-      final box = tester.getSize(find.byType(IconButton));
-      expect(box.width, lessThanOrEqualTo(48));
-      expect(box.height, lessThanOrEqualTo(48));
-    });
   });
 }
+
+/// A device's row in the sheet.
+typedef _Row = ({bool enabled, VoidCallback? onTap, bool ticked});
+
+_Row _row(WidgetTester tester, String title) {
+  final row = find
+      .ancestor(of: find.text(title), matching: find.byType(InkWell))
+      .first;
+  final onTap = tester.widget<InkWell>(row).onTap;
+  return (
+    enabled: onTap != null,
+    onTap: onTap,
+    ticked: find
+        .descendant(of: row, matching: find.byType(ActiveDeviceMark))
+        .evaluate()
+        .isNotEmpty,
+  );
+}
+
+final _dlnaRows = find.textContaining('DLNA · ');
+
+Widget _openButton() => PlaybackTargetMenuAnchor(
+  builder: (open) =>
+      IconButton(onPressed: open, icon: const Icon(Icons.speaker)),
+);
 
 class _FakeCloudNotifier extends StateNotifier<CloudState>
     with Mock

@@ -2,15 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/core/audio/quality_extras.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
-import 'package:jplayer/src/presentation/widgets/audio_quality_badge.dart';
 import 'package:jplayer/src/presentation/widgets/position_labels.dart';
 import 'package:jplayer/src/presentation/widgets/position_slider.dart';
 import 'package:just_audio/just_audio.dart' show LoopMode;
 
-/// A square icon button of the player; dimmed when [onTap] is null.
+/// An icon button of the player: a plain shape; dimmed when [onTap] is null.
 class PlayerIconButton extends StatelessWidget {
   const PlayerIconButton({
     required this.icon,
@@ -18,7 +18,7 @@ class PlayerIconButton extends StatelessWidget {
     required this.color,
     this.onTap,
     this.size = 22,
-    this.box = 44,
+    this.box = 48,
     super.key,
   });
 
@@ -43,51 +43,93 @@ class PlayerIconButton extends StatelessWidget {
   );
 }
 
-/// The seek bar with elapsed and remaining time and the quality chip
-/// between them (`ice-N-Playing`, `ice-N-Landscape`).
+/// The seek line with elapsed and remaining time and, between them, what is
+/// being heard ("FLAC 1011 kbps"), which opens [onQuality] (`Now`).
 class PlayerSeek extends StatelessWidget {
-  const PlayerSeek({required this.extras, super.key});
+  const PlayerSeek({
+    required this.extras,
+    this.onQuality,
+    this.padding = EdgeInsets.zero,
+    super.key,
+  });
 
-  /// The current song's extras, for the quality chip.
+  /// The current song's extras, for the quality line.
   final Map<String, dynamic>? extras;
+  final VoidCallback? onQuality;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
+    padding: padding,
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const SizedBox(height: 12, child: PositionSlider.bar()),
-        const SizedBox(height: 6),
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            const PositionLabels.bar(fontSize: 12),
-            AudioQualityBadge.heard(extras),
-          ],
+        const SizedBox(height: 32, child: PositionSlider.bar()),
+        PositionLabels.bar(
+          middle: HeardQuality(extras, onTap: onQuality),
         ),
       ],
     ),
   );
 }
 
-/// Shuffle, previous, play/pause, next and repeat.
-///
-/// Portrait uses a 76 px play square with 24 px corners and 56 px skip
-/// buttons; landscape 64 px / 22 px and 52 px.
+/// The codec and bitrate being heard, in plain muted text.
+class HeardQuality extends StatelessWidget {
+  const HeardQuality(this.extras, {this.onTap, super.key});
+
+  final Map<String, dynamic>? extras;
+  final VoidCallback? onTap;
+
+  static String labelOf(Map<String, dynamic>? extras) {
+    final heard = QualityExtras.heard(extras);
+    return [
+      ?heard.codec?.toUpperCase(),
+      if (heard.bitRate case final rate?) '${(rate / 1000).round()} kbps',
+    ].join(' ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final label = labelOf(extras);
+    if (label.isEmpty) return const SizedBox.shrink();
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        // The words sit right under the line; the target reaches lower.
+        constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        alignment: Alignment.topCenter,
+        child: Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: RondoText.caption.copyWith(
+            color: AppPalette.from(context).muted,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shuffle, previous, play or pause, next and repeat: plain shapes, never
+/// with a box or a circle behind them.
 class PlayerTransport extends ConsumerWidget {
   const PlayerTransport({
     required this.playing,
-    this.playSize = 76,
-    this.playRadius = 24,
-    this.skipBox = 56,
+    this.playIcon = 58,
+    this.skipIcon = 44,
     super.key,
   });
 
   final ValueListenable<bool> playing;
-  final double playSize;
-  final double playRadius;
-  final double skipBox;
+
+  /// The size of the play shape: 58 on the player, 46 under the lyrics.
+  final double playIcon;
+
+  /// The size of the skip shapes: 44 on the player, 34 under the lyrics.
+  final double skipIcon;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -105,49 +147,24 @@ class PlayerTransport extends ConsumerWidget {
           child: PlayerIconButton(
             icon: RondoIcons.shuffle,
             tooltip: s.shuffle,
+            size: 23,
             color: shuffle ? palette.accent : palette.text,
             onTap: () => controls.setShuffle(enabled: !shuffle),
           ),
         ),
         PlayerIconButton(
           icon: RondoIcons.previous,
-          size: 32,
-          box: skipBox,
+          size: skipIcon,
+          box: 64,
           tooltip: s.previousTrack,
           color: palette.text,
           onTap: controls.previous,
         ),
-        ValueListenableBuilder<bool>(
-          valueListenable: playing,
-          builder: (context, isPlaying, _) => Semantics(
-            button: true,
-            label: isPlaying ? s.pause : s.play,
-            excludeSemantics: true,
-            onTap: controls.togglePlay,
-            child: Material(
-              color: palette.accent,
-              borderRadius: BorderRadius.circular(playRadius),
-              child: InkWell(
-                onTap: controls.togglePlay,
-                borderRadius: BorderRadius.circular(playRadius),
-                child: SizedBox.square(
-                  dimension: playSize,
-                  child: Center(
-                    child: RondoIcon(
-                      isPlaying ? RondoIcons.pause : RondoIcons.play,
-                      size: 32,
-                      color: palette.onAccent,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        PlayPauseShape(playing: playing, size: playIcon),
         PlayerIconButton(
           icon: RondoIcons.next,
-          size: 32,
-          box: skipBox,
+          size: skipIcon,
+          box: 64,
           tooltip: s.nextTrack,
           color: palette.text,
           onTap: controls.next,
@@ -159,6 +176,7 @@ class PlayerTransport extends ConsumerWidget {
                 ? RondoIcons.repeatOne
                 : RondoIcons.repeat,
             tooltip: s.repeat,
+            size: 23,
             color: repeat == LoopMode.off ? palette.text : palette.accent,
             onTap: () => controls.setRepeat(switch (repeat) {
               LoopMode.off => LoopMode.all,
@@ -168,6 +186,42 @@ class PlayerTransport extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Play or pause, as a plain shape of [size] in a [box] target.
+class PlayPauseShape extends ConsumerWidget {
+  const PlayPauseShape({
+    required this.playing,
+    this.size = 58,
+    this.box = 76,
+    super.key,
+  });
+
+  final ValueListenable<bool> playing;
+  final double size;
+  final double box;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    return ValueListenableBuilder<bool>(
+      valueListenable: playing,
+      builder: (context, isPlaying, _) => Semantics(
+        button: true,
+        label: isPlaying ? s.pause : s.play,
+        excludeSemantics: true,
+        onTap: ref.read(barControlsProvider).togglePlay,
+        child: PlayerIconButton(
+          icon: isPlaying ? RondoIcons.pause : RondoIcons.play,
+          size: size,
+          box: box,
+          tooltip: isPlaying ? s.pause : s.play,
+          color: AppPalette.from(context).text,
+          onTap: ref.read(barControlsProvider).togglePlay,
+        ),
+      ),
     );
   }
 }

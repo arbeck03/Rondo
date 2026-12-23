@@ -235,10 +235,10 @@ class S {
     );
   }
 
-  /// `No lyrics for this track`
+  /// `No lyrics for this song`
   String get noLyrics {
     return Intl.message(
-      'No lyrics for this track',
+      'No lyrics for this song',
       name: 'noLyrics',
       desc: 'Tooltip when the song has no lyrics.',
       args: [],
@@ -377,10 +377,10 @@ class S {
     );
   }
 
-  /// `Drag to reorder {name}`
+  /// `Move {name}`
   String dragToReorder(String name) {
     return Intl.message(
-      'Drag to reorder $name',
+      'Move $name',
       name: 'dragToReorder',
       desc: 'Screen-reader label of a queue row drag handle.',
       args: [name],
@@ -487,10 +487,10 @@ class S {
     );
   }
 
-  /// `Couldn't load lyrics`
+  /// `Couldn’t load lyrics`
   String get couldNotLoadLyrics {
     return Intl.message(
-      'Couldn\'t load lyrics',
+      'Couldn’t load lyrics',
       name: 'couldNotLoadLyrics',
       desc: 'Shown in the lyrics view when the lyrics request failed.',
       args: [],
@@ -904,6 +904,781 @@ class S {
       'Dismiss',
       name: 'dismiss',
       desc: 'Closes a notice.',
+      args: [],
+    );
+  }
+
+  /// `Next up`
+  String get nextUp {
+    return Intl.message(
+      'Next up',
+      name: 'nextUp',
+      desc: 'Heading over the songs after the current one in the queue.',
+      args: [],
+    );
+  }
+
+  /// `{time} left`
+  String minutesLeft(String time) {
+    return Intl.message(
+      '$time left',
+      name: 'minutesLeft',
+      desc: 'How much of the queue is still to play.',
+      args: [time],
+    );
+  }
+
+  /// `Keeps going with songs that fit`
+  String get infinitePlaybackHint {
+    return Intl.message(
+      'Keeps going with songs that fit',
+      name: 'infinitePlaybackHint',
+      desc: 'Under the Infinite playback switch in the queue.',
+      args: [],
+    );
+  }
+
+  /// `Your server first, then LRCLIB.`
+  String get lyricsLookupBoth {
+    return Intl.message(
+      'Your server first, then LRCLIB.',
+      name: 'lyricsLookupBoth',
+      desc: 'Where lyrics are being looked for.',
+      args: [],
+    );
+  }
+
+  /// `Asking your server.`
+  String get lyricsLookupServer {
+    return Intl.message(
+      'Asking your server.',
+      name: 'lyricsLookupServer',
+      desc: 'Where lyrics are being looked for, LRCLIB off.',
+      args: [],
+    );
+  }
+
+  /// `Neither your server nor LRCLIB has them. If you do, add an .lrc file next to the song.`
+  String get noLyricsBoth {
+    return Intl.message(
+      'Neither your server nor LRCLIB has them. If you do, add an .lrc file next to the song.',
+      name: 'noLyricsBoth',
+      desc: 'No lyrics were found.',
+      args: [],
+    );
+  }
+
+  /// `Your server doesn’t have them. If you do, add an .lrc file next to the song.`
+  String get noLyricsServer {
+    return Intl.message(
+      'Your server doesn’t have them. If you do, add an .lrc file next to the song.',
+      name: 'noLyricsServer',
+      desc: 'No lyrics were found, LRCLIB off.',
+      args: [],
+    );
+  }
+
+  /// `There are none saved on this phone, and your server can’t be asked right now.`
+  String get noLyricsOffline {
+    return Intl.message(
+      'There are none saved on this phone, and your server can’t be asked right now.',
+      name: 'noLyricsOffline',
+      desc: 'No lyrics were found while offline.',
+      args: [],
+    );
+  }
+
+  /// `Search again`
+  String get searchAgain {
+    return Intl.message(
+      'Search again',
+      name: 'searchAgain',
+      desc: 'Looks for lyrics once more.',
+      args: [],
+    );
+  }
+
+  /// `Instrumental`
+  String get instrumental {
+    return Intl.message(
+      'Instrumental',
+      name: 'instrumental',
+      desc: 'The song has no words.',
+      args: [],
+    );
+  }
+
+  /// `Marked as having no words. Nothing to read, just listen.`
+  String get instrumentalHint {
+    return Intl.message(
+      'Marked as having no words. Nothing to read, just listen.',
+      name: 'instrumentalHint',
+      desc: 'The song has no words.',
+      args: [],
+    );
+  }
+
+  /// `There was no answer. The music isn’t affected.`
+  String get lyricsErrorHint {
+    return Intl.message(
+      'There was no answer. The music isn’t affected.',
+      name: 'lyricsErrorHint',
+      desc: 'Lyrics could not be fetched.',
+      args: [],
+    );
+  }
+
+  /// `Try again`
+  String get tryAgain {
+    return Intl.message(
+      'Try again',
+      name: 'tryAgain',
+      desc: 'Button that repeats what failed.',
+      args: [],
+    );
+  }
+
+  /// `Songs`
+  String get sleepSongs {
+    return Intl.message(
+      'Songs',
+      name: 'sleepSongs',
+      desc: 'Sleep timer: stop after a number of songs.',
+      args: [],
+    );
+  }
+
+  /// `Start timer`
+  String get startTimer {
+    return Intl.message(
+      'Start timer',
+      name: 'startTimer',
+      desc: 'Starts the sleep timer.',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, one{minute} other{minutes}}`
+  String minutesWord(int count) {
+    return Intl.plural(
+      count,
+      one: 'minute',
+      other: 'minutes',
+      name: 'minutesWord',
+      desc: 'Unit under the number on the sleep dial.',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, one{song} other{songs}}`
+  String songsWord(int count) {
+    return Intl.plural(
+      count,
+      one: 'song',
+      other: 'songs',
+      name: 'songsWord',
+      desc: 'Unit under the number on the sleep dial.',
+      args: [count],
+    );
+  }
+
+  /// `on the clock`
+  String get onTheClock {
+    return Intl.message(
+      'on the clock',
+      name: 'onTheClock',
+      desc: 'Unit under the time on the sleep dial.',
+      args: [],
+    );
+  }
+
+  /// `Stops at {time}`
+  String stopsAt(String time) {
+    return Intl.message(
+      'Stops at $time',
+      name: 'stopsAt',
+      desc: 'When the sleep timer stops the music.',
+      args: [time],
+    );
+  }
+
+  /// `Finishes each song`
+  String get finishesEachSong {
+    return Intl.message(
+      'Finishes each song',
+      name: 'finishesEachSong',
+      desc: 'The sleep timer in songs never cuts one off.',
+      args: [],
+    );
+  }
+
+  /// `In {time}`
+  String inMinutes(String time) {
+    return Intl.message(
+      'In $time',
+      name: 'inMinutes',
+      desc: 'How far away the sleep time is.',
+      args: [time],
+    );
+  }
+
+  /// `Amount`
+  String get sleepAmount {
+    return Intl.message(
+      'Amount',
+      name: 'sleepAmount',
+      desc: 'Slider of the sleep timer.',
+      args: [],
+    );
+  }
+
+  /// `How many songs?`
+  String get typeSongs {
+    return Intl.message(
+      'How many songs?',
+      name: 'typeSongs',
+      desc: 'Dialog to type the number of songs.',
+      args: [],
+    );
+  }
+
+  /// `Playing on`
+  String get playingOn {
+    return Intl.message(
+      'Playing on',
+      name: 'playingOn',
+      desc: 'Over the name of the speaker in use.',
+      args: [],
+    );
+  }
+
+  /// `Change`
+  String get change {
+    return Intl.message(
+      'Change',
+      name: 'change',
+      desc: 'Opens the list of devices.',
+      args: [],
+    );
+  }
+
+  /// `This phone`
+  String get thisPhone {
+    return Intl.message(
+      'This phone',
+      name: 'thisPhone',
+      desc: 'The phone itself, as a playback device.',
+      args: [],
+    );
+  }
+
+  /// `This tablet`
+  String get thisTablet {
+    return Intl.message(
+      'This tablet',
+      name: 'thisTablet',
+      desc: 'The tablet itself, as a playback device.',
+      args: [],
+    );
+  }
+
+  /// `Playing here`
+  String get playingHere {
+    return Intl.message(
+      'Playing here',
+      name: 'playingHere',
+      desc: 'Under the device that plays now.',
+      args: [],
+    );
+  }
+
+  /// `Bluetooth and other outputs`
+  String get otherOutputs {
+    return Intl.message(
+      'Bluetooth and other outputs',
+      name: 'otherOutputs',
+      desc: 'Opens the output switcher of Android.',
+      args: [],
+    );
+  }
+
+  /// `Opens Android’s output switcher`
+  String get otherOutputsHint {
+    return Intl.message(
+      'Opens Android’s output switcher',
+      name: 'otherOutputsHint',
+      desc: 'Under Bluetooth and other outputs.',
+      args: [],
+    );
+  }
+
+  /// `Android has no output switcher here`
+  String get otherOutputsFailed {
+    return Intl.message(
+      'Android has no output switcher here',
+      name: 'otherOutputsFailed',
+      desc: 'The output switcher could not be opened.',
+      args: [],
+    );
+  }
+
+  /// `Group with {name}`
+  String groupWith(String name) {
+    return Intl.message(
+      'Group with $name',
+      name: 'groupWith',
+      desc: 'Button that adds a speaker to the group.',
+      args: [name],
+    );
+  }
+
+  /// `{count, plural, =2{Both play the same thing. Move the top slider and they change together.} other{They all play the same thing. Move the top slider and they change together.}}`
+  String groupHint(int count) {
+    return Intl.plural(
+      count,
+      two:
+          'Both play the same thing. Move the top slider and they change together.',
+      other:
+          'They all play the same thing. Move the top slider and they change together.',
+      name: 'groupHint',
+      desc: 'Explains a speaker group.',
+      args: [count],
+    );
+  }
+
+  /// `Together`
+  String get together {
+    return Intl.message(
+      'Together',
+      name: 'together',
+      desc: 'The volume of the whole speaker group.',
+      args: [],
+    );
+  }
+
+  /// `Ungroup`
+  String get ungroup {
+    return Intl.message(
+      'Ungroup',
+      name: 'ungroup',
+      desc: 'Lets each speaker play for itself again.',
+      args: [],
+    );
+  }
+
+  /// `Take {name} out of the group`
+  String leaveGroup(String name) {
+    return Intl.message(
+      'Take $name out of the group',
+      name: 'leaveGroup',
+      desc: 'Button that removes one speaker from the group.',
+      args: [name],
+    );
+  }
+
+  /// `Volume of {name}`
+  String volumeOf(String name) {
+    return Intl.message(
+      'Volume of $name',
+      name: 'volumeOf',
+      desc: 'Slider label.',
+      args: [name],
+    );
+  }
+
+  /// `{first} and {second}`
+  String and(String first, String second) {
+    return Intl.message(
+      '$first and $second',
+      name: 'and',
+      desc: 'Joins two names.',
+      args: [first, second],
+    );
+  }
+
+  /// `Done`
+  String get done {
+    return Intl.message(
+      'Done',
+      name: 'done',
+      desc: 'Closes a sheet.',
+      args: [],
+    );
+  }
+
+  /// `{cast, select, yes{No Cast or DLNA devices found on this network.} other{No DLNA devices found on this network.}}`
+  String noDevices(String cast) {
+    return Intl.select(
+      cast,
+      {
+        'yes': 'No Cast or DLNA devices found on this network.',
+        'other': 'No DLNA devices found on this network.',
+      },
+      name: 'noDevices',
+      desc: 'Nothing to play on.',
+      args: [cast],
+    );
+  }
+
+  /// `Loved`
+  String get loved {
+    return Intl.message(
+      'Loved',
+      name: 'loved',
+      desc: 'Menu tile: this is a favourite.',
+      args: [],
+    );
+  }
+
+  /// `Love`
+  String get love {
+    return Intl.message(
+      'Love',
+      name: 'love',
+      desc: 'Menu tile: make this a favourite.',
+      args: [],
+    );
+  }
+
+  /// `Play next`
+  String get playNext {
+    return Intl.message(
+      'Play next',
+      name: 'playNext',
+      desc: 'Menu tile.',
+      args: [],
+    );
+  }
+
+  /// `Add to`
+  String get addTo {
+    return Intl.message(
+      'Add to',
+      name: 'addTo',
+      desc: 'Menu tile: add to a playlist.',
+      args: [],
+    );
+  }
+
+  /// `Your rating`
+  String get yourRating {
+    return Intl.message(
+      'Your rating',
+      name: 'yourRating',
+      desc: 'Menu row with stars.',
+      args: [],
+    );
+  }
+
+  /// `Play songs like this`
+  String get playSongsLikeThis {
+    return Intl.message(
+      'Play songs like this',
+      name: 'playSongsLikeThis',
+      desc: 'Menu row: starts a mix from this song.',
+      args: [],
+    );
+  }
+
+  /// `About this file`
+  String get aboutThisFile {
+    return Intl.message(
+      'About this file',
+      name: 'aboutThisFile',
+      desc: 'Menu row and sheet title.',
+      args: [],
+    );
+  }
+
+  /// `You hear the original.`
+  String get hearOriginal {
+    return Intl.message(
+      'You hear the original.',
+      name: 'hearOriginal',
+      desc: 'The file is played as it is.',
+      args: [],
+    );
+  }
+
+  /// `Rondo plays the file as it is, without converting it.`
+  String get hearOriginalHint {
+    return Intl.message(
+      'Rondo plays the file as it is, without converting it.',
+      name: 'hearOriginalHint',
+      desc: 'The file is played as it is.',
+      args: [],
+    );
+  }
+
+  /// `You hear a smaller copy.`
+  String get hearCopy {
+    return Intl.message(
+      'You hear a smaller copy.',
+      name: 'hearCopy',
+      desc: 'The server converts the file while streaming.',
+      args: [],
+    );
+  }
+
+  /// `Your server converts it to {quality} on the way.`
+  String hearCopyHint(String quality) {
+    return Intl.message(
+      'Your server converts it to $quality on the way.',
+      name: 'hearCopyHint',
+      desc: 'The server converts the file while streaming.',
+      args: [quality],
+    );
+  }
+
+  /// `Format`
+  String get fileFormat {
+    return Intl.message(
+      'Format',
+      name: 'fileFormat',
+      desc: 'File detail.',
+      args: [],
+    );
+  }
+
+  /// `Bitrate`
+  String get fileBitrate {
+    return Intl.message(
+      'Bitrate',
+      name: 'fileBitrate',
+      desc: 'File detail.',
+      args: [],
+    );
+  }
+
+  /// `Size`
+  String get fileSize {
+    return Intl.message(
+      'Size',
+      name: 'fileSize',
+      desc: 'File detail.',
+      args: [],
+    );
+  }
+
+  /// `Loudness`
+  String get fileLoudness {
+    return Intl.message(
+      'Loudness',
+      name: 'fileLoudness',
+      desc: 'File detail: volume change.',
+      args: [],
+    );
+  }
+
+  /// `per song`
+  String get perSong {
+    return Intl.message(
+      'per song',
+      name: 'perSong',
+      desc: 'Loudness mode.',
+      args: [],
+    );
+  }
+
+  /// `per album`
+  String get perAlbum {
+    return Intl.message(
+      'per album',
+      name: 'perAlbum',
+      desc: 'Loudness mode.',
+      args: [],
+    );
+  }
+
+  /// `Where it plays from`
+  String get filePlaysFrom {
+    return Intl.message(
+      'Where it plays from',
+      name: 'filePlaysFrom',
+      desc: 'File detail.',
+      args: [],
+    );
+  }
+
+  /// `This phone, saved copy`
+  String get playsFromPhone {
+    return Intl.message(
+      'This phone, saved copy',
+      name: 'playsFromPhone',
+      desc: 'File detail.',
+      args: [],
+    );
+  }
+
+  /// `Your server`
+  String get playsFromServer {
+    return Intl.message(
+      'Your server',
+      name: 'playsFromServer',
+      desc: 'File detail.',
+      args: [],
+    );
+  }
+
+  /// `Octo, not in your library`
+  String get playsFromOcto {
+    return Intl.message(
+      'Octo, not in your library',
+      name: 'playsFromOcto',
+      desc: 'File detail.',
+      args: [],
+    );
+  }
+
+  /// `On your server`
+  String get fileOnServer {
+    return Intl.message(
+      'On your server',
+      name: 'fileOnServer',
+      desc: 'File detail: path.',
+      args: [],
+    );
+  }
+
+  /// `Added`
+  String get fileAdded {
+    return Intl.message(
+      'Added',
+      name: 'fileAdded',
+      desc: 'File detail: date.',
+      args: [],
+    );
+  }
+
+  /// `Played`
+  String get filePlayed {
+    return Intl.message(
+      'Played',
+      name: 'filePlayed',
+      desc: 'File detail: count.',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =0{Not yet} one{Once} other{{count} times}}`
+  String timesPlayed(int count) {
+    return Intl.plural(
+      count,
+      zero: 'Not yet',
+      one: 'Once',
+      other: '$count times',
+      name: 'timesPlayed',
+      desc: 'File detail.',
+      args: [count],
+    );
+  }
+
+  /// `View on MusicBrainz`
+  String get viewOnMusicBrainz {
+    return Intl.message(
+      'View on MusicBrainz',
+      name: 'viewOnMusicBrainz',
+      desc: 'Opens the recording there.',
+      args: [],
+    );
+  }
+
+  /// `Remove {name} from this phone?`
+  String removeSongFromPhone(String name) {
+    return Intl.message(
+      'Remove $name from this phone?',
+      name: 'removeSongFromPhone',
+      desc: 'Dialog title.',
+      args: [name],
+    );
+  }
+
+  /// `It stays in your library and on your server, and plays whenever you’re connected.`
+  String get removeFromPhoneHint {
+    return Intl.message(
+      'It stays in your library and on your server, and plays whenever you’re connected.',
+      name: 'removeFromPhoneHint',
+      desc: 'Dialog text.',
+      args: [],
+    );
+  }
+
+  /// `Keep it`
+  String get keepIt {
+    return Intl.message(
+      'Keep it',
+      name: 'keepIt',
+      desc: 'Dialog button.',
+      args: [],
+    );
+  }
+
+  /// `Remove`
+  String get remove {
+    return Intl.message(
+      'Remove',
+      name: 'remove',
+      desc: 'Dialog button.',
+      args: [],
+    );
+  }
+
+  /// `Mute`
+  String get mute {
+    return Intl.message('Mute', name: 'mute', desc: 'Button.', args: []);
+  }
+
+  /// `Unmute`
+  String get unmute {
+    return Intl.message('Unmute', name: 'unmute', desc: 'Button.', args: []);
+  }
+
+  /// `Volume`
+  String get volume {
+    return Intl.message(
+      'Volume',
+      name: 'volume',
+      desc: 'Slider label.',
+      args: [],
+    );
+  }
+
+  /// `This device`
+  String get thisDevice {
+    return Intl.message(
+      'This device',
+      name: 'thisDevice',
+      desc: 'The computer itself, as a playback device.',
+      args: [],
+    );
+  }
+
+  /// `Looking for devices`
+  String get lookingForDevices {
+    return Intl.message(
+      'Looking for devices',
+      name: 'lookingForDevices',
+      desc: 'While scanning the network.',
+      args: [],
+    );
+  }
+
+  /// `Speaker group`
+  String get speakerGroup {
+    return Intl.message(
+      'Speaker group',
+      name: 'speakerGroup',
+      desc: 'Button that opens the volumes of a group.',
+      args: [],
+    );
+  }
+
+  /// `Close lyrics`
+  String get closeLyrics {
+    return Intl.message(
+      'Close lyrics',
+      name: 'closeLyrics',
+      desc: 'Button.',
       args: [],
     );
   }

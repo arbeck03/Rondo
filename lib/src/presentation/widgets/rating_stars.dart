@@ -171,7 +171,7 @@ class _Star extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final icon = RondoIcon(
-      RondoIcons.star,
+      filled ? RondoIcons.starFilled : RondoIcons.star,
       key: ValueKey(filled ? starFilledKey : starEmptyKey),
       size: size,
       color: color,
