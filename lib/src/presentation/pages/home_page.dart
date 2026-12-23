@@ -143,7 +143,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   void _onGeneratedPlaylistTap(LibraryItem playlist) => context.pushNamed(
-    Routes.homeGeneratedPlaylist.name,
+    branchAwareName(context, Routes.generatedPlaylist),
     extra: {'playlist': playlist},
   );
 
@@ -230,7 +230,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (!isInstantMixId(item.id)) return _onAlbumTap(item);
     ref.read(instantMixesProvider.notifier).touch(item.id);
     unawaited(
-      context.pushNamed(Routes.homeInstantMix.name, extra: {'mix': item}),
+      context.pushNamed(branchAwareName(context, Routes.instantMix), extra: {'mix': item}),
     );
   }
 
@@ -331,7 +331,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               IconButton(
                 tooltip: 'Listening stats',
                 onPressed: () =>
-                    unawaited(context.pushNamed(Routes.homeStats.name)),
+                    unawaited(context.pushNamed(branchAwareName(context, Routes.stats))),
                 constraints: const BoxConstraints.tightFor(
                   width: 44,
                   height: 44,

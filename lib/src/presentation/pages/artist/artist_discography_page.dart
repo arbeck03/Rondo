@@ -353,6 +353,7 @@ class _ArtistDiscographyPageState extends ConsumerState<ArtistDiscographyPage> {
                 },
               ),
             ),
+          const SliverBarInset(),
         ],
       ),
     );

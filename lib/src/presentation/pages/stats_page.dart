@@ -360,7 +360,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
       return [
         fill(
           StateMessage(
-            icon: Icons.bar_chart_rounded,
+            icon: RondoIcons.chart,
             title: 'Connect ListenBrainz to see your stats',
             message:
                 'Rondo sends what you play to ListenBrainz, which counts '
@@ -385,7 +385,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
       error: (error, _) => [
         fill(
           StateMessage(
-            icon: Icons.cloud_off_rounded,
+            icon: RondoIcons.cloudOff,
             isError: true,
             title: ref.watch(isOfflineProvider)
                 ? "You're offline"
@@ -401,7 +401,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
           return [
             fill(
               const StateMessage(
-                icon: Icons.hourglass_empty_rounded,
+                icon: RondoIcons.clock,
                 title: 'No stats for this period yet',
                 message:
                     'ListenBrainz calculates stats about once a day. '
@@ -1204,7 +1204,7 @@ class _ArtistRow extends ConsumerWidget {
                             artist.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: RondoText.rowTitleStrong.copyWith(
+                            style: RondoText.rowTitle.copyWith(
                               color: p.text,
                             ),
                           ),
@@ -1370,7 +1370,7 @@ class _SongRow extends ConsumerWidget {
                 child: TitleLines(
                   title: song.title,
                   subtitle: song.artistName,
-                  titleStyle: RondoText.rowTitleStrong,
+                  titleStyle: RondoText.rowTitle,
                 ),
               ),
               Text(

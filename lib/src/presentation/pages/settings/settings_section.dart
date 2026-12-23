@@ -1,18 +1,18 @@
-import 'package:flutter/material.dart';
+import 'package:jplayer/src/presentation/design/icons/rondo_icons.dart';
 
 enum SettingsSection {
-  servers('Servers', Icons.dns_outlined),
-  connection('Connection', Icons.wifi),
-  home('Home', Icons.home_outlined),
-  interface('Interface', Icons.tune),
-  player('Player', Icons.play_circle_outline),
-  integrations('Integrations', Icons.extension_outlined),
-  about('About', Icons.info_outline);
+  servers('Servers', RondoIcons.server),
+  connection('Connection', RondoIcons.wifi),
+  home('Home', RondoIcons.home),
+  interface('Interface', RondoIcons.eye),
+  player('Player', RondoIcons.volume),
+  integrations('Integrations', RondoIcons.plug),
+  about('About', RondoIcons.info);
 
   const SettingsSection(this.title, this.icon);
 
   final String title;
-  final IconData icon;
+  final RondoIcons icon;
 
   String summary({required bool mobile}) => switch (this) {
     servers => 'Accounts and addresses',

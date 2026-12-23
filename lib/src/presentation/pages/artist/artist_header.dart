@@ -201,7 +201,7 @@ class ArtistTopBar extends StatelessWidget {
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: RondoText.rowTitleStrong.copyWith(
+                        style: RondoText.rowTitle.copyWith(
                           color: p.text,
                         ),
                       ),

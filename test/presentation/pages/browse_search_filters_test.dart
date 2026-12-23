@@ -15,6 +15,7 @@ import 'package:jplayer/src/domain/providers/libraries_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/browse_page.dart';
+import 'package:jplayer/src/presentation/pages/search_page.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../app_wrapper.dart';
@@ -105,7 +106,7 @@ void main() {
 
   setUpAll(loadDesignFonts);
 
-  Widget app() {
+  Widget app({Widget page = const SearchPage()}) {
     final currentLibrary = MockCurrentLibraryNotifier();
     final libraries = MockLibrariesNotifier();
     final user = MockUser();
@@ -142,14 +143,13 @@ void main() {
           ),
         ],
       ),
-      home: const Scaffold(body: BrowsePage()),
+      home: page,
     );
   }
 
   Future<void> openSearch(WidgetTester tester) async {
     await tester.pumpWidget(app());
     await tester.pump(const Duration(milliseconds: 700));
-    await tester.tap(find.byTooltip('Search'));
     await tester.pumpAndSettle();
   }
 
@@ -178,7 +178,7 @@ void main() {
     expect(find.text('Album · Marlow Vance'), findsOneWidget);
     expect(find.text('Downloaded'), findsOneWidget);
     await expectLater(
-      find.byType(BrowsePage),
+      find.byType(SearchPage),
       matchesGoldenFile('goldens/search_history_390.png'),
     );
 
@@ -199,7 +199,9 @@ void main() {
     stubScreenPlugins();
     useWindow(tester, 1184, 712);
     await precacheDesignAssets(tester, const [Images.album]);
-    await tester.pumpWidget(app());
+    await tester.pumpWidget(
+      app(page: const Scaffold(body: BrowsePage())),
+    );
     await tester.pump(const Duration(milliseconds: 700));
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 300)),
@@ -220,7 +222,7 @@ void main() {
     await search(tester, 'harbor');
     expect(find.text('Breakwater'), findsOneWidget);
     await expectLater(
-      find.byType(BrowsePage),
+      find.byType(SearchPage),
       matchesGoldenFile('goldens/search_tablet_1280.png'),
     );
   });
@@ -232,9 +234,7 @@ void main() {
     expect(find.text('Search everything'), findsOneWidget);
 
     await search(tester, 'harbor');
-    await tester.tap(find.byTooltip('Cancel search'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Search'));
+    await tester.tap(find.byTooltip('Clear'));
     await tester.pumpAndSettle();
     expect(find.text('Recent searches'), findsOneWidget);
     expect(find.text('harbor'), findsOneWidget);
@@ -253,7 +253,11 @@ void main() {
     await openSearch(tester);
     await search(tester, 'harbor');
 
+    await tester.ensureVisible(find.widgetWithText(RondoChip, 'Songs'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(RondoChip, 'Songs'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Lossless'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lossless'));
     await tester.pumpAndSettle();
@@ -264,6 +268,8 @@ void main() {
       findsOneWidget,
     );
 
+    await tester.ensureVisible(find.text('Filters · 1'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Filters · 1'));
     await tester.pumpAndSettle();
     expect(find.text('Show only'), findsOneWidget);
@@ -280,7 +286,7 @@ void main() {
     expect(find.text('2 songs · Lossless · Indie'), findsOneWidget);
     expect(find.text('Harbor Wall'), findsNothing);
     await expectLater(
-      find.byType(BrowsePage),
+      find.byType(SearchPage),
       matchesGoldenFile('goldens/search_filtered_390.png'),
     );
 

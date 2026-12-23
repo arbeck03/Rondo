@@ -125,7 +125,7 @@ class _SettingsPageState extends State<SettingsPage> {
   );
 
   Widget _sectionLinks(BuildContext context, DeviceType device) => ListView(
-    padding: const EdgeInsets.only(bottom: 22),
+    padding: EdgeInsets.only(bottom: barInset(context)),
     children: [
       for (final section in SettingsSection.values)
         SettingsTile(

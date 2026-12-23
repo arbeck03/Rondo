@@ -346,18 +346,6 @@ void main() {
     );
 
     testWidgets(
-      '- reveals a search field with a cancel button when search is tapped',
-      (widgetTester) async {
-        await widgetTester.pumpWidget(getWidgetUT());
-        await widgetTester.pump(Duration.zero);
-        await widgetTester.tap(find.byTooltip('Search'));
-        await widgetTester.pumpAndSettle();
-        expect(find.byType(TextField), findsOneWidget);
-        expect(find.byTooltip('Cancel search'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
       '- displays view toggles',
       (widgetTester) async {
         await widgetTester.pumpWidget(getWidgetUT());
@@ -376,6 +364,13 @@ void main() {
   });
 
   group('BrowsePage artist scope', () {
+    final scopeCaret = find.descendant(
+      of: find.byType(RondoChip),
+      matching: find.byWidgetPredicate(
+        (w) => w is RondoIcon && w.icon == RondoIcons.chevronDown,
+      ),
+    );
+
     testWidgets('- offers the scope on the Artists pill before it is picked', (
       widgetTester,
     ) async {
@@ -383,7 +378,7 @@ void main() {
       await widgetTester.pump(Duration.zero);
 
       expect(find.widgetWithText(RondoChip, 'Artists'), findsOneWidget);
-      expect(find.byIcon(Icons.expand_more), findsOneWidget);
+      expect(scopeCaret, findsOneWidget);
       expect(find.byType(AlbumView), findsWidgets);
     });
 
@@ -414,7 +409,7 @@ void main() {
       await widgetTester.pump(Duration.zero);
 
       await widgetTester.tap(
-        find.byIcon(Icons.expand_more),
+        scopeCaret,
         warnIfMissed: false,
       );
       await widgetTester.pumpAndSettle();
@@ -428,7 +423,7 @@ void main() {
       await widgetTester.pumpWidget(getWidgetUT());
       await widgetTester.pump(Duration.zero);
       await widgetTester.tap(
-        find.byIcon(Icons.expand_more),
+        scopeCaret,
         warnIfMissed: false,
       );
       await widgetTester.pumpAndSettle();
@@ -456,7 +451,7 @@ void main() {
       );
 
       await widgetTester.tap(
-        find.byIcon(Icons.expand_more),
+        scopeCaret,
         warnIfMissed: false,
       );
       await widgetTester.pumpAndSettle();
@@ -477,7 +472,7 @@ void main() {
       await widgetTester.pump(Duration.zero);
 
       expect(find.widgetWithText(RondoChip, 'Artists'), findsOneWidget);
-      expect(find.byIcon(Icons.expand_more), findsNothing);
+      expect(scopeCaret, findsNothing);
     });
   });
 

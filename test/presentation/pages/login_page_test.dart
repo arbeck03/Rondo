@@ -825,7 +825,7 @@ void main() {
           ),
         ).called(1);
 
-        await widgetTester.tap(find.widgetWithText(TextButton, 'Cancel'));
+        await widgetTester.tap(find.widgetWithText(SecondaryButton, 'Cancel'));
         await widgetTester.pump();
         await widgetTester.pump(const Duration(milliseconds: 300));
 

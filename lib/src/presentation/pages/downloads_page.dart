@@ -40,7 +40,7 @@ class DownloadsPage extends StatelessWidget {
 
   void _onAlbumTap(BuildContext context, DownloadedAlbum album) =>
       context.pushNamed(
-        Routes.album.name,
+        branchAwareName(context, Routes.album),
         extra: {'album': album.item},
       );
 
@@ -48,18 +48,18 @@ class DownloadsPage extends StatelessWidget {
     final item = playlist.item;
     switch (EphemeralPlaylistId.parse(item.id)?.kind) {
       case EphemeralPlaylistKind.likedSongs:
-        context.pushNamed(Routes.homeFavouriteSongs.name);
+        context.pushNamed(branchAwareName(context, Routes.favouriteSongs));
       case EphemeralPlaylistKind.onRepeat:
-        context.pushNamed(Routes.homeOnRepeat.name);
+        context.pushNamed(branchAwareName(context, Routes.onRepeat));
       case EphemeralPlaylistKind.instantMix:
       case EphemeralPlaylistKind.soundMix:
       case EphemeralPlaylistKind.genreInstantMix:
-        context.pushNamed(Routes.homeInstantMix.name, extra: {'mix': item});
+        context.pushNamed(branchAwareName(context, Routes.instantMix), extra: {'mix': item});
       case EphemeralPlaylistKind.genreMix:
       case EphemeralPlaylistKind.genreDiscovery:
       case EphemeralPlaylistKind.dailyMix:
         context.pushNamed(
-          Routes.homeGeneratedPlaylist.name,
+          branchAwareName(context, Routes.generatedPlaylist),
           extra: {'playlist': item},
         );
       case EphemeralPlaylistKind.smart:
@@ -173,7 +173,7 @@ class DownloadsPage extends StatelessWidget {
                   child: SizedBox(
                     height: 420,
                     child: StateMessage(
-                      icon: Icons.error_outline,
+                      icon: RondoIcons.warning,
                       title: 'Could not load downloads',
                       message: '$error',
                       isError: true,
@@ -204,7 +204,7 @@ class DownloadsPage extends StatelessWidget {
                 child: SizedBox(
                   height: 420,
                   child: StateMessage(
-                    icon: Icons.download_outlined,
+                    icon: RondoIcons.download,
                     title: 'No downloads yet',
                     message:
                         'Songs, albums and playlists you download show up here.',

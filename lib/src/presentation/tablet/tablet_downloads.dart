@@ -114,7 +114,7 @@ class _TabletDownloadsState extends ConsumerState<TabletDownloads> {
               const SizedBox(
                 height: 360,
                 child: StateMessage(
-                  icon: Icons.download_outlined,
+                  icon: RondoIcons.download,
                   title: 'No downloads yet',
                   message:
                       'Songs, albums and playlists you download show up here.',

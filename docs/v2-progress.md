@@ -4,7 +4,7 @@ Read this first after losing context. The brief is `docs/v2-brief.md`; the board
 
 ## Phases
 
-- [ ] 1 Shared parts
+- [x] 1 Shared parts
 - [ ] 2 Player
 - [ ] 3 Library, playlists, artist, album
 - [ ] 4 Search and music I don't own
@@ -89,6 +89,15 @@ Every entry of `ContextMenuEntry` stays. Drawn rows come first, the others below
 - "Default start page" only ever had Home and Browse, so nobody has Downloads or Settings stored. Unknown names fall back to Home.
 - New colour roles in `AppPalette`: track, placeholder, chevron, sheetHandle. Black & Ice uses the values of the design; other palettes derive them from raised and muted.
 - The main button is the text colour with a background-coloured label, so it also works in light palettes.
+
+- Phase 1: persistent notices (offline, update, plugin) stay above the pages for
+  now; messages that go away by themselves sit above the bar.
+- Phase 1: the contrast guideline runs at 200% text, because at 13 px it samples
+  the blurred edges of thin letters. The exact 4.5:1 is checked on the palettes.
+- Phase 1: `design/palettes.json` got the new Black & Ice values, since a test
+  compares the app with it.
+- Phase 1: Back on the first page of Library or Search goes to Home. Back on
+  Search empties the field first.
 
 ## Left out
 

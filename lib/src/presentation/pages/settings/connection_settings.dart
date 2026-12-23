@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/network_type_provider.dart';
 
 class ConnectionSettings extends ConsumerWidget {
@@ -153,59 +153,27 @@ class ConnectionSettings extends ConsumerWidget {
   );
 
   Future<void> _onPurgeCachePressed(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showAppDialog<bool>(
+    final confirmed = await showConfirmDialog(
       context,
-      builder: (context) => AlertDialog.adaptive(
-        title: const Text('Empty the cache?', textAlign: TextAlign.center),
-        content: const Text(
-          'Tracks cached ahead for offline playback will be deleted.',
-          textAlign: TextAlign.center,
-        ),
-        actions: [
-          AdaptiveDialogAction(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('No'),
-          ),
-          AdaptiveDialogAction(
-            onPressed: () => Navigator.of(context).pop(true),
-            isDestructiveAction: true,
-            child: const Text('Yes'),
-          ),
-        ],
-      ),
+      title: 'Clear recent listening?',
+      message: 'Songs you saved stay where they are.',
+      confirmLabel: 'Clear',
     );
-    if (confirmed != true || !context.mounted) return;
+    if (!confirmed || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     await ref.read(forwardCacheProvider.notifier).purge();
     messenger.showSnackBar(const SnackBar(content: Text('Cache emptied')));
   }
 
   Future<void> _onClearImageCachePressed(BuildContext context) async {
-    final confirmed = await showAppDialog<bool>(
+    final confirmed = await showConfirmDialog(
       context,
-      builder: (context) => AlertDialog.adaptive(
-        title: const Text(
-          'Clear the image cache?',
-          textAlign: TextAlign.center,
-        ),
-        content: const Text(
-          'Artwork will be downloaded again from your server as you browse.',
-          textAlign: TextAlign.center,
-        ),
-        actions: [
-          AdaptiveDialogAction(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('No'),
-          ),
-          AdaptiveDialogAction(
-            onPressed: () => Navigator.of(context).pop(true),
-            isDestructiveAction: true,
-            child: const Text('Yes'),
-          ),
-        ],
-      ),
+      title: 'Clear the cover cache?',
+      message:
+          'Covers are fetched from your server again as you browse.',
+      confirmLabel: 'Clear',
     );
-    if (confirmed != true || !context.mounted) return;
+    if (!confirmed || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     await ArtworkCache.instance.emptyCache();
     PaintingBinding.instance.imageCache

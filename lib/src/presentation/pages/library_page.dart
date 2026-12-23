@@ -76,7 +76,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
           children: [
             if (libraries.isEmpty)
               _stateContent(
-                icon: Icons.library_music_outlined,
+                icon: RondoIcons.library,
                 title: S.of(context).noLibraries,
               )
             else
@@ -150,7 +150,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   Widget _errorContent() {
     final isOffline = ref.watch(isOfflineProvider);
     return _stateContent(
-      icon: isOffline ? Icons.cloud_off_outlined : Icons.error_outline,
+      icon: isOffline ? RondoIcons.cloudOff : RondoIcons.warning,
       title: isOffline
           ? S.of(context).offlineLibraries
           : S.of(context).couldNotLoadLibraries,
@@ -159,7 +159,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
   }
 
   Widget _stateContent({
-    required IconData icon,
+    required RondoIcons icon,
     required String title,
     bool isError = false,
   }) => SizedBox(

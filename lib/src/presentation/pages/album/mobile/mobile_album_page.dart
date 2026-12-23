@@ -76,7 +76,7 @@ class _MobileAlbumPageState extends ConsumerState<MobileAlbumPage>
             ),
           ),
           ...contentSlivers(),
-          const SliverToBoxAdapter(child: SizedBox(height: 24)),
+          const SliverBarInset(),
         ],
       ),
     );

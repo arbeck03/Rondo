@@ -21,7 +21,7 @@ class IntegrationsSettings extends ConsumerWidget {
         SettingsTile(
           title: 'Listening stats',
           subtitle: 'Top artists, albums and songs from ListenBrainz',
-          onTap: () => context.goNamed(Routes.homeStats.name),
+          onTap: () => context.goNamed(branchAwareName(context, Routes.stats)),
         ),
       const SettingsGroupHeader('Last.fm'),
       const LastFmSettings(),

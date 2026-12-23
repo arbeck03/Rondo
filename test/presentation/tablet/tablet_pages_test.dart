@@ -125,9 +125,8 @@ Widget _frame(Widget page, {int selected = 1}) => Builder(
         TabletNavRail(
           items: [
             TabletRailItem(icon: RondoIcons.home, label: s.tabHome),
-            TabletRailItem(icon: RondoIcons.disc, label: s.tabBrowse),
-            TabletRailItem(icon: RondoIcons.download, label: s.tabDownloads),
-            TabletRailItem(icon: RondoIcons.sliders, label: s.tabSettings),
+            TabletRailItem(icon: RondoIcons.library, label: s.tabLibrary),
+            TabletRailItem(icon: RondoIcons.search, label: s.tabSearch),
           ],
           selected: selected,
           onSelected: (_) {},

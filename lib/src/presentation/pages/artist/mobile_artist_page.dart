@@ -290,7 +290,7 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
               SliverToBoxAdapter(child: _actions(p)),
               SliverToBoxAdapter(child: _about(p, albums)),
               ...content,
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              const SliverBarInset(),
             ],
           ),
           Positioned(
@@ -415,7 +415,7 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
           slivers: [
             SliverToBoxAdapter(child: SizedBox(height: 56 + top)),
             ...content,
-            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+            const SliverBarInset(),
           ],
         ),
       ),

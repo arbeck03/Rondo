@@ -142,7 +142,7 @@ class _MobileCatalogArtistPageState
                   header: const ArtistSectionTitle('Fans also like'),
                 ),
               ),
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              const SliverBarInset(),
             ],
           ),
           Positioned(

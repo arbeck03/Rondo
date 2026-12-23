@@ -364,7 +364,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       const SliverFillRemaining(
         hasScrollBody: false,
         child: StateMessage(
-          icon: Icons.queue_music,
+          icon: RondoIcons.playlist,
           title: 'No songs yet',
           message: 'Add songs from an album or the song menu.',
         ),
@@ -373,7 +373,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       const SliverFillRemaining(
         hasScrollBody: false,
         child: StateMessage(
-          icon: Icons.search,
+          icon: RondoIcons.search,
           title: 'No songs match',
           message: 'Try another word.',
         ),
@@ -468,7 +468,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
           slivers: [
             SliverToBoxAdapter(child: SizedBox(height: 24 + top)),
             ..._songSlivers(ordered, shown),
-            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+            const SliverBarInset(),
           ],
         ),
       ),

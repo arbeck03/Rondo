@@ -313,7 +313,7 @@ void main() {
         await widgetTester.tap(
           find.descendant(
             of: confirmationDialogFinder,
-            matching: find.widgetWithText(AdaptiveDialogAction, 'Yes'),
+            matching: find.text('Remove'),
           ),
         );
         await widgetTester.pumpAndSettle();

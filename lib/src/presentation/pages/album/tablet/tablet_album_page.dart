@@ -98,7 +98,7 @@ class _TabletAlbumPageState extends ConsumerState<TabletAlbumPage>
           slivers: [
             SliverToBoxAdapter(child: SizedBox(height: 72 + top)),
             ...contentSlivers(),
-            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+            const SliverBarInset(),
           ],
         ),
       ),

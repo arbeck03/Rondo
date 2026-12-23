@@ -30,12 +30,13 @@ class SettingNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 2, 20, 8),
+    padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
     child: Text(
       text,
       style: RondoText.caption.copyWith(
+        fontSize: 14,
         color: AppPalette.from(context).muted,
-        height: 1.4,
+        height: 1.5,
       ),
     ),
   );
@@ -94,7 +95,6 @@ class SettingDropdown<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.from(context);
     final extra = trailing;
     Future<void> pick() async {
       final picked = await showPickerSheet<T>(
@@ -109,50 +109,18 @@ class SettingDropdown<T> extends StatelessWidget {
       if (picked != null) onChanged(picked);
     }
 
-    // `ice-T-*` dropdown row: 54 px, 15/600 label, the choice in accent
-    // 13/700 with a chevron. The whole row opens the picker.
-    return MergeSemantics(
-      child: InkWell(
-        onTap: () => unawaited(pick()),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 54),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              spacing: 10,
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: RondoText.rowTitle.copyWith(color: p.text),
-                  ),
-                ),
-                SizedBox(
-                  height: 44,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 4,
-                    children: [
-                      Text(
-                        options[value] ?? '',
-                        style: RondoText.chip.copyWith(color: p.accent),
-                      ),
-                      RondoIcon(
-                        RondoIcons.chevronDown,
-                        size: 16,
-                        color: p.accent,
-                      ),
-                    ],
-                  ),
-                ),
-                ?extra,
-              ],
-            ),
-          ),
-        ),
-      ),
+    final row = SettingsTile(
+      title: label,
+      value: options[value] ?? '',
+      onTap: () => unawaited(pick()),
+    );
+    if (extra == null) return row;
+    return Row(
+      children: [
+        Expanded(child: row),
+        extra,
+        const SizedBox(width: 8),
+      ],
     );
   }
 }
@@ -483,7 +451,7 @@ class SettingSlider extends ConsumerWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: RondoText.rowTitleStrong.copyWith(color: p.text),
+                  style: RondoText.menuRow.copyWith(color: p.text),
                 ),
               ),
               Text(

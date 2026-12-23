@@ -64,7 +64,7 @@ class _CatalogAlbumPageState extends ConsumerState<CatalogAlbumPage> {
     final edgePadding = _device.isMobile ? 16.0 : 30.0;
     final content = [
       ..._contentSlivers(detail, album, tracks, edgePadding),
-      const SliverToBoxAdapter(child: SizedBox(height: 30)),
+      const SliverBarInset(),
     ];
 
     if (_device.isMobile) {
@@ -750,6 +750,7 @@ class _MobileCatalogAlbum extends ConsumerWidget {
               child: _Attribution(album: album),
             ),
           ),
+          const SliverBarInset(),
         ],
       ),
     );

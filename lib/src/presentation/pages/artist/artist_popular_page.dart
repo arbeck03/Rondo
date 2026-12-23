@@ -247,7 +247,7 @@ class _ArtistPopularPageState extends ConsumerState<ArtistPopularPage> {
                 ),
               ),
             ),
-          const SliverToBoxAdapter(child: SizedBox(height: 12)),
+          const SliverBarInset(),
         ],
       ),
     );

@@ -102,7 +102,7 @@ class _Profile extends StatelessWidget {
             .toList();
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 32),
+      padding: EdgeInsets.only(bottom: barInset(context)),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
