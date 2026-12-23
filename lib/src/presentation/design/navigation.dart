@@ -1,11 +1,53 @@
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/presentation/design/buttons.dart';
 import 'package:jplayer/src/presentation/design/cover_tile.dart';
 import 'package:jplayer/src/presentation/design/icons/rondo_icons.dart';
 import 'package:jplayer/src/presentation/design/states.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
-/// One destination of [RondoTabBar].
+/// The measures of the bar (`design/v2`, "Sizes and colours").
+abstract final class RondoBarMetrics {
+  static const double sideMargin = 12;
+  static const double bottomMargin = 22;
+  static const double radius = 26;
+  static const double miniHeight = 64;
+  static const double tabsHeight = 58;
+
+  /// Space between the end of a list and the bar.
+  static const double listGap = 34;
+
+  /// The bar's distance from the bottom edge: its margin, or the system's
+  /// navigation bar when that is taller.
+  static double bottomOf(BuildContext context) =>
+      max(bottomMargin, MediaQuery.viewPaddingOf(context).bottom);
+}
+
+/// How much of the screen's bottom the bar covers right now (0 without a
+/// bar). Notices sit right above it.
+final ValueNotifier<double> rondoBarExtent = ValueNotifier(0);
+
+/// The bottom padding a page's list needs to scroll clear of the bar.
+double barInset(
+  BuildContext context, {
+  double gap = RondoBarMetrics.listGap,
+}) => MediaQuery.paddingOf(context).bottom + gap;
+
+/// The last sliver of a page: room for the bar.
+class SliverBarInset extends StatelessWidget {
+  const SliverBarInset({this.gap = RondoBarMetrics.listGap, super.key});
+
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) =>
+      SliverToBoxAdapter(child: SizedBox(height: barInset(context, gap: gap)));
+}
+
+/// One destination of [RondoTabs].
 class RondoTab {
   const RondoTab({required this.icon, required this.label});
 
@@ -13,10 +55,74 @@ class RondoTab {
   final String label;
 }
 
-/// The bottom tab bar (`ice-H-Full`): 56 px tabs, 22 px icons, an accent
-/// bar above the active tab, labels 11 px (700 active, 500 idle).
-class RondoTabBar extends StatelessWidget {
-  const RondoTabBar({
+/// The bar: one rounded block above the bottom edge, with the mini player
+/// ([player]) on top of the tabs while something plays.
+class RondoBar extends StatelessWidget {
+  const RondoBar({required this.tabs, this.player, super.key});
+
+  final Widget tabs;
+  final Widget? player;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.from(context);
+    final sides = MediaQuery.viewPaddingOf(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        RondoBarMetrics.sideMargin + sides.left,
+        0,
+        RondoBarMetrics.sideMargin + sides.right,
+        RondoBarMetrics.bottomOf(context),
+      ),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: Material(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(RondoBarMetrics.radius),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [?player, tabs],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fades the page out behind the bar: from clear to the background over the
+/// first third.
+class RondoBarFade extends StatelessWidget {
+  const RondoBarFade({super.key});
+
+  /// How far the fade reaches above the bar.
+  static const double above = 44;
+
+  @override
+  Widget build(BuildContext context) {
+    final background = AppPalette.from(context).background;
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0, 0.32],
+            colors: [background.withValues(alpha: 0), background],
+          ),
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
+  }
+}
+
+/// The three tabs of the bar: icon and label side by side, 58 px high.
+class RondoTabs extends StatelessWidget {
+  const RondoTabs({
     required this.tabs,
     required this.selected,
     required this.onSelected,
@@ -28,31 +134,21 @@ class RondoTabBar extends StatelessWidget {
   final ValueChanged<int> onSelected;
 
   @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.from(context);
-    final bottom = MediaQuery.viewPaddingOf(context).bottom;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: p.background,
-        border: Border(top: BorderSide(color: p.divider)),
-      ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(8, 0, 8, bottom),
-        child: Row(
-          children: [
-            for (final (i, tab) in tabs.indexed)
-              Expanded(
-                child: _TabButton(
-                  tab: tab,
-                  active: i == selected,
-                  onTap: () => onSelected(i),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SizedBox(
+    height: RondoBarMetrics.tabsHeight,
+    child: Row(
+      children: [
+        for (final (i, tab) in tabs.indexed)
+          Expanded(
+            child: _TabButton(
+              tab: tab,
+              active: i == selected,
+              onTap: () => onSelected(i),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class _TabButton extends StatelessWidget {
@@ -69,7 +165,7 @@ class _TabButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
-    final color = active ? p.text : p.muted;
+    final color = active ? p.text : p.placeholder;
     return Semantics(
       button: true,
       selected: active,
@@ -81,35 +177,29 @@ class _TabButton extends StatelessWidget {
         containedInkWell: true,
         highlightShape: BoxShape.rectangle,
         child: SizedBox(
-          height: 56,
-          child: Column(
-            children: [
-              Container(
-                width: 20,
-                height: 3,
-                margin: const EdgeInsets.only(bottom: 5),
-                decoration: BoxDecoration(
-                  color: active ? p.accent : Colors.transparent,
-                  borderRadius: const BorderRadius.vertical(
-                    bottom: Radius.circular(3),
+          height: RondoBarMetrics.tabsHeight,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RondoIcon(
+                    tab.icon,
+                    size: 21,
+                    stroke: active ? 2 : 1.8,
+                    color: color,
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  Text(
+                    tab.label,
+                    maxLines: 1,
+                    style: RondoText.chip.copyWith(color: color),
+                  ),
+                ],
               ),
-              RondoIcon(tab.icon, size: 22, color: color),
-              const SizedBox(height: 3),
-              Text(
-                tab.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textScaler: MediaQuery.textScalerOf(
-                  context,
-                ).clamp(maxScaleFactor: 1.3),
-                style: RondoText.nav.copyWith(
-                  color: color,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -117,8 +207,8 @@ class _TabButton extends StatelessWidget {
   }
 }
 
-/// The mini player above the tab bar (`ice-H-Full`): a 2 px progress line,
-/// 44 px cover, title and artist, then previous, play/pause and next.
+/// The mini player on top of the bar: cover, title and artist, pause and
+/// next, with the song's progress as a thin line under it.
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({
     required this.title,
@@ -126,7 +216,6 @@ class MiniPlayer extends StatelessWidget {
     required this.progress,
     required this.playing,
     required this.onOpen,
-    required this.onPrevious,
     required this.onPlayPause,
     required this.onNext,
     this.cover,
@@ -137,7 +226,7 @@ class MiniPlayer extends StatelessWidget {
 
   final String title;
 
-  /// The artist, or "Playing on …" while casting.
+  /// The artist, or the speaker while playing somewhere else.
   final String subtitle;
   final Color? subtitleColor;
 
@@ -150,7 +239,6 @@ class MiniPlayer extends StatelessWidget {
   final ImageProvider? cover;
 
   final VoidCallback onOpen;
-  final VoidCallback? onPrevious;
   final VoidCallback onPlayPause;
   final VoidCallback? onNext;
 
@@ -158,25 +246,23 @@ class MiniPlayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
     final s = S.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: p.surface,
-        border: Border(top: BorderSide(color: p.divider)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ProgressLine(value: progress),
-          Semantics(
-            button: true,
-            label: s.openPlayer,
-            child: InkWell(
-              onTap: onOpen,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          button: true,
+          label: s.openPlayer,
+          child: InkWell(
+            onTap: onOpen,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: RondoBarMetrics.miniHeight,
+              ),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 9, 8, 9),
+                padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
                 child: Row(
                   children: [
-                    CoverArt(size: 44, image: cover),
+                    CoverArt(size: 44, image: cover, radius: 10),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -187,8 +273,7 @@ class MiniPlayer extends StatelessWidget {
                             title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: RondoText.rowTitleStrong.copyWith(
-                              fontSize: 14,
+                            style: RondoText.tileTitle.copyWith(
                               color: p.text,
                               height: 1.35,
                             ),
@@ -202,7 +287,6 @@ class MiniPlayer extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: RondoText.caption.copyWith(
                                     color: subtitleColor ?? p.muted,
-                                    height: 1.35,
                                   ),
                                 ),
                               ),
@@ -215,65 +299,26 @@ class MiniPlayer extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    _Square(
-                      tooltip: s.previousTrack,
-                      icon: RondoIcons.previous,
-                      size: 22,
-                      color: p.text,
-                      onTap: onPrevious,
-                    ),
-                    _Square(
-                      tooltip: playing ? s.pause : s.play,
+                    const SizedBox(width: 8),
+                    RondoIconButton(
                       icon: playing ? RondoIcons.pause : RondoIcons.play,
-                      size: 24,
-                      color: p.text,
-                      onTap: onPlayPause,
+                      label: playing ? s.pause : s.play,
+                      onPressed: onPlayPause,
                     ),
-                    _Square(
-                      tooltip: s.nextTrack,
+                    RondoIconButton(
                       icon: RondoIcons.next,
-                      size: 22,
-                      color: p.text,
-                      onTap: onNext,
+                      label: s.nextTrack,
+                      stroke: 2,
+                      onPressed: onNext,
                     ),
                   ],
                 ),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+        ProgressLine(value: progress),
+      ],
     );
   }
-}
-
-/// A 44 px icon button of the design.
-class _Square extends StatelessWidget {
-  const _Square({
-    required this.tooltip,
-    required this.icon,
-    required this.size,
-    required this.color,
-    this.onTap,
-  });
-
-  final String tooltip;
-  final RondoIcons icon;
-  final double size;
-  final Color color;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    onPressed: onTap,
-    tooltip: tooltip,
-    padding: EdgeInsets.zero,
-    constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-    icon: RondoIcon(
-      icon,
-      size: size,
-      color: onTap == null ? color.withValues(alpha: 0.4) : color,
-    ),
-  );
 }

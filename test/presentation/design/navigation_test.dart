@@ -6,31 +6,30 @@ import 'design_harness.dart';
 
 const _tabs = [
   RondoTab(icon: RondoIcons.home, label: 'Home'),
-  RondoTab(icon: RondoIcons.disc, label: 'Browse'),
-  RondoTab(icon: RondoIcons.download, label: 'Downloads'),
-  RondoTab(icon: RondoIcons.sliders, label: 'Settings'),
+  RondoTab(icon: RondoIcons.library, label: 'Library'),
+  RondoTab(icon: RondoIcons.search, label: 'Search'),
 ];
 
 Widget _shell({
   ValueChanged<int>? onTab,
   VoidCallback? onOpen,
-  VoidCallback? onPrevious,
   VoidCallback? onPlayPause,
   VoidCallback? onNext,
 }) => Column(
   mainAxisAlignment: MainAxisAlignment.end,
   children: [
-    MiniPlayer(
-      title: 'Song title',
-      subtitle: 'Artist name',
-      progress: 0.38,
-      playing: true,
-      onOpen: onOpen ?? () {},
-      onPrevious: onPrevious ?? () {},
-      onPlayPause: onPlayPause ?? () {},
-      onNext: onNext ?? () {},
+    RondoBar(
+      player: MiniPlayer(
+        title: 'Song title',
+        subtitle: 'Artist name',
+        progress: 0.38,
+        playing: true,
+        onOpen: onOpen ?? () {},
+        onPlayPause: onPlayPause ?? () {},
+        onNext: onNext ?? () {},
+      ),
+      tabs: RondoTabs(tabs: _tabs, selected: 0, onSelected: onTab ?? (_) {}),
     ),
-    RondoTabBar(tabs: _tabs, selected: 0, onSelected: onTab ?? (_) {}),
   ],
 );
 
@@ -42,7 +41,7 @@ void main() {
   ) async {
     int? tapped;
     await tester.pumpWidget(designApp(_shell(onTab: (i) => tapped = i)));
-    await tester.tap(find.text('Downloads'));
+    await tester.tap(find.text('Search'));
     expect(tapped, 2);
     expect(
       tester.getSemantics(find.bySemanticsLabel('Home')),
@@ -59,23 +58,20 @@ void main() {
     var opened = 0;
     var toggled = 0;
     var skipped = 0;
-    var back = 0;
     await tester.pumpWidget(
       designApp(
         _shell(
           onOpen: () => opened++,
           onPlayPause: () => toggled++,
           onNext: () => skipped++,
-          onPrevious: () => back++,
         ),
       ),
     );
     await tester.tap(find.byTooltip('Pause'));
     await tester.tap(find.byTooltip('Next track'));
-    await tester.tap(find.byTooltip('Previous track'));
     await tester.tap(find.text('Song title'));
-    expect((opened, toggled, skipped, back), (1, 1, 1, 1));
-    expect(tester.getSize(find.byTooltip('Pause')), const Size(44, 44));
+    expect((opened, toggled, skipped), (1, 1, 1));
+    expect(tester.getSize(find.byTooltip('Pause')), const Size(48, 48));
   });
 
   for (final width in [360.0, 390.0]) {

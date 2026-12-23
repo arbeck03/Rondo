@@ -1,92 +1,128 @@
 import 'package:flutter/painting.dart';
 
-/// The type scale of the Rondo design. Sizes and weights come from the
-/// `design/screens` mockups; colours are applied by the widgets.
+/// The type scale of the Rondo design (`design/v2/Kit`). Two weights do
+/// almost everything: 600 for names and actions, 400 for the second line.
+/// Colours are applied by the widgets.
 abstract final class RondoText {
-  /// Screen titles ("Settings", "Music"): 30/800, -0.02em.
+  /// The artist's name at the top of their page.
+  static const artistName = TextStyle(
+    fontSize: 46,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -2.07,
+    height: 1,
+  );
+
+  /// Page titles ("Library", "Settings").
   static const screenTitle = TextStyle(
-    fontSize: 30,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -0.6,
-    height: 1.25,
+    fontSize: 32,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.96,
+    height: 1.2,
   );
 
-  /// Album and artist names on detail pages.
+  /// The one big line of an empty or failed page.
+  static const stateTitle = TextStyle(
+    fontSize: 34,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -1.19,
+    height: 1.1,
+  );
+
+  /// The song in the player, album and playlist names on their pages.
   static const heroTitle = TextStyle(
-    fontSize: 24,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -0.24,
+    fontSize: 28,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.7,
     height: 1.25,
   );
 
-  /// Section headers and sheet titles: 18/800, -0.01em.
-  static const sectionTitle = TextStyle(
-    fontSize: 18,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -0.18,
-    height: 1.3,
+  /// Sheet and dialog titles.
+  static const sheetTitle = TextStyle(
+    fontSize: 22,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.44,
+    height: 1.25,
   );
 
-  /// Sheet headers that name an item, empty-state titles: 16/800.
+  /// Section headers ("Comes back").
+  static const sectionTitle = TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.4,
+    height: 1.2,
+  );
+
+  /// The item a sheet is about.
   static const itemTitle = TextStyle(
-    fontSize: 16,
-    fontWeight: FontWeight.w800,
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
     height: 1.35,
   );
 
-  /// List row titles: 15/600 (15/700 for the playing row and settings).
+  /// List row titles.
   static const rowTitle = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w600,
+    height: 1.35,
+  );
+
+  /// Rows of a menu, switches and choices.
+  static const menuRow = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w500,
+    height: 1.35,
+  );
+
+  /// Names under covers and in the mini player.
+  static const tileTitle = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    height: 1.3,
+  );
+
+  /// Explanations: dialogs, notes under a title.
+  static const body = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w400,
+    height: 1.5,
+  );
+
+  /// Field input text.
+  static const input = TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w500,
+    height: 1.35,
+  );
+
+  static const button = TextStyle(
     fontSize: 15,
     fontWeight: FontWeight.w600,
     height: 1.35,
   );
 
-  static const rowTitleStrong = TextStyle(
-    fontSize: 15,
-    fontWeight: FontWeight.w700,
-    height: 1.35,
-  );
-
-  /// Body copy in dialogs: 14/500, 21 px line.
-  static const body = TextStyle(
-    fontSize: 14,
-    fontWeight: FontWeight.w500,
-    height: 1.5,
-  );
-
-  /// Field input text: 14/600.
-  static const input = TextStyle(fontSize: 14, fontWeight: FontWeight.w600);
-
-  /// Buttons: 14/800.
-  static const button = TextStyle(fontSize: 14, fontWeight: FontWeight.w800);
-
-  /// Chips and card titles: 13/700.
+  /// Chips, tabs, and small actions ("See all").
   static const chip = TextStyle(
-    fontSize: 13,
-    fontWeight: FontWeight.w700,
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
     height: 1.35,
   );
 
-  /// Group labels above settings and picker options: 13/800, accent.
+  static const label = chip;
+
+  /// The title above a group of settings, inside sheets and pages.
   static const groupLabel = TextStyle(
-    fontSize: 13,
-    fontWeight: FontWeight.w800,
-  );
-
-  /// Secondary lines: 12/500, muted.
-  static const caption = TextStyle(
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
+    fontSize: 17,
+    fontWeight: FontWeight.w600,
     height: 1.35,
   );
 
-  /// Field labels and small actions ("See all"): 12/700.
-  static const label = TextStyle(
-    fontSize: 12,
-    fontWeight: FontWeight.w700,
-    height: 1.5,
+  /// Second lines.
+  static const caption = TextStyle(
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    height: 1.35,
   );
 
-  /// Bottom navigation labels: 11/500 (11/700 when selected).
-  static const nav = TextStyle(fontSize: 11, fontWeight: FontWeight.w500);
+  /// Times, counts and sizes: every digit is as wide as the next.
+  static const tabular = [FontFeature.tabularFigures()];
 }

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
-/// A labelled text field: a 12/700 muted label above a 46 px raised field
-/// with 12 px corners. [error] shows below it in the error colour.
+/// A labelled text field: a 14/500 muted label above a 54 px raised field
+/// with 16 px corners. [error] shows below it in the error colour.
 class RondoTextField extends StatelessWidget {
   const RondoTextField({
     required this.label,
@@ -31,7 +31,7 @@ class RondoTextField extends StatelessWidget {
   final String? hint;
   final String? error;
 
-  /// A 44 px button inside the field (show password, scan).
+  /// A 48 px button inside the field (show password, scan).
   final Widget? trailing;
   final bool obscureText;
   final TextInputType? keyboardType;
@@ -48,13 +48,19 @@ class RondoTextField extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
     final message = error;
-    final field = BorderRadius.circular(12);
+    final field = BorderRadius.circular(16);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: RondoText.label.copyWith(color: p.muted)),
-        const SizedBox(height: 4),
+        Text(
+          label,
+          style: RondoText.label.copyWith(
+            color: p.muted,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 7),
         TextField(
           controller: controller,
           focusNode: focusNode,
@@ -71,15 +77,16 @@ class RondoTextField extends StatelessWidget {
           style: RondoText.input.copyWith(color: p.text),
           decoration: InputDecoration(
             hintText: hint,
+            hintStyle: RondoText.input.copyWith(color: p.placeholder),
             isDense: true,
             filled: true,
             fillColor: p.raised,
-            constraints: const BoxConstraints(minHeight: 46),
-            contentPadding: const EdgeInsets.fromLTRB(14, 14, 6, 14),
+            constraints: const BoxConstraints(minHeight: 54),
+            contentPadding: const EdgeInsets.fromLTRB(16, 16, 6, 16),
             suffixIcon: trailing,
             suffixIconConstraints: const BoxConstraints(
-              minWidth: 44,
-              minHeight: 44,
+              minWidth: 48,
+              minHeight: 48,
             ),
             border: OutlineInputBorder(
               borderRadius: field,

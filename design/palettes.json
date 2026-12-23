@@ -64,15 +64,15 @@
       "description": "True black for OLED, cold and sharp",
       "brightness": "dark",
       "background": "#000000",
-      "surface": "#101214",
-      "raised": "#212529",
+      "surface": "#14171A",
+      "raised": "#22272C",
       "text": "#F3F6F8",
-      "muted": "#9AA3AB",
+      "muted": "#A9B2BA",
       "accent": "#7FD6FF",
       "onAccent": "#03202E",
       "error": "#FF8A80",
       "default": true,
-      "divider": "#212529"
+      "divider": "#23282D"
     },
     {
       "id": "F",

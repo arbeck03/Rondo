@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/presentation/design/buttons.dart';
+import 'package:jplayer/src/presentation/design/icons/rondo_icons.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
 /// Title and subtitle lines used by rows and sheet headers.
@@ -11,6 +13,7 @@ class TitleLines extends StatelessWidget {
     this.titleColor,
     this.subtitleLeading,
     this.titleLines = 1,
+    this.subtitleLines = 1,
     super.key,
   });
 
@@ -21,6 +24,7 @@ class TitleLines extends StatelessWidget {
 
   /// Lines the title may wrap to; settings rows allow two.
   final int titleLines;
+  final int subtitleLines;
 
   /// Small badges before the subtitle (downloaded, explicit).
   final Widget? subtitleLeading;
@@ -39,7 +43,8 @@ class TitleLines extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: titleStyle.copyWith(color: titleColor ?? p.text),
         ),
-        if (sub != null && sub.isNotEmpty)
+        if (sub != null && sub.isNotEmpty) ...[
+          const SizedBox(height: 1),
           Row(
             children: [
               if (subtitleLeading != null) ...[
@@ -49,13 +54,14 @@ class TitleLines extends StatelessWidget {
               Expanded(
                 child: Text(
                   sub,
-                  maxLines: 1,
+                  maxLines: subtitleLines,
                   overflow: TextOverflow.ellipsis,
                   style: RondoText.caption.copyWith(color: p.muted),
                 ),
               ),
             ],
           ),
+        ],
       ],
     );
   }
@@ -64,7 +70,7 @@ class TitleLines extends StatelessWidget {
 /// A list row: optional leading artwork or icon, two lines of text, and an
 /// optional ⋯ button that opens the item's menu.
 ///
-/// 60 px high at normal text size; grows with larger text. [highlighted]
+/// 62 px high at normal text size; grows with larger text. [highlighted]
 /// marks the playing item (accent title).
 class ListRow extends StatelessWidget {
   const ListRow({
@@ -77,7 +83,9 @@ class ListRow extends StatelessWidget {
     this.onLongPress,
     this.onMore,
     this.highlighted = false,
-    this.minHeight = 60,
+    this.minHeight = 62,
+    this.horizontalPadding = 20,
+    this.subtitleLines = 1,
     super.key,
   });
 
@@ -93,6 +101,8 @@ class ListRow extends StatelessWidget {
   final VoidCallback? onMore;
   final bool highlighted;
   final double minHeight;
+  final double horizontalPadding;
+  final int subtitleLines;
 
   @override
   Widget build(BuildContext context) {
@@ -103,22 +113,27 @@ class ListRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: minHeight),
         child: Padding(
-          padding: EdgeInsets.fromLTRB(20, 4, onMore == null ? 16 : 8, 4),
+          padding: EdgeInsets.fromLTRB(
+            horizontalPadding,
+            4,
+            onMore == null
+                ? horizontalPadding
+                : (horizontalPadding - 12).clamp(0, double.infinity),
+            4,
+          ),
           child: Row(
             children: [
-              if (leading != null) ...[leading!, const SizedBox(width: 12)],
+              if (leading != null) ...[leading!, const SizedBox(width: 14)],
               Expanded(
                 child: TitleLines(
                   title: title,
                   subtitle: subtitle,
                   subtitleLeading: subtitleLeading,
-                  titleStyle: highlighted
-                      ? RondoText.rowTitleStrong
-                      : RondoText.rowTitle,
+                  subtitleLines: subtitleLines,
                   titleColor: highlighted ? p.accent : p.text,
                 ),
               ),
-              ?trailing,
+              if (trailing != null) ...[const SizedBox(width: 10), trailing!],
               if (onMore != null) MoreButton(itemName: title, onTap: onMore!),
             ],
           ),
@@ -128,7 +143,7 @@ class ListRow extends StatelessWidget {
   }
 }
 
-/// The 44 px ⋯ button at the end of a row.
+/// The 48 px ⋯ button at the end of a row.
 class MoreButton extends StatelessWidget {
   const MoreButton({required this.itemName, required this.onTap, super.key});
 
@@ -136,35 +151,30 @@ class MoreButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => IconButton(
+  Widget build(BuildContext context) => RondoIconButton(
+    icon: RondoIcons.more,
+    label: S.of(context).optionsFor(itemName),
+    size: 22,
+    color: AppPalette.from(context).muted,
     onPressed: onTap,
-    tooltip: S.of(context).optionsFor(itemName),
-    icon: Icon(Icons.more_horiz_rounded, color: AppPalette.from(context).muted),
   );
 }
 
-/// The 44 px rounded tile that holds a settings icon.
-class IconTile extends StatelessWidget {
-  const IconTile(this.icon, {super.key});
-
-  final IconData icon;
+/// The arrow at the end of a row that opens a page.
+class RowChevron extends StatelessWidget {
+  const RowChevron({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.from(context);
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: p.raised,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Icon(icon, size: 22, color: p.accent),
-    );
-  }
+  Widget build(BuildContext context) => RondoIcon(
+    RondoIcons.chevronRight,
+    size: 18,
+    color: AppPalette.from(context).chevron,
+  );
 }
 
-/// A settings entry that opens a page: icon tile, title, subtitle, chevron.
+/// A settings entry that opens a page or a picker. With an [icon] it is a
+/// 72 px row of the settings overview; without one a 60 px row with the
+/// current [value] before the arrow.
 class SettingsTile extends StatelessWidget {
   const SettingsTile({
     required this.title,
@@ -172,49 +182,83 @@ class SettingsTile extends StatelessWidget {
     this.icon,
     this.subtitle,
     this.value,
+    this.highlighted = false,
+    this.chevron = true,
+    this.horizontalPadding = 20,
     super.key,
   });
 
   final String title;
   final String? subtitle;
-  final IconData? icon;
+  final RondoIcons? icon;
 
-  /// The current choice, shown in muted text before the chevron.
+  /// The current choice, shown in muted text before the arrow.
   final String? value;
+
+  /// The open section in the two-pane settings.
+  final bool highlighted;
+  final bool chevron;
+  final double horizontalPadding;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
     final current = value;
-    return InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: icon == null ? 56 : 68),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 6, 16, 6),
-          child: Row(
-            children: [
-              if (icon != null) ...[IconTile(icon!), const SizedBox(width: 12)],
-              Expanded(
-                child: TitleLines(
-                  title: title,
-                  subtitle: subtitle,
-                  titleStyle: RondoText.rowTitleStrong,
-                  titleLines: 2,
-                ),
-              ),
-              if (current != null)
-                Padding(
-                  padding: const EdgeInsets.only(left: 8),
-                  child: Text(
-                    current,
-                    style: RondoText.caption.copyWith(color: p.muted),
+    final glyph = icon;
+    return Material(
+      color: highlighted ? p.raised : Colors.transparent,
+      borderRadius: highlighted ? BorderRadius.circular(16) : null,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: highlighted ? BorderRadius.circular(16) : null,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: glyph == null ? 60 : 72),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: horizontalPadding,
+              vertical: 8,
+            ),
+            child: Row(
+              children: [
+                if (glyph != null) ...[
+                  RondoIcon(glyph, size: 24, color: p.muted),
+                  const SizedBox(width: 16),
+                ],
+                Expanded(
+                  flex: 3,
+                  child: TitleLines(
+                    title: title,
+                    subtitle: subtitle,
+                    titleStyle: glyph == null
+                        ? RondoText.menuRow
+                        : RondoText.rowTitle,
+                    titleLines: 3,
+                    subtitleLines: 3,
                   ),
                 ),
-              const SizedBox(width: 4),
-              Icon(Icons.chevron_right_rounded, size: 20, color: p.muted),
-            ],
+                if (current != null) ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      current,
+                      textAlign: TextAlign.end,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: RondoText.caption.copyWith(
+                        fontSize: 15,
+                        color: p.muted,
+                      ),
+                    ),
+                  ),
+                ],
+                if (chevron) ...[
+                  const SizedBox(width: 12),
+                  const RowChevron(),
+                ],
+              ],
+            ),
           ),
         ),
       ),
@@ -229,15 +273,15 @@ class SettingsSwitch extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.subtitle,
-    this.icon,
+    this.horizontalPadding = 20,
     super.key,
   });
 
   final String title;
   final String? subtitle;
-  final IconData? icon;
   final bool value;
   final ValueChanged<bool>? onChanged;
+  final double horizontalPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -246,24 +290,24 @@ class SettingsSwitch extends StatelessWidget {
       child: InkWell(
         onTap: change == null ? null : () => change(!value),
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: icon == null ? 56 : 68),
+          constraints: const BoxConstraints(minHeight: 64),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
+            padding: EdgeInsets.symmetric(
+              horizontal: horizontalPadding,
+              vertical: 8,
+            ),
             child: Row(
               children: [
-                if (icon != null) ...[
-                  IconTile(icon!),
-                  const SizedBox(width: 12),
-                ],
                 Expanded(
                   child: TitleLines(
                     title: title,
                     subtitle: subtitle,
-                    titleStyle: RondoText.rowTitle,
-                    titleLines: 2,
+                    titleStyle: RondoText.menuRow,
+                    titleLines: 4,
+                    subtitleLines: 6,
                   ),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 16),
                 RondoSwitch(value: value, onChanged: onChanged),
               ],
             ),
@@ -274,7 +318,7 @@ class SettingsSwitch extends StatelessWidget {
   }
 }
 
-/// The design's 46×28 switch: accent track and dark knob when on.
+/// The design's 50×30 switch: accent track and dark knob when on.
 class RondoSwitch extends StatelessWidget {
   const RondoSwitch({required this.value, required this.onChanged, super.key});
 
@@ -292,27 +336,106 @@ class RondoSwitch extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: change == null ? null : () => change(!value),
         child: SizedBox(
-          width: 46,
-          height: 44,
+          width: 50,
+          height: 48,
           child: Center(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              width: 46,
-              height: 28,
-              padding: const EdgeInsets.all(3),
-              alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-              decoration: BoxDecoration(
-                color: value ? p.accent : p.raised,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Container(
-                width: 22,
-                height: 22,
+            child: Opacity(
+              opacity: change == null ? 0.5 : 1,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                width: 50,
+                height: 30,
+                padding: const EdgeInsets.all(4),
+                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: value ? p.onAccent : p.muted,
+                  color: value ? p.accent : p.track,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Container(
+                  width: 22,
+                  height: 22,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: value ? p.onAccent : p.text,
+                  ),
                 ),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One of several choices in a sheet: a 22 px radio mark and a label.
+class RadioRow extends StatelessWidget {
+  const RadioRow({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.subtitle,
+    this.trailing,
+    this.horizontalPadding = 20,
+    super.key,
+  });
+
+  final String label;
+  final String? subtitle;
+  final bool selected;
+  final VoidCallback? onTap;
+  final Widget? trailing;
+  final double horizontalPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.from(context);
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: selected,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 50),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: horizontalPadding,
+              vertical: 6,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 22,
+                  height: 22,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: selected ? p.accent : p.chevron,
+                      width: 2,
+                    ),
+                  ),
+                  child: selected
+                      ? DecoratedBox(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: p.accent,
+                          ),
+                        )
+                      : null,
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: TitleLines(
+                    title: label,
+                    subtitle: subtitle,
+                    titleStyle: RondoText.menuRow,
+                    titleLines: 2,
+                    subtitleLines: 2,
+                  ),
+                ),
+                ?trailing,
+              ],
             ),
           ),
         ),

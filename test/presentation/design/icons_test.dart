@@ -9,8 +9,8 @@ void main() {
 
   test('every icon is a 24×24 SVG', () {
     for (final icon in RondoIcons.values) {
-      expect(icon.svg, startsWith('<svg'), reason: icon.name);
-      expect(icon.svg, contains('viewBox="0 0 24 24"'), reason: icon.name);
+      expect(icon.svg(), startsWith('<svg'), reason: icon.name);
+      expect(icon.svg(), contains('viewBox="0 0 24 24"'), reason: icon.name);
     }
   });
 

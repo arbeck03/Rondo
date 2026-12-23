@@ -24,7 +24,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? onShuffle,
     Color? favourite,
     Color? downloaded,
-  }) : divider = divider ?? raised,
+    Color? track,
+    Color? placeholder,
+    Color? chevron,
+    Color? sheetHandle,
+  }) : _track = track,
+       _placeholder = placeholder,
+       _chevron = chevron,
+       _sheetHandle = sheetHandle,
+       divider = divider ?? raised,
        shuffle = shuffle ?? accent,
        onShuffle = onShuffle ?? onAccent,
        favourite = favourite ?? accent,
@@ -111,13 +119,18 @@ class AppPalette extends ThemeExtension<AppPalette> {
     name: 'Black & Ice',
     brightness: Brightness.dark,
     background: Color(0xFF000000),
-    surface: Color(0xFF101214),
-    raised: Color(0xFF212529),
+    surface: Color(0xFF14171A),
+    raised: Color(0xFF22272C),
     text: Color(0xFFF3F6F8),
-    muted: Color(0xFF9AA3AB),
+    muted: Color(0xFFA9B2BA),
     accent: Color(0xFF7FD6FF),
     onAccent: Color(0xFF03202E),
     error: _darkError,
+    divider: Color(0xFF23282D),
+    track: Color(0xFF343B41),
+    placeholder: Color(0xFF8D969E),
+    chevron: Color(0xFF6B747C),
+    sheetHandle: Color(0xFF4A535B),
   );
 
   static const mistPlum = AppPalette(
@@ -287,10 +300,35 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color favourite;
   final Color downloaded;
 
+  final Color? _track;
+  final Color? _placeholder;
+  final Color? _chevron;
+  final Color? _sheetHandle;
+
+  /// The empty part of a slider, and a switch that is off.
+  Color get track => _track ?? Color.lerp(raised, muted, 0.16)!;
+
+  /// The empty part of the ring: between [raised] and [track].
+  Color get ringTrack => Color.lerp(raised, track, 0.5)!;
+
+  /// Text that waits: field hints, tabs that are not selected.
+  Color get placeholder => _placeholder ?? muted;
+
+  /// The arrow at the end of a row, and lyrics already sung.
+  Color get chevron => _chevron ?? Color.lerp(raised, muted, 0.6)!;
+
+  Color get sheetHandle => _sheetHandle ?? Color.lerp(raised, muted, 0.32)!;
+
+  /// Labels between [muted] and [text]: the tools under the player.
+  Color get soft => Color.lerp(muted, text, 0.43)!;
+
+  /// The outline of a button that removes something.
+  Color get errorOutline => Color.lerp(surface, error, 0.34)!;
+
   bool get isLight => brightness == Brightness.light;
 
-  /// The scrim behind sheets and dialogs (`rgba(0,0,0,.55)` in the design).
-  Color get scrim => const Color(0x8C000000);
+  /// The scrim behind sheets and dialogs (`rgba(0,0,0,.68)` in the design).
+  Color get scrim => const Color(0xAD000000);
 
   @override
   AppPalette copyWith({
@@ -309,6 +347,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? onShuffle,
     Color? favourite,
     Color? downloaded,
+    Color? track,
+    Color? placeholder,
+    Color? chevron,
+    Color? sheetHandle,
   }) => AppPalette(
     name: name ?? this.name,
     brightness: brightness ?? this.brightness,
@@ -325,6 +367,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
     onShuffle: onShuffle ?? this.onShuffle,
     favourite: favourite ?? this.favourite,
     downloaded: downloaded ?? this.downloaded,
+    track: track ?? _track,
+    placeholder: placeholder ?? _placeholder,
+    chevron: chevron ?? _chevron,
+    sheetHandle: sheetHandle ?? _sheetHandle,
   );
 
   @override
@@ -347,6 +393,10 @@ class AppPalette extends ThemeExtension<AppPalette> {
       onShuffle: mix(onShuffle, other.onShuffle),
       favourite: mix(favourite, other.favourite),
       downloaded: mix(downloaded, other.downloaded),
+      track: mix(track, other.track),
+      placeholder: mix(placeholder, other.placeholder),
+      chevron: mix(chevron, other.chevron),
+      sheetHandle: mix(sheetHandle, other.sheetHandle),
     );
   }
 }

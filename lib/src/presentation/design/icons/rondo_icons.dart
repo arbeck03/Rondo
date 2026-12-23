@@ -3,39 +3,52 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 part 'rondo_icon_data.g.dart';
 
-/// The icons of the Rondo design: 24×24, 1.8 px round strokes, a few filled.
+/// The icons of the Rondo design: 24×24, round strokes, a few solid.
 enum RondoIcons {
   album,
   back,
+  bag,
   bars,
   bell,
+  bookmark,
+  branch,
   bug,
   cast,
+  chart,
   chat,
   check,
   checkCircle,
   chevronDown,
   chevronRight,
+  chevronUp,
   clock,
   close,
   cloud,
+  cloudOff,
   device,
   disc,
   download,
   dragHandle,
   edit,
   external,
+  eye,
+  file,
   fillIn,
   gift,
   grid,
+  group,
   heart,
   heartFilled,
   help,
   home,
   homeOutline,
+  image,
   infinity,
   info,
+  journal,
   laptop,
+  library,
+  lines,
   link,
   list,
   lock,
@@ -51,8 +64,9 @@ enum RondoIcons {
   phone,
   pin,
   play,
-  playOutline,
   playlist,
+  playOutline,
+  plug,
   plus,
   previous,
   puzzle,
@@ -76,17 +90,23 @@ enum RondoIcons {
   warning,
   wifi;
 
+  /// Drawn as a solid shape: the player's controls and a loved heart.
   bool get filled => _iconSvg[this]!.$1;
 
+  /// The stroke of the design at this icon's usual size. Play and pause are
+  /// solid shapes whose corners are rounded by a thick stroke.
+  double get defaultStroke => switch (this) {
+    play || pause || more => 3,
+    _ => 1.8,
+  };
+
   /// The full SVG, drawn in black; [RondoIcon] tints it.
-  String get svg {
+  String svg({double? stroke}) {
     final (filled, body) = _iconSvg[this]!;
-    final paint = filled
-        ? 'fill="#000"'
-        : 'fill="none" stroke="#000" stroke-width="1.8" '
-              'stroke-linecap="round" stroke-linejoin="round"';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" '
-        '$paint>$body</svg>';
+        'fill="${filled ? '#000' : 'none'}" stroke="#000" '
+        'stroke-width="${stroke ?? defaultStroke}" '
+        'stroke-linecap="round" stroke-linejoin="round">$body</svg>';
   }
 }
 
@@ -97,6 +117,7 @@ class RondoIcon extends StatelessWidget {
     this.icon, {
     this.size,
     this.color,
+    this.stroke,
     this.semanticLabel,
     super.key,
   });
@@ -104,6 +125,9 @@ class RondoIcon extends StatelessWidget {
   final RondoIcons icon;
   final double? size;
   final Color? color;
+
+  /// Stroke width on the 24 px grid; [RondoIcons.defaultStroke] when null.
+  final double? stroke;
   final String? semanticLabel;
 
   @override
@@ -113,7 +137,7 @@ class RondoIcon extends StatelessWidget {
     final color = this.color ?? theme.color ?? const Color(0xFFFFFFFF);
     final opacity = theme.opacity ?? 1;
     final picture = SvgPicture.string(
-      icon.svg,
+      icon.svg(stroke: stroke),
       width: size,
       height: size,
       colorFilter: ColorFilter.mode(

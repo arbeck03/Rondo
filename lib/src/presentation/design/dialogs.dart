@@ -3,8 +3,9 @@ import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/presentation/design/buttons.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
-/// A centred yes/no question ("Delete playlist"). The confirm button is the
-/// accent one, or the error colour when [destructive].
+/// A question with two answers side by side ("Stay", "Log out"). The confirm
+/// button is the main one, or an outlined error-coloured one when
+/// [destructive].
 class ConfirmDialog extends StatelessWidget {
   const ConfirmDialog({
     required this.title,
@@ -23,51 +24,91 @@ class ConfirmDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return RondoDialog(
+      title: title,
+      message: message,
+      actions: [
+        SecondaryButton(
+          label: cancelLabel ?? S.of(context).cancel,
+          expand: true,
+          height: 50,
+          onPressed: () => Navigator.of(context).pop(false),
+        ),
+        if (destructive)
+          DestructiveButton(
+            label: confirmLabel,
+            expand: true,
+            height: 50,
+            onPressed: () => Navigator.of(context).pop(true),
+          )
+        else
+          PrimaryButton(
+            label: confirmLabel,
+            height: 50,
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+      ],
+    );
+  }
+}
+
+/// The dialog block of the design: a 22/600 title, a muted explanation and
+/// buttons of equal width under it.
+class RondoDialog extends StatelessWidget {
+  const RondoDialog({
+    required this.title,
+    required this.actions,
+    this.message,
+    this.content,
+    super.key,
+  });
+
+  final String title;
+  final String? message;
+  final Widget? content;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
     final p = AppPalette.from(context);
     final body = message;
+    // Two buttons side by side break their labels at large text sizes.
+    final stacked = MediaQuery.textScalerOf(context).scale(15) > 22;
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 400),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 14),
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 26, 24, 22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Semantics(
                 header: true,
                 child: Text(
                   title,
-                  textAlign: TextAlign.center,
-                  style: RondoText.sectionTitle.copyWith(color: p.text),
+                  style: RondoText.sheetTitle.copyWith(color: p.text),
                 ),
               ),
               if (body != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  body,
-                  textAlign: TextAlign.center,
-                  style: RondoText.body.copyWith(color: p.text),
-                ),
+                const SizedBox(height: 10),
+                Text(body, style: RondoText.body.copyWith(color: p.muted)),
               ],
-              const SizedBox(height: 14),
-              Wrap(
-                alignment: WrapAlignment.end,
-                spacing: 10,
-                runSpacing: 8,
-                children: [
-                  SecondaryButton(
-                    label: cancelLabel ?? S.of(context).cancel,
-                    onPressed: () => Navigator.of(context).pop(false),
-                  ),
-                  PrimaryButton(
-                    label: confirmLabel,
-                    expand: false,
-                    color: destructive ? p.error : null,
-                    onPressed: () => Navigator.of(context).pop(true),
-                  ),
-                ],
-              ),
+              if (content case final content?) ...[
+                const SizedBox(height: 16),
+                content,
+              ],
+              const SizedBox(height: 22),
+              if (stacked)
+                Column(spacing: 10, children: actions)
+              else
+                Row(
+                  spacing: 10,
+                  children: [
+                    for (final action in actions) Expanded(child: action),
+                  ],
+                ),
             ],
           ),
         ),
@@ -84,10 +125,12 @@ Future<bool> showConfirmDialog(
   String? message,
   String? cancelLabel,
   bool destructive = false,
+  Key? dialogKey,
 }) async =>
     await showDialog<bool>(
       context: context,
       builder: (_) => ConfirmDialog(
+        key: dialogKey,
         title: title,
         message: message,
         confirmLabel: confirmLabel,

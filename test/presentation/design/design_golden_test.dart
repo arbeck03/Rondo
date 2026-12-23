@@ -49,7 +49,7 @@ class _Gallery extends StatelessWidget {
         ),
         SectionHeader('Section title', actionLabel: 'See all', onAction: () {}),
         SizedBox(
-          height: 200,
+          height: 260,
           child: ListView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -80,7 +80,7 @@ class _Gallery extends StatelessWidget {
           onMore: () {},
         ),
         SettingsTile(
-          icon: Icons.tune_rounded,
+          icon: RondoIcons.sliders,
           title: 'Interface',
           subtitle: 'Start page and colours',
           onTap: () {},
@@ -105,8 +105,9 @@ class _Gallery extends StatelessWidget {
           child: PrimaryButton(label: 'Sign in', onPressed: () {}),
         ),
         NoticeBanner(
-          icon: Icons.cloud_off_rounded,
-          message: 'Offline: only downloads are available',
+          icon: RondoIcons.cloudOff,
+          title: 'You’re offline by choice',
+          message: 'Only saved music plays',
           actions: [(label: 'Retry', onTap: () {})],
         ),
         const Padding(
@@ -116,7 +117,7 @@ class _Gallery extends StatelessWidget {
         SizedBox(
           height: 220,
           child: StateMessage(
-            icon: Icons.download_outlined,
+            icon: RondoIcons.download,
             title: 'Nothing here yet',
             message: 'A line of explanation under the title.',
             actionLabel: 'Retry',
@@ -133,18 +134,18 @@ class _Gallery extends StatelessWidget {
             ),
             actions: [
               SheetAction(
-                icon: Icons.playlist_add_rounded,
+                icon: RondoIcons.plus,
                 label: 'Add to playlist',
                 onTap: () {},
               ),
               SheetAction(
-                icon: Icons.favorite_rounded,
+                icon: RondoIcons.heart,
                 label: 'Remove from favourites',
                 highlighted: true,
                 onTap: () {},
               ),
               SheetAction(
-                icon: Icons.delete_outline_rounded,
+                icon: RondoIcons.trash,
                 label: 'Delete',
                 destructive: true,
                 onTap: () {},
@@ -201,6 +202,14 @@ void main() {
       await tester.pumpAndSettle();
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      // Measured at 200% text: at 13 px the strokes are so thin that the
+      // guideline samples their blurred edges instead of the text colour. The
+      // exact 4.5:1 of every text colour is checked in app_palette_test.
+      useWindow(tester, 360, 3600);
+      await tester.pumpWidget(
+        designApp(const _Gallery(), theme: theme, textScale: 2),
+      );
+      await tester.pumpAndSettle();
       await expectLater(tester, meetsGuideline(textContrastGuideline));
       handle.dispose();
     });

@@ -89,7 +89,7 @@ abstract class Themes {
     const clickable = ButtonStyle(
       mouseCursor: WidgetStateMouseCursor.clickable,
     );
-    const field = BorderRadius.all(Radius.circular(12));
+    const field = BorderRadius.all(Radius.circular(16));
     final base = ThemeData(
       useMaterial3: true,
       visualDensity: VisualDensity.standard,
@@ -102,7 +102,7 @@ abstract class Themes {
       canvasColor: p.background,
       dividerColor: p.divider,
       dividerTheme: DividerThemeData(color: p.divider, thickness: 1, space: 1),
-      iconTheme: IconThemeData(color: p.text, size: 22),
+      iconTheme: IconThemeData(color: p.text, size: 24),
       cupertinoOverrideTheme: NoDefaultCupertinoThemeData(
         primaryColor: p.text,
         primaryContrastingColor: p.accent,
@@ -119,22 +119,22 @@ abstract class Themes {
         shadowColor: Colors.transparent,
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: p.raised,
-        contentTextStyle: RondoText.body.copyWith(color: p.text),
-        actionTextColor: p.accent,
+        backgroundColor: p.text,
+        contentTextStyle: RondoText.button.copyWith(color: p.background),
+        actionTextColor: p.background,
         elevation: 0,
-        shape: const RoundedRectangleBorder(borderRadius: field),
+        shape: const StadiumBorder(),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: p.accent,
-        linearTrackColor: p.raised,
+        color: p.text,
+        linearTrackColor: p.track,
         linearMinHeight: 2,
         circularTrackColor: Colors.transparent,
       ),
       sliderTheme: SliderThemeData(
         trackHeight: 4,
-        activeTrackColor: p.accent,
-        inactiveTrackColor: p.raised,
+        activeTrackColor: p.text,
+        inactiveTrackColor: p.track,
         overlayColor: Colors.transparent,
         thumbColor: p.text,
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
@@ -142,10 +142,10 @@ abstract class Themes {
       switchTheme: SwitchThemeData(
         mouseCursor: WidgetStateMouseCursor.clickable,
         thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? p.onAccent : p.muted,
+          (s) => s.contains(WidgetState.selected) ? p.onAccent : p.text,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? p.accent : p.raised,
+          (s) => s.contains(WidgetState.selected) ? p.accent : p.track,
         ),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
@@ -182,24 +182,24 @@ abstract class Themes {
       tabBarTheme: TabBarThemeData(
         labelColor: p.text,
         unselectedLabelColor: p.muted,
-        indicatorColor: p.accent,
+        indicatorColor: p.text,
         dividerColor: Colors.transparent,
         mouseCursor: WidgetStateMouseCursor.clickable,
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
           foregroundColor: p.text,
-          minimumSize: const Size.square(44),
+          minimumSize: const Size.square(48),
         ).merge(clickable),
       ),
       outlinedButtonTheme: const OutlinedButtonThemeData(style: clickable),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: p.accent,
-          foregroundColor: p.onAccent,
-          minimumSize: const Size(44, 44),
+          backgroundColor: p.text,
+          foregroundColor: p.background,
+          minimumSize: const Size(48, 48),
           textStyle: RondoText.button.copyWith(fontFamily: font),
-          shape: const RoundedRectangleBorder(borderRadius: field),
+          shape: const StadiumBorder(),
         ).merge(clickable),
       ),
       elevatedButtonTheme: const ElevatedButtonThemeData(style: clickable),
@@ -227,11 +227,10 @@ abstract class Themes {
         elevation: 0,
         modalElevation: 0,
         shadowColor: Colors.transparent,
-        dragHandleColor: p.muted,
+        dragHandleColor: p.sheetHandle,
         dragHandleSize: const Size(36, 4),
-        shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          side: BorderSide(color: p.divider),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
         ),
       ),
       dialogTheme: DialogThemeData(
@@ -241,26 +240,25 @@ abstract class Themes {
         elevation: 0,
         shadowColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(color: p.divider),
+          borderRadius: BorderRadius.circular(28),
         ),
-        titleTextStyle: RondoText.sectionTitle.copyWith(
+        titleTextStyle: RondoText.sheetTitle.copyWith(
           color: p.text,
           fontFamily: font,
         ),
         contentTextStyle: RondoText.body.copyWith(
-          color: p.text,
+          color: p.muted,
           fontFamily: font,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: p.raised,
-        hintStyle: RondoText.input.copyWith(color: p.muted),
+        hintStyle: RondoText.input.copyWith(color: p.placeholder),
         labelStyle: RondoText.label.copyWith(color: p.muted),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 13,
+          horizontal: 16,
+          vertical: 16,
         ),
         border: const OutlineInputBorder(
           borderRadius: field,
@@ -299,10 +297,10 @@ abstract class Themes {
         labelPadding: const EdgeInsets.symmetric(horizontal: 4),
         padding: const EdgeInsets.symmetric(horizontal: 6),
         backgroundColor: p.raised,
-        selectedColor: p.accent,
-        checkmarkColor: p.onAccent,
+        selectedColor: p.text,
+        checkmarkColor: p.background,
         labelStyle: RondoText.chip.copyWith(color: p.text),
-        secondaryLabelStyle: RondoText.chip.copyWith(color: p.onAccent),
+        secondaryLabelStyle: RondoText.chip.copyWith(color: p.background),
         shape: const StadiumBorder(),
         side: BorderSide.none,
       ),

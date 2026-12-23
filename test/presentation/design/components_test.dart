@@ -9,7 +9,7 @@ void main() {
   const ice = AppPalette.blackIce;
 
   group('ListRow', () {
-    testWidgets('is at least 60 px high and its ⋯ button opens the menu', (
+    testWidgets('is at least 62 px high and its ⋯ button opens the menu', (
       tester,
     ) async {
       var opened = 0;
@@ -22,7 +22,7 @@ void main() {
           ),
         ),
       );
-      expect(tester.getSize(find.byType(ListRow)).height, 60);
+      expect(tester.getSize(find.byType(ListRow)).height, 62);
       await tester.tap(find.byTooltip('Options for Track one'));
       expect(opened, 1);
     });
@@ -42,7 +42,7 @@ void main() {
       );
       final text = tester.widget<Text>(find.text('Track one'));
       expect(text.style?.color, ice.accent);
-      expect(text.style?.fontWeight, FontWeight.w700);
+      expect(text.style?.fontWeight, FontWeight.w600);
     });
 
     testWidgets('grows with large text instead of clipping', (tester) async {
@@ -52,7 +52,7 @@ void main() {
           textScale: 2,
         ),
       );
-      expect(tester.getSize(find.byType(ListRow)).height, greaterThan(60));
+      expect(tester.getSize(find.byType(ListRow)).height, greaterThan(62));
       expect(tester.takeException(), isNull);
     });
   });
@@ -73,7 +73,7 @@ void main() {
       expect(changed, isTrue);
     });
 
-    testWidgets('the switch is 46×28 and exposes its state', (tester) async {
+    testWidgets('the switch is 50×30 and exposes its state', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
         designApp(RondoSwitch(value: true, onChanged: (_) {})),
@@ -82,7 +82,7 @@ void main() {
         of: find.byType(RondoSwitch),
         matching: find.byType(AnimatedContainer),
       );
-      expect(tester.getSize(track), const Size(46, 28));
+      expect(tester.getSize(track), const Size(50, 30));
       expect(
         tester.getSemantics(find.byType(RondoSwitch)),
         matchesSemantics(
@@ -102,7 +102,7 @@ void main() {
     await tester.pumpWidget(
       designApp(
         SettingsTile(
-          icon: Icons.tune_rounded,
+          icon: RondoIcons.sliders,
           title: 'Interface',
           subtitle: 'Start page, colours',
           value: 'Home',
@@ -144,12 +144,12 @@ void main() {
               header: const SheetItemHeader(title: 'Track one'),
               actions: [
                 SheetAction(
-                  icon: Icons.queue_music_rounded,
+                  icon: RondoIcons.queue,
                   label: 'Play next',
                   onTap: () => log.add('next'),
                 ),
                 SheetAction(
-                  icon: Icons.delete_outline_rounded,
+                  icon: RondoIcons.trash,
                   label: 'Delete',
                   destructive: true,
                   onTap: () => log.add('delete'),
@@ -195,7 +195,10 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(
+      tester.getSemantics(find.text('Name')),
+      containsSemantics(isChecked: true),
+    );
     await tester.tap(find.text('Year'));
     await tester.pumpAndSettle();
     expect(result, 'year');
@@ -297,7 +300,7 @@ void main() {
     await tester.pumpWidget(
       designApp(
         StateMessage(
-          icon: Icons.cloud_off_rounded,
+          icon: RondoIcons.cloudOff,
           title: "You're offline.",
           actionLabel: 'Retry',
           onAction: () => retried = true,
@@ -315,7 +318,7 @@ void main() {
       find.byType(LinearProgressIndicator),
     );
     expect(bar.value, 1);
-    expect(bar.color, ice.accent);
+    expect(bar.color, ice.text);
   });
 
   testWidgets('SectionHeader action is a 44 px target', (tester) async {
