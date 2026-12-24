@@ -344,7 +344,7 @@ Ticked when built and compared with its board.
 
 ## After trying it on the phone (2026-12-24)
 
-- **Favourites in Library:** the favourite songs are the first album in Albums (covers, wall and rows), with their
+- **Favourites in Library:** the favourite songs are the first playlist in Playlists (they stood in Albums for a few builds), with their
   own cover and count, and open the favourite songs. Not shown without favourites or while the list is narrowed. The
   heart button and Home's See all open the same page.
 - **Favourites is a playlist:** cover, Play, Shuffle, save, search, order and every song, no See all. Favourite albums,

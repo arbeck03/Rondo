@@ -188,10 +188,10 @@ class _BrowsePageState extends ConsumerState<BrowsePage> {
   void _openFavourites(LibraryItem _) =>
       context.pushNamed(branchAwareName(context, Routes.favouriteSongs));
 
-  /// The favourite songs, which stand first among the albums. Null when there
+  /// The favourite songs, which stand first among the playlists. Null when there
   /// are none, or while the list is narrowed.
   LibraryItem? _favourites(ItemList view) {
-    if (view != ItemList.albums) return null;
+    if (view != ItemList.playlists) return null;
     if (ref.watch(libraryFilterProvider(view)).active) return null;
     if (_favouriteCount == 0) return null;
     return ref
@@ -582,7 +582,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage> {
     return list.when(
       skipLoadingOnReload: false,
       data: (items) => [
-        if (items.isEmpty && !_hasSmart(view))
+        if (items.isEmpty && !_hasSmart(view) && _favourites(view) == null)
           _empty(view)
         else
           padded(_content(view, layout, items)),

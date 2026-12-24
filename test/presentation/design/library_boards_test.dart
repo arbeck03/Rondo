@@ -97,7 +97,14 @@ void main() {
         smartSongCountProvider.overrideWith((_, id) async => id.length * 4),
       ],
     );
+    // A playlist, not an album.
+    expect(find.text('Favourites'), findsNothing);
     await tab(tester, 'Playlists');
+    expect(find.text('Favourites'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Favourites')).dy,
+      lessThan(tester.getTopLeft(find.text('42 songs, saved')).dy),
+    );
     expect(find.text('42 songs, saved'), findsOneWidget);
     await boardGolden(tester, 'playlists');
   });
