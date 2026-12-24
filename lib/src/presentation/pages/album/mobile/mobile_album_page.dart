@@ -1,10 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/album/album_page.dart';
 import 'package:jplayer/src/presentation/pages/album/album_page_state.dart';
+import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/domain/providers/catalog_provider.dart';
+import 'package:jplayer/src/presentation/pages/album/missing_track_row.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/length_label.dart';
+import 'package:jplayer/src/presentation/utils/scrolled_away.dart';
+import 'package:jplayer/src/presentation/widgets/collection_parts.dart';
+import 'package:jplayer/src/presentation/widgets/widgets.dart';
 
 class MobileAlbumPage extends ConsumerStatefulWidget {
   const MobileAlbumPage({
@@ -40,8 +49,8 @@ class _MobileAlbumPageState extends ConsumerState<MobileAlbumPage>
   @override
   double get sectionTitleFontSize => 20;
 
-  /// Back, the heart and options; a centred cover, the title block, Play and
-  /// Shuffle, then discs and songs.
+  /// Board `Album`: the cover, the title, artist and details, the actions with
+  /// Play, then discs and songs.
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
@@ -72,19 +81,22 @@ class _MobileAlbumPageState extends ConsumerState<MobileAlbumPage>
                 builder: (context, opacity, _) => BackHeader(
                   title: album.name,
                   titleOpacity: opacity,
-                  actions: [likeAlbumButton(), albumMenuButton()],
+                  actions: [albumMenuButton()],
                 ),
               ),
               Expanded(
                 child: CustomScrollView(
                   controller: scrollController,
                   slivers: [
-                    SliverToBoxAdapter(child: _cover()),
-                    SliverToBoxAdapter(child: _titleBlock(p)),
+                    SliverToBoxAdapter(child: _header(p)),
                     SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
-                        child: albumButtons(),
+                      child: CollectionActions(
+                        play: CollectionPlayButton(
+                          id: album.id,
+                          name: album.name,
+                          onPlay: () => unawaited(onPlayAlbumPressed()),
+                        ),
+                        children: [likeAlbumButton(), downloadAlbumButton()],
                       ),
                     ),
                     SliverToBoxAdapter(
@@ -108,17 +120,13 @@ class _MobileAlbumPageState extends ConsumerState<MobileAlbumPage>
     );
   }
 
-  static const double _coverSize = 240;
-
   final _titleOpacity = ValueNotifier<double>(0);
 
   @override
   void initState() {
     super.initState();
-    // The title is right under the cover.
     scrollController.addListener(
-      () => _titleOpacity.value = ((scrollController.offset - _coverSize) / 60)
-          .clamp(0, 1),
+      () => _titleOpacity.value = scrolledAway(titleKey, scrollController),
     );
   }
 
@@ -128,43 +136,90 @@ class _MobileAlbumPageState extends ConsumerState<MobileAlbumPage>
     super.dispose();
   }
 
-  Widget _cover() => Padding(
-    padding: const EdgeInsets.only(top: 6),
-    child: Center(
-      child: CoverArt(size: _coverSize, radius: 14, image: albumCover),
-    ),
-  );
-
-  Widget _titleBlock(AppPalette p) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            album.name,
-            key: titleKey,
-            style: RondoText.screenTitle.copyWith(
-              fontSize: 30,
-              height: 1.15,
-              color: p.text,
-            ),
-          ),
+  Widget _header(AppPalette p) {
+    final s = S.of(context);
+    final year = album.productionYear ?? 0;
+    return CollectionHeader(
+      cover: CoverArt(
+        size: CollectionHeader.coverSize,
+        radius: CollectionHeader.coverRadius,
+        image: imageService.itemImageOrNull(
+          album,
+          size: CollectionHeader.coverPixels,
         ),
-        const SizedBox(height: 6),
-        albumArtists(
-          RondoText.rowTitle.copyWith(height: 1.35, color: p.text),
-        ),
-        const SizedBox(height: 6),
-        albumDetails(),
-        albumGenres(RondoText.body.copyWith(color: p.muted)),
+      ),
+      title: album.name,
+      titleKey: titleKey,
+      details: [
+        const SizedBox(height: 3),
+        albumArtists(collectionArtistStyle(p)),
+        CollectionInfo([
+          if (year > 0) '$year',
+          ...genres,
+          if (songs.isNotEmpty) s.songCount(songs.length),
+          longLengthLabel(s, albumLength),
+        ]),
         albumRatingStars(
           size: 22,
           spacing: 4,
           padding: const EdgeInsets.only(top: 8),
         ),
       ],
+    );
+  }
+
+  /// There is no button for it in the row of actions.
+  @override
+  List<ContextMenuAction> get firstAlbumActions => [
+    ContextMenuAction(
+      entry: ContextMenuEntry.shuffle,
+      icon: const Icon(Icons.shuffle),
+      label: Text(S.of(context).shuffle),
+      run: () async => shuffleAlbum(),
     ),
+  ];
+
+  @override
+  Widget songRow(LibraryItem song, int position, {required bool current}) =>
+      LibraryCollectionRow(
+        song: song,
+        number: position,
+        current: current,
+        onTap: () => playSong(song),
+        optionsBuilder: (context) => songActions(context, song),
+      );
+
+  @override
+  Widget missingRow({
+    required CatalogTrack track,
+    required int position,
+    required double edgePadding,
+    required bool fullPlayback,
+    required MissingTrackStatus status,
+    required VoidCallback? onTap,
+  }) => CollectionSongRow(
+    leading: SongNumber(position),
+    title: track.title,
+    artists: track.artistName ?? '',
+    length: track.duration,
+    onTap: onTap,
+    // Only while a song is being fetched or a preview plays.
+    button: switch (status) {
+      MissingTrackStatus.loading => const SizedBox.square(
+        dimension: 48,
+        child: Center(child: WaitingRing(size: 16)),
+      ),
+      MissingTrackStatus.playing when !fullPlayback => SizedBox.square(
+        dimension: 48,
+        child: Center(
+          child: RondoIcon(
+            RondoIcons.pause,
+            size: 20,
+            color: AppPalette.from(context).accent,
+          ),
+        ),
+      ),
+      _ => null,
+    },
   );
 }

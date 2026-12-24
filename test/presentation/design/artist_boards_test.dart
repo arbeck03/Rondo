@@ -335,7 +335,7 @@ void main() {
         similarAlbumsProvider.overrideWith((_, _) async => boardAlbums),
       ],
     );
-    expect(find.text('4 songs, 17 min, 2024'), findsOneWidget);
+    expect(find.text('2024, Indie, Ambient, 4 songs, 17 min'), findsOneWidget);
     await boardGolden(tester, 'album');
     await tester.drag(
       find.byType(CustomScrollView).first,

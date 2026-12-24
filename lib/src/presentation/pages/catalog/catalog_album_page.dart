@@ -19,11 +19,11 @@ import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/presentation/pages/artist/artist_parts.dart'
-    show trackTime;
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/length_label.dart';
+import 'package:jplayer/src/presentation/utils/scrolled_away.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/collection_parts.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -651,18 +651,8 @@ class _MobileCatalogAlbumState extends ConsumerState<_MobileCatalogAlbum> {
   }
 
   /// The title fades in above as the large one scrolls away.
-  void _onScroll() {
-    final title =
-        widget.titleKey.currentContext?.findRenderObject() as RenderBox?;
-    final list =
-        widget.controller.position.context.notificationContext
-                ?.findRenderObject()
-            as RenderBox?;
-    if (title == null || list == null || !title.attached) return;
-    final bottom =
-        title.localToGlobal(Offset.zero, ancestor: list).dy + title.size.height;
-    _titleOpacity.value = 1 - (bottom / title.size.height).clamp(0, 1);
-  }
+  void _onScroll() =>
+      _titleOpacity.value = scrolledAway(widget.titleKey, widget.controller);
 
   @override
   void dispose() {
@@ -737,76 +727,37 @@ class _MobileCatalogAlbumState extends ConsumerState<_MobileCatalogAlbum> {
 
   Widget _header(S s, AppPalette p, List<CatalogTrack> tracks) {
     final url = album.coverUrl;
-    final length = lengthLabel(
-      s,
-      tracks.fold(Duration.zero, (sum, track) => sum + track.duration),
-    );
     final genre = album.additionalData['genre'];
-    final details = [
-      if (album.releaseDate?.year case final year?) '$year',
-      if (genre is String && genre.isNotEmpty) genre,
-      if (tracks.isNotEmpty) s.songCount(tracks.length),
-      ?length,
-    ].join(', ');
-    final artist = album.artistName;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 2, 20, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: CoverArt(
-              size: 214,
-              radius: 14,
-              image: url == null ? null : CachedNetworkImageProvider(url),
-            ),
-          ),
-          const SizedBox(height: 22),
-          Semantics(
-            header: true,
-            child: Text(
-              album.title,
-              key: widget.titleKey,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: RondoText.screenTitle.copyWith(
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
-                height: 1.15,
-                letterSpacing: -0.78,
-                color: p.text,
-              ),
-            ),
-          ),
-          if (artist != null && artist.isNotEmpty)
-            Semantics(
-              button: true,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => unawaited(_openArtist(artist)),
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 3, bottom: 1),
-                  child: Text(
-                    artist,
-                    style: RondoText.body.copyWith(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      height: 1.5,
-                      color: p.accent,
-                    ),
-                  ),
-                ),
-              ),
-            )
-          else
-            const SizedBox(height: 4),
-          if (details.isNotEmpty)
-            Text(
-              details,
-              style: RondoText.caption.copyWith(height: 1.5, color: p.muted),
-            ),
-        ],
+    final artist = album.artistName ?? '';
+    return CollectionHeader(
+      cover: CoverArt(
+        size: CollectionHeader.coverSize,
+        radius: CollectionHeader.coverRadius,
+        image: url == null ? null : CachedNetworkImageProvider(url),
       ),
+      title: album.title,
+      titleKey: widget.titleKey,
+      details: [
+        const SizedBox(height: 3),
+        if (artist.isNotEmpty)
+          Semantics(
+            button: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => unawaited(_openArtist(artist)),
+              child: Text(artist, style: collectionArtistStyle(p)),
+            ),
+          ),
+        CollectionInfo([
+          if (album.releaseDate?.year case final year?) '$year',
+          if (genre is String) genre,
+          if (tracks.isNotEmpty) s.songCount(tracks.length),
+          longLengthLabel(
+            s,
+            tracks.fold(Duration.zero, (sum, track) => sum + track.duration),
+          ),
+        ]),
+      ],
     );
   }
 
@@ -1032,88 +983,46 @@ class _MobileTrackRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final p = AppPalette.from(context);
-    final color = current ? p.accent : p.text;
     final press = onToggle ?? onPlay;
-    return InkWell(
+    return CollectionSongRow(
+      minHeight: CollectionSongRow.lowHeight,
+      leading: SongNumber(position, current: current),
+      title: track.title,
+      current: current,
+      marks: [
+        if (songId case final id?) SongSavedMark(id),
+        if (owned)
+          Padding(
+            padding: const EdgeInsets.only(left: 8),
+            child: RondoIcon(
+              RondoIcons.library,
+              size: 16,
+              color: p.muted,
+              semanticLabel: s.inYourLibrary,
+            ),
+          ),
+      ],
+      length: track.duration,
       onTap: onPlay,
       onLongPress: onMenu,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Padding(
-          padding: const EdgeInsets.only(left: 20, right: 8),
-          child: Row(
-            children: [
-              ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 22),
-                child: current
-                    ? RondoIcon(
-                        RondoIcons.chart,
-                        size: 20,
-                        color: p.accent,
-                        semanticLabel: s.playingNow,
-                      )
-                    : Text(
-                        '$position',
-                        style: RondoText.body.copyWith(
-                          fontSize: 15,
-                          color: p.muted,
-                        ),
-                      ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  track.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: RondoText.menuRow.copyWith(color: color),
-                ),
-              ),
-              if (songId case final id?) SongDownloadMark(songId: id),
-              if (owned)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: RondoIcon(
-                    RondoIcons.checkCircle,
-                    size: 16,
-                    color: p.muted,
-                    semanticLabel: s.inYourLibrary,
-                  ),
-                ),
-              if (track.duration > Duration.zero)
-                Padding(
-                  padding: const EdgeInsets.only(left: 6),
-                  child: Text(
-                    trackTime(track.duration),
-                    style: RondoText.label.copyWith(
-                      fontWeight: FontWeight.w400,
-                      color: p.muted,
-                    ),
-                  ),
-                ),
-              if (loading)
-                const SizedBox.square(
-                  dimension: 48,
-                  child: Center(child: WaitingRing(size: 20)),
-                )
-              else if (press != null)
-                RondoIconButton(
-                  icon: playing ? RondoIcons.pause : RondoIcons.play,
-                  label: playing
-                      ? (full ? s.pause : s.stopPreviewNamed(track.title))
-                      : full
-                      ? s.playNamed(track.title)
-                      : s.previewNamed(track.title),
-                  size: 20,
-                  color: p.text,
-                  onPressed: press,
-                )
-              else
-                const SizedBox(width: 12),
-            ],
-          ),
-        ),
-      ),
+      button: loading
+          ? const SizedBox.square(
+              dimension: 48,
+              child: Center(child: WaitingRing(size: 20)),
+            )
+          : press == null
+          ? null
+          : RondoIconButton(
+              icon: playing ? RondoIcons.pause : RondoIcons.play,
+              label: playing
+                  ? (full ? s.pause : s.stopPreviewNamed(track.title))
+                  : full
+                  ? s.playNamed(track.title)
+                  : s.previewNamed(track.title),
+              size: 20,
+              color: p.text,
+              onPressed: press,
+            ),
     );
   }
 }

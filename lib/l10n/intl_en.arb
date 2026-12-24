@@ -7139,5 +7139,30 @@
         "type": "String"
       }
     }
+  },
+  "hoursMinutesLong": "{hours} h {minutes} min",
+  "@hoursMinutesLong": {
+    "description": "How long an album or playlist is: 2 h 51 min.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "addedIn": "added {year}",
+  "@addedIn": {
+    "description": "Beside the artist of a song: the year it came into the library.",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "updatesItself": "Updates itself",
+  "@updatesItself": {
+    "description": "The start of the line under a playlist that is filled by rules."
   }
 }

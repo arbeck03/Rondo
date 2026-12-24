@@ -13144,6 +13144,36 @@ class S {
       args: [name],
     );
   }
+
+  /// `{hours} h {minutes} min`
+  String hoursMinutesLong(int hours, int minutes) {
+    return Intl.message(
+      '$hours h $minutes min',
+      name: 'hoursMinutesLong',
+      desc: 'How long an album or playlist is: 2 h 51 min.',
+      args: [hours, minutes],
+    );
+  }
+
+  /// `added {year}`
+  String addedIn(String year) {
+    return Intl.message(
+      'added $year',
+      name: 'addedIn',
+      desc: 'Beside the artist of a song: the year it came into the library.',
+      args: [year],
+    );
+  }
+
+  /// `Updates itself`
+  String get updatesItself {
+    return Intl.message(
+      'Updates itself',
+      name: 'updatesItself',
+      desc: 'The start of the line under a playlist that is filled by rules.',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

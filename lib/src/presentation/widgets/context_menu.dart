@@ -67,6 +67,7 @@ enum ContextMenuEntry {
   pin,
   editCover,
   editSmartRules,
+  refreshSmart,
   saveSmartAsPlaylist,
   deleteSmartPlaylist,
   addToLibrary,
@@ -256,6 +257,7 @@ class ContextMenuAction {
     ContextMenuEntry.pin => RondoIcons.pin,
     ContextMenuEntry.editCover => RondoIcons.edit,
     ContextMenuEntry.editSmartRules => RondoIcons.sliders,
+    ContextMenuEntry.refreshSmart => RondoIcons.refresh,
     ContextMenuEntry.saveSmartAsPlaylist => RondoIcons.playlist,
     ContextMenuEntry.showFullAlbum => RondoIcons.list,
     ContextMenuEntry.rate => RondoIcons.star,
@@ -569,6 +571,7 @@ List<ContextMenuAction> contextMenuActions(
           ContextMenuEntry.deletePlaylist =>
             canDeletePlaylist(item) ? actions.deletePlaylist() : null,
           ContextMenuEntry.order ||
+          ContextMenuEntry.refreshSmart ||
           ContextMenuEntry.removeFromQueue ||
           ContextMenuEntry.removeFromPlaylist ||
           ContextMenuEntry.addToLibrary ||
@@ -805,7 +808,11 @@ Future<void> showContextMenuSheet(
   // One or two would be stretched to the whole width; those stay rows.
   // An artist's menu is rows only (board `ArtistMenu`).
   if (tiles.length < 3 ||
-      actions.any((action) => action.entry == ContextMenuEntry.shuffle)) {
+      actions.any((action) => action.entry == ContextMenuEntry.shuffle) &&
+          // An album's has Shuffle too, and the way to its artist.
+          !actions.any(
+            (action) => action.entry == ContextMenuEntry.goToArtist,
+          )) {
     tiles = const [];
   }
   final rows = [

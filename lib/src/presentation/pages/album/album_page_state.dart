@@ -268,25 +268,37 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   Widget _songRow(LibraryItem song, int position) => ValueListenableBuilder(
     valueListenable: playingSongId,
-    builder: (context, songId, other) => SongRowView(
-      song: song,
-      isPlaying: song.id == songId,
-      onTap: (song) => ref
-          .read(playbackProvider.notifier)
-          .play(song, songs, album, sourceId: album.id),
-      position: position,
-      edgePadding: edgePadding,
-      onLikePressed: onSongLikePressed,
-      onRatingChanged: _onSongRated,
-      optionsBuilder: (context) => contextMenuActions(
+    builder: (context, songId, other) =>
+        songRow(song, position, current: song.id == songId),
+  );
+
+  /// One song of the library; a phone draws its own.
+  Widget songRow(LibraryItem song, int position, {required bool current}) =>
+      SongRowView(
+        song: song,
+        isPlaying: current,
+        onTap: playSong,
+        position: position,
+        edgePadding: edgePadding,
+        onLikePressed: onSongLikePressed,
+        onRatingChanged: _onSongRated,
+        optionsBuilder: (context) => songActions(context, song),
+      );
+
+  void playSong(LibraryItem song) => unawaited(
+    ref
+        .read(playbackProvider.notifier)
+        .play(song, songs, album, sourceId: album.id),
+  );
+
+  List<ContextMenuAction> songActions(BuildContext context, LibraryItem song) =>
+      contextMenuActions(
         context,
         ref,
         song,
         scope: ContextMenuScope.albumPage,
         onLike: onSongLikePressed,
-      ),
-    ),
-  );
+      );
 
   /// The "Show full album" entry of the album's menu, or "Show only my
   /// songs" while it is shown whole. None offline or without a catalogue.
@@ -459,7 +471,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final previews = ref.watch(settingProvider(AppSetting.catalogPreviews));
     final preview = ref.watch(catalogPreviewProvider);
     final lookingUp = ref.watch(externalPlaybackProvider);
-    return MissingTrackRow(
+    return missingRow(
       track: track,
       position: position,
       edgePadding: edgePadding,
@@ -482,6 +494,23 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           : null,
     );
   }
+
+  /// One song the library lacks; a phone draws its own.
+  Widget missingRow({
+    required CatalogTrack track,
+    required int position,
+    required double edgePadding,
+    required bool fullPlayback,
+    required MissingTrackStatus status,
+    required VoidCallback? onTap,
+  }) => MissingTrackRow(
+    track: track,
+    position: position,
+    edgePadding: edgePadding,
+    fullPlayback: fullPlayback,
+    status: status,
+    onTap: onTap,
+  );
 
   Widget _discHeader(DiscSection section) {
     final coverArt = section.coverArt;
@@ -608,6 +637,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       return Text(album.albumArtist ?? '', style: style);
     }
     return Wrap(
+      // A name wider than the page goes on in the next line.
       children: artists.indexed.map((entry) {
         final (index, a) = entry;
         final link = ClickableWidget(
@@ -628,7 +658,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            link,
+            Flexible(child: link),
             Text(', ', style: style),
           ],
         );
@@ -649,12 +679,14 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     );
   }
 
+  Duration get albumLength => album.duration > Duration.zero
+      ? album.duration
+      : songs.fold(Duration.zero, (sum, song) => sum + song.duration);
+
   /// "10 songs, 42 min, 2024".
   Widget albumDetails() {
     final s = S.of(context);
-    final length = album.duration > Duration.zero
-        ? album.duration
-        : songs.fold(Duration.zero, (sum, song) => sum + song.duration);
+    final length = albumLength;
     return Text(
       [
         if (songs.isNotEmpty) s.songCount(songs.length),
@@ -686,7 +718,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
               label: s.shuffle,
               icon: RondoIcons.shuffle,
               expand: true,
-              onPressed: busy ? null : _shuffleAlbum,
+              onPressed: busy ? null : shuffleAlbum,
             ),
           ),
         ),
@@ -695,7 +727,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     );
   }
 
-  void _shuffleAlbum() {
+  void shuffleAlbum() {
     final playback = ref.read(setPlaybackProvider.notifier);
     playback
         .shufflePlay(
@@ -705,6 +737,9 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         .ignore();
   }
 
+  /// What the menu of the album starts with.
+  List<ContextMenuAction> get firstAlbumActions => const [];
+
   Widget albumMenuButton() => ContextMenuButton(
     color: AppPalette.from(context).text,
     header: ContextMenuHeader(
@@ -713,6 +748,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       image: albumCover,
     ),
     actionsBuilder: (context) => [
+      ...firstAlbumActions,
       ?fullAlbumAction(),
       ?downloadMissingAction(),
       ...contextMenuActions(

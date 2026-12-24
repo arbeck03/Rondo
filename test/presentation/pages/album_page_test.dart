@@ -11,11 +11,11 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/presentation/pages/album/album_page.dart';
+import 'package:jplayer/src/presentation/widgets/collection_parts.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/base_url_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/src/presentation/pages/album/missing_track_row.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../app_wrapper.dart';
@@ -36,6 +36,11 @@ void _usePhoneScreen(WidgetTester tester) {
     ..devicePixelRatio = 3;
   addTearDown(tester.view.reset);
 }
+
+/// The rows of songs the library lacks: those without a menu.
+final Finder _missingRows = find.byWidgetPredicate(
+  (widget) => widget is CollectionSongRow && widget.onLongPress == null,
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -226,7 +231,7 @@ void main() {
       await widgetTester.pump(Duration.zero);
       await widgetTester.pump(Duration.zero);
 
-      expect(find.text('Rock, Shoegaze'), findsOneWidget);
+      expect(find.textContaining('Rock, Shoegaze'), findsOneWidget);
     });
 
     testWidgets(
@@ -247,7 +252,7 @@ void main() {
         await widgetTester.pumpWidget(getWidgetUT(album: mockAlbum));
         await widgetTester.pump(Duration.zero);
         final songUT = mockSongs.items.first;
-        final songFinder = find.byType(SongRowView);
+        final songFinder = find.byType(LibraryCollectionRow);
         expect(songFinder, findsWidgets);
         expect(
           find.descendant(
@@ -341,7 +346,7 @@ void main() {
 
         expect(
           find.descendant(
-            of: find.byType(SongRowView),
+            of: find.byType(LibraryCollectionRow),
             matching: find.text(mockDownloadedSongs.first.item.name),
           ),
           findsOneWidget,
@@ -360,7 +365,7 @@ void main() {
         await widgetTester.pump(Duration.zero);
 
         expect(find.text('This one is on your server'), findsOneWidget);
-        expect(find.byType(SongRowView), findsNothing);
+        expect(find.byType(LibraryCollectionRow), findsNothing);
         expect(find.byKey(keys.downloadButton), findsNothing);
         verifyNever(() => mockGetSongs(albumId: mockAlbum.id));
       },
@@ -501,7 +506,7 @@ void main() {
           ),
         );
         await widgetTester.pumpAndSettle();
-        expect(find.byType(MissingTrackRow), findsNothing);
+        expect(_missingRows, findsNothing);
 
         await widgetTester.tap(
           find.byTooltip('Options for ${mockAlbum.name}').first,
@@ -512,7 +517,7 @@ void main() {
 
         expect(asked?.title, mockAlbum.name);
         expect(asked?.songCount, mockSongs.items.length);
-        expect(find.byType(MissingTrackRow), findsOneWidget);
+        expect(_missingRows, findsOneWidget);
         expect(find.text('A song the library lacks'), findsOneWidget);
         expect(find.textContaining('1 of 2 songs'), findsOneWidget);
 
@@ -529,7 +534,7 @@ void main() {
         await frames();
         await widgetTester.tap(find.text('Show only my songs'));
         await frames();
-        expect(find.byType(MissingTrackRow), findsNothing);
+        expect(_missingRows, findsNothing);
       },
     );
   });
