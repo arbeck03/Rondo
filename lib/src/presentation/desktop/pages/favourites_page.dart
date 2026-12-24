@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -139,6 +140,9 @@ class _DeskFavouritesPageState extends ConsumerState<DeskFavouritesPage> {
                             ? s.favouritesNeedConnection
                             : s.noFavouritesYet,
                         message: offline ? null : s.noFavouritesMessage,
+                        actionLabel: offline ? null : s.goToYourLibrary,
+                        actionIcon: DeskIcons.browse,
+                        onAction: () => context.go(DeskSection.browse.path),
                       ),
                     ),
                   if (albums.isNotEmpty)

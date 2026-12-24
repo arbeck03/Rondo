@@ -1,13 +1,20 @@
 import 'dart:async';
-
+import 'dart:io';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/main.dart';
 import 'package:jplayer/src/config/app_identity.dart';
+import 'package:jplayer/src/core/diagnostics/device_log.dart';
+import 'package:jplayer/src/core/update/update_check.dart';
 import 'package:jplayer/src/presentation/design/brand.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
+import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/dialog.dart';
+import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/pages/queue_cache_page.dart';
@@ -15,59 +22,213 @@ import 'package:jplayer/src/presentation/pages/settings/changelog_sheet.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// `D-SetAbout`'s lower half: the app, its licence and source, the
-/// changelog and the queue cache. There is no Privacy group: Rondo collects
-/// no analytics or crash reports.
-class AboutSection extends StatelessWidget {
+/// The app: its version and updates, what changed, where it comes from, and
+/// what helps when something is wrong. Rondo collects no analytics or crash
+/// reports.
+class AboutSection extends ConsumerWidget {
   const AboutSection({super.key});
 
+  static Future<void> _openLogFolder(BuildContext context) async {
+    final s = S.of(context);
+    final log = DeviceLog.current;
+    var opened = false;
+    if (log != null) {
+      await log.flush();
+      opened = await launchUrl(
+        Uri.directory((await log.directory).path),
+      ).catchError((Object _) => false);
+    }
+    if (!opened && context.mounted) {
+      showDeskToast(context, s.couldNotOpenFolder);
+    }
+  }
+
+  /// Saves the log (and the one before it) as one file the user can attach
+  /// to an issue or an email.
+  static Future<void> _saveLog(BuildContext context) async {
+    final s = S.of(context);
+    final log = DeviceLog.current;
+    if (log == null) return;
+    await log.flush();
+    final location = await getSaveLocation(
+      suggestedName: 'rondo-log.txt',
+      confirmButtonText: s.save,
+    );
+    if (location == null) return;
+    try {
+      final files = await log.files();
+      final buffer = StringBuffer();
+      // Oldest first, so the log reads in order.
+      for (final file in files.reversed) {
+        if (file.existsSync()) buffer.write(await file.readAsString());
+      }
+      await File(location.path).writeAsString(buffer.toString());
+      if (context.mounted) showDeskToast(context, s.logSaved);
+    } on Object catch (error) {
+      if (context.mounted) showDeskToast(context, s.couldNotSaveLog('$error'));
+    }
+  }
+
+  static void _launch(String url) => unawaited(
+    launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+  );
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
     final palette = AppPalette.from(context);
     final build = appInfo.buildNumber;
-    final version = build.isEmpty
-        ? s.versionLabel(appInfo.version)
-        : s.versionLabel('${appInfo.version} ($build)');
+    final update = updateCheckAvailable ? ref.watch(updateCheckProvider) : null;
+    final checker = updateCheckAvailable
+        ? ref.read(updateCheckProvider.notifier)
+        : null;
+    final chevron = DeskIcon(
+      DeskIcons.chevronRight,
+      size: 18,
+      color: palette.muted,
+    );
+    final external = DeskIcon(
+      DeskIcons.external,
+      size: 18,
+      color: palette.muted,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DeskSettingsGroup(
-          label: AppIdentity.name,
-          children: [
-            DeskSettingsRow(
-              leading: RondoMark(size: 22, color: palette.accent),
-              title: AppIdentity.name,
-              subtitle: [version, s.forkOfJellyBox, 'AGPL-3.0'].join(' · '),
-              trailing: DeskRowButton(
-                label: s.sourceCode,
-                onPressed: () => unawaited(
-                  launchUrl(
-                    Uri.parse(AppIdentity.projectUrl),
-                    mode: LaunchMode.externalApplication,
-                  ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6, bottom: 20),
+          child: Row(
+            spacing: 20,
+            children: [
+              RondoMark(size: 76, color: palette.text),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 3,
+                  children: [
+                    Text(
+                      s.rondoForDesktop,
+                      style: DeskText.sectionTitle.copyWith(
+                        fontSize: 22,
+                        color: palette.text,
+                      ),
+                    ),
+                    Text(
+                      [
+                        if (build.isEmpty)
+                          s.versionLabel(appInfo.version)
+                        else
+                          s.versionBuild(appInfo.version, build),
+                        ?switch (update?.status) {
+                          UpdateCheckStatus.checking => s.checking,
+                          UpdateCheckStatus.upToDate => s.newestVersion,
+                          UpdateCheckStatus.failed => s.couldNotCheckForUpdates,
+                          UpdateCheckStatus.available => s.updateAvailable(
+                            update!.update!.version,
+                          ),
+                          _ => null,
+                        },
+                      ].join('. '),
+                      style: DeskText.body.copyWith(
+                        fontWeight: FontWeight.w400,
+                        height: 1.45,
+                        color: palette.muted,
+                      ),
+                    ),
+                  ],
                 ),
+              ),
+              if (update != null)
+                if (update.status == UpdateCheckStatus.available)
+                  PillButton(
+                    label: s.download,
+                    style: PillStyle.primary,
+                    height: 40,
+                    onPressed: () => _launch('${update.update!.url}'),
+                  )
+                else
+                  PillButton(
+                    label: s.checkNow,
+                    height: 40,
+                    onPressed: update.status == UpdateCheckStatus.checking
+                        ? null
+                        : () => unawaited(checker!.check()),
+                  ),
+            ],
+          ),
+        ),
+        DeskSettingsGroup(
+          children: [
+            if (update != null)
+              DeskSettingsRow(
+                title: s.tellAboutVersions,
+                subtitle: s.tellAboutVersionsHint,
+                trailing: DeskSwitch(
+                  value: update.automatic,
+                  label: s.tellAboutVersions,
+                  onChanged: (on) =>
+                      unawaited(checker!.setAutomatic(automatic: on)),
+                ),
+              ),
+            DeskSettingsRow(
+              title: s.whatChanged,
+              trailing: chevron,
+              onPressed: () => unawaited(_showChangelog(context)),
+            ),
+            DeskSettingsRow(
+              title: s.sourceCode,
+              subtitle: '${s.forkOfJellyBox}, AGPL-3.0',
+              trailing: external,
+              onPressed: () => _launch(AppIdentity.projectUrl),
+            ),
+            DeskSettingsRow(
+              title: s.licences,
+              trailing: chevron,
+              onPressed: () => showLicensePage(
+                context: context,
+                applicationName: AppIdentity.name,
+                applicationVersion: appInfo.version,
               ),
             ),
           ],
         ),
         settingsGroupGap,
         DeskSettingsGroup(
-          label: s.app,
+          label: s.ifSomethingIsWrong,
           children: [
             DeskSettingsRow(
-              title: s.changelog,
+              title: s.appLog,
+              subtitle: s.appLogHint,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  DeskRowButton(
+                    label: s.saveCopy,
+                    onPressed: () => unawaited(_saveLog(context)),
+                  ),
+                  DeskRowButton(
+                    label: s.openFolder,
+                    icon: DeskIcons.folder,
+                    onPressed: () => unawaited(_openLogFolder(context)),
+                  ),
+                ],
+              ),
+            ),
+            DeskSettingsRow(
+              title: s.tellUsOnGithub,
+              subtitle: s.tellUsOnGithubHint,
               trailing: DeskRowButton(
-                label: s.open,
-                onPressed: () => unawaited(_showChangelog(context)),
+                label: s.newIssue,
+                icon: DeskIcons.external,
+                onPressed: () =>
+                    _launch('${AppIdentity.projectUrl}/issues/new'),
               ),
             ),
             DeskSettingsRow(
               title: s.queueCache,
-              trailing: DeskRowButton(
-                label: s.open,
-                onPressed: () => unawaited(_showQueueCache(context)),
-              ),
+              trailing: chevron,
+              onPressed: () => unawaited(_showQueueCache(context)),
             ),
           ],
         ),

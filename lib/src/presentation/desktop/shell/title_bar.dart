@@ -83,6 +83,24 @@ class DeskTitleBar extends StatelessWidget {
                 onDoubleTap: window.toggleMaximise,
               ),
             ),
+          if (history == null)
+            Positioned(
+              left: left > 0 ? left + 18 : 26,
+              top: 0,
+              bottom: 0,
+              child: IgnorePointer(
+                child: Row(
+                  spacing: 10,
+                  children: [
+                    if (left == 0) RondoMark(size: 28, color: palette.text),
+                    Text(
+                      'Rondo',
+                      style: DeskText.brand.copyWith(color: palette.text),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           if (history case final history?) ...[
             // The mark and name; window buttons on the left take the mark's
             // place. Clicks fall through to the drag area.

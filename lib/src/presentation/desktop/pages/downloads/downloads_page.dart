@@ -1,6 +1,6 @@
 import 'dart:async';
-import 'dart:math' as math;
 
+import 'package:jplayer/src/presentation/desktop/pages/downloads/storage_bar.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/on_the_way.dart';
@@ -469,7 +469,7 @@ class _SavedRow extends ConsumerWidget {
       title: s.removeDownloadOf(saved.item.name),
       message: s.removeDownloadMessage,
       confirmLabel: s.remove,
-      cancelLabel: s.cancel,
+      cancelLabel: s.keepIt,
     );
     if (confirmed) await onDelete();
   }
@@ -825,23 +825,6 @@ class _StorageCardState extends ConsumerState<_StorageCard> {
     final root = _root;
     final moving = ref.watch(downloadFolderMovingProvider);
     final lists = widget.bytes - widget.byYou;
-    Widget legend(Color color, String label, int bytes) => Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 10,
-      children: [
-        Container(
-          width: 12,
-          height: 12,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        Text(label, style: DeskText.menu.copyWith(color: palette.text)),
-        Text(
-          downloadSize(bytes),
-          style: DeskText.menu.copyWith(color: palette.muted),
-        ),
-      ],
-    );
-    final grey = Color.lerp(palette.raised, palette.muted, 0.8)!;
     return _Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -869,41 +852,7 @@ class _StorageCardState extends ConsumerState<_StorageCard> {
             ],
           ),
           const SizedBox(height: 16),
-          ExcludeSemantics(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(7),
-              child: Container(
-                height: 14,
-                color: palette.dim,
-                child: widget.bytes == 0
-                    ? null
-                    : Row(
-                        spacing: 3,
-                        children: [
-                          if (widget.byYou > 0)
-                            Expanded(
-                              flex: math.max(
-                                1,
-                                widget.byYou * 1000 ~/ widget.bytes,
-                              ),
-                              child: ColoredBox(
-                                color: palette.text,
-                                child: const SizedBox.expand(),
-                              ),
-                            ),
-                          if (lists > 0)
-                            Expanded(
-                              flex: math.max(1, lists * 1000 ~/ widget.bytes),
-                              child: ColoredBox(
-                                color: grey,
-                                child: const SizedBox.expand(),
-                              ),
-                            ),
-                        ],
-                      ),
-              ),
-            ),
-          ),
+          DeskStorageBar(parts: [widget.byYou, lists]),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -914,9 +863,17 @@ class _StorageCardState extends ConsumerState<_StorageCard> {
                         spacing: 22,
                         runSpacing: 6,
                         children: [
-                          legend(palette.text, s.savedByYou, widget.byYou),
+                          DeskStorageLegend(
+                            index: 0,
+                            label: s.savedByYou,
+                            bytes: widget.byYou,
+                          ),
                           if (lists > 0)
-                            legend(grey, s.savedByPlaylists, lists),
+                            DeskStorageLegend(
+                              index: 1,
+                              label: s.savedByPlaylists,
+                              bytes: lists,
+                            ),
                         ],
                       ),
               ),

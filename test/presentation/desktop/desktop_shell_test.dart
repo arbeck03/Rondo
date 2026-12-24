@@ -20,6 +20,7 @@ import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/fields.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/desktop_app.dart';
+import 'package:jplayer/src/presentation/desktop/pages/settings/settings_page.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';
 import 'package:jplayer/src/presentation/desktop/shell/sidebar.dart';
 import 'package:jplayer/src/presentation/desktop/shell/stage_view.dart';
@@ -29,6 +30,7 @@ import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../provider_container.dart';
@@ -262,7 +264,7 @@ void main() {
     expect(find.text('Drift'), findsOneWidget);
     await chord(tester, LogicalKeyboardKey.comma);
     expect(title('Settings'), findsOneWidget);
-    expect(find.text('Servers'), findsOneWidget);
+    expect(find.text('Servers'), findsNWidgets(2));
 
     await chord(tester, LogicalKeyboardKey.keyJ);
     expect(container.read(nowPanelProvider), NowTab.queue);
@@ -277,6 +279,54 @@ void main() {
     verify(controls.next).called(1);
     await chord(tester, LogicalKeyboardKey.arrowUp);
     expect(container.read(volumeProvider).level, closeTo(0.55, 0.001));
+  });
+
+  setUpAll(
+    () => appInfo = PackageInfo(
+      appName: 'Rondo',
+      packageName: 'org.arbeck03.rondo',
+      version: '1.0.0',
+      buildNumber: '1',
+    ),
+  );
+
+  for (final size in const [Size(1440, 900), Size(1120, 700)]) {
+    testWidgets('every page of Settings opens at ${size.width.round()}', (
+      tester,
+    ) async {
+      await pumpApp(tester, size: size);
+      await chord(tester, LogicalKeyboardKey.comma);
+      for (final name in [
+        'Sound',
+        'Quality and storage',
+        'Look',
+        'Connections',
+        'Desktop',
+        'About',
+      ]) {
+        await tester.tap(find.text(name).first);
+        await tester.pumpAndSettle();
+        expect(find.text(name), findsNWidgets(2), reason: name);
+        expect(tester.takeException(), isNull, reason: name);
+      }
+    });
+  }
+
+  testWidgets('Settings finds a setting and opens its page', (tester) async {
+    await pumpApp(tester);
+    await chord(tester, LogicalKeyboardKey.comma);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(DeskSettingsPage),
+        matching: find.byType(TextField),
+      ),
+      'lyr siz',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Lyrics text size'), findsOneWidget);
+    await tester.tap(find.text('Lyrics text size'));
+    await tester.pumpAndSettle();
+    expect(find.text('Play through'), findsOneWidget);
   });
 
   testWidgets('search opens a dropdown, remembers a query and runs it', (

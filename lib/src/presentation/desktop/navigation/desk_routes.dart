@@ -60,39 +60,29 @@ enum DeskBrowse {
 }
 
 enum DeskSettingsSection {
-  servers,
-  connection,
-  home,
-  interface,
-  player,
-  integrations,
-  desktop,
-  support,
-  about;
+  servers(DeskIcons.server),
+  sound(DeskIcons.volume),
+  quality(DeskIcons.download),
+  look(DeskIcons.eye),
+  home(DeskIcons.home),
+  connections(DeskIcons.plug),
+  desktop(DeskIcons.monitor),
+  about(DeskIcons.info);
+
+  const DeskSettingsSection(this.icon);
+
+  final DeskIcons icon;
 
   String get path => '/settings/$name';
 
-  DeskIcons get icon => switch (this) {
-    servers => DeskIcons.server,
-    connection => DeskIcons.chain,
-    home => DeskIcons.home,
-    interface => DeskIcons.browse,
-    player => DeskIcons.playback,
-    integrations => DeskIcons.openOut,
-    desktop => DeskIcons.monitor,
-    support => DeskIcons.chat,
-    about => DeskIcons.info,
-  };
-
   String label(S s) => switch (this) {
     servers => s.settingsServers,
-    connection => s.settingsConnection,
+    sound => s.settingsSound,
+    quality => s.settingsQuality,
+    look => s.look,
     home => s.settingsHome,
-    interface => s.settingsInterface,
-    player => s.settingsPlayer,
-    integrations => s.settingsIntegrations,
+    connections => s.settingsConnections,
     desktop => s.settingsDesktop,
-    support => s.settingsSupport,
     about => s.settingsAbout,
   };
 }

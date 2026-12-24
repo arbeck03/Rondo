@@ -10,6 +10,7 @@ import 'package:jplayer/src/data/services/server_discovery_service.dart';
 import 'package:jplayer/src/data/services/server_probe_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/fields.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/auth_gate.dart';
 import 'package:jplayer/src/presentation/desktop/pages/library_page.dart';
@@ -122,17 +123,44 @@ void main() {
       matching: find.byType(TextField),
     );
 
-    testWidgets('asks for the address and login before trying', (
-      tester,
-    ) async {
+    Future<void> next(WidgetTester tester) async {
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('asks for the address, then for the name', (tester) async {
+      when(() => probe.discover(any())).thenAnswer((_) async => null);
       await pump(tester, const DeskSignInPage(), overrides());
-      await tester.tap(find.text('Sign in'));
+      await next(tester);
+      expect(find.text('Type your server’s address'), findsOneWidget);
+      verifyNever(() => probe.discover(any()));
+
+      await tester.enterText(field('Its address'), 'music.example.com');
+      await next(tester);
+      await tester.tap(find.widgetWithText(PillButton, 'Sign in'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Server URL and login are required'), findsOneWidget);
+      expect(find.text('Type your name'), findsOneWidget);
       verifyNever(
         () => auth.login(any(), serverType: any(named: 'serverType')),
       );
+    });
+
+    testWidgets('goes back to an address nothing answers at', (tester) async {
+      when(() => probe.discover(any())).thenAnswer((_) async => null);
+      when(
+        () => auth.login(any(), serverType: any(named: 'serverType')),
+      ).thenAnswer((_) async => AuthNotifier.serverUnreachableError);
+      await pump(tester, const DeskSignInPage(), overrides());
+      await tester.enterText(field('Its address'), 'music.example.com');
+      await next(tester);
+      await tester.enterText(field('Name'), 'anna');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Where is your music?'), findsOneWidget);
+      expect(find.text(AuthNotifier.serverUnreachableError), findsOneWidget);
+      expect(find.text('music.example.com'), findsOneWidget);
     });
 
     testWidgets('shows the server error under the form', (tester) async {
@@ -142,8 +170,9 @@ void main() {
       ).thenAnswer((_) async => 'Wrong login or password');
       await pump(tester, const DeskSignInPage(), overrides());
 
-      await tester.enterText(field('Server URL'), 'music.example.com');
-      await tester.enterText(field('Login'), 'anna');
+      await tester.enterText(field('Its address'), 'music.example.com');
+      await next(tester);
+      await tester.enterText(field('Name'), 'anna');
       await tester.enterText(field('Password'), 'secret');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
@@ -168,18 +197,21 @@ void main() {
       ).thenThrow(PlatformException(code: 'keychain', message: 'refused'));
       await pump(tester, const DeskSignInPage(), overrides());
 
-      await tester.enterText(field('Server URL'), 'music.example.com');
-      await tester.enterText(field('Login'), 'anna');
+      await tester.enterText(field('Its address'), 'music.example.com');
+      await next(tester);
+      await tester.enterText(field('Name'), 'anna');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
 
       expect(find.textContaining('refused'), findsOneWidget);
-      expect(find.text('Sign in'), findsOneWidget);
+      expect(find.widgetWithText(PillButton, 'Sign in'), findsOneWidget);
     });
   });
 
   group('Select library', () {
-    testWidgets('opens the library chosen with Continue', (tester) async {
+    testWidgets('opens the library chosen with Start listening', (
+      tester,
+    ) async {
       final library = _Library();
       await pump(tester, const DeskLibraryPage(), [
         librariesProvider.overrideWith(
@@ -191,7 +223,7 @@ void main() {
       expect(find.text('Music'), findsOneWidget);
       await tester.tap(find.text('Vinyl rips'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Continue'));
+      await tester.tap(find.text('Start listening'));
       await tester.pumpAndSettle();
 
       expect(library.chosen?.id, 'b');

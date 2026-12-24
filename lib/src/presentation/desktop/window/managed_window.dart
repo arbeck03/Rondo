@@ -129,7 +129,7 @@ class ManagedWindow extends DesktopWindow with WindowListener {
   var _mini = false;
 
   /// The compact mini player; taller shows the cover view.
-  static const miniSize = Size(420, 92);
+  static const miniSize = Size(400, 84);
   static const miniMinimum = Size(340, 80);
 
   @override

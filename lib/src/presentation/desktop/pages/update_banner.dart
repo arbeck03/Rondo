@@ -10,7 +10,7 @@ import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// `D-States`' Home notice: a newer version is out, with Download and
+/// Home's notice that a newer version is out, with Download and
 /// close. Closing hides it until the next version.
 class DeskUpdateBanner extends ConsumerWidget {
   const DeskUpdateBanner({super.key});
@@ -28,29 +28,25 @@ class DeskUpdateBanner extends ConsumerWidget {
         container: true,
         liveRegion: true,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(18, 10, 10, 10),
+          padding: const EdgeInsets.fromLTRB(22, 14, 14, 14),
           decoration: BoxDecoration(
-            color: palette.selection,
-            borderRadius: BorderRadius.circular(DeskRadius.card - 2),
-            border: Border.all(color: palette.selectionLine),
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(DeskRadius.card),
           ),
           child: Row(
-            spacing: 14,
+            spacing: 18,
             children: [
-              DeskIcon(DeskIcons.download, size: 18, color: palette.accent),
+              DeskIcon(DeskIcons.download, size: 24, color: palette.text),
               Expanded(
                 child: Text(
                   s.versionIsAvailable(update.version),
-                  style: DeskText.menu.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: palette.text,
-                  ),
+                  style: DeskText.playing.copyWith(color: palette.text),
                 ),
               ),
               PillButton(
                 label: s.download,
                 style: PillStyle.primary,
-                height: 32,
+                height: 40,
                 onPressed: () => unawaited(
                   launchUrl(update.url, mode: LaunchMode.externalApplication),
                 ),
@@ -58,8 +54,8 @@ class DeskUpdateBanner extends ConsumerWidget {
               DeskIconButton(
                 icon: DeskIcons.close,
                 label: s.close,
-                size: 32,
-                iconSize: 15,
+                size: 40,
+                iconSize: 18,
                 color: palette.muted,
                 onPressed: () => unawaited(
                   ref.read(updateCheckProvider.notifier).dismiss(),

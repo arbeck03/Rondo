@@ -1,12 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:io' show Platform;
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:jplayer/generated/l10n.dart';
-import 'package:jplayer/main.dart';
-import 'package:jplayer/src/core/update/update_check.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
@@ -15,7 +13,6 @@ import 'package:jplayer/src/presentation/desktop/pages/settings/settings_control
 import 'package:jplayer/src/presentation/desktop/system/desktop_settings.dart';
 import 'package:jplayer/src/presentation/desktop/system/launch_at_login.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 /// The keys of [activator] as the key caps show them: "⌘", "⇧", "K".
 List<String> shortcutKeys(SingleActivator activator, {required bool mac}) {
@@ -42,8 +39,7 @@ List<String> shortcutKeys(SingleActivator activator, {required bool mac}) {
   ];
 }
 
-/// `D-SetDesktop`: keyboard shortcuts and updates. The window and system
-/// rows come with the OS integration milestone.
+/// The window, the system and the keyboard.
 class DesktopSection extends ConsumerWidget {
   const DesktopSection({super.key});
 
@@ -93,16 +89,10 @@ class DesktopSection extends ConsumerWidget {
           child: Text(
             mac ? s.shortcutsNoteMac : s.shortcutsNote,
             style: DeskText.caption.copyWith(
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
               color: AppPalette.from(context).muted,
             ),
           ),
         ),
-        if (updateCheckAvailable) ...[
-          settingsGroupGap,
-          const _UpdatesGroup(),
-        ],
       ],
     );
   }
@@ -120,8 +110,8 @@ class _ShortcutGrid extends StatelessWidget {
       label: '${row.$1}: ${row.$2.join(' ')}',
       excludeSemantics: true,
       child: Container(
-        height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 18),
+        height: 42,
+        padding: const EdgeInsets.symmetric(horizontal: 24),
         child: Row(
           children: [
             Expanded(
@@ -131,7 +121,7 @@ class _ShortcutGrid extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: DeskText.body.copyWith(
                   fontSize: 14,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: palette.text,
                 ),
               ),
@@ -150,27 +140,20 @@ class _ShortcutGrid extends StatelessWidget {
       decoration: BoxDecoration(
         color: palette.surface,
         borderRadius: BorderRadius.circular(DeskRadius.card),
-        border: Border.all(color: palette.raised),
       ),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Column(
         children: [
           for (var i = 0; i < rows.length; i += 2)
-            Container(
-              decoration: BoxDecoration(
-                border: i == 0
-                    ? null
-                    : Border(top: BorderSide(color: palette.raised)),
-              ),
-              child: Row(
-                children: [
-                  Expanded(child: cell(rows[i])),
-                  Expanded(
-                    child: i + 1 < rows.length
-                        ? cell(rows[i + 1])
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ),
+            Row(
+              children: [
+                Expanded(child: cell(rows[i])),
+                Expanded(
+                  child: i + 1 < rows.length
+                      ? cell(rows[i + 1])
+                      : const SizedBox.shrink(),
+                ),
+              ],
             ),
         ],
       ),
@@ -178,64 +161,6 @@ class _ShortcutGrid extends StatelessWidget {
   }
 }
 
-class _UpdatesGroup extends ConsumerWidget {
-  const _UpdatesGroup();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = S.of(context);
-    final update = ref.watch(updateCheckProvider);
-    final checker = ref.read(updateCheckProvider.notifier);
-    final version = s.versionLabel(appInfo.version);
-    return DeskSettingsGroup(
-      label: s.updates,
-      children: [
-        DeskSettingsRow(
-          title: s.checkForUpdates,
-          subtitle: version,
-          trailing: DeskSwitch(
-            value: update.automatic,
-            label: s.checkForUpdates,
-            onChanged: (on) => unawaited(checker.setAutomatic(automatic: on)),
-          ),
-        ),
-        DeskSettingsRow(
-          title: switch (update.status) {
-            UpdateCheckStatus.available => s.updateAvailable(
-              update.update!.version,
-            ),
-            _ => s.checkNow,
-          },
-          subtitle: switch (update.status) {
-            UpdateCheckStatus.checking => s.checking,
-            UpdateCheckStatus.upToDate => s.upToDate,
-            UpdateCheckStatus.failed => s.couldNotCheckForUpdates,
-            _ => null,
-          },
-          trailing: update.status == UpdateCheckStatus.available
-              ? DeskRowButton(
-                  label: s.download,
-                  primary: true,
-                  onPressed: () => unawaited(
-                    launchUrl(
-                      update.update!.url,
-                      mode: LaunchMode.externalApplication,
-                    ),
-                  ),
-                )
-              : DeskRowButton(
-                  label: s.check,
-                  onPressed: update.status == UpdateCheckStatus.checking
-                      ? null
-                      : () => unawaited(checker.check()),
-                ),
-        ),
-      ],
-    );
-  }
-}
-
-/// `D-SetDesktop`'s Window group.
 class _WindowGroup extends ConsumerWidget {
   const _WindowGroup();
 
@@ -245,14 +170,12 @@ class _WindowGroup extends ConsumerWidget {
     final settings = ref.watch(desktopSettingsProvider);
     final notifier = ref.read(desktopSettingsProvider.notifier);
     return DeskSettingsGroup(
-      label: s.window,
       children: [
         DeskSettingsRow(
           title: s.whenICloseTheWindow,
           trailing: DeskChoice<CloseAction>(
             label: s.whenICloseTheWindow,
             value: settings.closeAction,
-            width: 210,
             options: {
               CloseAction.tray: s.keepPlayingInTray,
               CloseAction.quit: s.quitApp,
@@ -284,10 +207,9 @@ class _WindowGroup extends ConsumerWidget {
           DeskSettingsRow(
             title: s.titleBar,
             subtitle: s.titleBarHint,
-            trailing: DeskChoice<LinuxTitleBar>(
-              label: s.titleBar,
+            trailing: DeskSegmented<LinuxTitleBar>(
               value: settings.titleBar,
-              options: {
+              segments: {
                 LinuxTitleBar.rondo: 'Rondo',
                 LinuxTitleBar.system: s.system,
               },
@@ -308,7 +230,7 @@ class _WindowGroup extends ConsumerWidget {
   }
 }
 
-/// `D-SetDesktop`'s System group. Media keys come through the system media
+/// Media keys come through the system media
 /// controls on all three systems, so one switch covers both rows.
 class _SystemGroup extends ConsumerWidget {
   const _SystemGroup();

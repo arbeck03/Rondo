@@ -7876,6 +7876,761 @@ class S {
   String get offlineLabel {
     return Intl.message('Offline', name: 'offlineLabel', desc: '', args: []);
   }
+
+  /// `Sound`
+  String get settingsSound {
+    return Intl.message('Sound', name: 'settingsSound', desc: '', args: []);
+  }
+
+  /// `Quality and storage`
+  String get settingsQuality {
+    return Intl.message(
+      'Quality and storage',
+      name: 'settingsQuality',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connections`
+  String get settingsConnections {
+    return Intl.message(
+      'Connections',
+      name: 'settingsConnections',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Automatic`
+  String get automaticOutput {
+    return Intl.message(
+      'Automatic',
+      name: 'automaticOutput',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Play through`
+  String get playThrough {
+    return Intl.message(
+      'Play through',
+      name: 'playThrough',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rondo remembers it for this computer`
+  String get playThroughHint {
+    return Intl.message(
+      'Rondo remembers it for this computer',
+      name: 'playThroughHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Even out the volume`
+  String get evenOutVolume {
+    return Intl.message(
+      'Even out the volume',
+      name: 'evenOutVolume',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Per album keeps quiet songs quiet inside an album`
+  String get evenOutVolumeHint {
+    return Intl.message(
+      'Per album keeps quiet songs quiet inside an album',
+      name: 'evenOutVolumeHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Full window player`
+  String get fullWindowPlayer {
+    return Intl.message(
+      'Full window player',
+      name: 'fullWindowPlayer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Colour from the cover`
+  String get colourFromCover {
+    return Intl.message(
+      'Colour from the cover',
+      name: 'colourFromCover',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Behind album and artist pages, and in the full window`
+  String get colourFromCoverHint {
+    return Intl.message(
+      'Behind album and artist pages, and in the full window',
+      name: 'colourFromCoverHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start on`
+  String get startOn {
+    return Intl.message('Start on', name: 'startOn', desc: '', args: []);
+  }
+
+  /// `Open the library on`
+  String get openLibraryOn {
+    return Intl.message(
+      'Open the library on',
+      name: 'openLibraryOn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Storage`
+  String get storage {
+    return Intl.message('Storage', name: 'storage', desc: '', args: []);
+  }
+
+  /// `Saved songs`
+  String get savedSongs {
+    return Intl.message('Saved songs', name: 'savedSongs', desc: '', args: []);
+  }
+
+  /// `The next songs`
+  String get nextSongsShort {
+    return Intl.message(
+      'The next songs',
+      name: 'nextSongsShort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Get the next songs ready`
+  String get nextSongsReady {
+    return Intl.message(
+      'Get the next songs ready',
+      name: 'nextSongsReady',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `So a dropped connection doesn’t matter. Uses up to this much space.`
+  String get nextSongsReadyHint {
+    return Intl.message(
+      'So a dropped connection doesn’t matter. Uses up to this much space.',
+      name: 'nextSongsReadyHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Continue on another device`
+  String get continueElsewhere {
+    return Intl.message(
+      'Continue on another device',
+      name: 'continueElsewhere',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Saves what you play on your server. Rondo on your other devices offers to go on from there.`
+  String get continueElsewhereHint {
+    return Intl.message(
+      'Saves what you play on your server. Rondo on your other devices offers to go on from there.',
+      name: 'continueElsewhereHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keep likes when files are replaced`
+  String get keepLikes {
+    return Intl.message(
+      'Keep likes when files are replaced',
+      name: 'keepLikes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `When a better file takes the place of a song on your server, the new one gets your like.`
+  String get keepLikesHint {
+    return Intl.message(
+      'When a better file takes the place of a song on your server, the new one gets your like.',
+      name: 'keepLikesHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `signed in as {name}`
+  String signedInAs(Object name) {
+    return Intl.message(
+      'signed in as $name',
+      name: 'signedInAs',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `At home`
+  String get atHome {
+    return Intl.message('At home', name: 'atHome', desc: '', args: []);
+  }
+
+  /// `Away from home`
+  String get awayFromHome {
+    return Intl.message(
+      'Away from home',
+      name: 'awayFromHome',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Other servers`
+  String get otherServers {
+    return Intl.message(
+      'Other servers',
+      name: 'otherServers',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rondo for desktop`
+  String get rondoForDesktop {
+    return Intl.message(
+      'Rondo for desktop',
+      name: 'rondoForDesktop',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Version {version}, build {build}`
+  String versionBuild(Object version, Object build) {
+    return Intl.message(
+      'Version $version, build $build',
+      name: 'versionBuild',
+      desc: '',
+      args: [version, build],
+    );
+  }
+
+  /// `You have the newest one`
+  String get newestVersion {
+    return Intl.message(
+      'You have the newest one',
+      name: 'newestVersion',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tell me about new versions`
+  String get tellAboutVersions {
+    return Intl.message(
+      'Tell me about new versions',
+      name: 'tellAboutVersions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Asks GitHub once a day`
+  String get tellAboutVersionsHint {
+    return Intl.message(
+      'Asks GitHub once a day',
+      name: 'tellAboutVersionsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What changed in each version`
+  String get whatChanged {
+    return Intl.message(
+      'What changed in each version',
+      name: 'whatChanged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Licences`
+  String get licences {
+    return Intl.message('Licences', name: 'licences', desc: '', args: []);
+  }
+
+  /// `If something’s wrong`
+  String get ifSomethingIsWrong {
+    return Intl.message(
+      'If something’s wrong',
+      name: 'ifSomethingIsWrong',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The app’s log`
+  String get appLog {
+    return Intl.message('The app’s log', name: 'appLog', desc: '', args: []);
+  }
+
+  /// `It contains song titles and server addresses`
+  String get appLogHint {
+    return Intl.message(
+      'It contains song titles and server addresses',
+      name: 'appLogHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tell us on GitHub`
+  String get tellUsOnGithub {
+    return Intl.message(
+      'Tell us on GitHub',
+      name: 'tellUsOnGithub',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Report a bug or ask for something`
+  String get tellUsOnGithubHint {
+    return Intl.message(
+      'Report a bug or ask for something',
+      name: 'tellUsOnGithubHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `New issue`
+  String get newIssue {
+    return Intl.message('New issue', name: 'newIssue', desc: '', args: []);
+  }
+
+  /// `Manage`
+  String get manage {
+    return Intl.message('Manage', name: 'manage', desc: '', args: []);
+  }
+
+  /// `Connected`
+  String get connected {
+    return Intl.message('Connected', name: 'connected', desc: '', args: []);
+  }
+
+  /// `{count} on the way`
+  String countOnTheWay(Object count) {
+    return Intl.message(
+      '$count on the way',
+      name: 'countOnTheWay',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Counts what you play`
+  String get countsWhatYouPlay {
+    return Intl.message(
+      'Counts what you play',
+      name: 'countsWhatYouPlay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Plays what you don’t own`
+  String get octoHint {
+    return Intl.message(
+      'Plays what you don’t own',
+      name: 'octoHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Gets albums for your server`
+  String get lidarrHint {
+    return Intl.message(
+      'Gets albums for your server',
+      name: 'lidarrHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pictures of artists`
+  String get picturesOfArtists {
+    return Intl.message(
+      'Pictures of artists',
+      name: 'picturesOfArtists',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Outside your library`
+  String get outsideYourLibrary {
+    return Intl.message(
+      'Outside your library',
+      name: 'outsideYourLibrary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Look beyond my library`
+  String get lookBeyondLibrary {
+    return Intl.message(
+      'Look beyond my library',
+      name: 'lookBeyondLibrary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Searches {source} for music you don’t own`
+  String lookBeyondLibraryHint(Object source) {
+    return Intl.message(
+      'Searches $source for music you don’t own',
+      name: 'lookBeyondLibraryHint',
+      desc: '',
+      args: [source],
+    );
+  }
+
+  /// `Offer to get albums`
+  String get offerToGetAlbums {
+    return Intl.message(
+      'Offer to get albums',
+      name: 'offerToGetAlbums',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A button on music you don’t own, once Lidarr is connected`
+  String get offerToGetAlbumsHint {
+    return Intl.message(
+      'A button on music you don’t own, once Lidarr is connected',
+      name: 'offerToGetAlbumsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All optional. Rondo works fully without any of them.`
+  String get connectionsIntro {
+    return Intl.message(
+      'All optional. Rondo works fully without any of them.',
+      name: 'connectionsIntro',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Search settings`
+  String get searchSettings {
+    return Intl.message(
+      'Search settings',
+      name: 'searchSettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nothing in Settings about “{query}”.`
+  String noSettingsFound(Object query) {
+    return Intl.message(
+      'Nothing in Settings about “$query”.',
+      name: 'noSettingsFound',
+      desc: '',
+      args: [query],
+    );
+  }
+
+  /// `Type your server’s address`
+  String get serverAddressRequired {
+    return Intl.message(
+      'Type your server’s address',
+      name: 'serverAddressRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Type your name`
+  String get nameRequired {
+    return Intl.message(
+      'Type your name',
+      name: 'nameRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Where is your music?`
+  String get whereIsYourMusic {
+    return Intl.message(
+      'Where is your music?',
+      name: 'whereIsYourMusic',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rondo plays from your own server: Navidrome, Gonic, or anything that speaks Subsonic.`
+  String get whereIsYourMusicHint {
+    return Intl.message(
+      'Rondo plays from your own server: Navidrome, Gonic, or anything that speaks Subsonic.',
+      name: 'whereIsYourMusicHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Found on your network`
+  String get foundOnYourNetwork {
+    return Intl.message(
+      'Found on your network',
+      name: 'foundOnYourNetwork',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use this`
+  String get useThisServer {
+    return Intl.message('Use this', name: 'useThisServer', desc: '', args: []);
+  }
+
+  /// `Its address`
+  String get itsAddress {
+    return Intl.message('Its address', name: 'itsAddress', desc: '', args: []);
+  }
+
+  /// `Or type its address`
+  String get orTypeItsAddress {
+    return Intl.message(
+      'Or type its address',
+      name: 'orTypeItsAddress',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Looking…`
+  String get lookingForServer {
+    return Intl.message(
+      'Looking…',
+      name: 'lookingForServer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Next`
+  String get next {
+    return Intl.message('Next', name: 'next', desc: '', args: []);
+  }
+
+  /// `Back`
+  String get back {
+    return Intl.message('Back', name: 'back', desc: '', args: []);
+  }
+
+  /// `Name`
+  String get nameLabel {
+    return Intl.message('Name', name: 'nameLabel', desc: '', args: []);
+  }
+
+  /// `{server} at {address}. Same name and password as on the server.`
+  String signInAt(Object server, Object address) {
+    return Intl.message(
+      '$server at $address. Same name and password as on the server.',
+      name: 'signInAt',
+      desc: '',
+      args: [server, address],
+    );
+  }
+
+  /// `Your server`
+  String get yourServer {
+    return Intl.message('Your server', name: 'yourServer', desc: '', args: []);
+  }
+
+  /// `Stay signed in on this computer`
+  String get staySignedIn {
+    return Intl.message(
+      'Stay signed in on this computer',
+      name: 'staySignedIn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Kept in the system’s own password store`
+  String get staySignedInHint {
+    return Intl.message(
+      'Kept in the system’s own password store',
+      name: 'staySignedInHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Which music?`
+  String get whichMusic {
+    return Intl.message('Which music?', name: 'whichMusic', desc: '', args: []);
+  }
+
+  /// `Pick one. You can switch any time.`
+  String get whichMusicHint {
+    return Intl.message(
+      'Pick one. You can switch any time.',
+      name: 'whichMusicHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start listening`
+  String get startListening {
+    return Intl.message(
+      'Start listening',
+      name: 'startListening',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keep it`
+  String get keepIt {
+    return Intl.message('Keep it', name: 'keepIt', desc: '', args: []);
+  }
+
+  /// `Stay`
+  String get stay {
+    return Intl.message('Stay', name: 'stay', desc: '', args: []);
+  }
+
+  /// `Go to your library`
+  String get goToYourLibrary {
+    return Intl.message(
+      'Go to your library',
+      name: 'goToYourLibrary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Letters`
+  String get letters {
+    return Intl.message('Letters', name: 'letters', desc: '', args: []);
+  }
+
+  /// `Learn from what I play`
+  String get learnFromWhatIPlay {
+    return Intl.message(
+      'Learn from what I play',
+      name: 'learnFromWhatIPlay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Stays on this computer. Used for infinite playback and the daily playlists.`
+  String get learnFromWhatIPlayHint {
+    return Intl.message(
+      'Stays on this computer. Used for infinite playback and the daily playlists.',
+      name: 'learnFromWhatIPlayHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Alignment`
+  String get alignment {
+    return Intl.message('Alignment', name: 'alignment', desc: '', args: []);
+  }
+
+  /// `Size`
+  String get textSize {
+    return Intl.message('Size', name: 'textSize', desc: '', args: []);
+  }
+
+  /// `Find missing lyrics`
+  String get findMissingLyrics {
+    return Intl.message(
+      'Find missing lyrics',
+      name: 'findMissingLyrics',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Asks LRCLIB`
+  String get findMissingLyricsHint {
+    return Intl.message(
+      'Asks LRCLIB',
+      name: 'findMissingLyricsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keep it in`
+  String get keepItIn {
+    return Intl.message('Keep it in', name: 'keepItIn', desc: '', args: []);
+  }
+
+  /// `They load again as you browse`
+  String get coversLoadAgain {
+    return Intl.message(
+      'They load again as you browse',
+      name: 'coversLoadAgain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Address at home`
+  String get addressAtHome {
+    return Intl.message(
+      'Address at home',
+      name: 'addressAtHome',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Address away`
+  String get addressAway {
+    return Intl.message(
+      'Address away',
+      name: 'addressAway',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

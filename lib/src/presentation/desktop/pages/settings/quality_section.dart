@@ -1,5 +1,5 @@
 import 'dart:async';
-
+import 'package:jplayer/src/presentation/desktop/pages/downloads/storage_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
@@ -10,10 +10,13 @@ import 'package:jplayer/src/data/providers/queue_cache_database_provider.dart';
 import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
+import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/dialog.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
+import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/downloads/downloads_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/settings_controls.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/refresh_home_sections.dart';
 
 /// The size of the songs cached ahead, read again as the cache changes.
@@ -29,14 +32,16 @@ Map<StreamQuality, String> streamQualityLabels(S s) => {
     if (quality != StreamQuality.original) quality: s.kbps(quality.maxBitRate!),
 };
 
-/// `D-SetConnection`: network, cache, downloads and sync. A computer has no
-/// metered network to tell apart, so there is one streaming quality.
-class ConnectionSection extends ConsumerWidget {
-  const ConnectionSection({super.key});
+/// How songs sound over the network, what is kept here, and how often Rondo
+/// looks at the server. A computer has no metered network to tell apart, so
+/// there is one streaming quality.
+class QualitySection extends ConsumerWidget {
+  const QualitySection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
+    final palette = AppPalette.from(context);
     final quality = streamQualityLabels(s);
     final cacheOn = ref.watch(forwardCacheLimitProvider).isEnabled;
     final cacheBytes = ref.watch(_cacheBytesProvider).valueOrNull;
@@ -44,33 +49,31 @@ class ConnectionSection extends ConsumerWidget {
     final activity = ref.watch(downloadActivityProvider);
     final root = DownloadPaths.root;
     final moving = ref.watch(downloadFolderMovingProvider);
+    final saved = downloads.fold(0, (sum, song) => sum + song.sizeInBytes);
+    final cached = cacheBytes ?? 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DeskSettingsGroup(
-          label: s.network,
           note: s.streamQualityNote,
           children: [
-            DeskSettingSwitch(
-              setting: AppSetting.offlineModeToggle,
-              title: s.showOfflineSwitch,
-              subtitle: s.showOfflineSwitchHint,
-            ),
             DeskEnumSetting<StreamQuality>(
               title: s.streamingQuality,
               setting: AppSetting.streamQualityWifi,
               value: streamQualityWifiProvider,
               options: quality,
             ),
-          ],
-        ),
-        settingsGroupGap,
-        DeskSettingsGroup(
-          label: s.cache,
-          children: [
+            DeskEnumSetting<StreamQuality>(
+              title: s.savedSongs,
+              subtitle: s.downloadQualityHint,
+              setting: AppSetting.downloadQuality,
+              value: downloadQualityProvider,
+              options: quality,
+            ),
             DeskEnumSetting<ForwardCacheLimit>(
-              title: s.cacheLimit,
+              title: s.nextSongsReady,
+              subtitle: s.nextSongsReadyHint,
               setting: AppSetting.forwardCacheLimit,
               value: forwardCacheLimitProvider,
               options: {
@@ -92,33 +95,50 @@ class ConnectionSection extends ConsumerWidget {
                     window: s.minutesShort(window.minutes),
                 },
               ),
-            DeskSettingsRow(
-              title: s.emptyCache,
-              subtitle: cacheBytes == null
-                  ? null
-                  : s.usedSize(downloadSize(cacheBytes)),
-              trailing: DeskRowButton(
-                label: s.empty,
-                onPressed: cacheBytes == 0
-                    ? null
-                    : () => unawaited(_emptyCache(context, ref)),
-              ),
-            ),
-            DeskSettingsRow(
-              title: s.clearImageCache,
-              trailing: DeskRowButton(
-                label: s.clear,
-                onPressed: () => unawaited(_clearImages(context)),
-              ),
+            DeskSettingSwitch(
+              setting: AppSetting.offlineModeToggle,
+              title: s.showOfflineSwitch,
+              subtitle: s.showOfflineSwitchHint,
             ),
           ],
         ),
         settingsGroupGap,
         DeskSettingsGroup(
-          label: s.onThisComputer,
+          label: s.storage,
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.usedSize(downloadSize(saved + cached)),
+                    style: DeskText.playing.copyWith(color: palette.text),
+                  ),
+                  const SizedBox(height: 14),
+                  DeskStorageBar(parts: [saved, cached]),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 22,
+                    runSpacing: 6,
+                    children: [
+                      DeskStorageLegend(
+                        index: 0,
+                        label: s.savedSongs,
+                        bytes: saved,
+                      ),
+                      DeskStorageLegend(
+                        index: 1,
+                        label: s.nextSongsShort,
+                        bytes: cached,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
             DeskSettingsRow(
-              title: s.downloadLocation,
+              title: s.keepItIn,
               subtitle: moving
                   ? s.movingDownloads
                   : root == null
@@ -126,6 +146,7 @@ class ConnectionSection extends ConsumerWidget {
                   : DownloadFolder.display(root),
               trailing: DeskRowButton(
                 label: s.changeFolder,
+                icon: DeskIcons.folder,
                 onPressed: root == null || moving
                     ? null
                     : () => unawaited(
@@ -143,12 +164,25 @@ class ConnectionSection extends ConsumerWidget {
                       ),
               ),
             ),
-            DeskEnumSetting<StreamQuality>(
-              title: s.downloadQuality,
-              subtitle: s.downloadQualityHint,
-              setting: AppSetting.downloadQuality,
-              value: downloadQualityProvider,
-              options: quality,
+            DeskSettingsRow(
+              title: s.nextSongsShort,
+              subtitle: cacheBytes == null
+                  ? null
+                  : s.usedSize(downloadSize(cacheBytes)),
+              trailing: DeskRowButton(
+                label: s.clear,
+                onPressed: cacheBytes == 0
+                    ? null
+                    : () => unawaited(_emptyCache(context, ref)),
+              ),
+            ),
+            DeskSettingsRow(
+              title: s.covers,
+              subtitle: s.coversLoadAgain,
+              trailing: DeskRowButton(
+                label: s.clear,
+                onPressed: () => unawaited(_clearImages(context)),
+              ),
             ),
           ],
         ),
@@ -169,19 +203,15 @@ class ConnectionSection extends ConsumerWidget {
                 ContentUpdateInterval.never: s.never,
               },
             ),
-            const DeskSettingSwitch(
+            DeskSettingSwitch(
               setting: AppSetting.queueSync,
-              title: 'Continue on another device',
-              subtitle:
-                  'Saves what you play on your server. Rondo on your other '
-                  'devices offers to go on from there.',
+              title: s.continueElsewhere,
+              subtitle: s.continueElsewhereHint,
             ),
-            const DeskSettingSwitch(
+            DeskSettingSwitch(
               setting: AppSetting.keepLikes,
-              title: 'Keep likes when files are replaced',
-              subtitle:
-                  'When a better file takes the place of a song on your '
-                  'server, the new one gets your like.',
+              title: s.keepLikes,
+              subtitle: s.keepLikesHint,
             ),
             DeskSettingsRow(
               title: s.refreshNow,

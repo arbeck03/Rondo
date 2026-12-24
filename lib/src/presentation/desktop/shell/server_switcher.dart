@@ -319,8 +319,7 @@ Future<void> confirmLogOut(
         ? s.logOutMessage
         : s.logOutDeletesDownloads(summary.songs),
     confirmLabel: s.logOut,
-    cancelLabel: s.cancel,
-    icon: DeskIcons.server,
+    cancelLabel: s.stay,
   );
   if (confirmed) await auth.removeAccount(account.serverId);
 }

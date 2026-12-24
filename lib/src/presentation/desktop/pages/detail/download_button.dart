@@ -172,7 +172,7 @@ class _CollectionDownloadIconState
       title: s.removeDownloadOf(_item.name),
       message: s.removeDownloadMessage,
       confirmLabel: s.removeDownload,
-      cancelLabel: s.cancel,
+      cancelLabel: s.keepIt,
     );
     if (!sure || !mounted) return;
     await _delete();

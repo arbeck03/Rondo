@@ -156,3 +156,38 @@ class _DriftPainter extends CustomPainter {
   @override
   bool shouldRepaint(_DriftPainter oldDelegate) => false;
 }
+
+/// The ring by itself, standing still, as on the first start.
+class DriftRingArt extends StatelessWidget {
+  const DriftRingArt({required this.size, super.key});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox.square(
+      dimension: size,
+      child: Stack(
+        children: [
+          const Positioned.fill(
+            child: CustomPaint(
+              painter: _DriftPainter(AlwaysStoppedAnimation(0)),
+            ),
+          ),
+          Positioned(
+            left: size * 0.752,
+            top: size * 0.1205,
+            child: Container(
+              width: size * 0.1275,
+              height: size * 0.1275,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppPalette.from(context).text,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}

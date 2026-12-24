@@ -1,15 +1,19 @@
 import 'dart:async';
-
+import 'package:jplayer/src/domain/models/models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/storages/account_store.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
+import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/design/brand.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/dialog.dart';
+import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/desktop/shell/server_switcher.dart';
@@ -23,122 +27,231 @@ import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:jplayer/src/providers/server_addresses_provider.dart';
 
-/// `D-SetServers`: accounts, the addresses of the one in use, and log out.
-/// Link (the board's third group) is left out of the desktop app.
+/// The server in use with its addresses and library, the others, and Octo.
+/// Link is left out of the desktop app.
 class ServersSection extends ConsumerWidget {
   const ServersSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
+    final palette = AppPalette.from(context);
     final accounts = ref.watch(accountsProvider);
     final activeId = ref.watch(currentServerIdProvider);
     final addresses = ref.watch(serverAddressesProvider);
     final connection = ref.watch(serverConnectionProvider);
+    final current = accounts
+        .where((account) => account.serverId == activeId)
+        .firstOrNull;
+    final others = [
+      for (final account in accounts)
+        if (account.serverId != activeId) account,
+    ];
+    final libraries =
+        ref.watch(librariesProvider).valueOrNull ?? const <LibraryItem>[];
+    final library = ref.watch(currentLibraryProvider).valueOrNull;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DeskSettingsGroup(
-          label: s.accounts,
-          children: [
-            for (final account in accounts)
-              _AccountRow(
-                account: account,
-                active: account.serverId == activeId,
-              ),
-            DeskSettingsRow(
-              title: s.addServer,
-              trailing: DeskRowButton(
-                label: s.add,
-                icon: DeskIcons.plus,
-                primary: true,
-                onPressed: () => context.go('/add-server'),
-              ),
-            ),
-          ],
-        ),
-        const _OctoGroup(),
-        if (addresses != null) ...[
-          settingsGroupGap,
+        if (current != null)
           DeskSettingsGroup(
-            label: s.addresses,
             children: [
-              DeskSettingsRow(
-                title: s.homeAddress,
-                subtitle: [
-                  addresses.home,
-                  if (connection == ServerConnection.direct) s.inUse,
-                ].join(' · '),
-                trailing: DeskRowButton(
-                  label: s.editButton,
-                  onPressed: () => unawaited(
-                    showDeskForm<void>(
-                      context,
-                      builder: (_) => const HomeAddressForm(),
-                    ),
-                  ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 10,
                 ),
-              ),
-              if (addresses.remote case final remote?)
-                DeskSettingsRow(
-                  title: s.remoteAddress,
-                  subtitle: [
-                    remote,
-                    if (connection == ServerConnection.remote) s.inUse,
-                  ].join(' · '),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 8,
-                    children: [
-                      DeskRowButton(
-                        label: s.editButton,
-                        onPressed: () => unawaited(
-                          showDeskForm<void>(
-                            context,
-                            builder: (_) => const RemoteAddressForm(),
+                child: Row(
+                  spacing: 16,
+                  children: [
+                    SizedBox.square(
+                      dimension: 60,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          RondoMark(
+                            size: 60,
+                            color: palette.accent,
                           ),
-                        ),
+                          ServerLogo(account: current),
+                        ],
                       ),
-                      DeskIconButton(
-                        icon: DeskIcons.trash,
-                        label: s.removeRemoteAddress,
-                        iconSize: 18,
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 2,
+                        children: [
+                          Text(
+                            current.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: DeskText.playing.copyWith(
+                              fontSize: 18,
+                              color: palette.text,
+                            ),
+                          ),
+                          Text(
+                            [
+                              [
+                                productLabel(current.productName) ??
+                                    current.serverType.label,
+                                if (current.userName case final user?)
+                                  s.signedInAs(user),
+                              ].join(', '),
+                              switch (connection) {
+                                ServerConnection.offline => s.serverAway,
+                                ServerConnection.direct => s.atHome,
+                                ServerConnection.remote => s.awayFromHome,
+                                ServerConnection.tunnel => '',
+                              },
+                            ].where((part) => part.isNotEmpty).join('. '),
+                            style: DeskText.menu.copyWith(
+                              fontWeight: FontWeight.w400,
+                              height: 1.45,
+                              color: palette.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (current.needsReauth)
+                      DeskRowButton(
+                        label: s.signInAgain,
+                        primary: true,
                         onPressed: () => unawaited(
                           ref
-                              .read(connectivityProvider.notifier)
-                              .setRemote(null),
+                              .read(authProvider.notifier)
+                              .switchTo(current.serverId),
                         ),
                       ),
-                    ],
-                  ),
-                )
-              else
+                    PillButton(
+                      label: s.logOut,
+                      style: PillStyle.danger,
+                      height: 40,
+                      onPressed: () =>
+                          unawaited(confirmLogOut(context, ref, current)),
+                    ),
+                  ],
+                ),
+              ),
+              if (addresses != null) ...[
                 DeskSettingsRow(
-                  title: s.remoteAddress,
-                  subtitle: s.remoteAddressHint,
+                  title: s.addressAtHome,
+                  subtitle: [
+                    addresses.home,
+                    if (connection == ServerConnection.direct) s.inUse,
+                  ].join(', '),
                   trailing: DeskRowButton(
-                    label: s.add,
+                    label: s.change,
                     onPressed: () => unawaited(
                       showDeskForm<void>(
                         context,
-                        builder: (_) => const RemoteAddressForm(),
+                        builder: (_) => const HomeAddressForm(),
                       ),
                     ),
                   ),
                 ),
+                if (addresses.remote case final remote?)
+                  DeskSettingsRow(
+                    title: s.addressAway,
+                    subtitle: [
+                      remote,
+                      if (connection == ServerConnection.remote) s.inUse,
+                    ].join(', '),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 8,
+                      children: [
+                        DeskRowButton(
+                          label: s.change,
+                          onPressed: () => unawaited(
+                            showDeskForm<void>(
+                              context,
+                              builder: (_) => const RemoteAddressForm(),
+                            ),
+                          ),
+                        ),
+                        DeskIconButton(
+                          icon: DeskIcons.trash,
+                          label: s.removeRemoteAddress,
+                          iconSize: 18,
+                          onPressed: () => unawaited(
+                            ref
+                                .read(connectivityProvider.notifier)
+                                .setRemote(null),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  DeskSettingsRow(
+                    title: s.addressAway,
+                    subtitle: s.remoteAddressHint,
+                    trailing: DeskRowButton(
+                      label: s.add,
+                      onPressed: () => unawaited(
+                        showDeskForm<void>(
+                          context,
+                          builder: (_) => const RemoteAddressForm(),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+              if (libraries.length > 1)
+                DeskSettingsRow(
+                  title: s.library,
+                  trailing: DeskChoice<String>(
+                    label: s.library,
+                    value: library?.id ?? '',
+                    options: {
+                      for (final item in libraries) item.id: item.name,
+                    },
+                    onChanged: (id) => unawaited(
+                      ref
+                          .read(currentLibraryProvider.notifier)
+                          .setLibrary(
+                            libraries.firstWhere((item) => item.id == id),
+                          ),
+                    ),
+                  ),
+                )
+              else if (library != null)
+                DeskSettingsRow(title: s.library, subtitle: library.name),
+            ],
+          ),
+        if (others.isNotEmpty) ...[
+          settingsGroupGap,
+          DeskSettingsGroup(
+            label: s.otherServers,
+            children: [
+              for (final account in others) _AccountRow(account: account),
             ],
           ),
         ],
-        const SizedBox(height: 24),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: PillButton(
-            label: accounts.length > 1 ? s.logOutOfAllServers : s.logOut,
-            style: PillStyle.danger,
-            height: 38,
-            onPressed: () => unawaited(_logOutAll(context, ref)),
-          ),
+        const _OctoGroup(),
+        const SizedBox(height: 18),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            PillButton(
+              label: s.addServer,
+              icon: DeskIcons.plus,
+              height: 40,
+              onPressed: () => context.go('/add-server'),
+            ),
+            if (accounts.length > 1)
+              PillButton(
+                label: s.logOutOfAllServers,
+                style: PillStyle.danger,
+                height: 40,
+                onPressed: () => unawaited(_logOutAll(context, ref)),
+              ),
+          ],
         ),
       ],
     );
@@ -152,7 +265,7 @@ class ServersSection extends ConsumerWidget {
       title: all ? s.logOutOfAllServersQuestion : s.logOutQuestion,
       message: all ? s.logOutAllMessage : s.logOutMessage,
       confirmLabel: all ? s.logOutOfAllServers : s.logOut,
-      cancelLabel: s.cancel,
+      cancelLabel: s.stay,
       icon: DeskIcons.server,
     );
     if (confirmed) await ref.read(authProvider.notifier).logout();
@@ -160,42 +273,40 @@ class ServersSection extends ConsumerWidget {
 }
 
 class _AccountRow extends ConsumerWidget {
-  const _AccountRow({required this.account, required this.active});
+  const _AccountRow({required this.account});
 
   final ServerAccount account;
-  final bool active;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
-    final palette = AppPalette.from(context);
-    final auth = ref.read(authProvider.notifier);
-    final details = [
-      ?account.userName,
-      productLabel(account.productName) ?? account.serverType.label,
-      if (account.needsReauth) s.signedOut,
-      if (active) ?account.libraryName,
-    ].join(' · ');
     return DeskSettingsRow(
       title: account.displayName,
-      subtitle: details,
-      leading: ServerLogo(account: account),
+      subtitle: [
+        productLabel(account.productName) ?? account.serverType.label,
+        ?account.userName,
+        if (account.needsReauth) s.signedOut,
+      ].join(', '),
+      leading: SizedBox.square(
+        dimension: 44,
+        child: Center(child: ServerLogo(account: account)),
+      ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 8,
         children: [
-          if (active && !account.needsReauth)
-            DeskBadge(s.inUse.toUpperCase(), accent: true)
-          else
-            DeskRowButton(
-              label: account.needsReauth ? s.signInAgain : s.open,
-              onPressed: () => unawaited(auth.switchTo(account.serverId)),
+          DeskRowButton(
+            label: account.needsReauth ? s.signInAgain : s.open,
+            onPressed: () => unawaited(
+              ref.read(authProvider.notifier).switchTo(account.serverId),
             ),
+          ),
           DeskIconButton(
             icon: DeskIcons.close,
             label: s.logOutOf(account.displayName),
+            size: 36,
             iconSize: 16,
-            color: palette.muted,
+            color: AppPalette.from(context).muted,
             onPressed: () => unawaited(confirmLogOut(context, ref, account)),
           ),
         ],
@@ -224,18 +335,18 @@ class _OctoGroup extends ConsumerWidget {
 
     final subtitle = switch (octo.status) {
       OctoStatus.checking => 'Checking…',
-      OctoStatus.ready => 'Tracks missing from your library stream on demand'
-          ' · ${octo.url}',
+      OctoStatus.ready =>
+        'Tracks missing from your library stream on demand'
+            ', from ${octo.url}',
       _ when octo.enabled && octo.error != null => octo.error!,
       _ => 'Play albums and songs that are not in your library',
     };
     return Padding(
       padding: const EdgeInsets.only(top: 24),
       child: DeskSettingsGroup(
-        label: 'Octo',
         children: [
           DeskSettingsRow(
-            title: 'Enable Octo',
+            title: 'Octo',
             subtitle: subtitle,
             subtitleColor: octo.enabled && octo.error != null
                 ? palette.error
@@ -259,7 +370,7 @@ class _OctoGroup extends ConsumerWidget {
                   ),
                 DeskSwitch(
                   value: octo.enabled,
-                  label: 'Enable Octo',
+                  label: 'Octo',
                   onChanged: (on) {
                     if (!on) {
                       unawaited(notifier.save(enabled: false, url: octo.url));

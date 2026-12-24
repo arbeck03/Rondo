@@ -2202,5 +2202,124 @@
   "quality": "Quality",
   "playsThroughOcto": "Songs play in full through Octo",
   "timeLabel": "Time",
-  "offlineLabel": "Offline"
+  "offlineLabel": "Offline",
+  "settingsSound": "Sound",
+  "settingsQuality": "Quality and storage",
+  "settingsConnections": "Connections",
+  "automaticOutput": "Automatic",
+  "playThrough": "Play through",
+  "playThroughHint": "Rondo remembers it for this computer",
+  "evenOutVolume": "Even out the volume",
+  "evenOutVolumeHint": "Per album keeps quiet songs quiet inside an album",
+  "fullWindowPlayer": "Full window player",
+  "colourFromCover": "Colour from the cover",
+  "colourFromCoverHint": "Behind album and artist pages, and in the full window",
+  "startOn": "Start on",
+  "openLibraryOn": "Open the library on",
+  "storage": "Storage",
+  "savedSongs": "Saved songs",
+  "nextSongsShort": "The next songs",
+  "nextSongsReady": "Get the next songs ready",
+  "nextSongsReadyHint": "So a dropped connection doesn’t matter. Uses up to this much space.",
+  "continueElsewhere": "Continue on another device",
+  "continueElsewhereHint": "Saves what you play on your server. Rondo on your other devices offers to go on from there.",
+  "keepLikes": "Keep likes when files are replaced",
+  "keepLikesHint": "When a better file takes the place of a song on your server, the new one gets your like.",
+  "signedInAs": "signed in as {name}",
+  "@signedInAs": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "atHome": "At home",
+  "awayFromHome": "Away from home",
+  "otherServers": "Other servers",
+  "rondoForDesktop": "Rondo for desktop",
+  "versionBuild": "Version {version}, build {build}",
+  "@versionBuild": {
+    "placeholders": {
+      "version": {},
+      "build": {}
+    }
+  },
+  "newestVersion": "You have the newest one",
+  "tellAboutVersions": "Tell me about new versions",
+  "tellAboutVersionsHint": "Asks GitHub once a day",
+  "whatChanged": "What changed in each version",
+  "licences": "Licences",
+  "ifSomethingIsWrong": "If something’s wrong",
+  "appLog": "The app’s log",
+  "appLogHint": "It contains song titles and server addresses",
+  "tellUsOnGithub": "Tell us on GitHub",
+  "tellUsOnGithubHint": "Report a bug or ask for something",
+  "newIssue": "New issue",
+  "manage": "Manage",
+  "connected": "Connected",
+  "countOnTheWay": "{count} on the way",
+  "@countOnTheWay": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "countsWhatYouPlay": "Counts what you play",
+  "octoHint": "Plays what you don’t own",
+  "lidarrHint": "Gets albums for your server",
+  "picturesOfArtists": "Pictures of artists",
+  "outsideYourLibrary": "Outside your library",
+  "lookBeyondLibrary": "Look beyond my library",
+  "lookBeyondLibraryHint": "Searches {source} for music you don’t own",
+  "@lookBeyondLibraryHint": {
+    "placeholders": {
+      "source": {}
+    }
+  },
+  "offerToGetAlbums": "Offer to get albums",
+  "offerToGetAlbumsHint": "A button on music you don’t own, once Lidarr is connected",
+  "connectionsIntro": "All optional. Rondo works fully without any of them.",
+  "searchSettings": "Search settings",
+  "noSettingsFound": "Nothing in Settings about “{query}”.",
+  "@noSettingsFound": {
+    "placeholders": {
+      "query": {}
+    }
+  },
+  "serverAddressRequired": "Type your server’s address",
+  "nameRequired": "Type your name",
+  "whereIsYourMusic": "Where is your music?",
+  "whereIsYourMusicHint": "Rondo plays from your own server: Navidrome, Gonic, or anything that speaks Subsonic.",
+  "foundOnYourNetwork": "Found on your network",
+  "useThisServer": "Use this",
+  "itsAddress": "Its address",
+  "orTypeItsAddress": "Or type its address",
+  "lookingForServer": "Looking…",
+  "next": "Next",
+  "back": "Back",
+  "nameLabel": "Name",
+  "signInAt": "{server} at {address}. Same name and password as on the server.",
+  "@signInAt": {
+    "placeholders": {
+      "server": {},
+      "address": {}
+    }
+  },
+  "yourServer": "Your server",
+  "staySignedIn": "Stay signed in on this computer",
+  "staySignedInHint": "Kept in the system’s own password store",
+  "whichMusic": "Which music?",
+  "whichMusicHint": "Pick one. You can switch any time.",
+  "startListening": "Start listening",
+  "keepIt": "Keep it",
+  "stay": "Stay",
+  "goToYourLibrary": "Go to your library",
+  "letters": "Letters",
+  "learnFromWhatIPlay": "Learn from what I play",
+  "learnFromWhatIPlayHint": "Stays on this computer. Used for infinite playback and the daily playlists.",
+  "alignment": "Alignment",
+  "textSize": "Size",
+  "findMissingLyrics": "Find missing lyrics",
+  "findMissingLyricsHint": "Asks LRCLIB",
+  "keepItIn": "Keep it in",
+  "coversLoadAgain": "They load again as you browse",
+  "addressAtHome": "Address at home",
+  "addressAway": "Address away"
 }

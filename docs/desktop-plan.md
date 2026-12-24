@@ -877,3 +877,46 @@ Differences that remain:
 - "Remember it" on Get an album is left out: there is no list of remembered albums.
 - "Arrived this month" on On the way is left out (see above). The page was tested with made-up queue entries only; the test
   server has no Lidarr.
+
+Checks: analyzer 704 notes / 42 warnings / 0 errors; 2,906 tests pass, only
+the date-dependent golden `artist_mobile_390.png` fails, as before the
+redesign; Linux and Android debug builds OK. *On the way* and the Lidarr
+dialog are covered by tests but not seen live: the test server has no Lidarr.
+
+### Phase 5, done 2026-12-24
+
+- **Settings** has the pages of the boards: Servers, Sound, Quality and
+  storage, Look, Home, Connections, Desktop, About (Privacy and Library
+  check-up come with 6d), and a search field over all of them
+  (`settings_index.dart`: add new settings there). Rows no longer have lines
+  between them.
+- **First start** is two steps (`sign_in_page.dart`): the address, then name
+  and password. Servers found on the network are offered as a card instead of
+  being typed into the field. An address nothing answers at brings the first
+  step back; certificates, the last server and forgetting a login work as
+  before. *Which music?* shows the newest covers of each library.
+- **Mini player** as drawn, compact and tall. The tray menu starts with Show
+  Rondo, Mini player, Play on, Sleep and Offline; playback follows.
+- **Dialogs, notices, empty pages**: the calm button says what happens (*Keep
+  it*, *Stay*), empty pages are a left-aligned card, some with a next step.
+
+Not on the boards, kept: removing the second address, logging out of single
+servers and of all, match button colours, hide ratings, letter index, default
+library view, offline switch, all sync settings, how far ahead songs are
+fetched, image and queue cache, pins, every Lidarr option (under Manage), own
+fanart.tv keys, saving a copy of the log.
+
+On the boards, left out because there is nothing behind it:
+
+- *At home* / *Away from home* quality: a computer can't tell a metered
+  network, so there is one streaming quality, as before.
+- *Never use more than* for saved music and the free space of the disk: no
+  limit exists, and Flutter can't read free space without a new plugin.
+- *Change shortcuts*: shortcuts are fixed.
+- *Let covers move*: would need a new network address.
+- *See how to start one* on the first start: a new address.
+- Several libraries at once and the number of albums in *Which music?*: the
+  app opens one library, and Subsonic doesn't tell the number.
+- *Why* on a skipped song: the player has no such notice.
+- Drawn menus in the tray and in system notifications: both belong to the
+  system.

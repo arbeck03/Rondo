@@ -18,6 +18,7 @@ class DeskTextField extends StatelessWidget {
     this.onSubmitted,
     this.autofillHints,
     this.textInputAction,
+    this.large = false,
     super.key,
   });
 
@@ -33,27 +34,39 @@ class DeskTextField extends StatelessWidget {
   final Iterable<String>? autofillHints;
   final TextInputAction? textInputAction;
 
+  /// The tall fields of the first start.
+  final bool large;
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
-    final style = DeskText.body.copyWith(color: palette.text);
+    final style = DeskText.body.copyWith(
+      color: palette.text,
+      fontSize: large ? 17 : null,
+      fontWeight: large ? FontWeight.w400 : null,
+    );
     OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(large ? 20 : 14),
       borderSide: BorderSide(color: color, width: width),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
-      spacing: 6,
+      spacing: large ? 8 : 6,
       children: [
         ExcludeSemantics(
           child: Text(
             label,
-            style: DeskText.columnHeader.copyWith(color: palette.muted),
+            style: large
+                ? DeskText.menu.copyWith(
+                    fontWeight: FontWeight.w400,
+                    color: palette.muted,
+                  )
+                : DeskText.columnHeader.copyWith(color: palette.muted),
           ),
         ),
         SizedBox(
-          height: 44,
+          height: large ? 56 : 44,
           child: Semantics(
             label: label,
             child: TextField(
@@ -74,9 +87,9 @@ class DeskTextField extends StatelessWidget {
                 filled: true,
                 fillColor: palette.raised,
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: large ? 20 : 14,
+                  vertical: large ? 17 : 12,
                 ),
                 prefixIcon: icon == null
                     ? null
@@ -142,12 +155,14 @@ class DeskFilterField extends StatelessWidget {
     this.width = 280,
     this.height = 36,
     this.autofocus = false,
+    this.onSubmitted,
     super.key,
   });
 
   final String hint;
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
+  final ValueChanged<String>? onSubmitted;
   final double width;
   final double height;
   final bool autofocus;
@@ -185,6 +200,7 @@ class DeskFilterField extends StatelessWidget {
             controller: controller,
             autofocus: autofocus,
             onChanged: onChanged,
+            onSubmitted: onSubmitted,
             style: style,
             cursorColor: palette.accent,
             decoration: InputDecoration(

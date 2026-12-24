@@ -137,7 +137,7 @@ Future<bool> confirmDesk(
   required String message,
   required String confirmLabel,
   required String cancelLabel,
-  DeskIcons icon = DeskIcons.trash,
+  DeskIcons? icon,
   bool danger = true,
 }) async =>
     await showDeskDialog<bool>(

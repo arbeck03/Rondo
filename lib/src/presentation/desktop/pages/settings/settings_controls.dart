@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,7 +56,7 @@ class DeskEnumSetting<T extends Enum> extends ConsumerWidget {
     required this.value,
     required this.options,
     this.subtitle,
-    this.width = 150,
+    this.width,
     this.trailing,
     super.key,
   });
@@ -65,7 +66,7 @@ class DeskEnumSetting<T extends Enum> extends ConsumerWidget {
   final AppSetting setting;
   final ProviderListenable<T> value;
   final Map<T, String> options;
-  final double width;
+  final double? width;
 
   /// A button after the drop-down, such as "Refresh".
   final Widget? trailing;
@@ -103,7 +104,7 @@ class DeskChoice<T> extends StatelessWidget {
     required this.value,
     required this.options,
     required this.onChanged,
-    this.width = 150,
+    this.width,
     super.key,
   });
 
@@ -112,7 +113,9 @@ class DeskChoice<T> extends StatelessWidget {
   final T value;
   final Map<T, String> options;
   final ValueChanged<T> onChanged;
-  final double width;
+
+  /// As wide as its label when null.
+  final double? width;
 
   @override
   Widget build(BuildContext context) => Builder(
@@ -125,7 +128,7 @@ class DeskChoice<T> extends StatelessWidget {
           showDeskMenu(
             anchor,
             position: menuAnchorBelow(anchor),
-            width: width < 200 ? 200 : width,
+            width: math.max(200, width ?? 0),
             entries: [
               for (final MapEntry(key: option, value: text) in options.entries)
                 DeskMenuItem(
@@ -162,6 +165,7 @@ class DeskRowButton extends StatelessWidget {
   Widget build(BuildContext context) => PillButton(
     label: label,
     icon: icon,
+    height: 36,
     style: primary ? PillStyle.primary : PillStyle.neutral,
     onPressed: onPressed,
   );
@@ -201,7 +205,7 @@ Future<T?> showDeskForm<T>(
   },
 );
 
-/// The upper-case label over content that isn't a card of rows.
+/// A label over content that isn't a card of rows.
 class SettingsLabel extends StatelessWidget {
   const SettingsLabel(this.text, {super.key});
 
@@ -209,16 +213,47 @@ class SettingsLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+    padding: const EdgeInsets.only(bottom: 14),
     child: Semantics(
       header: true,
       child: Text(
-        text.toUpperCase(),
-        style: DeskText.overline.copyWith(
+        text,
+        style: DeskText.menu.copyWith(
+          fontWeight: FontWeight.w400,
           color: AppPalette.from(context).muted,
-          fontSize: 12,
         ),
       ),
+    ),
+  );
+}
+
+/// A row with a few choices side by side for an enum setting.
+class DeskSegmentSetting<T extends Enum> extends ConsumerWidget {
+  const DeskSegmentSetting({
+    required this.title,
+    required this.setting,
+    required this.value,
+    required this.options,
+    this.subtitle,
+    super.key,
+  });
+
+  final String title;
+  final String? subtitle;
+  final AppSetting setting;
+  final ProviderListenable<T> value;
+  final Map<T, String> options;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => DeskSettingsRow(
+    title: title,
+    subtitle: subtitle,
+    trailing: DeskSegmented<T>(
+      value: ref.watch(value),
+      segments: options,
+      onChanged: (selected) => ref
+          .read(appSettingsProvider.notifier)
+          .setValue(setting, selected.name),
     ),
   );
 }

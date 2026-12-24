@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:developer';
 
+import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
+import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,7 +22,8 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 
-/// Sign in to a Navidrome, Subsonic or OpenSubsonic server. With [adding] it
+/// Sign in to a Navidrome, Subsonic or OpenSubsonic server in two steps:
+/// where it is, then the name and password. With [adding] it
 /// adds a server next to the ones already signed in and can be cancelled.
 class DeskSignInPage extends ConsumerStatefulWidget {
   const DeskSignInPage({this.adding = false, this.onCancel, super.key});
@@ -36,12 +39,15 @@ class _DeskSignInPageState extends ConsumerState<DeskSignInPage> {
   final _url = TextEditingController();
   final _login = TextEditingController();
   final _password = TextEditingController();
+
+  /// The server found behind the address, once the first step is done.
+  ServerIdentity? _identity;
+  var _step = _Step.address;
   final _urlFocus = FocusNode();
   final _loginFocus = FocusNode();
   var _remember = true;
   var _submitting = false;
   String? _error;
-  var _urlError = false;
   var _typed = false;
 
   @override
@@ -61,19 +67,6 @@ class _DeskSignInPageState extends ConsumerState<DeskSignInPage> {
     final url = await ref.read(lastServerUrlProvider.future);
     if (!mounted || url == null || url.isEmpty || _typed) return;
     _url.text = url;
-    _loginFocus.requestFocus();
-  }
-
-  /// A server found on the network fills an empty address field.
-  void _onDiscovery(ServerDiscoveryState discovery) {
-    if (_typed || discovery.servers.isEmpty) return;
-    final auth = ref.read(authProvider.notifier);
-    for (final server in discovery.servers) {
-      if (widget.adding && auth.isAdded(server.id)) continue;
-      _url.text = server.serverUrl;
-      _typed = false;
-      return;
-    }
   }
 
   @override
@@ -101,36 +94,63 @@ class _DeskSignInPageState extends ConsumerState<DeskSignInPage> {
     }
   }
 
-  Future<void> _attemptSignIn({bool askAboutCertificate = true}) async {
+  /// The first step: finds the API behind the address, as on the phone. An
+  /// address nothing answers at still goes on, as its certificate may only
+  /// need the user's trust.
+  Future<void> _findServer(String raw) async {
     final s = S.of(context);
-    final raw = _url.text.trim();
-    final login = _login.text.trim();
-    if (raw.isEmpty || login.isEmpty) {
-      setState(() {
-        _error = s.serverUrlAndLoginRequired;
-        _urlError = raw.isEmpty;
-      });
+    if (raw.isEmpty) {
+      setState(() => _error = s.serverAddressRequired);
       return;
     }
     setState(() {
       _error = null;
-      _urlError = false;
       _submitting = true;
     });
-
-    // The probe finds the API behind the address, as on the phone.
-    final identity = await ref.read(serverProbeServiceProvider).discover(raw);
+    ServerIdentity? identity;
+    try {
+      identity = await ref.read(serverProbeServiceProvider).discover(raw);
+    } on Object catch (error, stackTrace) {
+      log('Server probe failed', error: error, stackTrace: stackTrace);
+    }
     if (!mounted) return;
-    final url = identity?.serverUrl ?? normalizeServerUrl(raw);
-    final uri = Uri.tryParse(url);
-    if (uri == null || !uri.isAbsolute || uri.host.isEmpty) {
-      setState(() {
+    final uri = Uri.tryParse(identity?.serverUrl ?? normalizeServerUrl(raw));
+    final valid = uri != null && uri.isAbsolute && uri.host.isNotEmpty;
+    setState(() {
+      _submitting = false;
+      _identity = identity;
+      if (valid) {
+        _step = _Step.login;
+      } else {
         _error = s.serverUrlInvalid;
-        _urlError = true;
-        _submitting = false;
-      });
+      }
+    });
+  }
+
+  void _use(DiscoveredServer server) {
+    _url.text = server.serverUrl;
+    unawaited(_findServer(server.serverUrl));
+  }
+
+  void _back() => setState(() {
+    _step = _Step.address;
+    _error = null;
+  });
+
+  Future<void> _attemptSignIn({bool askAboutCertificate = true}) async {
+    final s = S.of(context);
+    final login = _login.text.trim();
+    if (login.isEmpty) {
+      setState(() => _error = s.nameRequired);
       return;
     }
+    setState(() {
+      _error = null;
+      _submitting = true;
+    });
+    final identity = _identity;
+    final url = identity?.serverUrl ?? normalizeServerUrl(_url.text.trim());
+    final uri = Uri.parse(url);
 
     final failure = await ref
         .read(authProvider.notifier)
@@ -162,8 +182,11 @@ class _DeskSignInPageState extends ConsumerState<DeskSignInPage> {
     if (!mounted) return;
     setState(() {
       _error = failure;
-      _urlError = failure == AuthNotifier.serverUnreachableError;
       _submitting = false;
+      // Nothing answers there: the address is what needs another look.
+      if (failure == AuthNotifier.serverUnreachableError) {
+        _step = _Step.address;
+      }
     });
   }
 
@@ -198,99 +221,205 @@ class _DeskSignInPageState extends ConsumerState<DeskSignInPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    ref.listen(serverDiscoveryProvider, (_, next) => _onDiscovery(next));
+  Widget build(BuildContext context) => DeskWelcomeLayout(
+    child: switch (_step) {
+      _Step.address => _addressStep(context),
+      _Step.login => _loginStep(context),
+    },
+  );
+
+  Widget _addressStep(BuildContext context) {
     final palette = AppPalette.from(context);
     final s = S.of(context);
-    void submit([_]) => _submitting ? null : unawaited(_signIn());
-
-    return DeskWelcomeLayout(
-      child: AutofillGroup(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DeskWelcomeTitle(
-              title: widget.adding ? s.addServer : s.signInToRondo,
-              subtitle: s.signInSubtitle,
-            ),
-            const SizedBox(height: 36),
-            DeskTextField(
-              label: s.serverUrl,
-              controller: _url,
-              focusNode: _urlFocus,
-              autofocus: true,
-              icon: DeskIcons.server,
-              hint: 'https://music.example.com',
-              error: _urlError,
-              autofillHints: const [AutofillHints.url],
-              onSubmitted: submit,
-            ),
-            const SizedBox(height: 16),
-            DeskTextField(
-              label: s.login,
-              controller: _login,
-              focusNode: _loginFocus,
-              autofillHints: const [AutofillHints.username],
-              onSubmitted: submit,
-            ),
-            const SizedBox(height: 16),
-            DeskTextField(
-              label: s.password,
-              controller: _password,
-              icon: DeskIcons.lock,
-              hint: s.password,
-              obscure: true,
-              onSubmitted: submit,
-              autofillHints: const [AutofillHints.password],
-            ),
-            const SizedBox(height: 16),
-            Row(
-              spacing: 10,
-              children: [
-                DeskSwitch(
-                  value: _remember,
-                  label: s.rememberServer,
-                  onChanged: (value) => setState(() => _remember = value),
-                ),
-                Expanded(
-                  child: ExcludeSemantics(
-                    child: Text(
-                      s.rememberServer,
-                      style: DeskText.menu.copyWith(color: palette.muted),
+    final auth = ref.read(authProvider.notifier);
+    final found = [
+      for (final server in ref.watch(serverDiscoveryProvider).servers)
+        if (!widget.adding || !auth.isAdded(server.id)) server,
+    ];
+    void next([_]) =>
+        _submitting ? null : unawaited(_findServer(_url.text.trim()));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        DeskWelcomeTitle(
+          title: widget.adding ? s.addServer : s.whereIsYourMusic,
+          subtitle: s.whereIsYourMusicHint,
+        ),
+        const SizedBox(height: 28),
+        if (found.isNotEmpty) ...[
+          Text(
+            s.foundOnYourNetwork,
+            style: DeskText.caption.copyWith(color: palette.muted),
+          ),
+          for (final server in found)
+            Container(
+              constraints: const BoxConstraints(minHeight: 72),
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: palette.surface,
+                borderRadius: BorderRadius.circular(DeskRadius.menu),
+              ),
+              child: Row(
+                spacing: 14,
+                children: [
+                  const DeskRowIcon(DeskIcons.server, accent: true),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          server.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: DeskText.body.copyWith(color: palette.text),
+                        ),
+                        Text(
+                          Uri.tryParse(server.serverUrl)?.host ??
+                              server.serverUrl,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: DeskText.caption.copyWith(
+                            color: palette.muted,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-              ],
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 16),
-              DeskErrorLine(_error!),
-            ],
-            const SizedBox(height: 22),
-            SizedBox(
-              height: 46,
-              child: PillButton(
-                label: _submitting ? s.signingIn : s.signInButton,
-                style: PillStyle.primary,
-                height: 46,
-                expand: true,
-                onPressed: _submitting ? null : submit,
+                  PillButton(
+                    label: s.useThisServer,
+                    icon: DeskIcons.check,
+                    style: PillStyle.primary,
+                    height: 40,
+                    onPressed: _submitting ? null : () => _use(server),
+                  ),
+                ],
               ),
             ),
-            if (widget.onCancel != null) ...[
-              const SizedBox(height: 10),
-              PillButton(
-                label: s.cancel,
-                style: PillStyle.ghost,
-                height: 46,
-                expand: true,
-                onPressed: widget.onCancel,
-              ),
-            ],
+          const SizedBox(height: 18),
+        ],
+        DeskTextField(
+          label: found.isEmpty ? s.itsAddress : s.orTypeItsAddress,
+          controller: _url,
+          focusNode: _urlFocus,
+          autofocus: true,
+          large: true,
+          hint: 'https://music.example.com',
+          error: _error != null,
+          autofillHints: const [AutofillHints.url],
+          onSubmitted: next,
+        ),
+        if (_error case final error?) ...[
+          const SizedBox(height: 14),
+          DeskErrorLine(error),
+        ],
+        const SizedBox(height: 24),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            PillButton(
+              label: _submitting ? s.lookingForServer : s.next,
+              style: found.isEmpty ? PillStyle.primary : PillStyle.neutral,
+              height: 48,
+              onPressed: _submitting ? null : next,
+            ),
+            if (widget.onCancel case final cancel?)
+              PillButton(label: s.cancel, height: 48, onPressed: cancel),
           ],
         ),
+      ],
+    );
+  }
+
+  Widget _loginStep(BuildContext context) {
+    final s = S.of(context);
+    void submit([_]) => _submitting ? null : unawaited(_signIn());
+    final identity = _identity;
+    final host =
+        Uri.tryParse(
+          identity?.serverUrl ?? normalizeServerUrl(_url.text.trim()),
+        )?.host ??
+        _url.text;
+    return AutofillGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DeskWelcomeTitle(
+            title: s.signInButton,
+            subtitle: s.signInAt(
+              productLabel(identity?.productName) ?? s.yourServer,
+              host,
+            ),
+          ),
+          const SizedBox(height: 24),
+          DeskTextField(
+            label: s.nameLabel,
+            controller: _login,
+            focusNode: _loginFocus,
+            autofocus: true,
+            large: true,
+            autofillHints: const [AutofillHints.username],
+            onSubmitted: submit,
+          ),
+          const SizedBox(height: 18),
+          DeskTextField(
+            label: s.password,
+            controller: _password,
+            large: true,
+            obscure: true,
+            onSubmitted: submit,
+            autofillHints: const [AutofillHints.password],
+          ),
+          const SizedBox(height: 14),
+          DeskRowInset(
+            inset: 0,
+            child: DeskSettingsRow(
+              title: s.staySignedIn,
+              subtitle: s.staySignedInHint,
+              trailing: DeskSwitch(
+                value: _remember,
+                label: s.staySignedIn,
+                onChanged: (value) => setState(() => _remember = value),
+              ),
+            ),
+          ),
+          if (_error case final error?) ...[
+            const SizedBox(height: 14),
+            DeskErrorLine(error),
+          ],
+          const SizedBox(height: 20),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              PillButton(
+                label: _submitting ? s.signingIn : s.signInButton,
+                style: PillStyle.primary,
+                height: 48,
+                onPressed: _submitting ? null : submit,
+              ),
+              PillButton(
+                label: s.back,
+                height: 48,
+                onPressed: _submitting ? null : _back,
+              ),
+              if (widget.onCancel case final cancel?)
+                PillButton(
+                  label: s.cancel,
+                  style: PillStyle.ghost,
+                  height: 48,
+                  onPressed: cancel,
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
 }
+
+enum _Step { address, login }

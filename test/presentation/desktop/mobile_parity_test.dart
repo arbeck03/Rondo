@@ -278,7 +278,6 @@ void main() {
     );
 
     expect(find.text('Octo'), findsOneWidget);
-    expect(find.text('Enable Octo'), findsOneWidget);
     expect(
       find.textContaining('https://octo.example.com'),
       findsOneWidget,

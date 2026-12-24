@@ -15,7 +15,7 @@ import 'package:jplayer/src/presentation/desktop/pages/settings/settings_control
 import 'package:jplayer/src/presentation/desktop/system/home_layout.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
-/// `D-SetHome`: which rows Home shows, and pins.
+/// Which rows Home shows and in what order, and pins.
 class HomeSection extends ConsumerWidget {
   const HomeSection({super.key});
 

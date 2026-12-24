@@ -588,6 +588,7 @@ class DeskEmptyState extends StatelessWidget {
     required this.title,
     this.message,
     this.actionLabel,
+    this.actionIcon,
     this.onAction,
     super.key,
   });
@@ -596,39 +597,50 @@ class DeskEmptyState extends StatelessWidget {
   final String title;
   final String? message;
   final String? actionLabel;
+  final DeskIcons? actionIcon;
   final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
     return Center(
-      child: ConstrainedBox(
+      child: Container(
         constraints: const BoxConstraints(maxWidth: 400),
+        padding: const EdgeInsets.all(26),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(DeskRadius.card),
+          border: Border.all(color: palette.divider),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             DeskIcon(icon, size: 32, color: palette.muted),
             const SizedBox(height: 16),
             Text(
               title,
-              textAlign: TextAlign.center,
               style: DeskText.emptyTitle.copyWith(color: palette.text),
             ),
-            if (message != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                message!,
-                textAlign: TextAlign.center,
-                style: DeskText.body.copyWith(
-                  color: palette.muted,
-                  fontWeight: FontWeight.w400,
-                  height: 1.5,
+            if (message case final message?)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  message,
+                  style: DeskText.body.copyWith(
+                    color: palette.muted,
+                    fontWeight: FontWeight.w400,
+                    height: 1.5,
+                  ),
                 ),
               ),
-            ],
-            if (actionLabel != null) ...[
+            if (actionLabel case final label?) ...[
               const SizedBox(height: 18),
-              PillButton(label: actionLabel!, onPressed: onAction, height: 40),
+              PillButton(
+                label: label,
+                icon: actionIcon,
+                onPressed: onAction,
+                height: 40,
+              ),
             ],
           ],
         ),
@@ -665,7 +677,7 @@ class DeskSettingsGroup extends StatelessWidget {
       children: [
         if (label != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+            padding: const EdgeInsets.only(bottom: 14),
             child: Row(
               children: [
                 Expanded(
@@ -673,7 +685,10 @@ class DeskSettingsGroup extends StatelessWidget {
                     header: true,
                     child: Text(
                       label!,
-                      style: DeskText.overline.copyWith(color: palette.muted),
+                      style: DeskText.menu.copyWith(
+                        fontWeight: FontWeight.w400,
+                        color: palette.muted,
+                      ),
                     ),
                   ),
                 ),
@@ -691,10 +706,9 @@ class DeskSettingsGroup extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final (index, child) in children.indexed) ...[
-                if (index > 0) Container(height: 1, color: palette.raised),
-                child,
-              ],
+              const SizedBox(height: 10),
+              ...children,
+              const SizedBox(height: 10),
             ],
           ),
         ),
@@ -711,6 +725,20 @@ class DeskSettingsGroup extends StatelessWidget {
   }
 }
 
+/// How far rows stand in from the sides: 14 in a card, none in a dialog,
+/// which has its own padding.
+class DeskRowInset extends InheritedWidget {
+  const DeskRowInset({required this.inset, required super.child, super.key});
+
+  final double inset;
+
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<DeskRowInset>()?.inset ?? 14;
+
+  @override
+  bool updateShouldNotify(DeskRowInset oldWidget) => inset != oldWidget.inset;
+}
+
 class DeskSettingsRow extends StatelessWidget {
   const DeskSettingsRow({
     required this.title,
@@ -718,10 +746,11 @@ class DeskSettingsRow extends StatelessWidget {
     this.trailing,
     this.subtitleColor,
     this.leading,
+    this.onPressed,
     super.key,
   });
 
-  /// A small icon before the title, such as a server's logo.
+  /// Before the title: a server's logo or a service's icon.
   final Widget? leading;
 
   final String title;
@@ -731,39 +760,41 @@ class DeskSettingsRow extends StatelessWidget {
   /// For a subtitle that is an error.
   final Color? subtitleColor;
 
+  /// For a row that opens something as a whole.
+  final VoidCallback? onPressed;
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
-    return Container(
+    final inset = DeskRowInset.of(context);
+    Widget row({Color? color}) => Container(
       constraints: const BoxConstraints(minHeight: 62),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      margin: EdgeInsets.symmetric(horizontal: inset),
+      padding: EdgeInsets.symmetric(
+        horizontal: inset == 0 ? 0 : 10,
+        vertical: 8,
+      ),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(DeskRadius.button),
+      ),
       child: Row(
-        spacing: 16,
+        spacing: 14,
         children: [
+          ?leading,
           Expanded(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  spacing: 12,
-                  children: [
-                    ?leading,
-                    Flexible(
-                      child: Text(
-                        title,
-                        style: DeskText.body.copyWith(color: palette.text),
-                      ),
-                    ),
-                  ],
-                ),
-                if (subtitle != null)
+                Text(title, style: DeskText.body.copyWith(color: palette.text)),
+                if (subtitle case final subtitle? when subtitle.isNotEmpty)
                   Padding(
-                    padding: const EdgeInsets.only(top: 2),
+                    padding: const EdgeInsets.only(top: 1),
                     child: Text(
-                      subtitle!,
+                      subtitle,
                       style: DeskText.caption.copyWith(
-                        height: 1.45,
+                        height: 1.35,
                         color: subtitleColor ?? palette.muted,
                       ),
                     ),
@@ -773,6 +804,42 @@ class DeskSettingsRow extends StatelessWidget {
           ),
           ?trailing,
         ],
+      ),
+    );
+    if (onPressed == null) return row();
+    return DeskPressable(
+      label: subtitle == null ? title : '$title, $subtitle',
+      radius: DeskRadius.button,
+      onPressed: onPressed,
+      builder: (context, hovered) =>
+          row(color: hovered ? hoverFill(palette) : null),
+    );
+  }
+}
+
+/// A round-cornered square with an icon, before a row's title.
+class DeskRowIcon extends StatelessWidget {
+  const DeskRowIcon(this.icon, {this.accent = false, super.key});
+
+  final DeskIcons icon;
+  final bool accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: palette.raised,
+        borderRadius: BorderRadius.circular(DeskRadius.button),
+      ),
+      child: Center(
+        child: DeskIcon(
+          icon,
+          size: 21,
+          color: accent ? palette.accent : palette.text,
+        ),
       ),
     );
   }

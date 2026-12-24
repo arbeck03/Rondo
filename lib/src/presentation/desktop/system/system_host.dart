@@ -120,7 +120,7 @@ class _DeskSystemHostState extends ConsumerState<DeskSystemHost>
         : [
             item.title,
             if (item.artist case final a? when a.isNotEmpty) a,
-          ].join(' · ');
+          ].join(', ');
     try {
       if (!Platform.isLinux) await trayManager.setToolTip(song ?? 'Rondo');
       // The Mac shows the song in the menu bar, next to the icon.
@@ -132,6 +132,16 @@ class _DeskSystemHostState extends ConsumerState<DeskSystemHost>
               MenuItem(label: song, disabled: true),
               MenuItem.separator(),
             ],
+            MenuItem(key: 'show', label: s.showRondo),
+            MenuItem(key: 'mini', label: s.miniPlayer),
+            MenuItem(key: 'playOn', label: '${s.playOn}…'),
+            MenuItem(key: 'sleep', label: '${s.sleepTimer}…'),
+            MenuItem.checkbox(
+              key: 'offline',
+              label: s.offlineMode,
+              checked: offline,
+            ),
+            MenuItem.separator(),
             MenuItem(
               key: 'play',
               label: playing ? s.pause : s.play,
@@ -143,16 +153,6 @@ class _DeskSystemHostState extends ConsumerState<DeskSystemHost>
               disabled: !hasQueue,
             ),
             MenuItem(key: 'next', label: s.nextTrack, disabled: !hasQueue),
-            MenuItem.separator(),
-            MenuItem(key: 'show', label: s.showRondo),
-            MenuItem(key: 'mini', label: s.miniPlayer),
-            MenuItem(key: 'playOn', label: '${s.playOn}…'),
-            MenuItem(key: 'sleep', label: '${s.sleepTimer}…'),
-            MenuItem.checkbox(
-              key: 'offline',
-              label: s.offlineMode,
-              checked: offline,
-            ),
             MenuItem.separator(),
             MenuItem(key: 'quit', label: s.quitRondo),
           ],
@@ -227,7 +227,7 @@ class _DeskSystemHostState extends ConsumerState<DeskSystemHost>
       body: [
         if (item.artist case final a? when a.isNotEmpty) a,
         if (item.album case final a? when a.isNotEmpty) a,
-      ].join(' · '),
+      ].join(', '),
       silent: true,
     );
     _shown = notification;
