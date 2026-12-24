@@ -125,7 +125,21 @@ void main() {
     await pumpBoard(tester, const BrowsePage());
     await tab(tester, 'Genres');
     expect(find.text('Most albums'), findsOneWidget);
+    expect(
+      tester.getCenter(find.text('Electronic')).dy -
+          tester.getCenter(find.text('Indie')).dy,
+      50,
+    );
     await boardGolden(tester, 'genres');
+  });
+
+  testWidgets('Genres at 200% text', (tester) async {
+    await pumpBoard(tester, const BrowsePage(), textScale: 2);
+    await tester.ensureVisible(find.text('Genres'));
+    await tester.pump();
+    await tab(tester, 'Genres');
+    expect(tester.takeException(), isNull);
+    await boardGolden(tester, 'genres_200');
   });
 
   testWidgets('an empty filter says so and leads back', (tester) async {

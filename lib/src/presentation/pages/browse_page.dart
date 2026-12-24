@@ -217,7 +217,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage> {
     double lines(double title, [double subtitle = 0]) =>
         scaler.scale(title * 1.35) + scaler.scale(subtitle * 1.35) + 10;
     return switch (view) {
-      ItemList.genres => max(76.0, lines(26)),
+      ItemList.genres => max(50.0, lines(19)),
       ItemList.artists || ItemList.playlists => max(72.0, lines(16, 13)),
       ItemList.albums => max(60.0, lines(16, 13)),
       ItemList.songs => max(62.0, lines(16, 13)),
@@ -930,58 +930,54 @@ class _GenreRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = AppPalette.from(context);
     final count = genre.albumCount;
-    final cover = ref.watch(genreCoverProvider(genre.id)).valueOrNull;
+    final cover = ref.watch(genreCoverProvider(genre.name));
     return Semantics(
       button: true,
       child: InkWell(
         onTap: onTap,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(bottom: BorderSide(color: p.divider)),
-          ),
-          child: Row(
-            spacing: 16,
-            children: [
-              Expanded(
-                child: Text(
-                  genre.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: RondoText.heroTitle.copyWith(
-                    fontSize: 26,
-                    height: 1.2,
-                    color: p.text,
-                  ),
+        child: Row(
+          spacing: 14,
+          children: [
+            Expanded(
+              child: Text(
+                genre.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: RondoText.rowTitle.copyWith(
+                  fontSize: 19,
+                  letterSpacing: -0.38,
+                  color: p.text,
                 ),
               ),
-              if (count != null)
-                Text(
-                  '$count',
-                  semanticsLabel: S.of(context).albumCount(count),
-                  style: RondoText.body.copyWith(
-                    fontSize: 15,
-                    color: p.muted,
-                  ),
-                ),
-              ExcludeSemantics(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: SizedBox.square(
-                    dimension: 52,
-                    child: cover == null
-                        ? GenreArt(name: genre.name)
-                        : CoverArt(
-                            size: 52,
-                            radius: 8,
-                            image: ref
-                                .watch(imageServiceProvider)
-                                .itemImage(cover),
-                          ),
-                  ),
+            ),
+            if (count != null)
+              Text(
+                '$count',
+                semanticsLabel: S.of(context).albumCount(count),
+                style: RondoText.body.copyWith(
+                  fontSize: 14,
+                  fontFeatures: RondoText.tabular,
+                  color: p.muted,
                 ),
               ),
-            ],
-          ),
+            ExcludeSemantics(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox.square(
+                  dimension: 40,
+                  child: cover == null
+                      ? GenreArt(name: genre.name)
+                      : CoverArt(
+                          size: 40,
+                          radius: 8,
+                          image: ref
+                              .watch(imageServiceProvider)
+                              .itemImage(cover),
+                        ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
