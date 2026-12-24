@@ -13,6 +13,7 @@ enum AppSetting {
   albumArtTint('album_art_tint', defaultValue: true),
   colorTheme('color_theme', defaultValue: 'blackIce'),
   appFont('app_font', defaultValue: 'onest'),
+  uiSize('ui_size', defaultValue: 100.0),
   artworkAccent('artwork_accent', defaultValue: true),
   animatedCovers('animated_covers', defaultValue: 'never'),
   desktopAnimatedCovers('desktop_animated_covers', defaultValue: true),
@@ -406,6 +407,16 @@ final lyricsTextSizeProvider = Provider<double>(
     AppSetting.lyricsTextSize,
   ).clamp(lyricsTextSizeMin, lyricsTextSizeMax),
 );
+
+/// How large the app is drawn, in percent of the usual.
+final uiSizeProvider = Provider<double>(
+  (ref) => _asDouble(
+    ref.watch(appSettingsProvider)[AppSetting.uiSize],
+    AppSetting.uiSize,
+  ).clamp(uiSizes.first, uiSizes.last),
+);
+
+const uiSizes = [80.0, 85.0, 90.0, 95.0, 100.0, 105.0, 110.0, 120.0, 130.0];
 
 const lyricsTextSizeMin = 70.0;
 const lyricsTextSizeMax = 160.0;

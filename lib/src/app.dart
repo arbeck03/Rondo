@@ -13,6 +13,7 @@ import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/platform/app_icon.dart';
 import 'package:jplayer/src/core/platform/widget_tap.dart';
+import 'package:jplayer/src/core/ui_scale.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/auto_save_provider.dart';
@@ -83,6 +84,11 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
     _watchDayRollover();
     WidgetTap.listen((target) => unawaited(_onWidgetTap(target)));
     ref.listenManual(outsideHostsProvider, (_, _) {}, fireImmediately: true);
+    ref.listenManual(uiSizeProvider, (_, size) {
+      if (WidgetsBinding.instance case final UiScale binding) {
+        binding.uiScale = size / 100;
+      }
+    }, fireImmediately: true);
     ref.listenManual(
       launcherIconProvider,
       (_, theme) => unawaited(AppIcon.follow(theme)),
@@ -437,7 +443,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
                 child: LandscapePlayerScope(child: child!),
               )
             : child!;
-        return BarMessenger(
+        final app = BarMessenger(
           key: _scaffoldMessengerKey,
           child: !ref.watch(usesSystemVolumeProvider) && !kDebugMode
               ? body
@@ -447,6 +453,13 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
                     const Positioned.fill(child: VolumeHud()),
                   ],
                 ),
+        );
+        final size = ref.watch(uiSizeProvider);
+        return MediaQuery(
+          data: WidgetsBinding.instance is UiScale
+              ? scaledMediaQuery(MediaQuery.of(context), size / 100)
+              : MediaQuery.of(context),
+          child: app,
         );
       },
     );

@@ -13074,6 +13074,16 @@ class S {
       args: [],
     );
   }
+
+  /// `Size of everything`
+  String get uiSize {
+    return Intl.message(
+      'Size of everything',
+      name: 'uiSize',
+      desc: 'Setting: how large the whole app is drawn, in percent.',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

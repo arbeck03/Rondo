@@ -20,6 +20,7 @@ import 'package:jplayer/src/core/media_notification/media_notification_handler.d
 import 'package:jplayer/src/core/errors/image_error_filter.dart';
 import 'package:jplayer/src/core/network/certificate_trust.dart';
 import 'package:jplayer/src/core/network/outside_contacts.dart';
+import 'package:jplayer/src/core/ui_scale.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/pending_media_play_provider.dart';
 import 'package:jplayer/src/screen_factory.dart';
@@ -33,7 +34,7 @@ late String deviceId;
 late PackageInfo appInfo;
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  RondoBinding.ensureInitialized();
 
   deviceId = (await FlutterUdid.udid).trim();
   appInfo = await PackageInfo.fromPlatform();

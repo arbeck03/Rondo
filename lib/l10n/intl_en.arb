@@ -7111,5 +7111,9 @@
   "logEmpty": "There is nothing in the log yet",
   "@logEmpty": {
     "description": "There is nothing in the log yet"
+  },
+  "uiSize": "Size of everything",
+  "@uiSize": {
+    "description": "Setting: how large the whole app is drawn, in percent."
   }
 }

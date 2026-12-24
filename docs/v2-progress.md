@@ -357,3 +357,6 @@ Ticked when built and compared with its board.
   library's and the missing ones together without source marks. The latest release shows for owned music too. The
   discography keeps its "Missing" filter. Two versions with merged lists of rows were turned down before.
 - **Pack:** the bar's height was counted twice under the button, which left the black strip.
+- **Size of everything:** Settings > Look, 80 to 130%. The binding (`core/ui_scale.dart`) gives the view another density,
+  so letters, covers, buttons and touch scale together and pages lay out anew. A narrow phone grows only until its pages
+  are 300 dp wide.

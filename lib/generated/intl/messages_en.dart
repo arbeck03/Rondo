@@ -2754,6 +2754,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tryAnotherWord": MessageLookupByLibrary.simpleMessage("Try another word."),
     "tryTheDemo": MessageLookupByLibrary.simpleMessage("Try the demo"),
     "typeSongs": MessageLookupByLibrary.simpleMessage("How many songs?"),
+    "uiSize": MessageLookupByLibrary.simpleMessage("Size of everything"),
     "ungroup": MessageLookupByLibrary.simpleMessage("Ungroup"),
     "unmute": MessageLookupByLibrary.simpleMessage("Unmute"),
     "unpinNamed": m282,

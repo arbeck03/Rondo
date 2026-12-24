@@ -50,6 +50,20 @@ class LookSettings extends ConsumerWidget {
           },
         ),
         const SizedBox(height: 8),
+        SettingDropdown<double>(
+          label: s.uiSize,
+          value: uiSizes.reduce(
+            (a, b) =>
+                (a - ref.watch(uiSizeProvider)).abs() <=
+                    (b - ref.watch(uiSizeProvider)).abs()
+                ? a
+                : b,
+          ),
+          options: {for (final size in uiSizes) size: '${size.round()}%'},
+          onChanged: (size) => ref
+              .read(appSettingsProvider.notifier)
+              .setNumber(AppSetting.uiSize, size),
+        ),
         SettingDropdown<String>(
           label: s.launcherIcon,
           value: _iconThemes.any((theme) => theme.name == icon)
