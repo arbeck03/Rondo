@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/presentation/design/buttons.dart';
+import 'package:jplayer/src/presentation/design/icons/rondo_icons.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
 /// A labelled text field: a 14/500 muted label above a 54 px raised field
@@ -119,6 +122,58 @@ class RondoTextField extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// A [RondoTextField] for a password, with an eye that shows it.
+class RondoPasswordField extends StatefulWidget {
+  const RondoPasswordField({
+    required this.label,
+    required this.controller,
+    this.error,
+    this.onChanged,
+    this.onSubmitted,
+    this.autofocus = false,
+    super.key,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final String? error;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final bool autofocus;
+
+  @override
+  State<RondoPasswordField> createState() => _RondoPasswordFieldState();
+}
+
+class _RondoPasswordFieldState extends State<RondoPasswordField> {
+  bool _shown = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.from(context);
+    final s = S.of(context);
+    return RondoTextField(
+      label: widget.label,
+      controller: widget.controller,
+      error: widget.error,
+      obscureText: !_shown,
+      autofocus: widget.autofocus,
+      keyboardType: TextInputType.visiblePassword,
+      textInputAction: TextInputAction.done,
+      autofillHints: const [AutofillHints.password],
+      onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted,
+      trailing: RondoIconButton(
+        icon: RondoIcons.eye,
+        label: _shown ? s.hidePassword : s.showPassword,
+        size: 21,
+        color: _shown ? p.accent : p.muted,
+        onPressed: () => setState(() => _shown = !_shown),
+      ),
     );
   }
 }

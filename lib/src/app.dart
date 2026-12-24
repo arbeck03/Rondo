@@ -29,6 +29,7 @@ import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/system_volume_provider.dart';
+import 'package:jplayer/src/presentation/pages/setup/setup_parts.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/landscape_player.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
@@ -202,6 +203,8 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
           final initialRoute = widget.initialRoute ?? '/';
           if (initialRoute != '/' && initialRoute != loginRoute) {
             return initialRoute;
+          } else if (ref.read(setupUnderWayProvider)) {
+            return Routes.library.path;
           } else if (_selectedLibrary != null) {
             return switch (ref.read(defaultStartPageProvider)) {
               StartPage.home => Routes.home.path,

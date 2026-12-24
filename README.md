@@ -67,6 +67,8 @@ and only for the feature named:
 | `api.deezer.com` | Search and pages for music not on your server (Settings → Integrations → Discover, on by default); your search text is sent |
 | Deezer's CDN (`*.dzcdn.net`) | 30-second previews; **off by default** |
 | `musicbrainz.org` | Matching an album to Lidarr by its barcode, only once you connect Lidarr |
+| `demo.navidrome.org` | Only when you tap "Try the demo" while setting up |
+| `www.navidrome.org` | Only when you tap "Open navidrome.org"; opens in your browser |
 | Your Lidarr server | Only once you connect it; each user of your music server connects their own |
 | Devices on your network | Chromecast and DLNA discovery and casting (the Google Cast library runs as part of Android) |
 

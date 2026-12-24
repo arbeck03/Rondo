@@ -81,6 +81,7 @@ void main() {
     librariesProvider.overrideWith(() => mockLibrariesNotifier),
     authProvider.overrideWith(() => mockAuthNotifier),
     currentLibraryProvider.overrideWith(() => mockCurrentLibraryNotifier),
+    libraryCoverProvider.overrideWith((_, _) => null),
   ];
 
   Widget getWidgetUT({List<Override> extra = const []}) => createTestApp(
@@ -175,7 +176,7 @@ void main() {
       (widgetTester) async {
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
-        final buttonFinder = find.text('Logout');
+        final buttonFinder = find.text('Log out');
         expect(buttonFinder, findsOneWidget);
         await widgetTester.tap(buttonFinder);
         await widgetTester.pumpAndSettle();
@@ -200,7 +201,7 @@ void main() {
           () => mockCurrentLibraryNotifier.setLibrary(onlyLibrary),
         ).called(1);
         expect(find.byType(LibraryView), findsNothing);
-        expect(find.text('Select Library'), findsNothing);
+        expect(find.text('What should Rondo show?'), findsNothing);
         expect(find.text('home page'), findsOneWidget);
         expect(find.text('browse page'), findsNothing);
       },
@@ -212,11 +213,15 @@ void main() {
         await widgetTester.pumpWidget(getRoutedWidgetUT());
         await widgetTester.pumpAndSettle();
 
-        await widgetTester.tap(find.text(mockLibraries.first.name));
+        await widgetTester.tap(find.text(mockLibraries.last.name));
+        await widgetTester.pumpAndSettle();
+        // Picking isn't opening yet.
+        verifyNever(() => mockCurrentLibraryNotifier.setLibrary(any()));
+        await widgetTester.tap(find.text('Open my library'));
         await widgetTester.pumpAndSettle();
 
         verify(
-          () => mockCurrentLibraryNotifier.setLibrary(mockLibraries.first),
+          () => mockCurrentLibraryNotifier.setLibrary(mockLibraries.last),
         ).called(1);
         expect(find.text('home page'), findsOneWidget);
         expect(find.text('browse page'), findsNothing);
@@ -230,7 +235,7 @@ void main() {
         await widgetTester.pumpAndSettle();
 
         verifyNever(() => mockCurrentLibraryNotifier.setLibrary(any()));
-        expect(find.text('Select Library'), findsOneWidget);
+        expect(find.text('What should Rondo show?'), findsOneWidget);
         expect(find.text('home page'), findsNothing);
         expect(find.text('browse page'), findsNothing);
       },
@@ -246,7 +251,7 @@ void main() {
 
         expect(find.text('No libraries found :('), findsOneWidget);
         expect(find.byType(LibraryView), findsNothing);
-        expect(find.text('Logout'), findsOneWidget);
+        expect(find.text('Log out'), findsOneWidget);
       },
     );
 

@@ -1299,6 +1299,41 @@ void main() {
     expect(page.items.single.collectionType, 'music');
   });
 
+  test('several music folders can also be shown together', () async {
+    server
+      ..ok('getMusicFolders', {
+        'musicFolders': {
+          'musicFolder': [
+            {'id': 1, 'name': 'Music'},
+            {'id': 2, 'name': 'Live sets'},
+          ],
+        },
+      })
+      ..ok('getAlbumList2', {
+        'albumList2': {
+          'album': [albumJson('a1')],
+        },
+      });
+
+    final page = await client.getLibraries();
+    expect(page.items.map((library) => library.name), [
+      'All music',
+      'Music',
+      'Live sets',
+    ]);
+
+    await client.getAlbums(
+      LibraryQuery(
+        libraryId: page.items.first.id,
+        sort: ItemSort.dateCreated,
+      ),
+    );
+    expect(
+      server.calls('getAlbumList2').last.queryParameters,
+      isNot(contains('musicFolderId')),
+    );
+  });
+
   group('no music folders', () {
     setUp(() {
       server.ok('getMusicFolders', {

@@ -8,22 +8,29 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 /// The geometry matches the splash SVG (`ice-S-Splash`, viewBox 100 × 100),
 /// so the mark fills about three quarters of the requested square.
 class RondoMark extends StatelessWidget {
-  const RondoMark({this.size = 36, this.color, super.key});
+  const RondoMark({this.size = 36, this.color, this.dot, super.key});
 
   final double size;
   final Color? color;
 
+  /// The dot in a colour of its own.
+  final Color? dot;
+
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: Size.square(size),
-    painter: _RondoMarkPainter(color ?? AppPalette.from(context).onAccent),
+    painter: _RondoMarkPainter(
+      color ?? AppPalette.from(context).onAccent,
+      dot,
+    ),
   );
 }
 
 class _RondoMarkPainter extends CustomPainter {
-  const _RondoMarkPainter(this.color);
+  const _RondoMarkPainter(this.color, this.dot);
 
   final Color color;
+  final Color? dot;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -46,13 +53,13 @@ class _RondoMarkPainter extends CustomPainter {
       );
     canvas
       ..drawPath(ring, stroke)
-      ..drawCircle(const Offset(76, 24), 12, Paint()..color = color)
+      ..drawCircle(const Offset(76, 24), 12, Paint()..color = dot ?? color)
       ..restore();
   }
 
   @override
   bool shouldRepaint(_RondoMarkPainter oldDelegate) =>
-      oldDelegate.color != color;
+      oldDelegate.color != color || oldDelegate.dot != dot;
 }
 
 /// The mark in an accent tile: the app's in-app logo (`ice-brand`).

@@ -258,7 +258,7 @@
   "@password": {
     "description": "Label of the password field."
   },
-  "signIn": "Sign In",
+  "signIn": "Sign in",
   "@signIn": {
     "description": "Button that submits the sign-in form."
   },
@@ -312,7 +312,7 @@
   "@switchServer": {
     "description": "Button that opens the server switcher."
   },
-  "logout": "Logout",
+  "logout": "Log out",
   "@logout": {
     "description": "Button that signs out of the current server."
   },
@@ -4036,5 +4036,292 @@
         "type": "String"
       }
     }
+  },
+  "welcomeTitle": "Your music, on your phone.",
+  "@welcomeTitle": {
+    "description": "Your music, on your phone."
+  },
+  "welcomeText": "Rondo plays the library on your own server: Navidrome, or anything that speaks Subsonic.",
+  "@welcomeText": {
+    "description": "Rondo plays the library on your own server: Navidrome, or anything that speaks Subsonic."
+  },
+  "connectMyServer": "Connect my server",
+  "@connectMyServer": {
+    "description": "Connect my server"
+  },
+  "noServerYet": "I don’t have a server yet",
+  "@noServerYet": {
+    "description": "I don’t have a server yet"
+  },
+  "setupStep": "Step {number} of {count}",
+  "@setupStep": {
+    "description": "Read out for the progress marks of setup.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "whereMusicLives": "Where does your music live?",
+  "@whereMusicLives": {
+    "description": "Where does your music live?"
+  },
+  "looksAroundWifi": "Rondo looks around your Wi-Fi first.",
+  "@looksAroundWifi": {
+    "description": "Rondo looks around your Wi-Fi first."
+  },
+  "stillLooking": "Still looking",
+  "@stillLooking": {
+    "description": "Still looking"
+  },
+  "orTypeAddress": "Or type the address",
+  "@orTypeAddress": {
+    "description": "Or type the address"
+  },
+  "address": "Address",
+  "@address": {
+    "description": "Address"
+  },
+  "continueLabel": "Continue",
+  "@continueLabel": {
+    "description": "Continue"
+  },
+  "addressIncomplete": "That address is incomplete. It should look like 192.168.1.10:4533 or music.example.com.",
+  "@addressIncomplete": {
+    "description": "That address is incomplete. It should look like 192.168.1.10:4533 or music.example.com."
+  },
+  "nothingAnsweredHere": "Nothing answered at this address.",
+  "@nothingAnsweredHere": {
+    "description": "Nothing answered at this address."
+  },
+  "stillNothing": "Still nothing?",
+  "@stillNothing": {
+    "description": "Still nothing?"
+  },
+  "tipSameWifi": "Check the phone is on the same Wi-Fi as the server.",
+  "@tipSameWifi": {
+    "description": "Check the phone is on the same Wi-Fi as the server."
+  },
+  "tipOpenInBrowser": "Open the address in a browser on this phone.",
+  "@tipOpenInBrowser": {
+    "description": "Open the address in a browser on this phone."
+  },
+  "tipHttpAndHttps": "Try both http and https.",
+  "@tipHttpAndHttps": {
+    "description": "Try both http and https."
+  },
+  "goOnAnyway": "Go on anyway",
+  "@goOnAnyway": {
+    "description": "Signs in although the server could not be recognised."
+  },
+  "savedServers": "Servers you’ve used",
+  "@savedServers": {
+    "description": "Servers you’ve used"
+  },
+  "whosListening": "Who’s listening?",
+  "@whosListening": {
+    "description": "Who’s listening?"
+  },
+  "atHost": "*{server}* at {host}",
+  "@atHost": {
+    "description": "The server name between the stars is drawn in the accent.",
+    "placeholders": {
+      "server": {
+        "type": "String"
+      },
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "userName": "User name",
+  "@userName": {
+    "description": "User name"
+  },
+  "userNameNeeded": "Type your user name.",
+  "@userNameNeeded": {
+    "description": "Type your user name."
+  },
+  "showPassword": "Show password",
+  "@showPassword": {
+    "description": "Show password"
+  },
+  "hidePassword": "Hide password",
+  "@hidePassword": {
+    "description": "Hide password"
+  },
+  "passwordKept": "Kept in Android’s secure storage and sent only to your server.",
+  "@passwordKept": {
+    "description": "Kept in Android’s secure storage and sent only to your server."
+  },
+  "passwordRefused": "Your server didn’t accept that name and password.",
+  "@passwordRefused": {
+    "description": "Your server didn’t accept that name and password."
+  },
+  "passwordForgotten": "Forgotten it? You can only reset it on the server itself.",
+  "@passwordForgotten": {
+    "description": "Forgotten it? You can only reset it on the server itself."
+  },
+  "isThisYourServer": "Is this your server?",
+  "@isThisYourServer": {
+    "description": "Is this your server?"
+  },
+  "certificateSelfSigned": "{host} signed its own certificate, so nobody else can vouch for it. That’s normal at home. It isn’t in a café.",
+  "@certificateSelfSigned": {
+    "description": "{host} signed its own certificate, so nobody else can vouch for it. That’s normal at home. It isn’t in a café.",
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "certificateUnknown": "{host} uses a certificate that this phone can’t check.",
+  "@certificateUnknown": {
+    "description": "{host} uses a certificate that this phone can’t check.",
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "certificateName": "Name",
+  "@certificateName": {
+    "description": "Name"
+  },
+  "certificateIssuer": "Issued by",
+  "@certificateIssuer": {
+    "description": "Issued by"
+  },
+  "certificateValidUntil": "Valid until",
+  "@certificateValidUntil": {
+    "description": "Valid until"
+  },
+  "certificateExpired": "Expired",
+  "@certificateExpired": {
+    "description": "Expired"
+  },
+  "certificateFingerprint": "Fingerprint",
+  "@certificateFingerprint": {
+    "description": "Fingerprint"
+  },
+  "certificateTrusted": "Rondo trusts {host} from then on, even if its certificate changes.",
+  "@certificateTrusted": {
+    "description": "Rondo trusts {host} from then on, even if its certificate changes.",
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "noStop": "No, stop",
+  "@noStop": {
+    "description": "No, stop"
+  },
+  "yesItsMine": "Yes, it’s mine",
+  "@yesItsMine": {
+    "description": "Yes, it’s mine"
+  },
+  "doYouUseOcto": "Do you use Octo?",
+  "@doYouUseOcto": {
+    "description": "Do you use Octo?"
+  },
+  "octoExplained": "Octo runs next to your server and plays songs you don’t own yet. Skip this if you don’t use it.",
+  "@octoExplained": {
+    "description": "Octo runs next to your server and plays songs you don’t own yet. Skip this if you don’t use it."
+  },
+  "octoAddress": "Octo address",
+  "@octoAddress": {
+    "description": "Octo address"
+  },
+  "octoSameLogin": "Signs in with the same name and password as your music server.",
+  "@octoSameLogin": {
+    "description": "Signs in with the same name and password as your music server."
+  },
+  "octoAnswered": "Octo answered",
+  "@octoAnswered": {
+    "description": "Octo answered"
+  },
+  "octoAnsweredText": "Missing songs now play like any other",
+  "@octoAnsweredText": {
+    "description": "Missing songs now play like any other"
+  },
+  "testAndConnect": "Test and connect",
+  "@testAndConnect": {
+    "description": "Test and connect"
+  },
+  "skipForNow": "Skip for now",
+  "@skipForNow": {
+    "description": "Skip for now"
+  },
+  "octoTipHttps": "The address has to start with https.",
+  "@octoTipHttps": {
+    "description": "The address has to start with https."
+  },
+  "octoTipOwnAddress": "Use Octo’s own address, not Navidrome’s.",
+  "@octoTipOwnAddress": {
+    "description": "Use Octo’s own address, not Navidrome’s."
+  },
+  "octoTipLater": "You can add it later in Settings, Connections.",
+  "@octoTipLater": {
+    "description": "You can add it later in Settings, Connections."
+  },
+  "serverPassword": "Server password",
+  "@serverPassword": {
+    "description": "Server password"
+  },
+  "octoPasswordRefused": "Octo didn’t accept your saved sign-in. Type your server password once more.",
+  "@octoPasswordRefused": {
+    "description": "Octo didn’t accept your saved sign-in. Type your server password once more."
+  },
+  "whatShouldRondoShow": "What should Rondo show?",
+  "@whatShouldRondoShow": {
+    "description": "What should Rondo show?"
+  },
+  "changeFromHome": "You can change this at any time from Home.",
+  "@changeFromHome": {
+    "description": "You can change this at any time from Home."
+  },
+  "openMyLibrary": "Open my library",
+  "@openMyLibrary": {
+    "description": "Open my library"
+  },
+  "youNeedTwoThings": "You’ll need two things",
+  "@youNeedTwoThings": {
+    "description": "You’ll need two things"
+  },
+  "needComputer": "A computer that stays on",
+  "@needComputer": {
+    "description": "A computer that stays on"
+  },
+  "needComputerText": "An old laptop, a Raspberry Pi or a NAS. It holds your music files.",
+  "@needComputerText": {
+    "description": "An old laptop, a Raspberry Pi or a NAS. It holds your music files."
+  },
+  "needServer": "A music server on it",
+  "@needServer": {
+    "description": "A music server on it"
+  },
+  "needServerText": "Navidrome is free and what Rondo is tested with. Its website walks you through the setup.",
+  "@needServerText": {
+    "description": "Navidrome is free and what Rondo is tested with. Its website walks you through the setup."
+  },
+  "openNavidrome": "Open navidrome.org",
+  "@openNavidrome": {
+    "description": "Open navidrome.org"
+  },
+  "justLookAround": "Just want to look around?",
+  "@justLookAround": {
+    "description": "Just want to look around?"
+  },
+  "demoText": "Navidrome runs a public demo with free music. Rondo can connect to it for you.",
+  "@demoText": {
+    "description": "Navidrome runs a public demo with free music. Rondo can connect to it for you."
+  },
+  "tryTheDemo": "Try the demo",
+  "@tryTheDemo": {
+    "description": "Try the demo"
   }
 }

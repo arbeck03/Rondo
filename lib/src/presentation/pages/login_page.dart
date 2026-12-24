@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,291 +10,195 @@ import 'package:jplayer/src/data/services/server_probe_service.dart';
 import 'package:jplayer/src/data/storages/account_store.dart';
 import 'package:jplayer/src/domain/providers/discovered_servers_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
-import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
+import 'package:jplayer/src/presentation/pages/setup/no_server_page.dart';
+import 'package:jplayer/src/presentation/pages/setup/setup_parts.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
-import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 
+enum _Step { welcome, address, signIn }
+
+/// Setup until the sign-in: the welcome, the server's address and the account
+/// (`Welcome`, `Address`, `AddressError`, `SignIn`, `SignInError`). The steps
+/// after that are on the library page, which needs a session.
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({this.addingServer = false, super.key});
 
   final bool addingServer;
 
   @override
-  ConsumerState<ConsumerStatefulWidget> createState() => LoginPageState();
+  ConsumerState<ConsumerStatefulWidget> createState() => _LoginPageState();
 }
 
-class LoginPageState extends ConsumerState<LoginPage> {
-  String? error;
-  final _serverUrlInputController = TextEditingController();
-  final _emailInputController = TextEditingController();
-  final _passwordInputController = TextEditingController();
-  final _serverUrlFocusNode = FocusNode();
+class _LoginPageState extends ConsumerState<LoginPage> {
+  static const _demoUrl = 'https://demo.navidrome.org';
+  static const _demoLogin = 'demo';
 
-  String? _resolvedServerUrl;
-  ServerType? _resolvedServerType;
-  String? _resolvedProductName;
-  bool _resolvedQuickConnect = false;
-  String? _probedInput;
-  int _probeGeneration = 0;
+  final _url = TextEditingController();
+  final _user = TextEditingController();
+  final _password = TextEditingController();
+
+  late _Step _step =
+      widget.addingServer || ref.read(accountsProvider).isNotEmpty
+      ? _Step.address
+      : _Step.welcome;
+
+  /// What answered at the address; null when nothing was recognised and the
+  /// listener goes on anyway.
+  ServerIdentity? _server;
   List<ServerIdentity> _apiChoices = const [];
 
-  ServerUrlFieldMode _mode = ServerUrlFieldMode.discovering;
-  DiscoveredServer? _selectedServer;
-  bool _manualEntry = false;
+  bool _probing = false;
+  int _generation = 0;
+  String? _addressError;
+
+  /// The address may be right all the same.
+  bool _unanswered = false;
+
   bool _submitting = false;
-
-  TextEditingController get serverUrlController => _serverUrlInputController;
-  TextEditingController get loginController => _emailInputController;
-  TextEditingController get passwordController => _passwordInputController;
-  FocusNode get serverUrlFocusNode => _serverUrlFocusNode;
-  DiscoveredServer? get selectedServer => _selectedServer;
-  bool get quickConnectAvailable => _resolvedQuickConnect;
-  bool get serverResolved => _resolvedServerType != null;
-  ServerType? get resolvedServerType => _resolvedServerType;
-  String? get serverProductName =>
-      _apiChoices.firstOrNull?.productName ?? _resolvedProductName;
-
-  void editSelectedServer() => _editSelectedServer();
+  String? _userError;
+  String? _signInError;
 
   @override
   void initState() {
     super.initState();
-    _serverUrlFocusNode.addListener(_onServerUrlFocusChange);
-    _serverUrlInputController.addListener(_onServerUrlChanged);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(ref.read(serverDiscoveryProvider.notifier).scan());
-    });
+    if (_step == _Step.address) _scan();
     if (!widget.addingServer) unawaited(_prefillLastServer());
   }
 
   Future<void> _prefillLastServer() async {
     final url = await ref.read(lastServerUrlProvider.future);
-    if (!mounted || url == null || url.isEmpty) return;
-    if (_manualEntry || _serverUrlInputController.text.isNotEmpty) return;
-    _serverUrlInputController.text = url;
-    unawaited(_probeServer());
+    if (!mounted || url == null || _url.text.isNotEmpty) return;
+    _url.text = url;
   }
 
   @override
   void dispose() {
-    _serverUrlFocusNode
-      ..removeListener(_onServerUrlFocusChange)
-      ..dispose();
-    _serverUrlInputController
-      ..removeListener(_onServerUrlChanged)
-      ..dispose();
-    _emailInputController.dispose();
-    _passwordInputController.dispose();
+    _url.dispose();
+    _user.dispose();
+    _password.dispose();
     super.dispose();
   }
 
-  void _onServerUrlFocusChange() {
-    if (!_serverUrlFocusNode.hasFocus) unawaited(_probeServer());
+  void _scan() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) unawaited(ref.read(serverDiscoveryProvider.notifier).scan());
+  });
+
+  void _go(_Step step) {
+    FocusScope.of(context).unfocus();
+    _generation++;
+    if (step == _Step.address && _step == _Step.welcome) _scan();
+    setState(() {
+      _step = step;
+      _probing = false;
+      _addressError = null;
+      _unanswered = false;
+      _userError = null;
+      _signInError = null;
+    });
   }
 
-  void _onServerUrlChanged() {
-    final text = _serverUrlInputController.text.trim();
-    if (!_manualEntry && text.isNotEmpty) _startManualEntry();
-    if (_probedInput == null) return;
-    if (text == _probedInput) return;
-    _resetDiscoveredServer();
+  /// The step before this one; null when there is none here.
+  VoidCallback? get _back => switch (_step) {
+    _Step.welcome => null,
+    _Step.address when widget.addingServer => () => context.pop(),
+    _Step.address => () => _go(_Step.welcome),
+    _Step.signIn => () => _go(_Step.address),
+  };
+
+  String get _serverUrl =>
+      _server?.serverUrl ?? normalizeServerUrl(_url.text.trim());
+
+  /// Octo only runs next to servers that speak Subsonic.
+  int get _steps =>
+      _server == null || _server!.serverType == ServerType.subsonic ? 4 : 3;
+
+  // The address.
+
+  /// "192.168.1" and the like: no server can be there.
+  static bool _isComplete(String address) {
+    if (address.isEmpty || address.contains(RegExp(r'\s'))) return false;
+    final uri = Uri.tryParse(normalizeServerUrl(address));
+    if (uri == null || uri.host.isEmpty || uri.host.endsWith('.')) return false;
+    final numbers = RegExp(r'^[\d.]+$').hasMatch(uri.host);
+    return !numbers || RegExp(r'^\d{1,3}(\.\d{1,3}){3}$').hasMatch(uri.host);
   }
 
-  void _startManualEntry() {
+  Future<void> _continueWithAddress({bool askCertificate = true}) async {
+    final address = _url.text.trim();
+    FocusScope.of(context).unfocus();
+    if (!_isComplete(address)) {
+      setState(() {
+        _addressError = S.of(context).addressIncomplete;
+        _unanswered = false;
+      });
+      return;
+    }
+    final generation = ++_generation;
     ref.read(serverDiscoveryProvider.notifier).cancel();
-    _manualEntry = true;
     setState(() {
-      _mode = ServerUrlFieldMode.manual;
-      _selectedServer = null;
+      _probing = true;
+      _addressError = null;
+      _unanswered = false;
     });
-  }
-
-  void _onDiscoveryChanged(ServerDiscoveryState discovery) {
-    if (_manualEntry) return;
-    final candidate = discovery.servers.firstWhereOrNull(
-      (server) => !widget.addingServer || !_isAdded(server.id),
-    );
-    if (candidate != null) {
-      if (_selectedServer == null) _selectServer(candidate);
+    final found = await ref.read(serverProbeServiceProvider).discover(address);
+    if (!mounted || generation != _generation) return;
+    if (found != null) {
+      _use(found, choices: [found, ...found.alternateApis]);
       return;
     }
-    if (discovery.finished && _mode == ServerUrlFieldMode.discovering) {
-      setState(() => _mode = ServerUrlFieldMode.manual);
+    final host = Uri.parse(normalizeServerUrl(address)).host;
+    if (askCertificate && await _trustServerCertificate(host)) {
+      if (mounted) await _continueWithAddress(askCertificate: false);
+      return;
     }
-  }
-
-  void _selectServer(DiscoveredServer server) {
+    if (!mounted) return;
     setState(() {
-      error = null;
-      _selectedServer = server;
-      _mode = ServerUrlFieldMode.selected;
-      _apiChoices = const [];
-      _resolvedServerUrl = server.serverUrl;
-      _resolvedServerType = server.serverType;
-      _resolvedProductName = null;
-      _resolvedQuickConnect = server.quickConnect;
+      _probing = false;
+      _addressError = S.of(context).nothingAnsweredHere;
+      _unanswered = true;
     });
   }
 
-  void _selectApi(ServerIdentity identity) {
-    setState(() {
-      error = null;
-      _applyIdentity(identity);
-    });
-  }
-
-  void _applyIdentity(ServerIdentity? identity) {
-    _resolvedServerUrl = identity?.serverUrl;
-    _resolvedServerType = identity?.serverType;
-    _resolvedProductName = identity?.productName;
-    _resolvedQuickConnect = identity?.quickConnect ?? false;
-  }
-
-  void _editSelectedServer() {
-    final server = _selectedServer;
+  void _use(ServerIdentity server, {List<ServerIdentity> choices = const []}) {
     ref.read(serverDiscoveryProvider.notifier).cancel();
-    _manualEntry = true;
-    _probedInput = server?.serverUrl;
-    if (server != null) _serverUrlInputController.text = server.serverUrl;
+    _go(_Step.signIn);
     setState(() {
-      _selectedServer = null;
-      _mode = ServerUrlFieldMode.manual;
-    });
-    _serverUrlFocusNode.requestFocus();
-  }
-
-  String get _effectiveServerUrl {
-    final server = _selectedServer;
-    if (server != null) return server.serverUrl;
-    final raw = _serverUrlInputController.text.trim();
-    if (raw.isEmpty) return '';
-    return _resolvedServerUrl ?? normalizeServerUrl(raw);
-  }
-
-  Future<void> _probeServer() async {
-    final rawUrl = _serverUrlInputController.text.trim();
-    if (rawUrl.isEmpty) {
-      _resetDiscoveredServer();
-      return;
-    }
-    if (rawUrl == _probedInput) return;
-
-    final generation = ++_probeGeneration;
-    _probedInput = rawUrl;
-    if (_resolvedServerType != null) {
-      setState(() {
-        _apiChoices = const [];
-        _applyIdentity(null);
-      });
-    }
-
-    final result = await ref.read(serverProbeServiceProvider).discover(rawUrl);
-    if (!mounted || generation != _probeGeneration) return;
-
-    setState(() {
-      _apiChoices = result == null || result.alternateApis.isEmpty
-          ? const []
-          : [result, ...result.alternateApis];
-      _applyIdentity(result);
+      _server = server;
+      _apiChoices = choices.length > 1 ? choices : const [];
     });
   }
 
-  void _resetDiscoveredServer() {
-    _probeGeneration++;
-    _probedInput = null;
-    if (_resolvedServerType == null) return;
+  void _useFound(DiscoveredServer server) {
+    _url.text = server.serverUrl;
+    _use(
+      ServerIdentity(
+        serverUrl: server.serverUrl,
+        serverType: server.serverType,
+        name: server.name,
+        quickConnect: server.quickConnect,
+      ),
+    );
+  }
+
+  void _goOnAnyway() {
+    _go(_Step.signIn);
     setState(() {
+      _server = null;
       _apiChoices = const [];
-      _applyIdentity(null);
     });
   }
 
-  Future<void> signInWithQuickConnect() async {
-    if (error != null) setState(() => error = null);
-
-    final serverUrl = _effectiveServerUrl;
-    if (serverUrl.isEmpty) {
-      setState(() => error = S.of(context).serverUrlRequired);
+  void _useSaved(ServerAccount account) {
+    if (!account.needsReauth) {
+      unawaited(ref.read(authProvider.notifier).switchTo(account.serverId));
       return;
     }
-
-    final auth = ref.read(authProvider.notifier);
-    final request = await auth.beginQuickConnect(
-      serverUrl,
-      serverType: _resolvedServerType,
-    );
-    if (!mounted) return;
-    if (request == null) {
-      setState(() => error = AuthNotifier.quickConnectUnavailableError);
-      return;
-    }
-
-    final result = await showAdaptiveDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => QuickConnectDialog(code: request.code),
-    );
-    if (!mounted) return;
-    if (result == null || result == AuthNotifier.quickConnectCancelled) return;
-    setState(() => error = result);
-  }
-
-  Future<void> signIn({bool promptForCertificate = true}) async {
-    setState(() {
-      error = null;
-      _submitting = true;
-    });
-
-    final credentials = UserCredentials(
-      username: _emailInputController.text.trim(),
-      pw: _passwordInputController.text.trim(),
-      serverUrl: _effectiveServerUrl,
-    );
-    if (credentials.serverUrl.isEmpty || credentials.username.isEmpty) {
-      setState(() {
-        error = S.of(context).serverUrlAndLoginRequired;
-        _submitting = false;
-      });
-      return;
-    }
-
-    final serverUri = Uri.tryParse(credentials.serverUrl);
-    if (serverUri == null || !serverUri.isAbsolute || serverUri.host.isEmpty) {
-      setState(() {
-        error = S.of(context).serverUrlInvalid;
-        _submitting = false;
-      });
-      return;
-    }
-    final resp = await ref
-        .read(authProvider.notifier)
-        .login(
-          credentials,
-          serverType: _resolvedServerType,
-        );
-    if (!mounted) return;
-    if (resp == null) {
-      setState(() => _submitting = false);
-      if (widget.addingServer) context.go('/');
-      return;
-    }
-
-    if (promptForCertificate && await _trustServerCertificate(serverUri.host)) {
-      if (!mounted) return;
-      await _reprobeServer();
-      if (!mounted) return;
-      await signIn(promptForCertificate: false);
-      return;
-    }
-    if (!mounted) return;
-
-    setState(() {
-      error = resp;
-      _submitting = false;
-    });
+    _url.text = account.url;
+    _user.text = account.userName ?? '';
+    _password.clear();
+    unawaited(_continueWithAddress());
   }
 
   Future<bool> _trustServerCertificate(String host) async {
@@ -314,254 +217,455 @@ class LoginPageState extends ConsumerState<LoginPage> {
     return false;
   }
 
-  Future<void> _reprobeServer() async {
-    _probedInput = null;
-    await _probeServer();
+  // The account.
+
+  /// Signs in with [attempt] and, for a server that is new here, lets the
+  /// library page show the steps that follow.
+  Future<String?> _enter(
+    String url,
+    Future<String?> Function() attempt, {
+    bool setup = true,
+  }) async {
+    final underWay = ref.read(setupUnderWayProvider.notifier);
+    final known = ref
+        .read(accountsProvider)
+        .any((account) => account.url == url && account.libraryId != null);
+    // Before the attempt: the router looks at it as soon as it succeeds.
+    underWay.state = setup && !known;
+    final error = await attempt();
+    if (error != null) underWay.state = false;
+    return error;
   }
 
-  @override
-  Widget build(BuildContext context) {
-    ref.listen(serverDiscoveryProvider, (_, next) => _onDiscoveryChanged(next));
-    return Scaffold(body: _form());
-  }
-
-  Widget _form() {
+  Future<void> _signIn({bool askCertificate = true}) async {
     final s = S.of(context);
-    final p = AppPalette.from(context);
-    return SafeArea(
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _header(p, s),
-                _serverURLField(),
-                _loginField(),
-                _passwordField(),
-                if (error case final message?)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                    child: _errorText(message),
-                  ),
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-                  child: PrimaryButton(
-                    label: s.signIn,
-                    busy: _submitting,
-                    onPressed: _submitting ? null : signIn,
-                  ),
-                ),
-                if (widget.addingServer)
-                  Center(
-                    child: TextButton(
-                      onPressed: context.pop,
-                      child: Text(s.cancel),
-                    ),
-                  )
-                else ...[
-                  ?_savedServers(),
-                  const SizedBox(height: 32),
-                  ColorThemePicker(
-                    label: s.pickYourColors,
-                    centered: true,
-                    scrollable: DeviceType.fromScreenSize(
-                      MediaQuery.sizeOf(context),
-                    ).isMobile,
-                  ),
-                ],
-              ],
+    final user = _user.text.trim();
+    if (user.isEmpty) {
+      setState(() {
+        _userError = s.userNameNeeded;
+        _signInError = null;
+      });
+      return;
+    }
+    setState(() {
+      _userError = null;
+      _signInError = null;
+      _submitting = true;
+    });
+    final url = _serverUrl;
+    final error = await _enter(
+      url,
+      () => ref
+          .read(authProvider.notifier)
+          .login(
+            UserCredentials(
+              username: user,
+              pw: _password.text.trim(),
+              serverUrl: url,
             ),
+            serverType: _server?.serverType,
+          ),
+    );
+    if (!mounted) return;
+    if (error == null) {
+      setState(() => _submitting = false);
+      if (widget.addingServer) context.go('/');
+      return;
+    }
+    if (askCertificate &&
+        await _trustServerCertificate(Uri.tryParse(url)?.host ?? '')) {
+      if (!mounted) return;
+      // Only now can the server say what it is.
+      final found = await ref
+          .read(serverProbeServiceProvider)
+          .discover(_url.text.trim());
+      if (!mounted) return;
+      setState(() => _server = found ?? _server);
+      await _signIn(askCertificate: false);
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _signInError = error;
+      _submitting = false;
+    });
+  }
+
+  Future<void> _signInWithQuickConnect() async {
+    setState(() => _signInError = null);
+    final url = _serverUrl;
+    final auth = ref.read(authProvider.notifier);
+    final request = await auth.beginQuickConnect(
+      url,
+      serverType: _server?.serverType,
+    );
+    if (!mounted) return;
+    if (request == null) {
+      setState(() => _signInError = AuthNotifier.quickConnectUnavailableError);
+      return;
+    }
+    final error = await _enter(url, () async {
+      final result = await showAdaptiveDialog<String>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => QuickConnectDialog(code: request.code),
+      );
+      return result;
+    });
+    if (!mounted || error == null) return;
+    if (error == AuthNotifier.quickConnectCancelled) return;
+    setState(() => _signInError = error);
+  }
+
+  Future<void> _openNoServer() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => NoServerPage(
+          onDemo: () => _enter(
+            _demoUrl,
+            () => ref
+                .read(authProvider.notifier)
+                .login(
+                  UserCredentials(
+                    username: _demoLogin,
+                    pw: _demoLogin,
+                    serverUrl: _demoUrl,
+                  ),
+                  serverType: ServerType.subsonic,
+                ),
+            // It has one library, and no Octo.
+            setup: false,
           ),
         ),
       ),
     );
   }
 
-  Widget _header(AppPalette p, S s) => SizedBox(
-    height: 250,
-    child: Padding(
-      padding: const EdgeInsets.only(bottom: 24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          const RondoLogoTile(),
-          const SizedBox(height: 16),
-          Text(
-            s.signInToRondo,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.26,
-              height: 1.25,
+  @override
+  Widget build(BuildContext context) {
+    // Kept for as long as the page is: the search goes on between the steps.
+    ref.watch(serverDiscoveryProvider);
+    final back = _back;
+    return PopScope(
+      canPop: _step == _Step.welcome || _step == _Step.address && back == null
+          ? true
+          : widget.addingServer && _step == _Step.address,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) back?.call();
+      },
+      child: switch (_step) {
+        _Step.welcome => _Welcome(
+          onConnect: () => _go(_Step.address),
+          onNoServer: () => unawaited(_openNoServer()),
+        ),
+        _Step.address => _address(),
+        _Step.signIn => _account(),
+      },
+    );
+  }
+
+  Widget _address() {
+    final s = S.of(context);
+    final p = AppPalette.from(context);
+    final discovery = ref.watch(serverDiscoveryProvider);
+    final accounts = ref.watch(accountsProvider);
+    final failed = _addressError != null;
+    final servers = failed
+        ? const <DiscoveredServer>[]
+        : [
+            for (final server in discovery.servers)
+              if (!widget.addingServer || !_isAdded(server.id)) server,
+          ];
+    final saved = widget.addingServer ? const <ServerAccount>[] : accounts;
+    void submit() => unawaited(_continueWithAddress());
+    final label = failed ? s.tryAgain : s.continueLabel;
+
+    return SetupStep(
+      key: const ValueKey(_Step.address),
+      step: 1,
+      steps: 4,
+      title: s.whereMusicLives,
+      subtitle: s.looksAroundWifi,
+      onBack: _back,
+      actions: [
+        if (servers.isEmpty)
+          PrimaryButton(
+            label: label,
+            height: 56,
+            busy: _probing,
+            onPressed: _probing ? null : submit,
+          )
+        else
+          SecondaryButton(
+            label: label,
+            height: 56,
+            expand: true,
+            busy: _probing,
+            onPressed: _probing ? null : submit,
+          ),
+        if (_unanswered)
+          Center(
+            child: TextAction(
+              label: s.goOnAnyway,
               color: p.text,
+              onPressed: _goOnAnyway,
             ),
           ),
-          const SizedBox(height: 2),
-          Text(
-            s.signInSubtitle,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              height: 1.45,
-              color: p.muted,
+      ],
+      children: [
+        for (final (index, server) in servers.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: SetupCard(
+              icon: RondoIcons.server,
+              title: server.name,
+              text: server.serverUrl.replaceFirst(RegExp('^https?://'), ''),
+              trailing: index == 0
+                  ? PrimaryButton(
+                      label: s.use,
+                      expand: false,
+                      height: 42,
+                      onPressed: () => _useFound(server),
+                    )
+                  : SecondaryButton(
+                      label: s.use,
+                      height: 42,
+                      onPressed: () => _useFound(server),
+                    ),
             ),
+          ),
+        if (discovery.scanning && !failed)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 8, 2, 26),
+            child: Row(
+              spacing: 12,
+              children: [
+                const WaitingRing(size: 24),
+                Expanded(
+                  child: Text(
+                    s.stillLooking,
+                    style: RondoText.label.copyWith(
+                      color: p.muted,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else if (servers.isNotEmpty)
+          const SizedBox(height: 18),
+        RondoTextField(
+          label: servers.isEmpty && !discovery.scanning || failed
+              ? s.address
+              : s.orTypeAddress,
+          controller: _url,
+          hint: 'music.example.com',
+          error: _addressError,
+          keyboardType: TextInputType.url,
+          textInputAction: TextInputAction.done,
+          autofillHints: const [AutofillHints.url],
+          onChanged: (_) {
+            if (_addressError == null) return;
+            setState(() {
+              _addressError = null;
+              _unanswered = false;
+            });
+          },
+          onSubmitted: (_) {
+            if (!_probing) submit();
+          },
+        ),
+        if (failed) ...[
+          const SizedBox(height: 22),
+          Text(
+            s.stillNothing,
+            style: RondoText.rowTitle.copyWith(color: p.text),
+          ),
+          SetupTip(icon: RondoIcons.wifi, text: s.tipSameWifi),
+          SetupTip(icon: RondoIcons.server, text: s.tipOpenInBrowser),
+          SetupTip(icon: RondoIcons.lock, text: s.tipHttpAndHttps),
+        ] else if (saved.isNotEmpty) ...[
+          const SizedBox(height: 26),
+          Text(
+            s.savedServers,
+            style: RondoText.rowTitle.copyWith(color: p.text),
+          ),
+          const SizedBox(height: 4),
+          ServerAccountList(
+            removable: false,
+            showAdd: false,
+            onSelect: _useSaved,
           ),
         ],
-      ),
-    ),
-  );
-
-  Widget _fieldBlock(Widget child) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-    child: child,
-  );
+      ],
+    );
+  }
 
   bool _isAdded(String? serverId) => ref
       .read(accountsProvider)
       .any((account) => account.serverId == serverId && !account.needsReauth);
 
-  Widget? _savedServers() {
-    if (ref.watch(accountsProvider).isEmpty) return null;
-    return Padding(
-      padding: const EdgeInsets.only(top: 32),
-      child: ServerAccountList(
-        removable: false,
-        showAdd: false,
-        onSelect: _useSavedServer,
-      ),
-    );
-  }
-
-  void _useSavedServer(ServerAccount account) {
-    if (!account.needsReauth) {
-      unawaited(ref.read(authProvider.notifier).switchTo(account.serverId));
-      return;
-    }
-    _startManualEntry();
-    _serverUrlInputController.text = account.url;
-    _emailInputController.text = account.userName ?? '';
-    _passwordInputController.clear();
-    unawaited(_probeServer());
-  }
-
-  Widget _errorText(String message) => Semantics(
-    liveRegion: true,
-    child: Text(
-      message,
-      textAlign: TextAlign.center,
-      style: RondoText.caption.copyWith(
-        color: AppPalette.from(context).error,
-      ),
-    ),
-  );
-
-  Widget _serverURLField() {
+  Widget _account() {
     final s = S.of(context);
     final p = AppPalette.from(context);
-    final found = _serverFoundLabel(s);
+    final server = _server;
+    final host = Uri.tryParse(_serverUrl)?.host ?? _serverUrl;
+    final name =
+        server?.productName ?? server?.name ?? server?.serverType.label;
+    final refused = _signInError == AuthNotifier.invalidCredentialsError;
+    final note = RondoText.label.copyWith(
+      color: p.muted,
+      fontWeight: FontWeight.w400,
+      height: 1.5,
+    );
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _fieldBlock(
-          ServerUrlField(
-            mode: _mode,
-            controller: _serverUrlInputController,
-            focusNode: _serverUrlFocusNode,
-            servers: ref.watch(serverDiscoveryProvider).servers,
-            scanning: ref.watch(serverDiscoveryProvider).scanning,
-            selected: _selectedServer,
-            onEdit: _editSelectedServer,
-            onSelect: _selectServer,
-            suffixIcon: _serverUrlSuffixIcon(),
-          ),
+    return SetupStep(
+      key: const ValueKey(_Step.signIn),
+      step: 2,
+      steps: _steps,
+      title: s.whosListening,
+      subtitle: name == null || name == host ? host : s.atHost(name, host),
+      onBack: _back,
+      actions: [
+        PrimaryButton(
+          label: s.signIn,
+          height: 56,
+          busy: _submitting,
+          onPressed: _submitting ? null : () => unawaited(_signIn()),
         ),
-        if (found != null || _resolvedQuickConnect)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-            child: Row(
-              children: [
-                if (found != null)
-                  Expanded(
-                    child: Text(
-                      found,
-                      style: RondoText.caption.copyWith(color: p.accent),
-                    ),
-                  ),
-                if (_resolvedQuickConnect) _quickConnectButton(),
-              ],
+        if (server?.quickConnect ?? false)
+          Center(
+            child: TextAction(
+              label: s.quickConnect,
+              color: p.text,
+              onPressed: () => unawaited(_signInWithQuickConnect()),
             ),
           ),
-        ?_apiSelector(),
+      ],
+      children: [
+        if (_apiChoices.isNotEmpty) ...[
+          ServerApiSelector(
+            choices: _apiChoices,
+            selectedUrl: server?.serverUrl,
+            onSelect: (choice) => setState(() => _server = choice),
+          ),
+          const SizedBox(height: 18),
+        ],
+        AutofillGroup(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              RondoTextField(
+                label: s.userName,
+                controller: _user,
+                error: _userError,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.username],
+              ),
+              const SizedBox(height: 18),
+              RondoPasswordField(
+                label: s.password,
+                controller: _password,
+                error: refused ? s.passwordRefused : null,
+                onSubmitted: (_) {
+                  if (!_submitting) unawaited(_signIn());
+                },
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (_signInError case final error? when !refused)
+          Semantics(
+            liveRegion: true,
+            child: Text(error, style: note.copyWith(color: p.error)),
+          )
+        else
+          Text(refused ? s.passwordForgotten : s.passwordKept, style: note),
       ],
     );
   }
+}
 
-  String? _serverFoundLabel(S s) {
-    final type = _resolvedServerType;
-    if (type == null) return null;
-    return s.serverFound(serverProductName ?? type.label);
-  }
+/// The first screen (`Welcome`).
+class _Welcome extends StatelessWidget {
+  const _Welcome({required this.onConnect, required this.onNoServer});
 
-  Widget? _apiSelector() {
-    if (_apiChoices.length < 2) return null;
+  final VoidCallback onConnect;
+  final VoidCallback onNoServer;
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: ServerApiSelector(
-        choices: _apiChoices,
-        selectedUrl: _resolvedServerUrl,
-        onSelect: _selectApi,
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final p = AppPalette.from(context);
+    return Scaffold(
+      body: Stack(
+        children: [
+          Positioned(
+            left: -90,
+            top: -60,
+            child: ExcludeSemantics(
+              child: RondoMark(size: 560, color: p.surface, dot: p.accent),
+            ),
+          ),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(28, 24, 28, 44),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: (constraints.maxHeight - 68).clamp(
+                      0,
+                      double.infinity,
+                    ),
+                    maxWidth: 480,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          s.welcomeTitle,
+                          // Very large already.
+                          textScaler: MediaQuery.textScalerOf(
+                            context,
+                          ).clamp(maxScaleFactor: 1.15),
+                          style: RondoText.welcomeTitle.copyWith(color: p.text),
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      Text(
+                        s.welcomeText,
+                        style: RondoText.body.copyWith(
+                          fontSize: 18,
+                          color: p.muted,
+                        ),
+                      ),
+                      const SizedBox(height: 30),
+                      PrimaryButton(
+                        label: s.connectMyServer,
+                        height: 56,
+                        onPressed: onConnect,
+                      ),
+                      const SizedBox(height: 6),
+                      Center(
+                        child: TextAction(
+                          label: s.noServerYet,
+                          color: p.text,
+                          onPressed: onNoServer,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
-
-  Widget? _serverUrlSuffixIcon() => (_resolvedServerType != null)
-      ? Icon(
-          Icons.check_circle,
-          color: AppPalette.from(context).accent,
-          size: 22,
-        )
-      : null;
-
-  Widget _loginField() => _fieldBlock(
-    RondoTextField(
-      label: S.of(context).login,
-      keyboardType: TextInputType.text,
-      controller: _emailInputController,
-      textInputAction: TextInputAction.next,
-    ),
-  );
-
-  Widget _passwordField() => _fieldBlock(
-    RondoTextField(
-      label: S.of(context).password,
-      controller: _passwordInputController,
-      obscureText: true,
-      keyboardType: TextInputType.visiblePassword,
-      textInputAction: TextInputAction.done,
-      onSubmitted: (_) {
-        if (!_submitting) unawaited(signIn());
-      },
-    ),
-  );
-
-  Widget _quickConnectButton() => TextButton(
-    onPressed: signInWithQuickConnect,
-    style: TextButton.styleFrom(
-      minimumSize: const Size(44, 26),
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      foregroundColor: AppPalette.from(context).accent,
-      textStyle: RondoText.caption.copyWith(fontWeight: FontWeight.w700),
-    ),
-    child: Text(S.of(context).quickConnect),
-  );
 }

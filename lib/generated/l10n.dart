@@ -597,10 +597,10 @@ class S {
     );
   }
 
-  /// `Sign In`
+  /// `Sign in`
   String get signIn {
     return Intl.message(
-      'Sign In',
+      'Sign in',
       name: 'signIn',
       desc: 'Button that submits the sign-in form.',
       args: [],
@@ -718,10 +718,10 @@ class S {
     );
   }
 
-  /// `Logout`
+  /// `Log out`
   String get logout {
     return Intl.message(
-      'Logout',
+      'Log out',
       name: 'logout',
       desc: 'Button that signs out of the current server.',
       args: [],
@@ -7399,6 +7399,645 @@ class S {
       name: 'lidarrWatchesAlready',
       desc: 'Lidarr is watching for new albums by {name} already.',
       args: [name],
+    );
+  }
+
+  /// `Your music, on your phone.`
+  String get welcomeTitle {
+    return Intl.message(
+      'Your music, on your phone.',
+      name: 'welcomeTitle',
+      desc: 'Your music, on your phone.',
+      args: [],
+    );
+  }
+
+  /// `Rondo plays the library on your own server: Navidrome, or anything that speaks Subsonic.`
+  String get welcomeText {
+    return Intl.message(
+      'Rondo plays the library on your own server: Navidrome, or anything that speaks Subsonic.',
+      name: 'welcomeText',
+      desc:
+          'Rondo plays the library on your own server: Navidrome, or anything that speaks Subsonic.',
+      args: [],
+    );
+  }
+
+  /// `Connect my server`
+  String get connectMyServer {
+    return Intl.message(
+      'Connect my server',
+      name: 'connectMyServer',
+      desc: 'Connect my server',
+      args: [],
+    );
+  }
+
+  /// `I don’t have a server yet`
+  String get noServerYet {
+    return Intl.message(
+      'I don’t have a server yet',
+      name: 'noServerYet',
+      desc: 'I don’t have a server yet',
+      args: [],
+    );
+  }
+
+  /// `Step {number} of {count}`
+  String setupStep(int number, int count) {
+    return Intl.message(
+      'Step $number of $count',
+      name: 'setupStep',
+      desc: 'Read out for the progress marks of setup.',
+      args: [number, count],
+    );
+  }
+
+  /// `Where does your music live?`
+  String get whereMusicLives {
+    return Intl.message(
+      'Where does your music live?',
+      name: 'whereMusicLives',
+      desc: 'Where does your music live?',
+      args: [],
+    );
+  }
+
+  /// `Rondo looks around your Wi-Fi first.`
+  String get looksAroundWifi {
+    return Intl.message(
+      'Rondo looks around your Wi-Fi first.',
+      name: 'looksAroundWifi',
+      desc: 'Rondo looks around your Wi-Fi first.',
+      args: [],
+    );
+  }
+
+  /// `Still looking`
+  String get stillLooking {
+    return Intl.message(
+      'Still looking',
+      name: 'stillLooking',
+      desc: 'Still looking',
+      args: [],
+    );
+  }
+
+  /// `Or type the address`
+  String get orTypeAddress {
+    return Intl.message(
+      'Or type the address',
+      name: 'orTypeAddress',
+      desc: 'Or type the address',
+      args: [],
+    );
+  }
+
+  /// `Address`
+  String get address {
+    return Intl.message('Address', name: 'address', desc: 'Address', args: []);
+  }
+
+  /// `Continue`
+  String get continueLabel {
+    return Intl.message(
+      'Continue',
+      name: 'continueLabel',
+      desc: 'Continue',
+      args: [],
+    );
+  }
+
+  /// `That address is incomplete. It should look like 192.168.1.10:4533 or music.example.com.`
+  String get addressIncomplete {
+    return Intl.message(
+      'That address is incomplete. It should look like 192.168.1.10:4533 or music.example.com.',
+      name: 'addressIncomplete',
+      desc:
+          'That address is incomplete. It should look like 192.168.1.10:4533 or music.example.com.',
+      args: [],
+    );
+  }
+
+  /// `Nothing answered at this address.`
+  String get nothingAnsweredHere {
+    return Intl.message(
+      'Nothing answered at this address.',
+      name: 'nothingAnsweredHere',
+      desc: 'Nothing answered at this address.',
+      args: [],
+    );
+  }
+
+  /// `Still nothing?`
+  String get stillNothing {
+    return Intl.message(
+      'Still nothing?',
+      name: 'stillNothing',
+      desc: 'Still nothing?',
+      args: [],
+    );
+  }
+
+  /// `Check the phone is on the same Wi-Fi as the server.`
+  String get tipSameWifi {
+    return Intl.message(
+      'Check the phone is on the same Wi-Fi as the server.',
+      name: 'tipSameWifi',
+      desc: 'Check the phone is on the same Wi-Fi as the server.',
+      args: [],
+    );
+  }
+
+  /// `Open the address in a browser on this phone.`
+  String get tipOpenInBrowser {
+    return Intl.message(
+      'Open the address in a browser on this phone.',
+      name: 'tipOpenInBrowser',
+      desc: 'Open the address in a browser on this phone.',
+      args: [],
+    );
+  }
+
+  /// `Try both http and https.`
+  String get tipHttpAndHttps {
+    return Intl.message(
+      'Try both http and https.',
+      name: 'tipHttpAndHttps',
+      desc: 'Try both http and https.',
+      args: [],
+    );
+  }
+
+  /// `Go on anyway`
+  String get goOnAnyway {
+    return Intl.message(
+      'Go on anyway',
+      name: 'goOnAnyway',
+      desc: 'Signs in although the server could not be recognised.',
+      args: [],
+    );
+  }
+
+  /// `Servers you’ve used`
+  String get savedServers {
+    return Intl.message(
+      'Servers you’ve used',
+      name: 'savedServers',
+      desc: 'Servers you’ve used',
+      args: [],
+    );
+  }
+
+  /// `Who’s listening?`
+  String get whosListening {
+    return Intl.message(
+      'Who’s listening?',
+      name: 'whosListening',
+      desc: 'Who’s listening?',
+      args: [],
+    );
+  }
+
+  /// `*{server}* at {host}`
+  String atHost(String server, String host) {
+    return Intl.message(
+      '*$server* at $host',
+      name: 'atHost',
+      desc: 'The server name between the stars is drawn in the accent.',
+      args: [server, host],
+    );
+  }
+
+  /// `User name`
+  String get userName {
+    return Intl.message(
+      'User name',
+      name: 'userName',
+      desc: 'User name',
+      args: [],
+    );
+  }
+
+  /// `Type your user name.`
+  String get userNameNeeded {
+    return Intl.message(
+      'Type your user name.',
+      name: 'userNameNeeded',
+      desc: 'Type your user name.',
+      args: [],
+    );
+  }
+
+  /// `Show password`
+  String get showPassword {
+    return Intl.message(
+      'Show password',
+      name: 'showPassword',
+      desc: 'Show password',
+      args: [],
+    );
+  }
+
+  /// `Hide password`
+  String get hidePassword {
+    return Intl.message(
+      'Hide password',
+      name: 'hidePassword',
+      desc: 'Hide password',
+      args: [],
+    );
+  }
+
+  /// `Kept in Android’s secure storage and sent only to your server.`
+  String get passwordKept {
+    return Intl.message(
+      'Kept in Android’s secure storage and sent only to your server.',
+      name: 'passwordKept',
+      desc: 'Kept in Android’s secure storage and sent only to your server.',
+      args: [],
+    );
+  }
+
+  /// `Your server didn’t accept that name and password.`
+  String get passwordRefused {
+    return Intl.message(
+      'Your server didn’t accept that name and password.',
+      name: 'passwordRefused',
+      desc: 'Your server didn’t accept that name and password.',
+      args: [],
+    );
+  }
+
+  /// `Forgotten it? You can only reset it on the server itself.`
+  String get passwordForgotten {
+    return Intl.message(
+      'Forgotten it? You can only reset it on the server itself.',
+      name: 'passwordForgotten',
+      desc: 'Forgotten it? You can only reset it on the server itself.',
+      args: [],
+    );
+  }
+
+  /// `Is this your server?`
+  String get isThisYourServer {
+    return Intl.message(
+      'Is this your server?',
+      name: 'isThisYourServer',
+      desc: 'Is this your server?',
+      args: [],
+    );
+  }
+
+  /// `{host} signed its own certificate, so nobody else can vouch for it. That’s normal at home. It isn’t in a café.`
+  String certificateSelfSigned(String host) {
+    return Intl.message(
+      '$host signed its own certificate, so nobody else can vouch for it. That’s normal at home. It isn’t in a café.',
+      name: 'certificateSelfSigned',
+      desc:
+          '{host} signed its own certificate, so nobody else can vouch for it. That’s normal at home. It isn’t in a café.',
+      args: [host],
+    );
+  }
+
+  /// `{host} uses a certificate that this phone can’t check.`
+  String certificateUnknown(String host) {
+    return Intl.message(
+      '$host uses a certificate that this phone can’t check.',
+      name: 'certificateUnknown',
+      desc: '{host} uses a certificate that this phone can’t check.',
+      args: [host],
+    );
+  }
+
+  /// `Name`
+  String get certificateName {
+    return Intl.message(
+      'Name',
+      name: 'certificateName',
+      desc: 'Name',
+      args: [],
+    );
+  }
+
+  /// `Issued by`
+  String get certificateIssuer {
+    return Intl.message(
+      'Issued by',
+      name: 'certificateIssuer',
+      desc: 'Issued by',
+      args: [],
+    );
+  }
+
+  /// `Valid until`
+  String get certificateValidUntil {
+    return Intl.message(
+      'Valid until',
+      name: 'certificateValidUntil',
+      desc: 'Valid until',
+      args: [],
+    );
+  }
+
+  /// `Expired`
+  String get certificateExpired {
+    return Intl.message(
+      'Expired',
+      name: 'certificateExpired',
+      desc: 'Expired',
+      args: [],
+    );
+  }
+
+  /// `Fingerprint`
+  String get certificateFingerprint {
+    return Intl.message(
+      'Fingerprint',
+      name: 'certificateFingerprint',
+      desc: 'Fingerprint',
+      args: [],
+    );
+  }
+
+  /// `Rondo trusts {host} from then on, even if its certificate changes.`
+  String certificateTrusted(String host) {
+    return Intl.message(
+      'Rondo trusts $host from then on, even if its certificate changes.',
+      name: 'certificateTrusted',
+      desc:
+          'Rondo trusts {host} from then on, even if its certificate changes.',
+      args: [host],
+    );
+  }
+
+  /// `No, stop`
+  String get noStop {
+    return Intl.message('No, stop', name: 'noStop', desc: 'No, stop', args: []);
+  }
+
+  /// `Yes, it’s mine`
+  String get yesItsMine {
+    return Intl.message(
+      'Yes, it’s mine',
+      name: 'yesItsMine',
+      desc: 'Yes, it’s mine',
+      args: [],
+    );
+  }
+
+  /// `Do you use Octo?`
+  String get doYouUseOcto {
+    return Intl.message(
+      'Do you use Octo?',
+      name: 'doYouUseOcto',
+      desc: 'Do you use Octo?',
+      args: [],
+    );
+  }
+
+  /// `Octo runs next to your server and plays songs you don’t own yet. Skip this if you don’t use it.`
+  String get octoExplained {
+    return Intl.message(
+      'Octo runs next to your server and plays songs you don’t own yet. Skip this if you don’t use it.',
+      name: 'octoExplained',
+      desc:
+          'Octo runs next to your server and plays songs you don’t own yet. Skip this if you don’t use it.',
+      args: [],
+    );
+  }
+
+  /// `Octo address`
+  String get octoAddress {
+    return Intl.message(
+      'Octo address',
+      name: 'octoAddress',
+      desc: 'Octo address',
+      args: [],
+    );
+  }
+
+  /// `Signs in with the same name and password as your music server.`
+  String get octoSameLogin {
+    return Intl.message(
+      'Signs in with the same name and password as your music server.',
+      name: 'octoSameLogin',
+      desc: 'Signs in with the same name and password as your music server.',
+      args: [],
+    );
+  }
+
+  /// `Octo answered`
+  String get octoAnswered {
+    return Intl.message(
+      'Octo answered',
+      name: 'octoAnswered',
+      desc: 'Octo answered',
+      args: [],
+    );
+  }
+
+  /// `Missing songs now play like any other`
+  String get octoAnsweredText {
+    return Intl.message(
+      'Missing songs now play like any other',
+      name: 'octoAnsweredText',
+      desc: 'Missing songs now play like any other',
+      args: [],
+    );
+  }
+
+  /// `Test and connect`
+  String get testAndConnect {
+    return Intl.message(
+      'Test and connect',
+      name: 'testAndConnect',
+      desc: 'Test and connect',
+      args: [],
+    );
+  }
+
+  /// `Skip for now`
+  String get skipForNow {
+    return Intl.message(
+      'Skip for now',
+      name: 'skipForNow',
+      desc: 'Skip for now',
+      args: [],
+    );
+  }
+
+  /// `The address has to start with https.`
+  String get octoTipHttps {
+    return Intl.message(
+      'The address has to start with https.',
+      name: 'octoTipHttps',
+      desc: 'The address has to start with https.',
+      args: [],
+    );
+  }
+
+  /// `Use Octo’s own address, not Navidrome’s.`
+  String get octoTipOwnAddress {
+    return Intl.message(
+      'Use Octo’s own address, not Navidrome’s.',
+      name: 'octoTipOwnAddress',
+      desc: 'Use Octo’s own address, not Navidrome’s.',
+      args: [],
+    );
+  }
+
+  /// `You can add it later in Settings, Connections.`
+  String get octoTipLater {
+    return Intl.message(
+      'You can add it later in Settings, Connections.',
+      name: 'octoTipLater',
+      desc: 'You can add it later in Settings, Connections.',
+      args: [],
+    );
+  }
+
+  /// `Server password`
+  String get serverPassword {
+    return Intl.message(
+      'Server password',
+      name: 'serverPassword',
+      desc: 'Server password',
+      args: [],
+    );
+  }
+
+  /// `Octo didn’t accept your saved sign-in. Type your server password once more.`
+  String get octoPasswordRefused {
+    return Intl.message(
+      'Octo didn’t accept your saved sign-in. Type your server password once more.',
+      name: 'octoPasswordRefused',
+      desc:
+          'Octo didn’t accept your saved sign-in. Type your server password once more.',
+      args: [],
+    );
+  }
+
+  /// `What should Rondo show?`
+  String get whatShouldRondoShow {
+    return Intl.message(
+      'What should Rondo show?',
+      name: 'whatShouldRondoShow',
+      desc: 'What should Rondo show?',
+      args: [],
+    );
+  }
+
+  /// `You can change this at any time from Home.`
+  String get changeFromHome {
+    return Intl.message(
+      'You can change this at any time from Home.',
+      name: 'changeFromHome',
+      desc: 'You can change this at any time from Home.',
+      args: [],
+    );
+  }
+
+  /// `Open my library`
+  String get openMyLibrary {
+    return Intl.message(
+      'Open my library',
+      name: 'openMyLibrary',
+      desc: 'Open my library',
+      args: [],
+    );
+  }
+
+  /// `You’ll need two things`
+  String get youNeedTwoThings {
+    return Intl.message(
+      'You’ll need two things',
+      name: 'youNeedTwoThings',
+      desc: 'You’ll need two things',
+      args: [],
+    );
+  }
+
+  /// `A computer that stays on`
+  String get needComputer {
+    return Intl.message(
+      'A computer that stays on',
+      name: 'needComputer',
+      desc: 'A computer that stays on',
+      args: [],
+    );
+  }
+
+  /// `An old laptop, a Raspberry Pi or a NAS. It holds your music files.`
+  String get needComputerText {
+    return Intl.message(
+      'An old laptop, a Raspberry Pi or a NAS. It holds your music files.',
+      name: 'needComputerText',
+      desc:
+          'An old laptop, a Raspberry Pi or a NAS. It holds your music files.',
+      args: [],
+    );
+  }
+
+  /// `A music server on it`
+  String get needServer {
+    return Intl.message(
+      'A music server on it',
+      name: 'needServer',
+      desc: 'A music server on it',
+      args: [],
+    );
+  }
+
+  /// `Navidrome is free and what Rondo is tested with. Its website walks you through the setup.`
+  String get needServerText {
+    return Intl.message(
+      'Navidrome is free and what Rondo is tested with. Its website walks you through the setup.',
+      name: 'needServerText',
+      desc:
+          'Navidrome is free and what Rondo is tested with. Its website walks you through the setup.',
+      args: [],
+    );
+  }
+
+  /// `Open navidrome.org`
+  String get openNavidrome {
+    return Intl.message(
+      'Open navidrome.org',
+      name: 'openNavidrome',
+      desc: 'Open navidrome.org',
+      args: [],
+    );
+  }
+
+  /// `Just want to look around?`
+  String get justLookAround {
+    return Intl.message(
+      'Just want to look around?',
+      name: 'justLookAround',
+      desc: 'Just want to look around?',
+      args: [],
+    );
+  }
+
+  /// `Navidrome runs a public demo with free music. Rondo can connect to it for you.`
+  String get demoText {
+    return Intl.message(
+      'Navidrome runs a public demo with free music. Rondo can connect to it for you.',
+      name: 'demoText',
+      desc:
+          'Navidrome runs a public demo with free music. Rondo can connect to it for you.',
+      args: [],
+    );
+  }
+
+  /// `Try the demo`
+  String get tryTheDemo {
+    return Intl.message(
+      'Try the demo',
+      name: 'tryTheDemo',
+      desc: 'Try the demo',
+      args: [],
     );
   }
 }

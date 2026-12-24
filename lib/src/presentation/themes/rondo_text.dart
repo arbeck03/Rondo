@@ -4,6 +4,22 @@ import 'package:flutter/painting.dart';
 /// almost everything: 600 for names and actions, 400 for the second line.
 /// Colours are applied by the widgets.
 abstract final class RondoText {
+  /// The first screen's one sentence.
+  static const welcomeTitle = TextStyle(
+    fontSize: 62,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -3.41,
+    height: 0.96,
+  );
+
+  /// The question of a setup step.
+  static const setupTitle = TextStyle(
+    fontSize: 36,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -1.44,
+    height: 1.08,
+  );
+
   /// The artist's name at the top of their page.
   static const artistName = TextStyle(
     fontSize: 46,

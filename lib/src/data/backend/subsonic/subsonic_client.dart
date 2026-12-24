@@ -925,7 +925,11 @@ class SubsonicClient implements MediaServerClient {
     final folders = await _api.getMusicFolders();
     final items = folders.isEmpty
         ? [if (await _servesAlbumsWithoutFolder()) _allMusicLibrary]
-        : [for (final folder in folders) folder.toLibraryItem()];
+        : [
+            // Several folders: all of them together, or one.
+            if (folders.length > 1) _allMusicLibrary,
+            for (final folder in folders) folder.toLibraryItem(),
+          ];
     return LibraryPage(items: items, totalRecordCount: items.length);
   }
 

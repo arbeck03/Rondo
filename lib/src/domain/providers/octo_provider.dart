@@ -288,6 +288,24 @@ class OctoNotifier extends StateNotifier<OctoState> {
     return false;
   }
 
+  /// Forgets an address that was only tried, as if nobody had typed one.
+  Future<void> discard() async {
+    final serverId = _serverId;
+    final userId = _userId;
+    if (!state.supported || serverId == null || userId == null) return;
+    _attempt++;
+    _close();
+    await forget(
+      _ref.read(secureStorageProvider),
+      await _ref.read(sharedPreferencesProvider.future),
+      serverId: serverId,
+      userId: userId,
+    );
+    if (mounted) {
+      _set(const OctoState(status: OctoStatus.off, supported: true));
+    }
+  }
+
   /// Octo refused the stored login while playing: stop asking it, and say so
   /// once.
   void rejected() {

@@ -1,97 +1,100 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/network/certificate_trust.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 
+/// Asks whether an unknown certificate belongs to the listener's own server
+/// (`Certificate`).
 class CertificateTrustDialog extends StatelessWidget {
   const CertificateTrustDialog({required this.certificate, super.key});
 
   final ServerCertificate certificate;
 
+  /// Eight pairs to a line, so that it can be compared with another screen.
+  static String _lines(ServerCertificate certificate) => [
+    for (final part in certificate.readableFingerprint.split(':').slices(8))
+      part.join(':'),
+  ].join('\n');
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final localizations = MaterialLocalizations.of(context);
+    final p = AppPalette.from(context);
+    final s = S.of(context);
+    final validTo = MaterialLocalizations.of(
+      context,
+    ).formatShortDate(certificate.validTo.toLocal());
 
     return RondoDialog(
-      title: 'Untrusted certificate',
+      title: s.isThisYourServer,
+      message: certificate.selfSigned
+          ? s.certificateSelfSigned(certificate.host)
+          : s.certificateUnknown(certificate.host),
       content: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _Fact(s.certificateName, certificate.commonName),
+          if (!certificate.selfSigned)
+            _Fact(s.certificateIssuer, certificate.issuerName),
+          _Fact(
+            certificate.expired
+                ? s.certificateExpired
+                : s.certificateValidUntil,
+            validTo,
+            color: certificate.expired ? p.error : null,
+          ),
+          _Fact(s.certificateFingerprint, _lines(certificate)),
+          const SizedBox(height: 10),
           Text(
-            certificate.selfSigned
-                ? '${certificate.host} uses a self-signed certificate, so '
-                      'its identity cannot be verified automatically.'
-                : '${certificate.host} uses a certificate that cannot be '
-                      'verified automatically.',
-            style: theme.textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 12),
-          _field(context, 'Issued to', certificate.commonName),
-          _field(context, 'Issued by', certificate.issuerName),
-          _field(
-            context,
-            certificate.expired ? 'Expired' : 'Expires',
-            localizations.formatShortDate(certificate.validTo.toLocal()),
-            valueColor: certificate.expired ? theme.colorScheme.error : null,
-          ),
-          _field(
-            context,
-            'SHA-256',
-            certificate.readableFingerprint,
-            monospace: true,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Rondo will trust ${certificate.host} from now on, even if '
-            'its certificate changes. Only continue if this is your server.',
-            style: theme.textTheme.bodySmall,
+            s.certificateTrusted(certificate.host),
+            style: RondoText.caption.copyWith(color: p.muted),
           ),
         ],
       ),
       actions: [
         SecondaryButton(
-          label: 'Cancel',
+          label: s.noStop,
           expand: true,
           onPressed: () => Navigator.of(context).pop(false),
         ),
         PrimaryButton(
-          label: 'Trust',
+          label: s.yesItsMine,
           onPressed: () => Navigator.of(context).pop(true),
         ),
       ],
     );
   }
+}
 
-  Widget _field(
-    BuildContext context,
-    String label,
-    String value, {
-    bool monospace = false,
-    Color? valueColor,
-  }) {
-    final theme = Theme.of(context);
+class _Fact extends StatelessWidget {
+  const _Fact(this.label, this.value, {this.color});
 
+  final String label;
+  final String value;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.from(context);
+    const style = TextStyle(fontSize: 15, height: 1.35);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Column(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 16,
         children: [
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.textTheme.bodySmall?.color,
+          Text(label, style: style.copyWith(color: p.muted)),
+          Expanded(
+            child: SelectableText(
+              value,
+              textAlign: TextAlign.end,
+              style: style.copyWith(
+                color: color ?? p.text,
+                fontWeight: FontWeight.w500,
+              ),
             ),
-          ),
-          SelectableText(
-            value,
-            style:
-                (monospace
-                        ? theme.textTheme.bodySmall?.copyWith(
-                            fontFamily: 'Courier',
-                          )
-                        : theme.textTheme.bodyMedium)
-                    ?.copyWith(color: valueColor),
           ),
         ],
       ),

@@ -8,7 +8,7 @@ Read this first after losing context. The brief is `docs/v2-brief.md`; the board
 - [x] 2 Player
 - [x] 3 Library, playlists, artist, album
 - [x] 4 Search and music I don't own
-- [ ] 5 First run and Octo
+- [x] 5 First run and Octo
 - [ ] 6 Settings, states, tablet, widgets
 - [ ] 7 Home
 - [ ] 8 On this phone and library check-up
@@ -159,6 +159,19 @@ Every entry of `ContextMenuEntry` stays. Drawn rows come first, the others below
 - Artist menu: "Get their new albums" in place of "Tell me about new albums", because Rondo sends no message about them. Only with a connected Lidarr.
 - Wide catalogue pages keep their layout with the new buttons.
 
+### Phase 5
+
+- The steps after signing in are on the library page, because Octo and the libraries need a session. A flag kept only while the app runs says that setup is under way; signing in again to a known server skips it.
+- There is no back arrow on the Octo step: the sign-in is done by then, and going back would mean logging out.
+- "Skip for now" after a failed test also forgets the address that was tried.
+- `PickLib` shows switches, but the server can only be asked for one music folder or for all of them. So it is one choice, with "All music" first; that choice is new, and is in the library menu on Home too. No album counts: the server doesn't give them. A cover from each library's newest album stands for it.
+- With one library there is nothing to pick, so that step passes by itself, as before.
+- The address is checked before signing in. A server that can't be recognised can still be used with "Go on anyway".
+- The question about an unknown certificate can now come at the address too. It shows the whole fingerprint, because a short one is easier to fake.
+- Servers used before are listed on the address step. Quick Connect and the choice between two APIs are on the sign-in step. The colour picker left the sign-in page; it is in Settings.
+- Adding a second server shows the Octo and library steps too. Before, it took the first library.
+- New hosts: `demo.navidrome.org` and `www.navidrome.org`, both only after a tap.
+
 ## Left out
 
 - NewList, "Start from a mix": there is no saved mix to start from.
@@ -236,17 +249,17 @@ Ticked when built and compared with its board.
 - [ ] `SaveRules` (new): What gets saved
 - [ ] `RemoveSave` (look): Remove from phone
 - [ ] `OfflineNone` (look): Nothing saved yet
-- [ ] `Welcome` (look): Welcome
-- [ ] `Address` (look): Where is your server?
-- [ ] `AddressError` (look): Address, no answer
-- [ ] `SignIn` (look): Sign in
-- [ ] `SignInError` (look): Sign in, wrong password
-- [ ] `Certificate` (look): Unknown certificate
-- [ ] `Octo` (new): Octo server
-- [ ] `OctoError` (new): Octo, no answer
-- [ ] `OctoPassword` (new): Octo, password refused
-- [ ] `PickLib` (look): Pick libraries
-- [ ] `NoServer` (new): No server yet
+- [x] `Welcome` (look): Welcome
+- [x] `Address` (look): Where is your server?
+- [x] `AddressError` (look): Address, no answer
+- [x] `SignIn` (look): Sign in
+- [x] `SignInError` (look): Sign in, wrong password
+- [x] `Certificate` (look): Unknown certificate
+- [x] `Octo` (new): Octo server
+- [x] `OctoError` (new): Octo, no answer
+- [x] `OctoPassword` (new): Octo, password refused
+- [x] `PickLib` (look): Pick libraries
+- [x] `NoServer` (new): No server yet
 - [ ] `Settings` (look): Settings
 - [ ] `Servers` (look): Servers
 - [ ] `EditAddress` (look): Away address
