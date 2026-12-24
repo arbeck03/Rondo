@@ -294,7 +294,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     ..invalidate(favouritePlaylistsProvider);
 
   void _onFavouritesTap() =>
-      context.pushNamed(branchAwareName(context, Routes.favourites));
+      context.pushNamed(branchAwareName(context, Routes.favouriteSongs));
 
   void _onRecentlyAddedTap() {
     ref.read(browseViewRequestProvider.notifier).state = ItemList.albums;

@@ -346,7 +346,9 @@ Ticked when built and compared with its board.
 
 - **Favourites in Library:** the favourite songs are the first album in Albums (covers, wall and rows), with their
   own cover and count, and open the favourite songs. Not shown without favourites or while the list is narrowed. The
-  heart button still opens Favourites with albums, artists and playlists.
+  heart button and Home's See all open the same page.
+- **Favourites is a playlist:** cover, Play, Shuffle, save, search, order and every song, no See all. Favourite albums,
+  artists and playlists are one line under the buttons that opens them. This leaves the `Favourites` board.
 - **Lyrics:** every line has one size (28); only colour and blur change, so no word jumps to another row. This leaves
   the boards' larger current line (30 against 25). Sideways, the middle line keeps one size and place for the whole
   song. The scroll takes 500 ms, and nothing moves with reduced motion.

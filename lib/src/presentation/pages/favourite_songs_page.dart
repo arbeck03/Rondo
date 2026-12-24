@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
@@ -11,10 +13,14 @@ import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
+import 'package:jplayer/src/domain/providers/playlist_song_filter.dart';
 import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/length_label.dart';
+import 'package:jplayer/src/presentation/utils/when_label.dart';
+import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/song_list_page.dart';
 import 'package:jplayer/src/presentation/widgets/collection_download_button.dart';
@@ -34,6 +40,8 @@ const _orders = [
   EntityFilter.random,
 ];
 
+/// The favourites, laid out as a playlist: cover, Play, Shuffle and every
+/// song. Favourite albums, artists and playlists are a line that opens them.
 class FavouriteSongsPage extends ConsumerStatefulWidget {
   const FavouriteSongsPage({super.key});
 
@@ -112,9 +120,23 @@ class _FavouriteSongsPageState extends ConsumerState<FavouriteSongsPage> {
         ? null
         : ref.watch(favouriteSongsProvider).valueOrNull?.totalRecordCount;
     final imageService = ref.read(imageServiceProvider);
+    final query = liked == null
+        ? ''
+        : ref.watch(playlistSearchQueryProvider(liked.id));
+    final others = [
+      if (ref.watch(favouriteAlbumsProvider).valueOrNull?.length ?? 0
+          case final count when count > 0)
+        s.albumCount(count),
+      if (ref.watch(favouriteArtistsProvider).valueOrNull?.length ?? 0
+          case final count when count > 0)
+        s.artistCount(count),
+      if (ref.watch(favouritePlaylistsProvider).valueOrNull?.length ?? 0
+          case final count when count > 0)
+        s.playlistCount(count),
+    ].join(', ');
 
     return SongListPage(
-      name: s.favouriteSongs,
+      name: s.favourites,
       lines: [
         [
           if (total ?? items.length case final count when count > 0)
@@ -129,7 +151,41 @@ class _FavouriteSongsPageState extends ConsumerState<FavouriteSongsPage> {
       covers: [if (liked != null) imageService.itemImage(liked)],
       isPlayLoading:
           liked != null && ref.watch(setPlaybackProvider) == liked.id,
-      belowButtons: [if (liked != null) ResumeSetButton(item: liked)],
+      belowButtons: [
+        if (liked != null) ResumeSetButton(item: liked),
+        if (others.isNotEmpty)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextAction(
+              label: others,
+              onPressed: () => unawaited(
+                context.pushNamed(branchAwareName(context, Routes.favourites)),
+              ),
+            ),
+          ),
+      ],
+      onSearchChanged: liked == null
+          ? null
+          : (query) =>
+                ref.read(playlistSearchQueryProvider(liked.id).notifier).state =
+                    query,
+      actions: [
+        if (liked != null && items.isNotEmpty)
+          ContextMenuButton(
+            color: AppPalette.from(context).text,
+            header: ContextMenuHeader(
+              title: s.favourites,
+              subtitle: s.songCount(total ?? items.length),
+              artwork: const LikedArt(),
+            ),
+            actionsBuilder: (context) => contextMenuActions(
+              context,
+              ref,
+              liked,
+              scope: ContextMenuScope.browse,
+            ),
+          ),
+      ],
       onPlay: () {
         if (liked == null) return;
         ref
@@ -173,9 +229,29 @@ class _FavouriteSongsPageState extends ConsumerState<FavouriteSongsPage> {
                       : s.noFavouriteSongsNote,
                 ),
               )
+            else if (filterSongsByQuery(list, query) case final shown
+                when shown.isEmpty && !loadingRest)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: StateMessage(
+                  icon: RondoIcons.search,
+                  title: s.noSongsMatchTitle,
+                  message: s.tryAnotherWord,
+                ),
+              )
             else
               SongListSliver(
-                songs: list,
+                songs: filterSongsByQuery(list, query),
+                queue: list,
+                subtitleOf: filter.orderBy != EntityFilter.dateLiked
+                    ? null
+                    : (song) => switch (song.userData.likedAt) {
+                        null => null,
+                        final date => [
+                          if (song.artistLabel.isNotEmpty) song.artistLabel,
+                          s.lovedWhen(whenLabel(s, date)),
+                        ].join(', '),
+                      },
                 set: showDownloaded ? liked : null,
                 showCover: true,
                 edgePadding: edgePadding,

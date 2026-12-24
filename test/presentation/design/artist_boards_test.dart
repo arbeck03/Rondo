@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/providers/download_database_provider.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
+import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:optional_features/lidarr.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
@@ -18,6 +19,7 @@ import 'package:jplayer/src/domain/providers/similar_albums_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/album/album_page.dart';
 import 'package:jplayer/src/presentation/pages/artist/mobile_artist_page.dart';
+import 'package:jplayer/src/presentation/pages/favourite_songs_page.dart';
 import 'package:jplayer/src/presentation/pages/favourites_page.dart';
 import 'package:jplayer/src/presentation/pages/genre_albums_page.dart';
 import 'package:mocktail/mocktail.dart';
@@ -125,19 +127,25 @@ void main() {
     ];
     await pumpBoard(
       tester,
-      const FavouritesPage(),
-      overrides: [
-        favouriteSongsProvider.overrideWith(
-          (_) async => LibraryPage(items: songs, totalRecordCount: 214),
-        ),
-      ],
+      const FavouriteSongsPage(),
+      client: _LovedSongs(songs),
     );
-    expect(find.text('214 songs, 4 albums, 3 artists'), findsOneWidget);
-    await boardGolden(tester, 'favourites');
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
-    await settleBoard(tester);
+    // A playlist: its cover, title, buttons and every song, nothing to open
+    // for the rest.
+    expect(find.text('Favourites'), findsWidgets);
+    expect(find.textContaining('3 songs'), findsOneWidget);
+    expect(find.text('See all'), findsNothing);
+    expect(find.textContaining('4 albums, 3 artists'), findsOneWidget);
     expect(find.text('Vesper Unit, loved yesterday'), findsOneWidget);
     expect(find.text('Ilse Harrow, loved in 2021'), findsOneWidget);
+    await boardGolden(tester, 'favourites');
+  });
+
+  testWidgets('Favourites, the albums and artists', (tester) async {
+    await pumpBoard(tester, const FavouritesPage());
+    expect(find.textContaining('4 albums, 3 artists'), findsOneWidget);
+    expect(find.text('Songs'), findsNothing);
+    await boardGolden(tester, 'favourites_others');
   });
 
   testWidgets('no favourites', (tester) async {
@@ -308,4 +316,14 @@ class _GenreAlbums extends GenreAlbumsNotifier {
 
   @override
   List<LibraryItem> build(String arg) => albums;
+}
+
+class _LovedSongs extends BoardClient {
+  _LovedSongs(this.songs);
+
+  final List<LibraryItem> songs;
+
+  @override
+  Future<LibraryPage> getAllSongs(LibraryQuery query) async =>
+      LibraryPage(items: songs, totalRecordCount: songs.length);
 }

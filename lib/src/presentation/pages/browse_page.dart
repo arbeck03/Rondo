@@ -457,7 +457,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage> {
             icon: RondoIcons.heart,
             label: s.favourites,
             onPressed: () => context.pushNamed(
-              branchAwareName(context, Routes.favourites),
+              branchAwareName(context, Routes.favouriteSongs),
             ),
           ),
           RondoIconButton(
