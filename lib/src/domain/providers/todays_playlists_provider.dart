@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/exceptions/exceptions.dart';
+import 'package:jplayer/src/core/recommendations/mix_maker.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
@@ -11,6 +12,7 @@ import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/listenbrainz_picks.dart';
+import 'package:jplayer/src/domain/providers/listening_history_provider.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/domain/providers/sync_hydrator_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -194,8 +196,14 @@ class TodaysPlaylistsNotifier
           .read(recommenderProvider.future)
           .timeout(const Duration(minutes: 3));
       if (recommender == null || !recommender.hasEnoughHistory) return null;
+      final own = MixMaker(recommender).mixes();
       final plans = [
-        ...recommender.dailyMixes(),
+        ...own,
+        for (final plan in recommender.dailyMixes())
+          // The mix of music never played stands in for it.
+          if (plan.slug != 'discover' ||
+              !own.any((mix) => mix.slug == MixMaker.waiting))
+            plan,
         ?await listenBrainzPicks(ref, recommender),
       ];
       final at = DateTime.now();
@@ -289,6 +297,28 @@ todaysPlaylistItemsProvider = Provider.autoDispose((ref) {
       );
 });
 
+/// The mix's name inside the app: `part-evening`, `waiting`, `daily-1`.
+String? mixSlugOf(String playlistId) {
+  final id = EphemeralPlaylistId.parse(playlistId);
+  return id?.kind == EphemeralPlaylistKind.dailyMix ? id?.key : null;
+}
+
+/// Today's mixes as Home shows them: only the one for this time of day.
+final AutoDisposeProvider<AsyncValue<List<GeneratedPlaylist>>>
+homeMixesProvider = Provider.autoDispose((ref) {
+  final now = DayPart.of(ref.watch(clockProvider)());
+  return ref
+      .watch(todaysPlaylistsProvider)
+      .whenData(
+        (playlists) => [
+          for (final playlist in playlists)
+            if (MixMaker.partOf(mixSlugOf(playlist.item.id)) case final part
+                when part == null || part == now)
+              playlist,
+        ],
+      );
+});
+
 class TodaysPlaylistSongsNotifier
     extends AutoDisposeFamilyAsyncNotifier<List<LibraryItem>, String> {
   @override
@@ -298,6 +328,35 @@ class TodaysPlaylistSongsNotifier
       playlistId: playlistId,
       isOffline: ref.watch(isOfflineProvider),
     );
+  }
+
+  /// Plays [songs] under this mix from now on, until tomorrow.
+  Future<void> replace(List<LibraryItem> songs) async {
+    state = AsyncData(songs);
+    final userId = ref.read(currentUserProvider)?.userId;
+    if (userId == null) return;
+    await ref
+        .read(generatedPlaylistDatabaseProvider)
+        .saveSongs(
+          songs,
+          playlistId: arg,
+          userId: userId,
+          libraryId: ref.read(currentLibraryProvider).valueOrNull?.id,
+          dayKey: ref.read(currentDayProvider),
+        );
+  }
+
+  /// "Not in this mix": counts as a skip, so the song comes up less often.
+  Future<void> remove(LibraryItem song) async {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    await replace([
+      for (final item in current)
+        if (item.id != song.id) item,
+    ]);
+    await ref
+        .read(songSkipsDatabaseProvider)
+        .add(songId: song.id, at: ref.read(clockProvider)());
   }
 
   void updateItem(LibraryItem updated) {

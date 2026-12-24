@@ -64,6 +64,7 @@ export 'upnp_renderers_provider.dart';
 export 'volume_keys_provider.dart';
 export 'volume_provider.dart';
 export 'animated_cover_provider.dart';
+export 'listening_history_provider.dart';
 export 'search_filters_provider.dart';
 export 'search_history_provider.dart';
 export 'search_ranking_provider.dart';

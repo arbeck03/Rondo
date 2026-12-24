@@ -87,6 +87,8 @@ class Recommender {
     this.similarArtists = const SimilarArtists(),
     this.model = ScoringModel.v2,
     this.weights = const SimilarityWeights(),
+    this.plays = const [],
+    this.skips = const [],
     math.Random? random,
     DateTime Function()? clock,
   }) : graph = graph ?? ListeningGraph.empty,
@@ -105,6 +107,10 @@ class Recommender {
   final SimilarArtists similarArtists;
   final ScoringModel model;
   final SimilarityWeights weights;
+
+  /// What [profile] was built from, for lists that need the hour of a play.
+  final List<PlayRecord> plays;
+  final List<SkipRecord> skips;
   final math.Random _random;
   final DateTime Function() _clock;
 
@@ -131,6 +137,8 @@ class Recommender {
   );
 
   String? _mainArtist(LibraryItem song) => _of(song).artists.firstOrNull;
+
+  String? mainArtistOf(LibraryItem song) => _mainArtist(song);
 
   // -------------------------------------------------------------------------
   // Scores.
@@ -184,6 +192,40 @@ class Recommender {
     }
     return style;
   }();
+
+  /// The parts [taste] adds up, for naming the one that weighed most.
+  ({double song, double artist, double style}) tasteParts(LibraryItem song) {
+    final traits = _of(song);
+    var artist = 0.0;
+    for (final (i, key) in traits.artists.indexed) {
+      artist = math.max(artist, artistAffinity(key) * (i == 0 ? 1 : 0.7));
+    }
+    return (
+      song: 0.3 * math.sqrt(profile.songByKey(traits.key)),
+      artist: 0.3 * artist,
+      style:
+          0.15 * profile.family(traits.family) +
+          0.08 * tokenCosine(_userStyle, library.styleOf(song)),
+    );
+  }
+
+  /// The liked artist whose likeness carries [key], when that says more than
+  /// the user's own plays of [key].
+  String? likenessOf(String key) {
+    final own = math.sqrt(profile.artist(key));
+    var best = own;
+    String? closest;
+    for (final top in _topArtists) {
+      if (top == key) continue;
+      final similar =
+          0.6 * similarArtists.of(key, top) * math.sqrt(profile.artist(top));
+      if (similar > best) {
+        best = similar;
+        closest = top;
+      }
+    }
+    return closest;
+  }
 
   double _tasteV2(LibraryItem song) {
     final traits = _of(song);

@@ -389,5 +389,7 @@ final recommenderProvider = FutureProvider<Recommender?>((ref) async {
     profile: profile,
     graph: ListeningGraph.fromPlays(plays, library),
     similarArtists: similar,
+    plays: plays,
+    skips: skips,
   );
 });
