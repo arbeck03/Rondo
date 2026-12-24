@@ -54,6 +54,9 @@ void main() {
     final container = await pumpBoard(tester, const BrowsePage());
     await tester.tap(sortButton);
     await settleBoard(tester);
+    for (final row in find.byType(RadioRow).evaluate()) {
+      expect(row.size!.height, 50);
+    }
     await boardGolden(tester, 'sort_view');
 
     await tester.tap(find.text('Wall'));

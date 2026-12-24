@@ -433,21 +433,23 @@ class RadioRow extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 50),
           child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: horizontalPadding,
-              vertical: 6,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
             child: Row(
               children: [
                 RadioDot(selected: selected),
                 const SizedBox(width: 16),
                 Expanded(
-                  child: TitleLines(
-                    title: label,
-                    subtitle: subtitle,
-                    titleStyle: RondoText.menuRow,
-                    titleLines: 2,
-                    subtitleLines: 2,
+                  // Around the text only: a button at the end is 48 high and
+                  // would make its row taller than the others.
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: TitleLines(
+                      title: label,
+                      subtitle: subtitle,
+                      titleStyle: RondoText.menuRow,
+                      titleLines: 2,
+                      subtitleLines: 2,
+                    ),
                   ),
                 ),
                 ?trailing,
