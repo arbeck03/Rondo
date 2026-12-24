@@ -106,7 +106,7 @@ void main() {
         await widgetTester.pumpAndSettle();
 
         expect(
-          find.text('Removed "${mockAlbum.item.name}" from downloads'),
+          find.text('Removed ${mockAlbum.item.name} from this phone'),
           findsOneWidget,
         );
       },

@@ -1461,7 +1461,7 @@ class _ContextMenuActions {
       final messenger = ScaffoldMessenger.maybeOf(context);
       final downloading = ref.read(downloadProgressProvider(item.id)) != null;
       void removed() => messenger?.showSnackBar(
-        SnackBar(content: Text('Removed "${item.name}" from downloads')),
+        SnackBar(content: Text(S.of(context).removedFromPhone(item.name))),
       );
       switch (item.kind) {
         case ItemKind.song:

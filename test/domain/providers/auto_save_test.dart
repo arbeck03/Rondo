@@ -180,6 +180,8 @@ void main() {
     await folder.delete(recursive: true);
   });
 
+  late ProviderContainer current;
+
   ProviderContainer create() {
     final container = ProviderContainer(
       overrides: [
@@ -207,12 +209,21 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
+    current = container;
     container.listen(autoSaverProvider, (_, _) {});
     return container;
   }
 
-  Future<void> settle() =>
-      Future<void>.delayed(const Duration(milliseconds: 250));
+  /// Until the saver has nothing to do any more.
+  Future<void> settle() async {
+    var quiet = 0;
+    while (quiet < 10) {
+      await Future<void>.delayed(const Duration(milliseconds: 15));
+      quiet = current.read(autoSaverProvider.notifier).isRunning
+          ? 0
+          : quiet + 1;
+    }
+  }
 
   Future<Set<String>> albums() => database.albumIds();
   Future<bool> has(String id) => database.isSongDownloaded(id);

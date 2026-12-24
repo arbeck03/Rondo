@@ -493,13 +493,17 @@ class _CatalogLatestReleaseCardState
           ],
         ].join(' · '),
         play: octo
-            ? RoundIconButton(
-                icon: RondoIcons.play,
-                tooltip: 'Play ${album.title}',
-                size: 44,
-                busy: _lookingUp,
-                onPressed: () => unawaited(_play()),
-              )
+            ? _lookingUp
+                  ? const SizedBox.square(
+                      dimension: 48,
+                      child: Center(child: WaitingRing(size: 22)),
+                    )
+                  : RondoIconButton(
+                      icon: RondoIcons.play,
+                      label: S.of(context).playNamed(album.title),
+                      color: AppPalette.from(context).text,
+                      onPressed: () => unawaited(_play()),
+                    )
             : null,
       ),
     );

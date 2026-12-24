@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/widgets/library_selector_button.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
@@ -15,10 +16,11 @@ class OfflineBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
+    final albums = ref.watch(downloadedAlbumsProvider).valueOrNull?.length ?? 0;
     return NoticeBanner(
       icon: RondoIcons.cloudOff,
       title: s.serverSilentNotice,
-      message: s.savedStillPlays,
+      message: albums == 0 ? s.savedStillPlays : s.albumsStillPlay(albums),
       actions: [
         if (ref.watch(accountsProvider).length > 1)
           (

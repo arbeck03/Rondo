@@ -13003,6 +13003,26 @@ class S {
       args: [],
     );
   }
+
+  /// `Removed {name} from this phone`
+  String removedFromPhone(String name) {
+    return Intl.message(
+      'Removed $name from this phone',
+      name: 'removedFromPhone',
+      desc: 'After removing a saved album, playlist or song.',
+      args: [name],
+    );
+  }
+
+  /// `Nothing to save here`
+  String get nothingToDownload {
+    return Intl.message(
+      'Nothing to save here',
+      name: 'nothingToDownload',
+      desc: 'Nothing to save here',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

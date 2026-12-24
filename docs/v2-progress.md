@@ -214,6 +214,13 @@ Every entry of `ContextMenuEntry` stays. Drawn rows come first, the others below
 - "Skip" in the cover list means that album isn't offered again.
 - Left out: "Where" (choosing a storage place; Rondo has one place), "Use a photo" for covers (needs a new package).
 
+### Polish
+
+- The last circle behind a play button (newest release of an artist I don't own) is gone.
+- Removed as unused: `PinnedItemsButton`, `OfflineModeButton`, `LibrarySelectorButton`, `RoundIconButton`, `AccentPlayButton`. What they did is on Home, in the switcher and in the menus.
+- `test/app_routes_test.dart` starts the whole app with its own router and walks through the pages.
+- Not done: older texts in stats, search filters, the taste page and a few menus are still written in the code, not in `intl_en.arb`. New texts are all in the file.
+
 ## Left out
 
 - Journal, where something was played ("Kitchen speaker", "Bus"): the history doesn't record it.
@@ -333,4 +340,3 @@ Ticked when built and compared with its board.
 - [x] `TabletHome` (look): Tablet, Home
 - [x] `TabletNow` (look): Tablet, player
 - [x] `Widgets` (new): Home screen widgets and notification
-

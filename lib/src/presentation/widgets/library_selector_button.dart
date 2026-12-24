@@ -13,43 +13,6 @@ import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 
-/// The library being listened to, as a screen's title; opens [MusicSwitcher].
-class LibrarySelectorButton extends ConsumerWidget {
-  const LibrarySelectorButton({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final p = AppPalette.from(context);
-    final s = S.of(context);
-    final name = ref.watch(currentLibraryProvider).valueOrNull?.name ?? '';
-    return Semantics(
-      button: true,
-      child: InkWell(
-        onTap: () => unawaited(showMusicSwitcher(context)),
-        borderRadius: BorderRadius.circular(12),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 6,
-            children: [
-              Flexible(
-                child: Text(
-                  name.isEmpty ? s.yourMusic : name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: RondoText.sectionTitle.copyWith(color: p.text),
-                ),
-              ),
-              RondoIcon(RondoIcons.chevronDown, size: 18, color: p.muted),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 Future<void> showMusicSwitcher(BuildContext context) => showRondoSheet<void>(
   context,
   builder: (_) => MusicSwitcher(router: GoRouter.maybeOf(context)),

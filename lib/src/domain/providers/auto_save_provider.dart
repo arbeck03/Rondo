@@ -208,6 +208,9 @@ class AutoSaver extends StateNotifier<AutoSaves> {
   bool _running = false;
   bool _again = false;
 
+  @visibleForTesting
+  bool get isRunning => _running;
+
   /// Failed since the start: tried again with the next connection.
   final _failed = <String>{};
 

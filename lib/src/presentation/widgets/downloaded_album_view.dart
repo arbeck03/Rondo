@@ -135,7 +135,7 @@ class _DownloadedItemViewState extends ConsumerState<DownloadedItemView> {
       setState(() => _isBusy = true);
       await widget.onDelete?.call();
       messenger?.showSnackBar(
-        SnackBar(content: Text('Removed "${widget.item.name}" from downloads')),
+        SnackBar(content: Text(s.removedFromPhone(widget.item.name))),
       );
       _isBusy = false;
       if (mounted) setState(() {});

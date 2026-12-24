@@ -313,7 +313,7 @@ void main() {
 
         verify(() => manager.deleteSong(song.item.id)).called(1);
         expect(find.byType(SongRowView), findsNothing);
-        expect(find.text('Removed "Loose one" from downloads'), findsOneWidget);
+        expect(find.text('Removed Loose one from this phone'), findsOneWidget);
       },
     );
 

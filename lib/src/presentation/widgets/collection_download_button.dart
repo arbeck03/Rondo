@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/data/providers/download_database_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/download_activity_provider.dart';
 import 'package:jplayer/src/domain/providers/download_badge_provider.dart';
 import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
 import 'package:jplayer/src/domain/providers/downloads_revision_provider.dart';
+import 'package:jplayer/src/presentation/pages/queue_cache_page.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
@@ -244,7 +246,7 @@ class _CollectionDownloadButtonState
     if (list.isEmpty) {
       if (mounted) {
         setState(() => _preparing = false);
-        _notify('Nothing to download');
+        _notify(S.of(context).nothingToDownload);
       }
       return;
     }
@@ -259,20 +261,27 @@ class _CollectionDownloadButtonState
   Future<void> _cancel() => _delete();
 
   Future<void> _remove() async {
+    final s = S.of(context);
+    final database = ref.read(downloadDatabaseProvider);
+    final saved = _isAlbum
+        ? await database.getDownloadedSongs(item.id)
+        : await database.getDownloadedPlaylistSongs(item.id);
+    if (!mounted) return;
+    final size = saved.fold(0, (sum, song) => sum + song.sizeInBytes);
     final shouldDelete = await showConfirmDialog(
       context,
       dialogKey: widget.testKeys?.confirmationDialog,
-      title: 'Remove ${item.name} from this phone?',
-      message:
-          'It stays in your library and on your server, and plays whenever '
-          'you’re connected.',
-      cancelLabel: 'Keep it',
-      confirmLabel: 'Remove',
+      title: s.removeSongFromPhone(item.name),
+      message: size > 0
+          ? s.freesText(QueueCachePage.formatBytes(size))
+          : s.removeFromPhoneHint,
+      cancelLabel: s.keepIt,
+      confirmLabel: s.remove,
       destructive: true,
     );
     if (!shouldDelete || !mounted) return;
     await _delete();
-    if (mounted) _notify('Successfully deleted $_noun');
+    if (mounted) _notify(s.removedFromPhone(item.name));
   }
 
   Future<void> _delete() {

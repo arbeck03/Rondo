@@ -7078,5 +7078,18 @@
   "removeFromThisPhone": "Remove from this phone",
   "@removeFromThisPhone": {
     "description": "Remove from this phone"
+  },
+  "removedFromPhone": "Removed {name} from this phone",
+  "@removedFromPhone": {
+    "description": "After removing a saved album, playlist or song.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingToDownload": "Nothing to save here",
+  "@nothingToDownload": {
+    "description": "Nothing to save here"
   }
 }
