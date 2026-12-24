@@ -169,8 +169,7 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
     ),
   );
 
-  static const _albumsShown = 12;
-  static const _singlesShown = 4;
+  static const _albumsShown = 10;
   static const _songsShown = 5;
 
   @override
@@ -202,6 +201,8 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
         if (artist.owned == null) artist,
     ];
 
+    final newest = deezer.valueOrNull?.firstOrNull;
+
     final content = <Widget>[
       if (loaded.isLoading && albums.isEmpty)
         SliverToBoxAdapter(
@@ -217,6 +218,14 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
       if (albums.isNotEmpty || missing.isNotEmpty)
         ..._releaseRows(albums, missing),
       ..._mostPlayed(songs ?? const []),
+      // An album, or one in the library, is in the list above.
+      if (newest != null &&
+          loaded.hasValue &&
+          !_isAlbum(newest) &&
+          libraryCopyOf(newest, albums) == null)
+        SliverToBoxAdapter(
+          child: CatalogLatestReleaseCard(album: newest, showSource: false),
+        ),
       ...popularTrackSlivers(
         context,
         popular: ref.watch(artistPopularProvider(_key)),
@@ -521,30 +530,19 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
 
   // ---- albums --------------------------------------------------------------
 
-  /// The library's releases and the ones it lacks, together.
+  /// The library's releases and the albums it lacks as one list, newest
+  /// first. Singles it lacks would crowd out the albums: they are under See
+  /// all, the newest one also in the card below.
   List<Widget> _releaseRows(
     List<LibraryItem> albums,
     List<CatalogAlbum> missing,
   ) {
     final s = S.of(context);
-    final all = mergedReleases(albums, missing);
-    bool short(ArtistRelease release) =>
-        ReleaseGroup.singles ==
-        switch (release.missing) {
-          final album? => ReleaseGroup.ofCatalog(album),
-          null => ReleaseGroup.of(release.owned!),
-        };
-    final long = [
-      for (final release in all)
-        if (!short(release)) release,
-    ];
-    final singles = [
-      for (final release in all)
-        if (short(release)) release,
-    ];
-    final cut = long.length > _albumsShown || singles.length > _singlesShown;
+    final all = mergedReleases(albums, missing.where(_isAlbum));
+    final count = albums.length + missing.length;
+    final shown = all.take(_albumsShown).toList();
     return [
-      if (long.isNotEmpty) ...[
+      if (all.isNotEmpty) ...[
         SliverToBoxAdapter(
           child: SectionHeader(
             s.albums,
@@ -552,26 +550,16 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
             onAction: _openDiscography,
           ),
         ),
-        _releaseList(long.take(_albumsShown).toList()),
+        _releaseList(shown),
       ],
-      if (singles.isNotEmpty) ...[
-        SliverToBoxAdapter(
-          child: SectionHeader(
-            ReleaseGroup.singles.label,
-            actionLabel: s.seeAll,
-            onAction: () => _openDiscography(ReleaseGroup.singles.name),
-          ),
-        ),
-        _releaseList(singles.take(_singlesShown).toList()),
-      ],
-      if (cut)
+      if (count > shown.length)
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Align(
               alignment: Alignment.centerLeft,
               child: TextAction(
-                label: s.allReleases(all.length),
+                label: s.allReleases(count),
                 onPressed: _openDiscography,
               ),
             ),
@@ -579,6 +567,9 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
         ),
     ];
   }
+
+  static bool _isAlbum(CatalogAlbum album) =>
+      ReleaseGroup.ofCatalog(album) != ReleaseGroup.singles;
 
   Widget _releaseList(List<ArtistRelease> releases) => SliverList.builder(
     itemCount: releases.length,

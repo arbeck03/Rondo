@@ -352,7 +352,8 @@ Ticked when built and compared with its board.
 - **Lyrics:** every line has one size (28); only colour and blur change, so no word jumps to another row. This leaves
   the boards' larger current line (30 against 25). Sideways, the middle line keeps one size and place for the whole
   song. The scroll takes 500 ms, and nothing moves with reduced motion.
-- **Artist:** albums I own and albums I lack are one list, newest first, without a source mark; singles and EPs have
-  their own list below. "Missing N" and the separate "Latest release" card are gone from the page of a library artist.
+- **Artist:** albums I own and albums I lack are one list, newest first, without a source mark, in the design
+  of the first v2 build (asked for again after a try with a separate Singles and EPs list). Ten rows instead of six, so
+  missing albums show. Missing singles are under See all, the newest one in the Latest release card. "Missing N" is gone.
   See all still has the "Missing" filter. The wide artist page does the same.
 - **Pack:** the bar's height was counted twice under the button, which left the black strip.

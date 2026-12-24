@@ -243,6 +243,7 @@ void main() {
     expect(find.text('Read more'), findsOneWidget);
     for (final title in [
       'Popular tracks',
+      'Latest release',
       'Albums',
       'You play these most',
       'About',
@@ -253,9 +254,10 @@ void main() {
     // What the library has and what it lacks, in one list.
     expect(find.text('Glass Harbor'), findsWidgets);
     expect(find.textContaining('Missing'), findsNothing);
-    expect(find.text('Latest release'), findsNothing);
+    expect(find.text('Singles and EPs'), findsNothing);
+    expect(find.text('All 9 releases'), findsOneWidget);
+    expect(find.text('Tidewater'), findsOneWidget);
     expect(find.text('Not in your library'), findsNothing);
-    expect(find.text('Tidewater'), findsWidgets);
     // Owned in another edition: not listed again.
     expect(find.text('Glass Harbor (Deluxe Edition)'), findsNothing);
 
@@ -276,7 +278,6 @@ void main() {
     expect(find.byType(ArtistTopBar), findsNothing);
     expect(find.text('Marlow Vance'), findsWidgets);
     expect(find.text('Albums'), findsOneWidget);
-    expect(find.text('Tidewater'), findsOneWidget);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/artist_tablet_1280.png'),
