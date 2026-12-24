@@ -63,6 +63,8 @@ class DownloadsPage extends StatelessWidget {
           branchAwareName(context, Routes.generatedPlaylist),
           extra: {'playlist': item},
         );
+      case EphemeralPlaylistKind.drift:
+        break;
       case EphemeralPlaylistKind.smart:
       case null:
         context.pushNamed(Routes.playlist.name, extra: {'playlist': item});

@@ -7168,5 +7168,424 @@
   "arrangeHome": "Arrange Home",
   "@arrangeHome": {
     "description": "Button under the last row of Home. Opens the settings for which rows it has and in what order."
+  },
+  "drift": "Drift",
+  "@drift": {
+    "description": "The name of the endless mix on top of Home"
+  },
+  "driftCalm": "Calm",
+  "@driftCalm": {
+    "description": "A mix of Drift, and an end of the Tune pad"
+  },
+  "driftLoud": "Loud",
+  "@driftLoud": {
+    "description": "A mix of Drift, and an end of the Tune pad"
+  },
+  "driftForgotten": "Forgotten",
+  "@driftForgotten": {
+    "description": "A mix of Drift: songs not heard for a long time"
+  },
+  "driftNeverPlayed": "Never played",
+  "@driftNeverPlayed": {
+    "description": "A mix of Drift"
+  },
+  "driftEverything": "Everything",
+  "@driftEverything": {
+    "description": "A place to start Drift from"
+  },
+  "driftASong": "A song",
+  "@driftASong": {
+    "description": "A place to start Drift from"
+  },
+  "driftAnArtist": "An artist",
+  "@driftAnArtist": {
+    "description": "A place to start Drift from"
+  },
+  "driftStartFrom": "Start from",
+  "@driftStartFrom": {
+    "description": "Home, under the ring: heading of the places to start Drift from"
+  },
+  "driftTune": "Tune",
+  "@driftTune": {
+    "description": "Button that opens the settings of Drift for today"
+  },
+  "driftIntro": "Music that suits you, without end",
+  "@driftIntro": {
+    "description": "Under the ring of Drift while nothing plays"
+  },
+  "driftGoesOnFrom": "Goes on from “{title}”",
+  "@driftGoesOnFrom": {
+    "description": "Under the ring while other music plays: Drift would continue from it",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "driftPlay": "Play {name}",
+  "@driftPlay": {
+    "description": "Spoken label of the ring of Drift",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "driftNothing": "No songs for this yet",
+  "@driftNothing": {
+    "description": "Drift was started, but no song fits"
+  },
+  "driftUnavailable": "Your library isn’t ready yet. Try again in a moment.",
+  "@driftUnavailable": {
+    "description": "Drift was started before the list of songs was loaded"
+  },
+  "driftTuneTitle": "What’s it like today?",
+  "@driftTuneTitle": {
+    "description": "Title of the Tune sheet"
+  },
+  "driftTuneText": "Drag the ring. The next songs change right away.",
+  "@driftTuneText": {
+    "description": "Under the title of the Tune sheet"
+  },
+  "driftKnown": "Known",
+  "@driftKnown": {
+    "description": "An end of the Tune pad: songs the user knows"
+  },
+  "driftNew": "New",
+  "@driftNew": {
+    "description": "An end of the Tune pad: songs new to the user"
+  },
+  "driftWord": "{mood}, {known}",
+  "@driftWord": {
+    "description": "Under the Tune pad: \"Calm, known and new, mixed\"",
+    "placeholders": {
+      "mood": {
+        "type": "String"
+      },
+      "known": {
+        "type": "String"
+      }
+    }
+  },
+  "driftAnyMood": "Any mood",
+  "@driftAnyMood": {
+    "description": "Tune pad, between calm and loud"
+  },
+  "driftMostlyKnown": "mostly songs you know",
+  "@driftMostlyKnown": {
+    "description": "Tune pad, towards Known"
+  },
+  "driftMostlyNew": "mostly new to you",
+  "@driftMostlyNew": {
+    "description": "Tune pad, towards New"
+  },
+  "driftMixed": "known and new, mixed",
+  "@driftMixed": {
+    "description": "Tune pad, between Known and New"
+  },
+  "driftUsual": "Usual",
+  "@driftUsual": {
+    "description": "Tune, ready-made: nothing special"
+  },
+  "driftFocus": "Focus",
+  "@driftFocus": {
+    "description": "Tune, ready-made"
+  },
+  "driftWalk": "Walk",
+  "@driftWalk": {
+    "description": "Tune, ready-made"
+  },
+  "driftParty": "Party",
+  "@driftParty": {
+    "description": "Tune, ready-made"
+  },
+  "driftExplore": "Explore",
+  "@driftExplore": {
+    "description": "Tune, ready-made"
+  },
+  "driftSavedOnly": "Only what’s on this phone",
+  "@driftSavedOnly": {
+    "description": "Tune: switch"
+  },
+  "driftSavedOnlyNote": "For flights and bad signal",
+  "@driftSavedOnlyNote": {
+    "description": "Tune: under the switch"
+  },
+  "driftTuneResets": "Goes back to usual tomorrow morning.",
+  "@driftTuneResets": {
+    "description": "At the end of the Tune sheet"
+  },
+  "driftCalmer": "Calmer",
+  "@driftCalmer": {
+    "description": "Tune pad: action for screen readers"
+  },
+  "driftLouder": "Louder",
+  "@driftLouder": {
+    "description": "Tune pad: action for screen readers"
+  },
+  "driftSongTitle": "Start from a song",
+  "@driftSongTitle": {
+    "description": "Title of a sheet"
+  },
+  "driftSongText": "Drift begins with it and carries on with music that fits.",
+  "@driftSongText": {
+    "description": "Under \"Start from a song\""
+  },
+  "driftArtistTitle": "Start from an artist",
+  "@driftArtistTitle": {
+    "description": "Title of a sheet"
+  },
+  "driftArtistText": "Drift begins with what you like most by them and carries on with music that fits.",
+  "@driftArtistText": {
+    "description": "Under \"Start from an artist\""
+  },
+  "driftSearchArtists": "Search artists",
+  "@driftSearchArtists": {
+    "description": "Hint of a search field"
+  },
+  "driftOnNow": "On now",
+  "@driftOnNow": {
+    "description": "Heading: the song that plays"
+  },
+  "driftPlayedLately": "Played lately",
+  "@driftPlayedLately": {
+    "description": "Heading of a short list"
+  },
+  "driftPlayedMost": "Played most",
+  "@driftPlayedMost": {
+    "description": "Heading of a list of artists"
+  },
+  "driftNotFound": "Nothing called “{query}”",
+  "@driftNotFound": {
+    "description": "Drift, choosing a song or artist: no results",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "driftWhy": "Why it’s playing",
+  "@driftWhy": {
+    "description": "Heading: the reasons Drift chose a song"
+  },
+  "driftMoreLike": "More like this",
+  "@driftMoreLike": {
+    "description": "Drift: action"
+  },
+  "driftMoreLikeNote": "For the rest of this session",
+  "@driftMoreLikeNote": {
+    "description": "Drift: under \"More like this\""
+  },
+  "driftMoreLikeDone": "Drift stays close to “{title}”",
+  "@driftMoreLikeDone": {
+    "description": "Said after \"More like this\"",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "driftLess": "Less {name} today",
+  "@driftLess": {
+    "description": "Drift: action",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "driftLessNote": "Back to normal tomorrow",
+  "@driftLessNote": {
+    "description": "Drift: under \"Less … today\""
+  },
+  "driftLessDone": "Less {name} until tomorrow morning",
+  "@driftLessDone": {
+    "description": "Said after \"Less … today\"",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "driftNever": "Never play this song in Drift",
+  "@driftNever": {
+    "description": "Drift: action"
+  },
+  "driftNeverNote": "It stays in your library",
+  "@driftNeverNote": {
+    "description": "Drift: under \"Never play this song in Drift\""
+  },
+  "driftNeverDone": "“{title}” won’t play in Drift",
+  "@driftNeverDone": {
+    "description": "Said after \"Never play this song in Drift\"",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "driftWhatsNext": "See what comes next",
+  "@driftWhatsNext": {
+    "description": "Opens the queue"
+  },
+  "driftUndo": "Undo",
+  "@driftUndo": {
+    "description": "Takes back the last action"
+  },
+  "driftWhySound": "It sounds like {name}",
+  "@driftWhySound": {
+    "description": "A reason Drift gives",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "driftWhyTogether": "You’ve played it close to {name}",
+  "@driftWhyTogether": {
+    "description": "A reason Drift gives",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "driftWhyArtistTogether": "You play {name} along with {other}",
+  "@driftWhyArtistTogether": {
+    "description": "A reason Drift gives: two artists",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "driftWhySimilarArtist": "{name} is like {other}",
+  "@driftWhySimilarArtist": {
+    "description": "A reason Drift gives: two artists",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "driftWhySimilarArtistNote": "Other listeners play both",
+  "@driftWhySimilarArtistNote": {
+    "description": "Under \"… is like …\""
+  },
+  "driftWhySameArtist": "Same artist as {name}",
+  "@driftWhySameArtist": {
+    "description": "A reason Drift gives; a song's name",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "driftWhyGenre": "{genre}, like {name}",
+  "@driftWhyGenre": {
+    "description": "A reason Drift gives: a genre and a song",
+    "placeholders": {
+      "genre": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "driftWhyLoved": "It’s in your favourites",
+  "@driftWhyLoved": {
+    "description": "A reason Drift gives"
+  },
+  "driftWhyPlayed": "You’ve played it {count} times",
+  "@driftWhyPlayed": {
+    "description": "A reason Drift gives",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "driftWhyRarelySkipped": "You rarely skip {name}",
+  "@driftWhyRarelySkipped": {
+    "description": "A reason Drift gives: an artist",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "driftWhySkipsInPlays": "{skips, plural, =0{No skips} one{1 skip} other{{skips} skips}} in {plays} plays",
+  "@driftWhySkipsInPlays": {
+    "description": "Under \"You rarely skip …\"",
+    "placeholders": {
+      "skips": {
+        "type": "int"
+      },
+      "plays": {
+        "type": "int"
+      }
+    }
+  },
+  "driftWhyArtistPlayed": "You often play {name}",
+  "@driftWhyArtistPlayed": {
+    "description": "A reason Drift gives: an artist",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "driftWhyArtistPlays": "{count} plays in half a year",
+  "@driftWhyArtistPlays": {
+    "description": "Under \"You often play …\"",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "driftWhySoundTaste": "It sounds like much of what you like",
+  "@driftWhySoundTaste": {
+    "description": "A reason Drift gives"
+  },
+  "driftWhyNotSince": "You haven’t played it since {month}",
+  "@driftWhyNotSince": {
+    "description": "A reason Drift gives",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "driftWhyNeverPlayed": "New to you",
+  "@driftWhyNeverPlayed": {
+    "description": "A reason Drift gives: never played before"
+  },
+  "driftWhyCalm": "One of your calmer songs",
+  "@driftWhyCalm": {
+    "description": "A reason Drift gives"
+  },
+  "driftWhyLoud": "One of your louder songs",
+  "@driftWhyLoud": {
+    "description": "A reason Drift gives"
+  },
+  "driftWhyStart": "You started from this song",
+  "@driftWhyStart": {
+    "description": "A reason Drift gives"
+  },
+  "driftOnHome": "Drift",
+  "@driftOnHome": {
+    "description": "Settings, Home: switch for the ring on top"
+  },
+  "driftOnHomeNote": "The ring that plays music that suits you, without end",
+  "@driftOnHomeNote": {
+    "description": "Settings, Home: under the switch"
   }
 }

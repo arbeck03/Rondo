@@ -358,6 +358,8 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       })
       ..listen(forwardCacheProvider, (_, _) {})
       ..listen(infinitePlayProvider, (_, _) {})
+      ..listen(driftProvider, (_, _) {})
+      ..listen(soundUpdatesProvider, (_, _) {})
       ..listen(skipRecorderProvider, (_, _) {})
       ..listen(recommenderProvider, (_, _) {})
       ..listen(downloadSyncProvider, (_, _) {})

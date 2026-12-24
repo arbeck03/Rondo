@@ -166,6 +166,16 @@ final barNextItemProvider = Provider<MediaItem?>((ref) {
 /// song as it was loaded.
 final givenRatingsProvider = StateProvider<Map<String, int>>((ref) => const {});
 
+/// Asks the player bar to open the player; it listens and does it. True opens
+/// it at the queue.
+final openPlayerRequestProvider = StateProvider<({bool queue, int number})>(
+  (ref) => (queue: false, number: 0),
+);
+
+void requestPlayer(WidgetRef ref, {bool queue = false}) => ref
+    .read(openPlayerRequestProvider.notifier)
+    .update((last) => (queue: queue, number: last.number + 1));
+
 final barControlsProvider = Provider<BarControls>(BarControls.new);
 
 class BarControls {

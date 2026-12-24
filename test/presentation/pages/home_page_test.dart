@@ -148,6 +148,8 @@ void main() {
     return createTestApp(
       providerContainer: createProviderContainer(
         overrides: [
+          // These are about the rows below it; see drift_boards_test.dart.
+          driftShownProvider.overrideWithValue(false),
           currentUserProvider.overrideWith(
             (_) => const User(userId: 'user-1', token: 't'),
           ),

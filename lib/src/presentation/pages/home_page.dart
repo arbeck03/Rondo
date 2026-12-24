@@ -15,6 +15,7 @@ import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/home/comes_back_row.dart';
+import 'package:jplayer/src/presentation/pages/home/drift_section.dart';
 import 'package:jplayer/src/presentation/pages/home/home_parts.dart';
 import 'package:jplayer/src/presentation/pages/home/instant_mix_card.dart';
 import 'package:jplayer/src/presentation/pages/home/left_off.dart';
@@ -592,13 +593,22 @@ class _HomePageState extends ConsumerState<HomePage> {
       for (final row in ref.watch(homeRowOrderProvider))
         if (ref.watch(homeRowShownProvider(row))) row,
     ];
+    final withDrift = ref.watch(driftShownProvider);
     final rows = isNew
         ? [HomeWelcome(edge: _edge)]
         : isOffline
-        ? [LoadTrouble(edge: _edge, offerAddress: true)]
+        ? [
+            // What is saved on the phone still plays.
+            if (withDrift &&
+                (ref.watch(downloadedSongsProvider).valueOrNull?.isNotEmpty ??
+                    false))
+              DriftSection(edge: _edge),
+            LoadTrouble(edge: _edge, offerAddress: true),
+          ]
         : [
+            if (withDrift) DriftSection(edge: _edge),
             for (final (index, row) in shown.indexed)
-              _row(row, first: index == 0),
+              _row(row, first: index == 0 && !withDrift),
           ];
 
     return Scaffold(

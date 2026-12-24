@@ -44,6 +44,8 @@ class PlaylistSongsSource {
             .read(smartPlaylistRefresherProvider)
             .contents(playlistId);
         return snapshot?.songs ?? await downloadedSnapshot(playlistId);
+      case EphemeralPlaylistKind.drift:
+        return const [];
       case null:
         final page = await _ref
             .read(mediaServerClientProvider)

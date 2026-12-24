@@ -27,7 +27,7 @@ Boards read again: canvas version `1798112686-8c08`.
   - The line under a mix (`mixReason`) comes from its rule. Daily Mix has none.
   - Offline there is only the notice, as in version 1, with a way to the address for away.
   - `HomeNew` still greets someone who has played nothing yet.
-  - Drift is not built.
+  - Drift was built later: see the last chapter.
 - Other rows, measured on every board test at 411 wide: only the chosen order in the sort sheet was too tall (60, now 50), because its button stood inside the padding of `RadioRow`. A numbered album song is 56 where `CatAlbum` has 54, within the 2 allowed.
 
 ## Baseline (commit 34ea431, before any change)
@@ -408,3 +408,35 @@ Ticked when built and compared with its board.
   there too when every row is off, but not on day one or without a server.
 - **See all** at Recently played and Frequently played opens `PlayedAlbumsPage` (route `played/:order`): up to 500 albums, as
   many as a server gives in one answer. Recently played starts with the instant mixes, as the row does.
+
+## Drift (2026-12-24)
+
+Music that goes on without end, started from the ring on top of Home. Boards `Drift`, `DriftOn`, `DriftTune`, `DriftSong`, `DriftWhy`.
+
+- **Where:** `DriftEngine` (`core/drift`) scores and chooses, `DriftNotifier` (`driftProvider`) looks after the queue,
+  `SoundNotifier` (`soundProvider`) fetches the sound file, `pages/home/drift_*.dart` draw it.
+- **Queue:** the set is `rondo:drift`. Five songs ahead; after a skip, a heart or a change in Tune its own songs are chosen
+  again. Songs queued by hand play first and are never removed. Infinite Play and "Where you left off" leave it alone.
+- **Tune** and "Less of this artist" go back to usual at 5 in the morning. "Never in Drift" stays until undone, or until the
+  song is asked for by name.
+- **Reasons** are only shown when true. Without one, nothing is shown.
+- **Sound** is optional. `/rondo-sound/v1/info` and `/vectors` are asked at most once a day, preferably on Wi-Fi (after three
+  days on any network), login in headers only. 404, 401, 429, 503, a redirect or a broken file are quiet and keep the
+  last good file. Without sound: no Calm and Loud, the pad has only Known and New, and the other four parts of the score
+  are scaled up.
+- **Nothing about listening leaves the phone** for Drift.
+- **Other than the boards:** no "Songs I don't own" (needs Octo, step 4 of the plan); "Saved" is called Favourites; the ring
+  is closed when nothing plays; Forgotten and Never played are hidden when they would be empty; a switch in Settings, Home.
+- **Infinite Play** forgot which songs it had added when something else was queued at that moment; fixed on the way.
+- **Replay** (`test/smoke/drift_replay_smoke_test.dart`) on one stored library: 9719 songs, 471 last-play dates, all from
+  December 2026, 247 steps, no sound and no similar artists. That is little to go on. The song
+  or artist really played next, among the first 20 or 50 suggested:
+
+| | song in 20 | artist in 20 | song in 50 |
+|---|---|---|---|
+| Today's recommender | 4.9 % | 35.6 % | 9.7 % |
+| Drift, the plan's weights | 2.8 % | 26.7 % | 4.0 % |
+| Drift, same artist 0.25 | 3.2 % | 35.2 % | 9.3 % |
+
+- **Still to do:** measure sound against a real server ("sound stays only if the replay gets better"), then learned weights
+  and songs that aren't in the library.

@@ -13,6 +13,9 @@ enum EphemeralPlaylistKind {
   /// phone from the taste profile.
   dailyMix,
   smart,
+
+  /// The endless mix; it has no songs of its own to open.
+  drift,
 }
 
 class EphemeralPlaylistId {
@@ -26,6 +29,7 @@ class EphemeralPlaylistId {
   static const onRepeatPrefix = 'jellybox:on-repeat:';
   static const smartPrefix = 'jellybox:smart:';
   static const dailyMixPrefix = 'rondo:daily:';
+  static const drift = 'rondo:drift';
   static const instantMixPrefix = 'instant-mix:';
   static const soundSeedPrefix = 'sound:';
   static const genreRadioSeedPrefix = 'radio:';
@@ -57,6 +61,13 @@ class EphemeralPlaylistId {
       '$genreShuffleSeedPrefix${genre.trim().toLowerCase()}';
 
   static EphemeralPlaylistId? parse(String id) {
+    if (id == drift) {
+      return const EphemeralPlaylistId._(
+        EphemeralPlaylistKind.drift,
+        '',
+        null,
+      );
+    }
     if (id.startsWith(likedSongsPrefix)) {
       final userId = id.substring(likedSongsPrefix.length);
       if (userId.isEmpty) return null;
@@ -139,6 +150,8 @@ class EphemeralPlaylistId {
 
   static bool isSmart(String id) =>
       parse(id)?.kind == EphemeralPlaylistKind.smart;
+
+  static bool isDrift(String? id) => id == drift;
 
   static bool isInstantMix(String id) => switch (parse(id)?.kind) {
     EphemeralPlaylistKind.instantMix ||

@@ -12,6 +12,8 @@ final sessionScopedProviders = <ProviderOrFamily>[
   downloadManagerProvider,
   forwardCacheProvider,
   infinitePlayProvider,
+  driftProvider,
+  soundProvider,
   downloadedAlbumsProvider,
   downloadedPlaylistsProvider,
   standaloneDownloadedSongsProvider,

@@ -829,6 +829,14 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _imageProvider.value = const AssetImage(Images.songSample),
     );
+    ref.listenManual(openPlayerRequestProvider, (_, request) {
+      if (!mounted || !ref.read(barHasQueueProvider)) return;
+      if (request.queue) {
+        _queueShown.value = true;
+        _tabletPanel.value = TabletPlayerPanel.queue;
+      }
+      if (!(_sheetRoute?.isActive ?? false)) unawaited(_onExpand());
+    });
   }
 
   @override

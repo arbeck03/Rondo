@@ -6,8 +6,10 @@ Read-only copies of the design canvas "Rondo, rethought"
 
 Phone boards are 411 × 854, 1 px = 1 dp. `{{name}}` is filled in by the script at the end of each file.
 Music, names, numbers and addresses are invented; text in [square brackets] is a placeholder.
-Home is `HomeV1` and `HomeV1Full`; `Home.dc.html` is the one before it. Drift is on the canvas for later and is not built.
+Home is `HomeV1` and `HomeV1Full`; `Home.dc.html` is the one before it.
 
 `NowEdge`, `Lyrics` and `Casting` were copied again later that day from version **`1798116150-b9ae`**. `NowEdge` (the first
 of three variants of the player) replaces `Now` on phones held upright. `Album`, `CatAlbum`,
 `Playlist` and `Smart` are from version `1798116543-6a53`: a centred cover of 214 on all four.
+
+The five Drift boards (`Drift`, `DriftOn`, `DriftTune`, `DriftSong`, `DriftWhy`) are from version `1798123958-4140`.

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:jplayer/src/core/recommendations/library_index.dart';
 import 'package:jplayer/src/core/recommendations/recommender.dart';
 import 'package:jplayer/src/core/recommendations/taste_profile.dart';
+import 'package:jplayer/src/domain/models/models.dart';
 
 /// How well a recommender guessed what the user played next.
 @immutable
@@ -77,6 +78,7 @@ class Replay {
     this.count = 20,
     this.sessionGap = const Duration(minutes: 30),
     this.maxTransitions = 1500,
+    this.rank,
   });
 
   final LibraryIndex library;
@@ -86,6 +88,14 @@ class Replay {
   final int count;
   final Duration sessionGap;
   final int maxTransitions;
+
+  /// Ranks for another scoring than the recommender's own (Drift's).
+  final List<ScoredSong> Function(
+    Recommender recommender,
+    List<LibraryItem> seeds,
+    Set<String> excludeKeys,
+  )?
+  rank;
 
   /// The plays split into sessions, oldest first.
   static List<List<PlayRecord>> sessionsOf(
@@ -143,11 +153,13 @@ class Replay {
           for (final play in session.take(i).toList().reversed.take(5))
             library.itemForKey(play.key),
         ];
-        final ranked = recommender.rank(
-          seeds: seeds,
-          pool: library.songs,
-          excludeKeys: earlier,
-        );
+        final ranked =
+            rank?.call(recommender, seeds, earlier) ??
+            recommender.rank(
+              seeds: seeds,
+              pool: library.songs,
+              excludeKeys: earlier,
+            );
         transitions++;
         final position = ranked.indexWhere(
           (entry) => recommender.keyOf(entry.song) == target,

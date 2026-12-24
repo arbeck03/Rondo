@@ -255,6 +255,8 @@ List<Override> _overrides({
   List<ComeBack>? comesBack,
 }) => [
   clockProvider.overrideWithValue(() => _now),
+  // Has boards of its own: `drift_boards_test.dart`.
+  driftShownProvider.overrideWithValue(false),
   librarySongsProvider.overrideWith((_) async => _songs),
   recommenderProvider.overrideWith((_) async => null),
   listeningHistoryProvider.overrideWith(() => _History(plays ?? _year)),

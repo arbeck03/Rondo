@@ -30,6 +30,7 @@ enum AppSetting {
   onTheWayHidden('hide_on_the_way', defaultValue: true),
   homeKeptHidden('hide_home_kept', defaultValue: true),
   homeGenresHidden('hide_home_genres', defaultValue: true),
+  driftHidden('hide_drift'),
 
   /// The rows of Home by name, separated by commas; empty is the usual order.
   /// An order chosen for the first v2 Home was kept as `home_row_order`; it

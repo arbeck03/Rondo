@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
@@ -52,6 +53,15 @@ class HomeSettings extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Always on top, so it has no place in the order below.
+        if (ref.watch(recommendationsEnabledProvider))
+          SettingsSwitch(
+            title: s.driftOnHome,
+            subtitle: s.driftOnHomeNote,
+            value: ref.watch(driftShownProvider),
+            onChanged: (shown) =>
+                settings.setEnabled(AppSetting.driftHidden, value: !shown),
+          ),
         ReorderableListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
