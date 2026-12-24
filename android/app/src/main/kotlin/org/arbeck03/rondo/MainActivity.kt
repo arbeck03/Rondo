@@ -15,21 +15,37 @@ class MainActivity : AudioServiceActivity() {
         private const val VOLUME_KEYS_CHANNEL = "org.arbeck03.rondo/volume_keys"
         private const val SYSTEM_OUTPUTS_CHANNEL = "org.arbeck03.rondo/system_outputs"
         private const val APP_ICON_CHANNEL = "org.arbeck03.rondo/app_icon"
+        private const val WIDGET_TAP_CHANNEL = "org.arbeck03.rondo/widget_tap"
     }
 
     private var volumeKeysChannel: MethodChannel? = null
     private var captureVolumeKeys = false
+    private var widgetTapChannel: MethodChannel? = null
+
+    /** What was tapped on a widget, until the app asks for it. */
+    private var widgetTarget: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         CrashLog.install(this)
         super.onCreate(savedInstanceState)
         // A recreated activity still has the intent it was first opened with.
-        if (savedInstanceState == null) AppUpdate.onIntent(intent)
+        if (savedInstanceState == null) {
+            AppUpdate.onIntent(intent)
+            onWidgetIntent(intent)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         AppUpdate.onIntent(intent)
+        onWidgetIntent(intent)
+    }
+
+    private fun onWidgetIntent(intent: Intent?) {
+        // From the list of recent apps the old intent comes back.
+        if ((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        widgetTarget = intent?.getStringExtra(EXTRA_WIDGET_TARGET) ?: return
+        widgetTapChannel?.invokeMethod("tapped", null)
     }
 
     override fun onResume() {
@@ -57,6 +73,16 @@ class MainActivity : AudioServiceActivity() {
                     }
                 }
             }
+        widgetTapChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WIDGET_TAP_CHANNEL).apply {
+            setMethodCallHandler { call, result ->
+                if (call.method == "take") {
+                    result.success(widgetTarget)
+                    widgetTarget = null
+                } else {
+                    result.notImplemented()
+                }
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SYSTEM_OUTPUTS_CHANNEL)
             .setMethodCallHandler { call, result ->
                 if (call.method == "open") result.success(openOutputSwitcher()) else result.notImplemented()

@@ -145,7 +145,7 @@ class ComesBackNotifier extends AsyncNotifier<List<ComeBack>> {
     if (known && goes.isNotEmpty) return _merge(due, goes);
 
     final history = await ref.watch(listeningHistoryProvider.future);
-    if (history.plays.isEmpty) return const [];
+    if (history.plays.isEmpty) return _merge(due, goes);
     final now = ref.read(clockProvider)();
     final country = PlatformDispatcher.instance.locale;
     final rules = ComesBackRules(

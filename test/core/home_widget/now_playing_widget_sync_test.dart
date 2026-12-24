@@ -164,6 +164,7 @@ void main() {
       'liked': false,
       'shuffle': false,
       'repeat': 'off',
+      'progress': 0.5,
       'cover': file(NowPlayingWidgetSync.coverFile).path,
       'background': artwork.background.toARGB32(),
       'foreground': artwork.foreground.toARGB32(),

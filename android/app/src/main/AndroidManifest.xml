@@ -167,6 +167,42 @@
         </receiver>
 
         <receiver
+            android:name=".RingWidget"
+            android:exported="false"
+            android:label="@string/widget_ring_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ring_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".ComesBackWidget"
+            android:exported="false"
+            android:label="@string/widget_comes_back_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/comes_back_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".LeftHalfwayWidget"
+            android:exported="false"
+            android:label="@string/widget_left_halfway_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/left_halfway_widget_info" />
+        </receiver>
+
+        <receiver
             android:name=".UpdateInstallReceiver"
             android:exported="false" />
         <receiver

@@ -48,7 +48,7 @@ Duration? timeLeft(ResumePoint point, Map<String, HistoryAlbum> albums) {
   return left.isNegative ? Duration.zero : left;
 }
 
-double _progress(ResumePoint point) =>
+double leftOffProgress(ResumePoint point) =>
     point.songCount == 0 ? 0 : (point.songIndex + 0.5) / point.songCount;
 
 /// "Where you left off": the last album large, the ones before it as small
@@ -224,7 +224,7 @@ class _Hero extends ConsumerWidget {
                             children: [
                               ProgressRing(
                                 size: ring,
-                                value: _progress(point),
+                                value: leftOffProgress(point),
                                 child: RondoIcon(
                                   _isPlaying(ref, point)
                                       ? RondoIcons.pause
@@ -307,7 +307,7 @@ class _NextCard extends ConsumerWidget {
               const SizedBox(width: 12),
               ProgressRing(
                 size: 38,
-                value: _progress(point),
+                value: leftOffProgress(point),
                 child: RondoIcon(
                   _isPlaying(ref, point) ? RondoIcons.pause : RondoIcons.play,
                   size: 12,

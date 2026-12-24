@@ -6,21 +6,16 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.media.browse.MediaBrowser
 import android.media.session.MediaController
 import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
+import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.View
 import android.widget.RemoteViews
-import org.arbeck03.rondo.home_screen_widgets.HomeScreenWidgetsPlugin
 import com.ryanheise.audioservice.AudioService
-import com.ryanheise.audioservice.MediaButtonReceiver
-import org.json.JSONObject
-import java.io.File
 
 class NowPlayingWidget : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -56,24 +51,41 @@ class NowPlayingWidget : AppWidgetProvider() {
         if (WidgetState.isSignedOut(context)) return renderSignedOut(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             return RemoteViews(
-                mapOf(
-                    SizeF(COMPACT_MIN_WIDTH, 40f) to render(context, state, full = false),
-                    SizeF(FULL_MIN_WIDTH, 40f) to render(context, state, full = true),
-                ),
+                buildMap {
+                    for (width in listOf(COMPACT_MIN_WIDTH, FULL_MIN_WIDTH, WIDE_MIN_WIDTH)) {
+                        for (height in listOf(LOW_HEIGHT, TALL_MIN_HEIGHT)) {
+                            put(SizeF(width, height), render(context, state, width, height))
+                        }
+                    }
+                },
             )
         }
-        val width = manager.getAppWidgetOptions(id)
-            .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-        return render(context, state, full = width >= FULL_MIN_WIDTH)
+        val options = manager.getAppWidgetOptions(id)
+        return render(
+            context,
+            state,
+            options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).toFloat(),
+            options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT).toFloat(),
+        )
     }
 
-    private fun render(context: Context, state: WidgetState?, full: Boolean): RemoteViews {
-        val background = state?.background ?: DEFAULT_BACKGROUND
-        val foreground = state?.foreground ?: DEFAULT_FOREGROUND
+    /**
+     * The cover is as wide as the widget is high, so a tall one has room for
+     * three buttons. Shuffle, repeat and the heart show where they still fit.
+     */
+    private fun render(
+        context: Context,
+        state: WidgetState?,
+        width: Float,
+        height: Float,
+    ): RemoteViews {
+        val tall = height >= TALL_MIN_HEIGHT
+        val full = width >= if (tall) WIDE_MIN_WIDTH else FULL_MIN_WIDTH
+        val foreground = context.getColor(R.color.widget_text)
 
         return RemoteViews(context.packageName, R.layout.widget_now_playing).apply {
-            setInt(R.id.widget_background, "setColorFilter", background)
-
+            setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, if (tall) 18f else 14f)
+            setTextViewTextSize(R.id.widget_artist, TypedValue.COMPLEX_UNIT_SP, if (tall) 14f else 12f)
             setTextViewText(
                 R.id.widget_title,
                 state?.title ?: context.getString(R.string.widget_idle_title),
@@ -82,8 +94,6 @@ class NowPlayingWidget : AppWidgetProvider() {
                 R.id.widget_artist,
                 state?.artist ?: context.getString(R.string.widget_idle_subtitle),
             )
-            setTextColor(R.id.widget_title, foreground)
-            setTextColor(R.id.widget_artist, withAlpha(foreground, SECONDARY_ALPHA))
 
             val open = openApp(context)
             setOnClickPendingIntent(R.id.widget_root, open)
@@ -112,8 +122,9 @@ class NowPlayingWidget : AppWidgetProvider() {
                 setOnClickPendingIntent(id, mediaButton(context, keyCode))
             }
 
-            setViewVisibility(R.id.widget_like, if (state != null) View.VISIBLE else View.GONE)
-            if (state != null) {
+            val heart = state != null && (full || !tall)
+            setViewVisibility(R.id.widget_like, if (heart) View.VISIBLE else View.GONE)
+            if (state != null && heart) {
                 val liked = state.liked
                 setImageViewResource(
                     R.id.widget_like,
@@ -123,7 +134,11 @@ class NowPlayingWidget : AppWidgetProvider() {
                     R.id.widget_like,
                     context.getString(if (liked) R.string.widget_unlike else R.string.widget_like),
                 )
-                setInt(R.id.widget_like, "setColorFilter", foreground)
+                setInt(
+                    R.id.widget_like,
+                    "setColorFilter",
+                    if (liked) context.getColor(R.color.widget_on) else foreground,
+                )
                 setOnClickPendingIntent(R.id.widget_like, customAction(context, FAVOURITE_ACTION))
             }
 
@@ -136,7 +151,7 @@ class NowPlayingWidget : AppWidgetProvider() {
                     R.id.widget_shuffle,
                     if (shuffle) R.drawable.ic_widget_shuffle_on else R.drawable.ic_widget_shuffle,
                 )
-                setToggleColor(R.id.widget_shuffle, foreground, on = shuffle)
+                setToggleColor(context, R.id.widget_shuffle, on = shuffle)
                 setOnClickPendingIntent(R.id.widget_shuffle, customAction(context, SHUFFLE_ACTION))
 
                 val repeat = state?.repeat ?: "off"
@@ -148,7 +163,7 @@ class NowPlayingWidget : AppWidgetProvider() {
                         else -> R.drawable.ic_widget_repeat
                     },
                 )
-                setToggleColor(R.id.widget_repeat, foreground, on = repeat != "off")
+                setToggleColor(context, R.id.widget_repeat, on = repeat != "off")
                 setOnClickPendingIntent(R.id.widget_repeat, customAction(context, REPEAT_ACTION))
             }
         }
@@ -156,29 +171,20 @@ class NowPlayingWidget : AppWidgetProvider() {
 
     private fun renderSignedOut(context: Context): RemoteViews =
         RemoteViews(context.packageName, R.layout.widget_now_playing).apply {
-            setInt(R.id.widget_background, "setColorFilter", DEFAULT_BACKGROUND)
             setTextViewText(R.id.widget_title, context.getString(R.string.widget_idle_title))
             setTextViewText(
                 R.id.widget_artist,
                 context.getString(R.string.widget_signed_out_subtitle),
             )
-            setTextColor(R.id.widget_title, DEFAULT_FOREGROUND)
-            setTextColor(R.id.widget_artist, withAlpha(DEFAULT_FOREGROUND, SECONDARY_ALPHA))
             setImageViewResource(R.id.widget_cover, R.drawable.ic_widget_logo)
             setViewVisibility(R.id.widget_like, View.GONE)
             setViewVisibility(R.id.widget_controls, View.GONE)
             setOnClickPendingIntent(R.id.widget_root, openApp(context))
         }
 
-    private fun RemoteViews.setToggleColor(id: Int, foreground: Int, on: Boolean) {
-        setInt(id, "setColorFilter", if (on) foreground else withAlpha(foreground, OFF_ALPHA))
-    }
-
-    private fun mediaButton(context: Context, keyCode: Int): PendingIntent {
-        val intent = Intent(Intent.ACTION_MEDIA_BUTTON)
-            .setComponent(ComponentName(context, MediaButtonReceiver::class.java))
-            .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
-        return PendingIntent.getBroadcast(context, keyCode, intent, PENDING_FLAGS)
+    /** Ice blue means on, as in the app. */
+    private fun RemoteViews.setToggleColor(context: Context, id: Int, on: Boolean) {
+        setInt(id, "setColorFilter", context.getColor(if (on) R.color.widget_on else R.color.widget_text))
     }
 
     private fun customAction(context: Context, action: String): PendingIntent {
@@ -218,64 +224,7 @@ class NowPlayingWidget : AppWidgetProvider() {
         browser.connect()
     }
 
-    private fun openApp(context: Context): PendingIntent? {
-        val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-            ?: return null
-        return PendingIntent.getActivity(context, 0, intent, PENDING_FLAGS)
-    }
-
-    private fun withAlpha(color: Int, alpha: Int): Int = (color and 0x00FFFFFF) or (alpha shl 24)
-
-    private class WidgetState(
-        val title: String,
-        val artist: String,
-        val playing: Boolean,
-        val liked: Boolean,
-        val shuffle: Boolean,
-        val repeat: String,
-        val cover: Bitmap?,
-        val background: Int?,
-        val foreground: Int?,
-    ) {
-        companion object {
-            fun isSignedOut(context: Context): Boolean =
-                snapshot(context)?.optBoolean("signedOut") ?: false
-
-            fun read(context: Context): WidgetState? {
-                val json = snapshot(context) ?: return null
-                val title = json.stringOrNull("title") ?: return null
-                return WidgetState(
-                    title = title,
-                    artist = json.stringOrNull("artist").orEmpty(),
-                    playing = json.optBoolean("playing"),
-                    liked = json.optBoolean("liked"),
-                    shuffle = json.optBoolean("shuffle"),
-                    repeat = json.stringOrNull("repeat") ?: "off",
-                    cover = json.stringOrNull("cover")?.let(::decodeCover),
-                    background = json.colorOrNull("background"),
-                    foreground = json.colorOrNull("foreground"),
-                )
-            }
-
-            private fun snapshot(context: Context): JSONObject? {
-                val file = File(HomeScreenWidgetsPlugin.directory(context), SNAPSHOT_FILE)
-                if (!file.isFile) return null
-                return runCatching { JSONObject(file.readText()) }.getOrNull()
-            }
-
-            private fun decodeCover(path: String): Bitmap? =
-                File(path).takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path) }
-
-            private fun JSONObject.stringOrNull(key: String): String? =
-                if (isNull(key)) null else optString(key).takeIf { it.isNotEmpty() }
-
-            private fun JSONObject.colorOrNull(key: String): Int? =
-                if (isNull(key)) null else optLong(key).toInt()
-        }
-    }
-
     private companion object {
-        const val SNAPSHOT_FILE = "now_playing.json"
         const val ACTION_CUSTOM = "org.arbeck03.rondo.widget.CUSTOM_ACTION"
         const val EXTRA_CUSTOM_ACTION = "action"
         const val SHUFFLE_ACTION = "rondo.shuffle"
@@ -283,11 +232,9 @@ class NowPlayingWidget : AppWidgetProvider() {
         const val FAVOURITE_ACTION = "rondo.favourite"
         const val COMPACT_MIN_WIDTH = 180f
         const val FULL_MIN_WIDTH = 300f
-        const val DEFAULT_BACKGROUND = 0xFF2B2B30.toInt()
-        const val DEFAULT_FOREGROUND = 0xFFFFFFFF.toInt()
-        const val SECONDARY_ALPHA = 0xB3
-        const val OFF_ALPHA = 0x73
-        const val PENDING_FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        const val WIDE_MIN_WIDTH = 420f
+        const val LOW_HEIGHT = 40f
+        const val TALL_MIN_HEIGHT = 120f
 
         val MEDIA_BUTTONS = listOf(
             R.id.widget_previous to KeyEvent.KEYCODE_MEDIA_PREVIOUS,

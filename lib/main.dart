@@ -8,6 +8,7 @@ import 'package:jplayer/src/app.dart';
 import 'package:jplayer/src/config/app_identity.dart';
 import 'package:jplayer/src/core/cast/cast_runtime.dart';
 import 'package:jplayer/src/core/diagnostics/device_log.dart';
+import 'package:jplayer/src/core/home_widget/home_lists_widget_sync.dart';
 import 'package:jplayer/src/core/home_widget/now_playing_widget_sync.dart';
 import 'package:jplayer/src/core/lastfm/lastfm_scrobbler.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_scrobbler.dart';
@@ -84,6 +85,7 @@ Future<void> main() async {
   MediaNotificationHandler.initialize(container);
   RemoteOutputSession.initialize(container);
   NowPlayingWidgetSync.initialize(container);
+  HomeListsWidgetSync.initialize(container);
 
   container.read(cloudProvider.notifier);
 

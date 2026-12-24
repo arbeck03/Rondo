@@ -42,7 +42,7 @@ void main() {
   double playButtonOpacity(WidgetTester tester) => tester
       .widget<AnimatedOpacity>(
         find.ancestor(
-          of: find.byType(MaterialButton),
+          of: find.byType(IconButton),
           matching: find.byType(AnimatedOpacity),
         ),
       )

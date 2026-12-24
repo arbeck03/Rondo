@@ -33,6 +33,9 @@ class HomeScreenWidgetsPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         call.argument<String>("androidProvider")?.let(::reload)
         result.success(null)
       }
+      "installed" -> result.success(
+        call.argument<List<String>>("androidProviders").orEmpty().any { widgetIds(it).isNotEmpty() },
+      )
       "artwork" -> {
         val source = call.argument<String>("source")
         val target = call.argument<String>("target")
@@ -50,9 +53,13 @@ class HomeScreenWidgetsPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
   }
 
+  private fun widgetIds(providerClass: String): IntArray =
+    AppWidgetManager.getInstance(context)
+      .getAppWidgetIds(ComponentName(context.packageName, providerClass))
+
   private fun reload(providerClass: String) {
     val component = ComponentName(context.packageName, providerClass)
-    val ids = AppWidgetManager.getInstance(context).getAppWidgetIds(component)
+    val ids = widgetIds(providerClass)
     if (ids.isEmpty()) return
     context.sendBroadcast(
       Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)

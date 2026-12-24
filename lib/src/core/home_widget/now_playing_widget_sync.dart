@@ -38,6 +38,7 @@ class PluginWidgetHost implements WidgetHost {
   static const appGroup = AppIdentity.androidPackage;
   static const androidProvider =
       '${AppIdentity.androidPackage}.NowPlayingWidget';
+  static const androidRing = '${AppIdentity.androidPackage}.RingWidget';
   static const iosKind = 'NowPlayingWidget';
 
   static const _plugin = HomeScreenWidgets(appGroup: appGroup);
@@ -46,8 +47,12 @@ class PluginWidgetHost implements WidgetHost {
   Future<String?> directory() => _plugin.directory();
 
   @override
-  Future<void> reload() =>
-      _plugin.reload(androidProvider: androidProvider, iosKind: iosKind);
+  Future<void> reload() async {
+    await _plugin.reload(androidProvider: androidProvider, iosKind: iosKind);
+    if (Platform.isAndroid) {
+      await _plugin.reload(androidProvider: androidRing, iosKind: iosKind);
+    }
+  }
 
   @override
   Future<List<int>?> artwork({
@@ -103,6 +108,7 @@ class NowPlayingWidgetSync {
 
   MediaItem? _item;
   var _playing = false;
+  var _progress = 0.0;
   var _liked = false;
   var _shuffle = false;
   LoopMode _repeat = LoopMode.off;
@@ -163,11 +169,14 @@ class NowPlayingWidgetSync {
           state.album,
           state.status.isPlaying || state.status == PlaybackStatus.buffering,
           state.shuffleEnabled,
+          state.currentMediaIndex == null || state.songs.isEmpty
+              ? 0.0
+              : (state.currentMediaIndex! + 0.5) / state.songs.length,
         ),
       ),
       fireImmediately: true,
       (previous, next) {
-        final (song, album, playing, shuffle) = next;
+        final (song, album, playing, shuffle, progress) = next;
         _item = song == null
             ? null
             : mediaItemFor(
@@ -178,6 +187,7 @@ class NowPlayingWidgetSync {
         _playing = playing;
         _liked = song?.userData.isFavorite ?? false;
         _shuffle = shuffle;
+        _progress = progress;
         _onPlayingSet(album?.id);
         _schedule();
       },
@@ -284,6 +294,7 @@ class NowPlayingWidgetSync {
         'liked': _liked,
         'shuffle': _shuffle,
         'repeat': _repeat.name,
+        'progress': _progress,
         'cover': cover == null ? null : p.join(directory.path, coverFile),
         'background': cover?.background.toARGB32(),
         'foreground': cover?.foreground.toARGB32(),

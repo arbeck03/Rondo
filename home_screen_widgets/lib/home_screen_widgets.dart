@@ -20,6 +20,13 @@ class HomeScreenWidgets {
     'iosKind': iosKind,
   });
 
+  /// Whether any of [androidProviders] is on the home screen (Android only).
+  Future<bool> installed(List<String> androidProviders) async =>
+      await _channel.invokeMethod<bool>('installed', {
+        'androidProviders': androidProviders,
+      }) ??
+      false;
+
   Future<Int32List?> artwork({
     required String source,
     required String target,

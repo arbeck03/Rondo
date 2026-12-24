@@ -1,6 +1,7 @@
 import 'dart:async' show scheduleMicrotask, unawaited;
 import 'dart:ui' show AppExitResponse;
 
+import 'package:collection/collection.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/platform/app_icon.dart';
+import 'package:jplayer/src/core/platform/widget_tap.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/cast_failure_provider.dart';
@@ -25,7 +27,9 @@ import 'package:jplayer/src/domain/providers/lidarr_import_watcher.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/domain/providers/outside_contacts_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
+import 'package:jplayer/src/domain/providers/resume_points_provider.dart';
 import 'package:jplayer/src/domain/providers/save_later_provider.dart';
 import 'package:jplayer/src/domain/providers/skip_recorder_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
@@ -76,11 +80,43 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
     initRoutes();
     WidgetsBinding.instance.addObserver(this);
     _watchDayRollover();
+    WidgetTap.listen((target) => unawaited(_onWidgetTap(target)));
     ref.listenManual(outsideHostsProvider, (_, _) {}, fireImmediately: true);
     ref.listenManual(
       launcherIconProvider,
       (_, theme) => unawaited(AppIcon.follow(theme)),
       fireImmediately: true,
+    );
+  }
+
+  /// Opens the album of a home screen widget, or goes on with what was left
+  /// halfway. Something that isn't there any more just opens the app.
+  Future<void> _onWidgetTap(String target) async {
+    final split = target.indexOf(':');
+    final id = target.substring(split + 1);
+    if (await ref.read(authProvider.future) != true || !mounted) return;
+    if (target.substring(0, split) == 'resume') {
+      final point = ref
+          .read(jumpBackInProvider)
+          .firstWhereOrNull((point) => point.item.id == id);
+      if (point == null) return;
+      try {
+        await ref.read(setPlaybackProvider.notifier).resume(point);
+      } on Object catch (error) {
+        debugPrint('[HomeWidget] resume failed: $error');
+      }
+      return;
+    }
+    final album = (await ref.read(
+      comesBackProvider.future,
+    )).firstWhereOrNull((entry) => entry.album.id == id)?.album;
+    if (album == null || !mounted) return;
+    _router.goNamed(Routes.home.name);
+    unawaited(
+      _router.pushNamed(
+        ShellBranch.home.nameOf(Routes.album),
+        extra: {'album': album},
+      ),
     );
   }
 

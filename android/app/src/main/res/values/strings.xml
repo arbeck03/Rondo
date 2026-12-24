@@ -12,4 +12,13 @@
     <string name="widget_unlike">Remove like</string>
     <string name="widget_shuffle">Shuffle</string>
     <string name="widget_repeat">Repeat</string>
+    <string name="widget_ring_name">Rondo, the ring</string>
+    <string name="widget_ring_description">How far you are into what is playing. Tap to pause or go on.</string>
+    <string name="widget_comes_back_name">Rondo, comes back</string>
+    <string name="widget_comes_back_description">An album from your library that is due another listen.</string>
+    <string name="widget_comes_back">Comes back</string>
+    <string name="widget_comes_back_empty">Nothing is due yet</string>
+    <string name="widget_left_halfway_name">Rondo, left halfway</string>
+    <string name="widget_left_halfway_description">Albums you stopped in the middle of. Tap one to go on.</string>
+    <string name="widget_left_halfway_empty">Nothing left halfway</string>
 </resources>
