@@ -214,12 +214,12 @@ void main() {
     expect(find.text('3 albums in your library'), findsOneWidget);
     expect(find.text('2025, never played'), findsOneWidget);
     expect(find.text('2024, playing now'), findsOneWidget);
-    // The missing ones are in the list, not behind a button.
-    expect(find.textContaining('Missing'), findsNothing);
+    expect(find.text('Missing 2'), findsOneWidget);
     await boardGolden(tester, 'artist');
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -700));
     await settleBoard(tester);
     expect(find.text('You play these most'), findsOneWidget);
+    expect(find.text('Breakwater'), findsNothing);
     expect(find.text('Similar, in your library'), findsOneWidget);
     await boardGolden(tester, 'artist_below');
   });

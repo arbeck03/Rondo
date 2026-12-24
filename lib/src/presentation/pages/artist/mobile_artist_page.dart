@@ -169,7 +169,7 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
     ),
   );
 
-  static const _albumsShown = 10;
+  static const _albumsShown = 6;
   static const _songsShown = 5;
 
   @override
@@ -200,7 +200,6 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
       for (final artist in similar.valueOrNull ?? const <SimilarArtist>[])
         if (artist.owned == null) artist,
     ];
-
     final newest = deezer.valueOrNull?.firstOrNull;
 
     final content = <Widget>[
@@ -216,16 +215,13 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
           ),
         ),
       if (albums.isNotEmpty || missing.isNotEmpty)
-        ..._releaseRows(albums, missing),
+        ..._albumRows(albums, missing.length),
       ..._mostPlayed(songs ?? const []),
-      // An album, or one in the library, is in the list above.
+      // One that is in the library already heads the albums above.
       if (newest != null &&
           loaded.hasValue &&
-          !_isAlbum(newest) &&
           libraryCopyOf(newest, albums) == null)
-        SliverToBoxAdapter(
-          child: CatalogLatestReleaseCard(album: newest, showSource: false),
-        ),
+        SliverToBoxAdapter(child: CatalogLatestReleaseCard(album: newest)),
       ...popularTrackSlivers(
         context,
         popular: ref.watch(artistPopularProvider(_key)),
@@ -530,99 +526,68 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
 
   // ---- albums --------------------------------------------------------------
 
-  /// The library's releases and the albums it lacks as one list, newest
-  /// first. Singles it lacks would crowd out the albums: they are under See
-  /// all, the newest one also in the card below.
-  List<Widget> _releaseRows(
-    List<LibraryItem> albums,
-    List<CatalogAlbum> missing,
-  ) {
+  List<Widget> _albumRows(List<LibraryItem> albums, int missing) {
     final s = S.of(context);
-    final all = mergedReleases(albums, missing.where(_isAlbum));
-    final count = albums.length + missing.length;
-    final shown = all.take(_albumsShown).toList();
+    final covers = ref.watch(artistReleaseCoversProvider(_key));
+    final playing = ref.watch(barSongProvider.select((song) => song?.albumId));
+    final shown = albums.take(_albumsShown).toList();
     return [
-      if (all.isNotEmpty) ...[
-        SliverToBoxAdapter(
-          child: SectionHeader(
-            s.albums,
-            actionLabel: s.seeAll,
-            onAction: _openDiscography,
-          ),
+      SliverToBoxAdapter(
+        child: SectionHeader(
+          s.albums,
+          actionLabel: missing > 0 ? s.missingCount(missing) : s.seeAll,
+          onAction: () => _openDiscography(missing > 0 ? missingFilter : null),
         ),
-        _releaseList(shown),
-      ],
-      if (count > shown.length)
+      ),
+      SliverList.builder(
+        itemCount: shown.length,
+        itemBuilder: (context, index) {
+          final album = shown[index];
+          final image = releaseImage(ref, album, covers[album.id]);
+          return ListRow(
+            title: album.name,
+            subtitle: _albumLine(s, album, playing: playing == album.id),
+            leading: CoverArt(size: 64, radius: 10, image: image),
+            minHeight: 84,
+            onTap: () => openArtistAlbum(
+              context,
+              album,
+              artist: widget.artist,
+            ),
+            onLongPress: () => unawaited(
+              showLongPressContextMenuSheet(
+                context,
+                actions: contextMenuActions(
+                  context,
+                  ref,
+                  album,
+                  scope: ContextMenuScope.browse,
+                  onLike: _onAlbumLike,
+                ),
+                header: ContextMenuHeader(
+                  title: album.name,
+                  subtitle: releaseMeta(album),
+                  image: image,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+      if (albums.length > shown.length)
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Align(
               alignment: Alignment.centerLeft,
               child: TextAction(
-                label: s.allReleases(count),
+                label: s.allReleases(albums.length),
                 onPressed: _openDiscography,
               ),
             ),
           ),
         ),
     ];
-  }
-
-  static bool _isAlbum(CatalogAlbum album) =>
-      ReleaseGroup.ofCatalog(album) != ReleaseGroup.singles;
-
-  Widget _releaseList(List<ArtistRelease> releases) => SliverList.builder(
-    itemCount: releases.length,
-    itemBuilder: (context, index) {
-      final release = releases[index];
-      return switch (release.missing) {
-        final album? => _missingRow(album),
-        null => _ownedRow(release.owned!),
-      };
-    },
-  );
-
-  Widget _missingRow(CatalogAlbum album) => ListRow(
-    title: album.title,
-    subtitle: catalogReleaseMeta(album).replaceAll(' · ', ', '),
-    leading: CoverArt(
-      size: 64,
-      radius: 10,
-      image: catalogReleaseImage(ref, album),
-    ),
-    minHeight: 84,
-    onTap: () => openCatalogAlbum(context, album),
-    onLongPress: () => showCatalogReleaseMenu(context, ref, album),
-  );
-
-  Widget _ownedRow(LibraryItem album) {
-    final covers = ref.watch(artistReleaseCoversProvider(_key));
-    final playing = ref.watch(barSongProvider.select((song) => song?.albumId));
-    final image = releaseImage(ref, album, covers[album.id]);
-    return ListRow(
-      title: album.name,
-      subtitle: _albumLine(S.of(context), album, playing: playing == album.id),
-      leading: CoverArt(size: 64, radius: 10, image: image),
-      minHeight: 84,
-      onTap: () => openArtistAlbum(context, album, artist: widget.artist),
-      onLongPress: () => unawaited(
-        showLongPressContextMenuSheet(
-          context,
-          actions: contextMenuActions(
-            context,
-            ref,
-            album,
-            scope: ContextMenuScope.browse,
-            onLike: _onAlbumLike,
-          ),
-          header: ContextMenuHeader(
-            title: album.name,
-            subtitle: releaseMeta(album),
-            image: image,
-          ),
-        ),
-      ),
-    );
   }
 
   /// "2019, last played in May", "2025, EP, never played".
