@@ -118,7 +118,6 @@ class _CollectionDownloadButtonState
 
   bool get _isAlbum => item.kind == ItemKind.album;
 
-  String get _noun => _isAlbum ? 'album' : 'playlist';
 
   @override
   Widget build(BuildContext context) {

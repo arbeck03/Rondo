@@ -2678,7 +2678,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Title and artist, for lyrics",
     ),
     "talkMatches": MessageLookupByLibrary.simpleMessage(
-      "Matches albums for Lidarr",
+      "Matches albums for Lidarr, finds covers in the check-up",
     ),
     "talkMoving": MessageLookupByLibrary.simpleMessage("Moving covers"),
     "talkNotConnected": m277,

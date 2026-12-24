@@ -101,13 +101,14 @@ class PrivacySettings extends ConsumerWidget {
           OutsideService.musicBrainz => (
             'musicbrainz.org',
             s.talkMatches,
-            lidarr,
+            // The check-up asks it whenever its list of covers is opened.
+            true,
             false,
           ),
           OutsideService.coverArt => (
             'coverartarchive.org',
             s.talkCovers,
-            search,
+            true,
             false,
           ),
           OutsideService.deezerFiles => (

@@ -17,7 +17,6 @@ import 'package:jplayer/src/presentation/pages/artist/artist_discography_page.da
 import 'package:jplayer/src/presentation/pages/artist/artist_header.dart';
 import 'package:jplayer/src/presentation/pages/artist/artist_popular_page.dart';
 import 'package:jplayer/src/presentation/pages/artist/mobile_artist_page.dart';
-import 'package:jplayer/src/presentation/widgets/catalog_source_badge.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../provider_container.dart';

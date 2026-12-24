@@ -5270,9 +5270,9 @@
   "@talkLidarr": {
     "description": "Albums you ask for"
   },
-  "talkMatches": "Matches albums for Lidarr",
+  "talkMatches": "Matches albums for Lidarr, finds covers in the check-up",
   "@talkMatches": {
-    "description": "Matches albums for Lidarr"
+    "description": "Matches albums for Lidarr, finds covers in the check-up"
   },
   "talkCovers": "Covers of music you don’t own",
   "@talkCovers": {

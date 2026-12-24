@@ -9917,12 +9917,12 @@ class S {
     );
   }
 
-  /// `Matches albums for Lidarr`
+  /// `Matches albums for Lidarr, finds covers in the check-up`
   String get talkMatches {
     return Intl.message(
-      'Matches albums for Lidarr',
+      'Matches albums for Lidarr, finds covers in the check-up',
       name: 'talkMatches',
-      desc: 'Matches albums for Lidarr',
+      desc: 'Matches albums for Lidarr, finds covers in the check-up',
       args: [],
     );
   }

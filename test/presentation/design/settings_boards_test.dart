@@ -9,7 +9,6 @@ import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/network/outside_contacts.dart';
 import 'package:jplayer/src/core/update/app_release.dart';
 import 'package:jplayer/src/core/update/app_update.dart';
-import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/backend/server_type.dart';
 import 'package:jplayer/src/data/providers/server_probe_provider.dart';
 import 'package:jplayer/src/data/services/server_probe_service.dart';

@@ -66,8 +66,8 @@ and only for the feature named:
 | `artwork.m8tec.top` | Animated covers; off by default |
 | `api.deezer.com` | Search and pages for music not on your server (Settings → Connections → Look beyond my library, on by default); your search text is sent |
 | Deezer's CDN (`*.dzcdn.net`) | Covers of music not on your server, and 30-second previews (previews are **off by default**) |
-| `coverartarchive.org` (and `archive.org`, where it keeps its pictures) | Covers of music not on your server, and in the ListenBrainz stats |
-| `musicbrainz.org` | Matching an album to Lidarr by its barcode, only once you connect Lidarr |
+| `coverartarchive.org` (and `archive.org`, where it keeps its pictures) | Covers of music not on your server, in the ListenBrainz stats, and to pick from in the library check-up |
+| `musicbrainz.org` | Matching an album to Lidarr by its barcode, only once you connect Lidarr; and finding covers when you open "Albums without a cover" in the library check-up (artist and album name are sent) |
 | `demo.navidrome.org` | Only when you tap "Try the demo" while setting up |
 | `www.navidrome.org` | Only when you tap "Open navidrome.org"; opens in your browser |
 | Your Lidarr server | Only once you connect it; each user of your music server connects their own |

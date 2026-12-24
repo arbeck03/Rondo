@@ -8,7 +8,6 @@ import 'package:jplayer/main.dart';
 import 'package:jplayer/src/app.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/library/check_up.dart';
-import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/check_up_provider.dart';
 import 'package:jplayer/src/domain/providers/listening_history_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';

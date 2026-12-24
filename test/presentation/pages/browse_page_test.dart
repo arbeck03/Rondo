@@ -18,7 +18,6 @@ import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/artist_scope_provider.dart';
 import 'package:jplayer/src/domain/providers/browse_view_request_provider.dart';
 import 'package:jplayer/src/domain/providers/libraries_provider.dart';
-import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/browse_page.dart';
 import 'package:jplayer/src/presentation/widgets/wall_cover.dart';

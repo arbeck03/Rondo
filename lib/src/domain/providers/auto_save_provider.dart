@@ -604,7 +604,8 @@ class AutoSaver extends StateNotifier<AutoSaves> {
       if (!mounted || !state.albums.containsKey(id)) return;
       if (await database.isAlbumDownloaded(id) && kept.songIds.isEmpty) {
         // Saved by hand in the meantime: not Rondo's to delete.
-        return _drop(id);
+        await _drop(id);
+        return;
       }
       // Remembered before the first song arrives, so a crash in between
       // leaves nothing nobody knows about.
