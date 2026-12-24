@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/auto_save_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/trip_pack_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/pages/saved/saved_parts.dart';
 import 'package:jplayer/src/presentation/tablet/tablet_downloads.dart';
 import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
@@ -22,6 +27,7 @@ class DownloadsPageKeys {
   final Key counterText;
 }
 
+/// `Offline`: what is on this phone, `OfflineNone` when that is nothing.
 class DownloadsPage extends StatelessWidget {
   const DownloadsPage({
     @visibleForTesting this.testKeys,
@@ -29,14 +35,6 @@ class DownloadsPage extends StatelessWidget {
   });
 
   final DownloadsPageKeys? testKeys;
-
-  SliverGridDelegate _gridDelegate(DeviceType device) =>
-      SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 200,
-        mainAxisSpacing: device.isMobile ? 15 : 24,
-        crossAxisSpacing: device.isMobile ? 8 : 28,
-        childAspectRatio: 175 / 215.7,
-      );
 
   void _onAlbumTap(BuildContext context, DownloadedAlbum album) =>
       context.pushNamed(
@@ -80,203 +78,237 @@ class DownloadsPage extends StatelessWidget {
       final result = await start();
       if (result == SetPlaybackResult.empty && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Nothing to play in "${item.name}"')),
+          SnackBar(content: Text(S.of(context).nothingToPlay(item.name))),
         );
       }
     } on Object catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not start playing "${item.name}"')),
+          SnackBar(content: Text(S.of(context).couldNotPlay(item.name))),
         );
       }
     }
   }
 
-  String _counterLabel(int albumCount, int playlistCount, int songCount) => [
-    Intl.plural(
-      albumCount,
-      one: '$albumCount album',
-      other: '$albumCount albums',
-    ),
-    if (playlistCount > 0)
-      Intl.plural(
-        playlistCount,
-        one: '$playlistCount playlist',
-        other: '$playlistCount playlists',
-      ),
-    if (songCount > 0)
-      Intl.plural(
-        songCount,
-        one: '$songCount song',
-        other: '$songCount songs',
-      ),
-  ].join(' • ');
-
-  Widget _sectionHeader(DeviceType device, String title) =>
-      SliverToBoxAdapter(child: SectionHeader(title, horizontalPadding: 0));
-
   @override
-  Widget build(BuildContext context) {
-    final device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
-    final palette = AppPalette.from(context);
-    final counter = Consumer(
-      builder: (context, ref, child) {
-        final albumCount =
-            ref.watch(downloadedAlbumsProvider).valueOrNull?.length ?? 0;
-        final playlistCount =
-            ref.watch(downloadedPlaylistsProvider).valueOrNull?.length ?? 0;
-        final songCount =
-            ref.watch(downloadedSongsProvider).valueOrNull?.length ?? 0;
-        return Text(
-          _counterLabel(albumCount, playlistCount, songCount),
-          key: testKeys?.counterText,
-          style: RondoText.caption.copyWith(color: palette.muted),
-        );
-      },
-    );
-    if (TabletLayout.of(context)) return TabletDownloads(counter: counter);
+  Widget build(BuildContext context) => TabletLayout.of(context)
+      ? TabletDownloads(counter: _Counter(textKey: testKeys?.counterText))
+      : Consumer(builder: _phone);
 
-    return ScrollablePageScaffold(
-      useGradientBackground: false,
-      backgroundColor: palette.background,
-      navigationBar: PageNavigationBar(
-        height: device.isMobile ? 76 : 100,
-        horizontalPadding: device.isMobile ? 20 : 30,
+  Widget _phone(BuildContext context, WidgetRef ref, Widget? _) {
+    final s = S.of(context);
+    final p = AppPalette.from(context);
+    final albums = ref.watch(downloadedAlbumsProvider);
+    final playlists = ref.watch(downloadedPlaylistsProvider);
+    final songs = ref.watch(downloadedSongsProvider);
+    final loaded = albums.hasValue && playlists.hasValue && songs.hasValue;
+    final error = albums.error ?? playlists.error ?? songs.error;
+    final empty =
+        loaded &&
+        albums.requireValue.isEmpty &&
+        playlists.requireValue.isEmpty &&
+        songs.requireValue.isEmpty;
+    return Scaffold(
+      backgroundColor: p.background,
+      body: SafeArea(
+        bottom: false,
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Downloads',
-              style: RondoText.screenTitle.copyWith(
-                fontSize: 20,
-                color: palette.text,
+            const BackHeader(actions: savedPageActions),
+            Expanded(
+              child: CustomScrollView(
+                slivers: [
+                  if (empty)
+                    const SliverToBoxAdapter(child: NothingSaved())
+                  else ...[
+                    SliverToBoxAdapter(child: PageTitle(s.onThisPhone)),
+                    if (!loaded && error != null)
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: 420,
+                          child: StateMessage(
+                            icon: RondoIcons.warning,
+                            title: s.savedMusicUnreadable,
+                            message: '$error',
+                            isError: true,
+                          ),
+                        ),
+                      )
+                    else if (!loaded)
+                      SliverToBoxAdapter(
+                        child: SongRowsShimmer(
+                          device: DeviceType.fromScreenSize(
+                            MediaQuery.sizeOf(context),
+                          ),
+                          count: 6,
+                        ),
+                      )
+                    else
+                      ..._saved(
+                        context,
+                        ref,
+                        albums.requireValue,
+                        playlists.requireValue,
+                        songs.requireValue,
+                      ),
+                  ],
+                  const SliverBarInset(),
+                ],
               ),
             ),
-            counter,
           ],
         ),
       ),
-      contentPadding: EdgeInsets.only(
-        left: device.isMobile ? 20 : 30,
-        right: device.isMobile ? 20 : 30,
-        bottom: 30,
-      ),
-      slivers: [
-        Consumer(
-          builder: (context, ref, child) {
-            final albums = ref.watch(downloadedAlbumsProvider);
-            final playlists = ref.watch(downloadedPlaylistsProvider);
-            final songs = ref.watch(downloadedSongsProvider);
+    );
+  }
 
-            if (!albums.hasValue || !playlists.hasValue || !songs.hasValue) {
-              final error = albums.error ?? playlists.error ?? songs.error;
-              if (error != null) {
-                return SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 420,
-                    child: StateMessage(
-                      icon: RondoIcons.warning,
-                      title: 'Could not load downloads',
-                      message: '$error',
-                      isError: true,
-                    ),
-                  ),
-                );
-              }
-              return AlbumCardsGridShimmer(
-                device: device,
-                gridDelegate: _gridDelegate(device),
-              );
-            }
-
-            final albumItems = albums.valueOrNull ?? const [];
-            final playlistItems = playlists.valueOrNull ?? const [];
-            final songItems = [
-              for (final song in songs.valueOrNull ?? const <DownloadedSong>[])
-                song.item,
-            ];
-            final sections = [
-              playlistItems,
-              albumItems,
-              songItems,
-            ].where((items) => items.isNotEmpty).length;
-
-            if (sections == 0) {
-              return const SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 420,
-                  child: StateMessage(
-                    icon: RondoIcons.download,
-                    title: 'No downloads yet',
-                    message:
-                        'Songs, albums and playlists you download show up here.',
+  List<Widget> _saved(
+    BuildContext context,
+    WidgetRef ref,
+    List<DownloadedAlbum> albums,
+    List<DownloadedPlaylist> playlists,
+    List<DownloadedSong> songs,
+  ) {
+    final s = S.of(context);
+    final auto = ref.watch(autoSaverProvider);
+    // Songs a playlist needs stay with it, so an album made of nothing else
+    // can't be removed on its own.
+    final whole = ref.watch(wholeAlbumIdsProvider).valueOrNull;
+    final loose = {
+      for (final song
+          in ref.watch(standaloneDownloadedSongsProvider).valueOrNull ??
+              const <DownloadedSong>[])
+        song.item.albumId,
+    };
+    final entries = <(DateTime, Widget)>[
+      for (final playlist in playlists)
+        (
+          playlist.downloadDate,
+          _playlistRow(context, ref, playlist),
+        ),
+      for (final album in albums)
+        (
+          album.downloadDate,
+          DownloadedAlbumView(
+            key: ValueKey(album.item.id),
+            album: album,
+            onTap: (album) => _onAlbumTap(context, album),
+            onPlayPressed: (album) => _play(
+              context,
+              album.item,
+              () =>
+                  ref.read(setPlaybackProvider.notifier).playAlbum(album.item),
+            ),
+            onDelete:
+                whole == null ||
+                    whole.contains(album.item.id) ||
+                    loose.contains(album.item.id)
+                ? (album) => ref
+                      .read(downloadManagerProvider)
+                      .deleteAlbum(album.item.id)
+                : null,
+            menu: [
+              if (auto.albums.containsKey(album.item.id))
+                SheetAction(
+                  icon: RondoIcons.bookmark,
+                  label: s.keepForGood,
+                  onTap: () => unawaited(
+                    ref.read(autoSaverProvider.notifier).keep(album.item.id),
                   ),
                 ),
-              );
-            }
-
-            return SliverMainAxisGroup(
-              slivers: [
-                if (playlistItems.isNotEmpty) ...[
-                  if (sections > 1) _sectionHeader(device, 'Playlists'),
-                  SliverGrid.builder(
-                    gridDelegate: _gridDelegate(device),
-                    itemBuilder: (context, index) => DownloadedPlaylistView(
-                      playlist: playlistItems[index],
-                      onTap: (playlist) => _onPlaylistTap(context, playlist),
-                      onPlayPressed: (playlist) => _play(
-                        context,
-                        playlist.item,
-                        () => ref
-                            .read(setPlaybackProvider.notifier)
-                            .playPlaylist(playlist.item),
-                      ),
-                      onDelete: (playlist) => ref
-                          .read(downloadManagerProvider)
-                          .deletePlaylist(playlist.item.id),
-                    ),
-                    itemCount: playlistItems.length,
-                  ),
-                ],
-                if (albumItems.isNotEmpty) ...[
-                  if (sections > 1) _sectionHeader(device, 'Albums'),
-                  SliverGrid.builder(
-                    gridDelegate: _gridDelegate(device),
-                    itemBuilder: (context, index) => DownloadedAlbumView(
-                      album: albumItems[index],
-                      onTap: (album) => _onAlbumTap(context, album),
-                      onPlayPressed: (album) => _play(
-                        context,
-                        album.item,
-                        () => ref
-                            .read(setPlaybackProvider.notifier)
-                            .playAlbum(album.item),
-                      ),
-                      onDelete: (album) => ref
-                          .read(downloadManagerProvider)
-                          .deleteAlbum(album.item.id),
-                    ),
-                    itemCount: albumItems.length,
-                  ),
-                ],
-                if (songItems.isNotEmpty) ...[
-                  if (sections > 1)
-                    SliverPadding(
-                      padding: const EdgeInsets.only(top: 24),
-                      sliver: _sectionHeader(device, 'Songs'),
-                    ),
-                  SongListSliver(
-                    songs: songItems,
-                    edgePadding: 0,
-                    onItemUpdated: (_) {},
-                  ),
-                ],
-              ],
-            );
-          },
+            ],
+          ),
+        ),
+    ]..sort((a, b) => b.$1.compareTo(a.$1));
+    return [
+      SliverToBoxAdapter(
+        child: SavedOverview(
+          key: testKeys?.counterText,
+          albums: albums.length,
+          songs: songs,
+        ),
+      ),
+      if (entries.isNotEmpty)
+        SliverToBoxAdapter(child: SectionHeader(s.savedList)),
+      SliverList.builder(
+        itemCount: entries.length,
+        itemBuilder: (_, index) => entries[index].$2,
+      ),
+      if (songs.isNotEmpty) ...[
+        if (entries.isNotEmpty)
+          SliverToBoxAdapter(
+            child: SectionHeader(
+              s.songs,
+              trailing: Text(
+                '${songs.length}',
+                style: RondoText.body.copyWith(
+                  color: AppPalette.from(context).muted,
+                ),
+              ),
+            ),
+          ),
+        SongListSliver(
+          songs: [for (final song in songs) song.item],
+          edgePadding: 20,
+          onItemUpdated: (_) {},
         ),
       ],
+    ];
+  }
+
+  Widget _playlistRow(
+    BuildContext context,
+    WidgetRef ref,
+    DownloadedPlaylist playlist,
+  ) => Consumer(
+    key: ValueKey(playlist.item.id),
+    builder: (context, ref, _) {
+      final s = S.of(context);
+      final count = ref
+          .watch(savedPlaylistSongCountProvider(playlist.item.id))
+          .valueOrNull;
+      return DownloadedPlaylistView(
+        playlist: playlist,
+        subtitle: count == null
+            ? null
+            : s.playlistWithSongs(s.songCount(count)),
+        onTap: (playlist) => _onPlaylistTap(context, playlist),
+        onPlayPressed: (playlist) => _play(
+          context,
+          playlist.item,
+          () => ref
+              .read(setPlaybackProvider.notifier)
+              .playPlaylist(playlist.item),
+        ),
+        onDelete: (playlist) =>
+            ref.read(downloadManagerProvider).deletePlaylist(playlist.item.id),
+      );
+    },
+  );
+}
+
+class _Counter extends ConsumerWidget {
+  const _Counter({this.textKey});
+
+  final Key? textKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    final albums = ref.watch(downloadedAlbumsProvider).valueOrNull ?? const [];
+    final playlists =
+        ref.watch(downloadedPlaylistsProvider).valueOrNull ?? const [];
+    final songs = ref.watch(downloadedSongsProvider).valueOrNull ?? const [];
+    return Text(
+      [
+        s.albumCount(albums.length),
+        if (playlists.isNotEmpty) s.playlistCount(playlists.length),
+        if (songs.isNotEmpty) s.songCount(songs.length),
+      ].join(', '),
+      key: textKey,
+      style: RondoText.caption.copyWith(
+        color: AppPalette.from(context).muted,
+      ),
     );
   }
 }

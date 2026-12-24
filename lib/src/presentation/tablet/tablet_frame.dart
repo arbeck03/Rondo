@@ -1,17 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
-import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/server_in_use.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
-import 'package:jplayer/src/providers/accounts_provider.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
-import 'package:jplayer/src/providers/current_server_id_provider.dart';
 
 /// Whether the queue stands next to the pages on a tablet.
 final tabletQueueShownProvider = StateProvider<bool>((_) => false);

@@ -12,8 +12,10 @@ import 'package:jplayer/src/domain/providers/queue_cache_report_provider.dart';
 import 'package:jplayer/src/domain/providers/storage_use_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/queue_cache_page.dart';
+import 'package:jplayer/src/presentation/pages/saved/save_rules.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/storage_bar.dart';
 
 /// `Storage`.
 class StorageSettings extends ConsumerWidget {
@@ -47,7 +49,7 @@ class StorageSettings extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              _Bar(
+              StorageBar(
                 parts: [for (final (_, color, bytes) in parts) (color, bytes)],
               ),
               const SizedBox(height: 14),
@@ -88,6 +90,7 @@ class StorageSettings extends ConsumerWidget {
           ),
         ),
         const SheetDivider(),
+        const SaveLimitRow(),
         SettingsEnumDropdown<ForwardCacheLimit>(
           label: s.recentListening,
           setting: AppSetting.forwardCacheLimit,
@@ -163,49 +166,6 @@ Future<void> confirmClearRecent(BuildContext context, WidgetRef ref) async {
     ..invalidate(storageUseProvider)
     ..invalidate(queueCacheReportProvider);
   messenger.showSnackBar(SnackBar(content: Text(s.recentCleared)));
-}
-
-/// The parts next to each other, each as wide as what it takes.
-class _Bar extends StatelessWidget {
-  const _Bar({required this.parts});
-
-  final List<(Color, int?)> parts;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.from(context);
-    final total = parts.fold(0, (sum, part) => sum + (part.$2 ?? 0));
-    return ExcludeSemantics(
-      child: SizedBox(
-        height: 14,
-        child: total == 0
-            ? DecoratedBox(
-                decoration: BoxDecoration(
-                  color: p.raised,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              )
-            : Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 3,
-                children: [
-                  for (final (color, bytes) in parts)
-                    if ((bytes ?? 0) > 0)
-                      Expanded(
-                        // Never thinner than a visible sliver.
-                        flex: (bytes! * 1000 ~/ total).clamp(10, 1000),
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: color,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                      ),
-                ],
-              ),
-      ),
-    );
-  }
 }
 
 class _Size extends StatelessWidget {

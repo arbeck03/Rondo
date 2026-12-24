@@ -79,6 +79,11 @@ enum AppSetting {
   ),
   downloadQuality('download_quality', defaultValue: 'original'),
   downloadSyncOnCellular('download_sync_on_cellular'),
+  saveLimit('save_limit', defaultValue: 'none'),
+
+  /// What Rondo saves without asking (`SaveRules`).
+  saveFavourites('save_favourites'),
+  saveMiddle('save_middle'),
   offlineModeToggle('offline_mode_toggle'),
   manualOffline('manual_offline'),
   hideContinuityInCastPicker('hide_continuity_in_cast_picker'),
@@ -255,6 +260,15 @@ final artistBrowseScopeProvider = Provider<ArtistScope>(
         AppSetting.artistBrowseScope,
       )] ??
       ArtistScope.allArtists,
+);
+
+final saveLimitProvider = Provider<SaveLimit>(
+  (ref) =>
+      SaveLimit.values.asNameMap()[_asString(
+        ref.watch(appSettingsProvider)[AppSetting.saveLimit],
+        AppSetting.saveLimit,
+      )] ??
+      SaveLimit.none,
 );
 
 final forwardCacheLimitProvider = Provider<ForwardCacheLimit>(

@@ -36,7 +36,7 @@ void main() {
       home: Scaffold(
         body: Center(
           child: SizedBox(
-            width: 200,
+            width: 390,
             height: 246,
             child: DownloadedAlbumView(
               album: album,

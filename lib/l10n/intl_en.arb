@@ -6469,5 +6469,614 @@
         "type": "String"
       }
     }
+  },
+  "enoughForHours": "enough for {hours, plural, =1{1 hour} other{{hours} hours}}",
+  "@enoughForHours": {
+    "description": "Beside \"18 albums\" on On this phone.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "enoughForMinutes": "enough for {minutes} min",
+  "@enoughForMinutes": {
+    "description": "Beside \"1 album\" on On this phone.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "keptFromRecent": "Kept from recent listening",
+  "@keptFromRecent": {
+    "description": "Kept from recent listening"
+  },
+  "otherApps": "Other apps",
+  "@otherApps": {
+    "description": "Other apps"
+  },
+  "packForTrip": "Pack for a trip",
+  "@packForTrip": {
+    "description": "Pack for a trip"
+  },
+  "packForTripText": "Say how long, Rondo fills the bag",
+  "@packForTripText": {
+    "description": "Say how long, Rondo fills the bag"
+  },
+  "savedList": "Saved",
+  "@savedList": {
+    "description": "Heading above the saved albums and playlists."
+  },
+  "playlistWithSongs": "Playlist, {songs}",
+  "@playlistWithSongs": {
+    "description": "songs: 42 songs",
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      }
+    }
+  },
+  "removeNamed": "Remove {name}",
+  "@removeNamed": {
+    "description": "Label of the × beside a saved album.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savingNow": "Saving now",
+  "@savingNow": {
+    "description": "Saving now"
+  },
+  "savingRules": "Rules",
+  "@savingRules": {
+    "description": "Rules"
+  },
+  "nothingSavedTitle": "Nothing on this phone yet",
+  "@nothingSavedTitle": {
+    "description": "Nothing on this phone yet"
+  },
+  "nothingSavedText": "Save an album and it plays in tunnels, on planes and when your server is asleep.",
+  "@nothingSavedText": {
+    "description": "Save an album and it plays in tunnels, on planes and when your server is asleep."
+  },
+  "pickAlbums": "Pick albums",
+  "@pickAlbums": {
+    "description": "Pick albums"
+  },
+  "freesText": "Frees {size}. It stays in your library and on your server, and plays whenever you’re connected.",
+  "@freesText": {
+    "description": "size: 318 MB",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "hoursAway": "hours away",
+  "@hoursAway": {
+    "description": "hours away"
+  },
+  "hourAway": "hour away",
+  "@hourAway": {
+    "description": "hour away"
+  },
+  "hoursAwaySlider": "Hours away",
+  "@hoursAwaySlider": {
+    "description": "Hours away"
+  },
+  "tripTrain": "Train",
+  "@tripTrain": {
+    "description": "Train"
+  },
+  "tripFlight": "Flight",
+  "@tripFlight": {
+    "description": "Flight"
+  },
+  "tripWeekend": "Weekend",
+  "@tripWeekend": {
+    "description": "Weekend"
+  },
+  "tripLonger": "Longer",
+  "@tripLonger": {
+    "description": "Longer"
+  },
+  "packMiddle": "Albums I’m in the middle of",
+  "@packMiddle": {
+    "description": "Albums I’m in the middle of"
+  },
+  "packDue": "Things that are due back",
+  "@packDue": {
+    "description": "Things that are due back"
+  },
+  "packNew": "Something I’ve never played",
+  "@packNew": {
+    "description": "Something I’ve never played"
+  },
+  "packRemove": "Remove it all when I’m home",
+  "@packRemove": {
+    "description": "Remove it all when I’m home"
+  },
+  "packRemoveText": "Only what this pack brings. What you saved yourself stays.",
+  "@packRemoveText": {
+    "description": "Only what this pack brings. What you saved yourself stays."
+  },
+  "packIt": "Pack it",
+  "@packIt": {
+    "description": "Pack it"
+  },
+  "packSize": "{size}, {free} free",
+  "@packSize": {
+    "description": "size: 3.8 GB, free: 35 GB",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "packNoRoom": "{size}, only {free} free",
+  "@packNoRoom": {
+    "description": "size: 3.8 GB, free: 1 GB",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "free": {
+        "type": "String"
+      }
+    }
+  },
+  "packOverLimit": "{size}, over your limit of {limit}",
+  "@packOverLimit": {
+    "description": "size: 3.8 GB, limit: 12 GB",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "packNotEnough": "Lasts {length}, there is no more to pack",
+  "@packNotEnough": {
+    "description": "length: 4 h 10 min",
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "packNothing": "Nothing to pack",
+  "@packNothing": {
+    "description": "Nothing to pack"
+  },
+  "packNothingText": "Choose something above, or it is all on this phone already",
+  "@packNothingText": {
+    "description": "Choose something above, or it is all on this phone already"
+  },
+  "packReading": "Looking through your library",
+  "@packReading": {
+    "description": "Looking through your library"
+  },
+  "savingTrain": "Packing for the train",
+  "@savingTrain": {
+    "description": "Packing for the train"
+  },
+  "savingFlight": "Packing for the flight",
+  "@savingFlight": {
+    "description": "Packing for the flight"
+  },
+  "savingWeekend": "Packing for the weekend",
+  "@savingWeekend": {
+    "description": "Packing for the weekend"
+  },
+  "savingLonger": "Packing for the trip",
+  "@savingLonger": {
+    "description": "Packing for the trip"
+  },
+  "packedTrain": "Packed for the train",
+  "@packedTrain": {
+    "description": "Packed for the train"
+  },
+  "packedFlight": "Packed for the flight",
+  "@packedFlight": {
+    "description": "Packed for the flight"
+  },
+  "packedWeekend": "Packed for the weekend",
+  "@packedWeekend": {
+    "description": "Packed for the weekend"
+  },
+  "packedLonger": "Packed for the trip",
+  "@packedLonger": {
+    "description": "Packed for the trip"
+  },
+  "savedOf": "{number} of {count}",
+  "@savedOf": {
+    "description": "7 of 12 albums saved",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sizeOfSize": "{size} of {total}",
+  "@sizeOfSize": {
+    "description": "2.2 of 3.8 GB",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "minutesLeftWifi": "About {minutes, plural, =1{1 minute} other{{minutes} minutes}} left on this Wi-Fi",
+  "@minutesLeftWifi": {
+    "description": "Time left for saving.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesLeftMobile": "About {minutes, plural, =1{1 minute} other{{minutes} minutes}} left",
+  "@minutesLeftMobile": {
+    "description": "Time left for saving, on mobile data.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "allSaved": "All of it is on this phone",
+  "@allSaved": {
+    "description": "All of it is on this phone"
+  },
+  "waiting": "Waiting",
+  "@waiting": {
+    "description": "Waiting"
+  },
+  "haltPaused": "Paused",
+  "@haltPaused": {
+    "description": "Paused"
+  },
+  "haltNoWifi": "Waiting for Wi-Fi",
+  "@haltNoWifi": {
+    "description": "Waiting for Wi-Fi"
+  },
+  "haltOffline": "Waiting for your server",
+  "@haltOffline": {
+    "description": "Waiting for your server"
+  },
+  "haltNoRoom": "There is no room left on this phone",
+  "@haltNoRoom": {
+    "description": "There is no room left on this phone"
+  },
+  "goOn": "Go on",
+  "@goOn": {
+    "description": "Go on"
+  },
+  "nothingSaving": "Nothing is being saved",
+  "@nothingSaving": {
+    "description": "Nothing is being saved"
+  },
+  "nothingSavingText": "Albums you save show up here while they arrive.",
+  "@nothingSavingText": {
+    "description": "Albums you save show up here while they arrive."
+  },
+  "saveWithoutAsking": "Save without asking",
+  "@saveWithoutAsking": {
+    "description": "Save without asking"
+  },
+  "newFavourites": "New favourites",
+  "@newFavourites": {
+    "description": "New favourites"
+  },
+  "newFavouritesText": "From now on, songs and albums",
+  "@newFavouritesText": {
+    "description": "From now on, songs and albums"
+  },
+  "middleText": "Goes away again when you finish",
+  "@middleText": {
+    "description": "Goes away again when you finish"
+  },
+  "keepRecentListening": "Keep recent listening",
+  "@keepRecentListening": {
+    "description": "Keep recent listening"
+  },
+  "recentUpTo": "Up to {size}, oldest leaves first",
+  "@recentUpTo": {
+    "description": "size: 2 GB",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "recentOff": "So it plays without a connection",
+  "@recentOff": {
+    "description": "So it plays without a connection"
+  },
+  "onlyOnWifi": "Only on Wi-Fi",
+  "@onlyOnWifi": {
+    "description": "Only on Wi-Fi"
+  },
+  "neverMoreThan": "Never use more than",
+  "@neverMoreThan": {
+    "description": "Never use more than"
+  },
+  "keepForGood": "Keep it for good",
+  "@keepForGood": {
+    "description": "Keep it for good"
+  },
+  "removePack": "Remove it now",
+  "@removePack": {
+    "description": "Remove it now"
+  },
+  "keepPack": "Keep it all",
+  "@keepPack": {
+    "description": "Keep it all"
+  },
+  "removePackQuestion": "Empty the bag?",
+  "@removePackQuestion": {
+    "description": "Empty the bag?"
+  },
+  "removePackText": "Removes the {albums} Rondo packed. What you saved yourself stays.",
+  "@removePackText": {
+    "description": "albums: 12 albums",
+    "placeholders": {
+      "albums": {
+        "type": "String"
+      }
+    }
+  },
+  "keptUntilFinished": "Until you finish it",
+  "@keptUntilFinished": {
+    "description": "Until you finish it"
+  },
+  "keptForTrip": "Packed for the trip",
+  "@keptForTrip": {
+    "description": "Packed for the trip"
+  },
+  "homeAgain": "Home again: {albums} from the bag removed",
+  "@homeAgain": {
+    "description": "albums: 12 albums",
+    "placeholders": {
+      "albums": {
+        "type": "String"
+      }
+    }
+  },
+  "packedText": "{albums}, {size}",
+  "@packedText": {
+    "description": "albums: 12 albums, size: 3.8 GB",
+    "placeholders": {
+      "albums": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "checkUp": "Library check-up",
+  "@checkUp": {
+    "description": "Library check-up"
+  },
+  "checkUpSummary": "Missing covers, gaps and doubles",
+  "@checkUpSummary": {
+    "description": "Missing covers, gaps and doubles"
+  },
+  "inGoodShape": "In good shape",
+  "@inGoodShape": {
+    "description": "In good shape"
+  },
+  "someWorkToDo": "Some work to do",
+  "@someWorkToDo": {
+    "description": "Some work to do"
+  },
+  "allInOrder": "Everything is in order",
+  "@allInOrder": {
+    "description": "Everything is in order"
+  },
+  "albumsHaveAll": "{good} of {total} albums have everything they need.",
+  "@albumsHaveAll": {
+    "description": "good, total: numbers of albums",
+    "placeholders": {
+      "good": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "withoutCover": "Albums without a cover",
+  "@withoutCover": {
+    "description": "Albums without a cover"
+  },
+  "withoutCoverText": "Pick one from MusicBrainz",
+  "@withoutCoverText": {
+    "description": "Pick one from MusicBrainz"
+  },
+  "coversLooked": "Looking at covers, {done} of {total}",
+  "@coversLooked": {
+    "description": "While the check-up asks the server for covers.",
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "lowQuality": "Low quality",
+  "@lowQuality": {
+    "description": "Low quality"
+  },
+  "lowQualityText": "Under 192 kbps",
+  "@lowQualityText": {
+    "description": "Under 192 kbps"
+  },
+  "numberGaps": "Gaps in the numbering",
+  "@numberGaps": {
+    "description": "Gaps in the numbering"
+  },
+  "numberGapsText": "A song seems to be missing",
+  "@numberGapsText": {
+    "description": "A song seems to be missing"
+  },
+  "sameAlbumTwice": "Same album twice",
+  "@sameAlbumTwice": {
+    "description": "Same album twice"
+  },
+  "sameAlbumTwiceText": "Two copies next to each other",
+  "@sameAlbumTwiceText": {
+    "description": "Two copies next to each other"
+  },
+  "formatsNextToEachOther": "{first} and {second} next to each other",
+  "@formatsNextToEachOther": {
+    "description": "first, second: FLAC, MP3",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "noYearOrGenre": "No year or genre",
+  "@noYearOrGenre": {
+    "description": "No year or genre"
+  },
+  "noYearOrGenreText": "They get lost in sorting",
+  "@noYearOrGenreText": {
+    "description": "They get lost in sorting"
+  },
+  "onlyPointsOut": "Rondo only points these out. Files change on your server, by you.",
+  "@onlyPointsOut": {
+    "description": "Rondo only points these out. Files change on your server, by you."
+  },
+  "sendList": "Send the list to my computer",
+  "@sendList": {
+    "description": "Send the list to my computer"
+  },
+  "asTextFile": "As a text file",
+  "@asTextFile": {
+    "description": "As a text file"
+  },
+  "checkUpNoLibrary": "Rondo hasn’t read your library yet",
+  "@checkUpNoLibrary": {
+    "description": "Rondo hasn’t read your library yet"
+  },
+  "checkUpNoLibraryText": "It needs your server for that once.",
+  "@checkUpNoLibraryText": {
+    "description": "It needs your server for that once."
+  },
+  "countWithoutCover": "{count, plural, =1{1 without a cover} other{{count} without a cover}}",
+  "@countWithoutCover": {
+    "description": "Title of the page to pick covers.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pickCoverText": "Tap the right one. It shows in Rondo; your files stay untouched.",
+  "@pickCoverText": {
+    "description": "Tap the right one. It shows in Rondo; your files stay untouched."
+  },
+  "skipCover": "Skip",
+  "@skipCover": {
+    "description": "Skip"
+  },
+  "useThisCover": "Use this cover",
+  "@useThisCover": {
+    "description": "Use this cover"
+  },
+  "noCoverFound": "MusicBrainz has none for it",
+  "@noCoverFound": {
+    "description": "MusicBrainz has none for it"
+  },
+  "coverSearchFailed": "Couldn’t look now",
+  "@coverSearchFailed": {
+    "description": "Couldn’t look now"
+  },
+  "coverChosen": "{name} has a cover now",
+  "@coverChosen": {
+    "description": "name: album",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coverNotSaved": "That cover couldn’t be fetched",
+  "@coverNotSaved": {
+    "description": "That cover couldn’t be fetched"
+  },
+  "songsMissing": "{count, plural, =1{Number {numbers} is missing} other{Numbers {numbers} are missing}}",
+  "@songsMissing": {
+    "description": "numbers: 4, 7",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "numbers": {
+        "type": "String"
+      }
+    }
+  },
+  "songsLow": "{songs} at {rate} kbps",
+  "@songsLow": {
+    "description": "songs: 9 songs, rate: 128",
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      },
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "noYear": "No year",
+  "@noYear": {
+    "description": "No year"
+  },
+  "noGenre": "No genre",
+  "@noGenre": {
+    "description": "No genre"
+  },
+  "noYearNoGenre": "No year, no genre",
+  "@noYearNoGenre": {
+    "description": "No year, no genre"
+  },
+  "nothingLeftHere": "Nothing left here",
+  "@nothingLeftHere": {
+    "description": "Nothing left here"
+  },
+  "savedMusicUnreadable": "Rondo can’t read what is saved",
+  "@savedMusicUnreadable": {
+    "description": "Rondo can’t read what is saved"
+  },
+  "playlistOne": "Playlist",
+  "@playlistOne": {
+    "description": "Under the name of a saved playlist."
+  },
+  "removeFromThisPhone": "Remove from this phone",
+  "@removeFromThisPhone": {
+    "description": "Remove from this phone"
   }
 }

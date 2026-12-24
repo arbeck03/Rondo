@@ -14,6 +14,7 @@ import 'package:jplayer/src/core/lyrics/lyrics_source.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/providers/download_database_provider.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
+import 'package:jplayer/src/data/providers/queue_cache_database_provider.dart';
 import 'package:jplayer/src/data/services/download_service.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -36,7 +37,13 @@ class DownloadManager {
     List<LyricsSource> Function()? lyricsSources,
     Future<Uri?> Function(LibraryItem song)? externalUrl,
     void Function(String message)? onProblem,
+    Future<bool> Function()? full,
+    void Function(String albumId)? onAlbumDeleted,
+    void Function(LibraryItem collection)? onStart,
   }) : _onProblem = onProblem ?? _ignore,
+       _full = full ?? _neverFull,
+       _onAlbumDeleted = onAlbumDeleted ?? _ignore,
+       _onStart = onStart ?? _ignoreItem,
        _service = service,
        _database = database,
        _activity = activity,
@@ -49,7 +56,11 @@ class DownloadManager {
 
   static bool _never() => false;
 
+  static Future<bool> _neverFull() async => false;
+
   static void _ignore(String _) {}
+
+  static void _ignoreItem(LibraryItem _) {}
 
   static Future<Uri?> _noUrl(LibraryItem _) async => null;
 
@@ -69,6 +80,17 @@ class DownloadManager {
   /// Where an external track is downloaded from, when Octo can be asked.
   final Future<Uri?> Function(LibraryItem song) _externalUrl;
   final void Function(String message) _onProblem;
+
+  /// Whether "Never use more than" is reached.
+  final Future<bool> Function() _full;
+
+  /// Told when somebody deletes an album, not when Rondo lets one go.
+  final void Function(String albumId) _onAlbumDeleted;
+
+  /// Told what is being saved, so a page can name it.
+  final void Function(LibraryItem collection) _onStart;
+
+  static const _fullReason = 'over your limit for saved music';
   final _active = <String>{};
   final _cancelled = <String>{};
   final _currentSongs = <String, Set<String>>{};
@@ -88,6 +110,10 @@ class DownloadManager {
   Future<void> downloadSong(LibraryItem song) =>
       _attempt('downloadSong', () async {
         if (song.isRadioStream || _blocked()) return;
+        if (await _full()) {
+          _onProblem('Could not download "${song.name}": $_fullReason');
+          return;
+        }
         final client = _client();
         final fetched = await _downloadSongFile(song, client);
         if (fetched == null) {
@@ -115,6 +141,7 @@ class DownloadManager {
       _attempt('downloadAlbum', () async {
         if (_blocked()) return;
         final client = _client();
+        _onStart(album);
         await _downloadCollection(album.id, _downloadable(songs), (
           stored,
         ) async {
@@ -201,7 +228,23 @@ class DownloadManager {
     _revision.bump();
   });
 
+  /// Stops saving [id]; what already came of it goes too.
+  Future<void> cancelCollection(String id) => _cancelCollection(id);
+
+  /// Lets go of an album Rondo saved by itself ([songIds] are its songs that
+  /// weren't there before).
+  Future<void> releaseAlbum(String albumId, Iterable<String> songIds) =>
+      _attempt('releaseAlbum', () async {
+        await _cancelCollection(albumId);
+        await _database.releaseAlbum(albumId, songIds);
+        final left = await _database.getDownloadedSongs(albumId);
+        if (left.isEmpty) await DownloadPaths.deleteAlbumDirectory(albumId);
+        _activity.pruneSettled();
+        _revision.bump();
+      });
+
   Future<void> deleteAlbum(String albumId) => _attempt('deleteAlbum', () async {
+    _onAlbumDeleted(albumId);
     await _cancelCollection(albumId);
     await _database.deleteDownloadedAlbum(albumId);
     await DownloadPaths.deleteAlbumDirectory(albumId);
@@ -229,6 +272,7 @@ class DownloadManager {
 
   Future<void> _storePlaylist(LibraryItem playlist, List<LibraryItem> songs) {
     final client = _client();
+    _onStart(playlist);
     return _downloadCollection(playlist.id, songs, (stored) async {
       if (stored.isEmpty) return;
       await _database.insertDownloadedPlaylist(
@@ -285,7 +329,9 @@ class DownloadManager {
         var entry = song;
         var file = existing;
         Lyrics? lyrics;
-        if (file == null) {
+        if (file == null && await _full()) {
+          _failures[song.id] = _fullReason;
+        } else if (file == null) {
           final fetched = await _downloadSongFile(
             song,
             client,
@@ -487,6 +533,17 @@ class DownloadManager {
   }
 }
 
+/// The albums and playlists that were saved since the start, by id.
+final savingNamesProvider = StateProvider<Map<String, LibraryItem>>(
+  (ref) => const {},
+);
+
+/// The last album somebody deleted from the phone, counted so the same one
+/// twice is news too.
+final deletedAlbumProvider = StateProvider<({String id, int count})?>(
+  (ref) => null,
+);
+
 /// The latest download failure, for the app to show; cleared once shown.
 final downloadProblemProvider = StateProvider<String?>((ref) => null);
 
@@ -507,6 +564,23 @@ final downloadManagerProvider = Provider<DownloadManager>((ref) {
       maxBitRate: ref.read(downloadQualityProvider).maxBitRate,
     ),
     lyricsSources: () => ref.read(lyricsSourcesProvider),
+    onStart: (item) => ref
+        .read(savingNamesProvider.notifier)
+        .update((names) => {...names, item.id: item}),
+    onAlbumDeleted: (id) {
+      final last = ref.read(deletedAlbumProvider);
+      ref.read(deletedAlbumProvider.notifier).state = (
+        id: id,
+        count: (last?.count ?? 0) + 1,
+      );
+    },
+    full: () async {
+      final limit = ref.read(saveLimitProvider);
+      if (!limit.isSet) return false;
+      final saved = await ref.read(downloadDatabaseProvider).savedBytes();
+      final recent = await ref.read(queueCacheDatabaseProvider).totalBytes();
+      return saved + recent >= limit.bytes;
+    },
     onProblem: (message) =>
         ref.read(downloadProblemProvider.notifier).state = message,
   );

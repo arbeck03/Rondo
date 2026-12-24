@@ -373,7 +373,7 @@ class _QuickButton extends StatelessWidget {
   }
 }
 
-/// The 280 px ring of the sleep timer. Dragging along it changes [value]
+/// The 280 px ring of the sleep timer and of a trip. Dragging along it changes [value]
 /// (0 to 1); tapping the middle asks for an exact amount when [onTap] is set.
 class SleepDial extends StatefulWidget {
   const SleepDial({
@@ -381,12 +381,16 @@ class SleepDial extends StatefulWidget {
     required this.onChanged,
     required this.child,
     this.onTap,
+    this.color,
     super.key,
   });
 
   final double value;
   final ValueChanged<double> onChanged;
   final VoidCallback? onTap;
+
+  /// The accent when null: a running timer is something switched on.
+  final Color? color;
   final Widget child;
 
   @override
@@ -443,7 +447,7 @@ class _SleepDialState extends State<SleepDial> {
                 child: CustomPaint(
                   painter: _DialPainter(
                     value: widget.value.clamp(0.0, 1.0),
-                    color: p.accent,
+                    color: widget.color ?? p.accent,
                     track: p.ringTrack,
                     rim: p.surface,
                   ),

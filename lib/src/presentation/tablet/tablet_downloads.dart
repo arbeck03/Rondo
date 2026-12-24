@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/providers/download_database_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
-import 'package:jplayer/src/presentation/pages/artist/artist_parts.dart';
 import 'package:jplayer/src/presentation/pages/queue_cache_page.dart';
+import 'package:jplayer/src/presentation/pages/saved/saved_parts.dart';
 import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
@@ -64,6 +65,7 @@ class _TabletDownloadsState extends ConsumerState<TabletDownloads> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final p = AppPalette.from(context);
     final top = MediaQuery.paddingOf(context).top;
     _playingSongId.value = ref.watch(barSongProvider)?.id;
@@ -90,16 +92,23 @@ class _TabletDownloadsState extends ConsumerState<TabletDownloads> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 0, 0),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  'Downloads',
-                  style: RondoText.screenTitle.copyWith(
-                    fontSize: 32,
-                    height: 1.2,
-                    color: p.text,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        s.onThisPhone,
+                        style: RondoText.screenTitle.copyWith(
+                          fontSize: 32,
+                          height: 1.2,
+                          color: p.text,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  ...savedPageActions,
+                ],
               ),
             ),
             Padding(
@@ -112,27 +121,25 @@ class _TabletDownloadsState extends ConsumerState<TabletDownloads> {
                 count: 6,
               )
             else if (collections.isEmpty && songs.isEmpty)
-              const SizedBox(
-                height: 360,
-                child: StateMessage(
-                  icon: RondoIcons.download,
-                  title: 'No downloads yet',
-                  message:
-                      'Songs, albums and playlists you download show up here.',
-                ),
+              const NothingSaved()
+            else
+              const Padding(
+                padding: EdgeInsets.fromLTRB(12, 4, 0, 4),
+                child: PackCard(),
               ),
             if (playlists case final list? when list.isNotEmpty) ...[
-              _heading(p, 'Playlists'),
+              _heading(p, s.playlists),
               for (final playlist in list)
                 _row(
                   p,
                   item: playlist.item,
-                  subtitle: 'Playlist',
+                  subtitle: s.playlistOne,
                   size: playlist.sizeInBytes,
                   selected: selected?.item.id == playlist.item.id,
                   onTap: () => setState(() => _selectedId = playlist.item.id),
                   onDelete: () => _delete(
                     playlist.item,
+                    playlist.sizeInBytes,
                     () => ref
                         .read(downloadManagerProvider)
                         .deletePlaylist(playlist.item.id),
@@ -140,7 +147,7 @@ class _TabletDownloadsState extends ConsumerState<TabletDownloads> {
                 ),
             ],
             if (albums case final list? when list.isNotEmpty) ...[
-              _heading(p, 'Albums'),
+              _heading(p, s.albums),
               for (final album in list)
                 _row(
                   p,
@@ -151,6 +158,7 @@ class _TabletDownloadsState extends ConsumerState<TabletDownloads> {
                   onTap: () => setState(() => _selectedId = album.item.id),
                   onDelete: () => _delete(
                     album.item,
+                    album.sizeInBytes,
                     () => ref
                         .read(downloadManagerProvider)
                         .deleteAlbum(album.item.id),
@@ -158,7 +166,7 @@ class _TabletDownloadsState extends ConsumerState<TabletDownloads> {
                 ),
             ],
             if (songs case final list? when list.isNotEmpty) ...[
-              _heading(p, 'Songs'),
+              _heading(p, s.songs),
               for (final song in list)
                 _row(
                   p,
@@ -181,6 +189,7 @@ class _TabletDownloadsState extends ConsumerState<TabletDownloads> {
                   ),
                   onDelete: () => _delete(
                     song.item,
+                    song.sizeInBytes,
                     () => ref
                         .read(downloadManagerProvider)
                         .deleteSong(song.item.id),
@@ -251,7 +260,7 @@ class _TabletDownloadsState extends ConsumerState<TabletDownloads> {
                     [
                       if (subtitle.isNotEmpty) subtitle,
                       QueueCachePage.formatBytes(size),
-                    ].join(' • '),
+                    ].join(', '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -265,7 +274,7 @@ class _TabletDownloadsState extends ConsumerState<TabletDownloads> {
               ),
             ),
             IconButton(
-              tooltip: 'Delete download',
+              tooltip: S.of(context).removeFromThisPhone,
               onPressed: onDelete,
               constraints: const BoxConstraints.tightFor(width: 44, height: 44),
               padding: EdgeInsets.zero,
@@ -277,11 +286,18 @@ class _TabletDownloadsState extends ConsumerState<TabletDownloads> {
     ),
   );
 
-  Future<void> _delete(LibraryItem item, Future<void> Function() run) async {
+  Future<void> _delete(
+    LibraryItem item,
+    int size,
+    Future<void> Function() run,
+  ) async {
+    final s = S.of(context);
     final confirmed = await showConfirmDialog(
       context,
-      title: 'Delete "${item.name}" from this device?',
-      confirmLabel: 'Delete',
+      title: s.removeSongFromPhone(item.name),
+      message: s.freesText(QueueCachePage.formatBytes(size)),
+      cancelLabel: s.keepIt,
+      confirmLabel: s.remove,
       destructive: true,
     );
     if (confirmed) await run();
@@ -343,7 +359,7 @@ class _TabletDownloadsState extends ConsumerState<TabletDownloads> {
                           ),
                         const SizedBox(height: 4),
                         Text(
-                          'Downloaded • '
+                          '${S.of(context).onThisPhone}, '
                           '${QueueCachePage.formatBytes(collection.size)}',
                           style: TextStyle(
                             fontSize: 13,
@@ -355,9 +371,10 @@ class _TabletDownloadsState extends ConsumerState<TabletDownloads> {
                         Row(
                           children: [
                             IconButton(
-                              tooltip: 'Delete download',
+                              tooltip: S.of(context).removeFromThisPhone,
                               onPressed: () => _delete(
                                 item,
+                                collection.size,
                                 () => collection.isPlaylist
                                     ? ref
                                           .read(downloadManagerProvider)
@@ -373,7 +390,7 @@ class _TabletDownloadsState extends ConsumerState<TabletDownloads> {
                               ),
                             ),
                             IconButton(
-                              tooltip: 'Add to queue',
+                              tooltip: S.of(context).addToQueue,
                               onPressed: list.isEmpty
                                   ? null
                                   : () => unawaited(
@@ -388,11 +405,11 @@ class _TabletDownloadsState extends ConsumerState<TabletDownloads> {
                               ),
                             ),
                             const Spacer(),
-                            RoundIconButton(
+                            RondoIconButton(
                               icon: RondoIcons.shuffle,
-                              tooltip: 'Shuffle',
-                              busy: busy,
-                              onPressed: list.isEmpty
+                              label: S.of(context).shuffle,
+                              color: p.text,
+                              onPressed: list.isEmpty || busy
                                   ? null
                                   : () => unawaited(
                                       ref
@@ -401,16 +418,18 @@ class _TabletDownloadsState extends ConsumerState<TabletDownloads> {
                                     ),
                             ),
                             const SizedBox(width: 12),
-                            SizedBox.square(
-                              dimension: 56,
-                              child: PlayButton(
-                                isLoading: busy,
-                                onPressed: () => unawaited(
-                                  ref
-                                      .read(setPlaybackProvider.notifier)
-                                      .playSongs(item, list),
-                                ),
-                              ),
+                            PrimaryButton(
+                              icon: RondoIcons.play,
+                              label: S.of(context).play,
+                              expand: false,
+                              busy: busy,
+                              onPressed: list.isEmpty
+                                  ? null
+                                  : () => unawaited(
+                                      ref
+                                          .read(setPlaybackProvider.notifier)
+                                          .playSongs(item, list),
+                                    ),
                             ),
                           ],
                         ),

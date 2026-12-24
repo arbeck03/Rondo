@@ -4,6 +4,7 @@ import android.content.Intent
 import android.media.MediaRouter2
 import android.os.Build
 import android.os.Bundle
+import android.os.StatFs
 import android.provider.Settings
 import android.view.KeyEvent
 import com.ryanheise.audioservice.AudioServiceActivity
@@ -15,6 +16,7 @@ class MainActivity : AudioServiceActivity() {
         private const val VOLUME_KEYS_CHANNEL = "org.arbeck03.rondo/volume_keys"
         private const val SYSTEM_OUTPUTS_CHANNEL = "org.arbeck03.rondo/system_outputs"
         private const val APP_ICON_CHANNEL = "org.arbeck03.rondo/app_icon"
+        private const val PHONE_STORAGE_CHANNEL = "org.arbeck03.rondo/phone_storage"
         private const val WIDGET_TAP_CHANNEL = "org.arbeck03.rondo/widget_tap"
     }
 
@@ -83,6 +85,15 @@ class MainActivity : AudioServiceActivity() {
                 }
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PHONE_STORAGE_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == "room") {
+                    val stat = StatFs(filesDir.path)
+                    result.success(mapOf("free" to stat.availableBytes, "total" to stat.totalBytes))
+                } else {
+                    result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SYSTEM_OUTPUTS_CHANNEL)
             .setMethodCallHandler { call, result ->
                 if (call.method == "open") result.success(openOutputSwitcher()) else result.notImplemented()

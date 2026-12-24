@@ -784,6 +784,31 @@ class DownloadDatabase {
     await batch.commit();
   }
 
+  /// Lets go of an album Rondo saved by itself: only [songIds], the songs it
+  /// brought, are deleted, and not those a playlist or the reader's own save
+  /// needs.
+  Future<void> releaseAlbum(String albumId, Iterable<String> songIds) async {
+    final db = await database;
+    await db.delete(
+      'Albums',
+      where: 'Id = ? AND ServerId = ?',
+      whereArgs: [albumId, serverId],
+    );
+    await pruneSongs(songIds);
+  }
+
+  /// What all saved songs take.
+  Future<int> savedBytes() async {
+    final db = await database;
+    return Sqflite.firstIntValue(
+          await db.rawQuery(
+            'SELECT SUM(SizeInBytes) FROM Downloads WHERE ServerId = ?',
+            [serverId],
+          ),
+        ) ??
+        0;
+  }
+
   Future<bool> isSongDownloaded(String id) async {
     final db = await database;
     final count = Sqflite.firstIntValue(

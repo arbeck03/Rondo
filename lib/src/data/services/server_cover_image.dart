@@ -21,7 +21,6 @@ class NoCoverException implements Exception {
 /// Navidrome answers `getCoverArt` for an album without a cover with its
 /// logo: a 1024×1024 WebP with alpha, at any requested size. Real covers come
 /// back resized as JPEG or PNG (or WebP without the logo's canvas).
-@visibleForTesting
 bool isServerPlaceholderCover(Uint8List bytes) {
   if (bytes.length < 30) return false;
   bool tag(int at, String text) {

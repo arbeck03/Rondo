@@ -127,6 +127,35 @@ class CoverArtFinder {
     return null;
   }
 
+  /// The covers of the releases called [album] by [artist], the closest name
+  /// first.
+  Future<List<String>> covers({
+    required String artist,
+    required String album,
+    int limit = 3,
+  }) async {
+    final wanted = foldTitle(album);
+    final groups = await _musicBrainz.searchReleaseGroups(
+      artist: artist,
+      album: album,
+      limit: 8,
+    );
+    final ordered = [
+      for (final group in groups)
+        if (foldTitle(group.title) == wanted) group,
+      for (final group in groups)
+        if (foldTitle(group.title) != wanted) group,
+    ];
+    final found = <String>[];
+    for (final group in ordered) {
+      if (found.length >= limit) break;
+      final id = musicBrainzIds(group.id).firstOrNull;
+      if (id == null) continue;
+      if (await _front('release-group', id) case final url?) found.add(url);
+    }
+    return found;
+  }
+
   Future<String?> _front(String entity, String id) async {
     final url = '$_baseUrl/$entity/$id/front-$_size';
     final Response<Object?> response;

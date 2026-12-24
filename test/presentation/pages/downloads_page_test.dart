@@ -13,6 +13,7 @@ import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/downloads_page.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:mocktail/mocktail.dart';
@@ -106,6 +107,11 @@ void main() {
       ..resetDevicePixelRatio(),
   );
 
+  Finder inCounter(Pattern text) => find.descendant(
+    of: find.byKey(keys.counterText),
+    matching: find.textContaining(text),
+  );
+
   group('DownloadsPage', () {
     testWidgets(
       '- displays list of albums',
@@ -142,14 +148,15 @@ void main() {
     );
 
     testWidgets(
-      '- shows section headers when both kinds are downloaded',
+      '- lists playlists and albums under one header',
       (widgetTester) async {
         await widgetTester.pumpWidget(
           getWidgetUT(albums: [mockAlbum], playlists: [mockPlaylist]),
         );
         await widgetTester.pump(Duration.zero);
-        expect(find.text('Playlists'), findsOneWidget);
-        expect(find.text('Albums'), findsOneWidget);
+        expect(find.text('Saved'), findsOneWidget);
+        expect(find.byType(DownloadedAlbumView), findsOneWidget);
+        expect(find.byType(DownloadedPlaylistView), findsOneWidget);
       },
     );
 
@@ -177,7 +184,7 @@ void main() {
           widgetTester,
           getWidgetUT(songs: [downloadedSong('Loose one')]),
         );
-        expect(find.text('No downloads yet'), findsNothing);
+        expect(find.text('Nothing on this phone yet'), findsNothing);
         expect(find.text('Songs'), findsNothing);
         expect(find.byType(SongRowView), findsOneWidget);
       },
@@ -193,9 +200,13 @@ void main() {
             songs: [downloadedSong('Loose one'), downloadedSong('Loose two')],
           ),
         );
+        expect(inCounter('1 album'), findsOneWidget);
         expect(
-          widgetTester.widget<Text>(find.byKey(keys.counterText)).data,
-          '1 album • 2 songs',
+          find.descendant(
+            of: find.widgetWithText(SectionHeader, 'Songs'),
+            matching: find.text('2'),
+          ),
+          findsOneWidget,
         );
       },
     );
@@ -293,7 +304,7 @@ void main() {
           ),
         );
         await widgetTester.pumpAndSettle();
-        await widgetTester.tap(find.text('Saved'));
+        await widgetTester.tap(find.text('Saved').last);
         await widgetTester.pumpAndSettle();
         verifyNever(() => manager.deleteSong(song.item.id));
         expect(find.text('Remove Loose one from this phone?'), findsOneWidget);
@@ -311,7 +322,8 @@ void main() {
       (widgetTester) async {
         await widgetTester.pumpWidget(getWidgetUT());
         await widgetTester.pump(Duration.zero);
-        expect(find.text('No downloads yet'), findsOneWidget);
+        expect(find.text('Nothing on this phone yet'), findsOneWidget);
+        expect(find.text('Pack for a trip'), findsOneWidget);
       },
     );
 
@@ -327,23 +339,21 @@ void main() {
         final counterFinder = find.byKey(keys.counterText);
         expect(counterFinder, findsOneWidget);
         expect(
-          widgetTester.widget<Text>(counterFinder).data,
-          contains(RegExp('${mockAlbums.length} \\w+')),
+          inCounter(RegExp('^${mockAlbums.length} album')),
+          findsOneWidget,
         );
       },
     );
 
     testWidgets(
-      '- counts playlists alongside albums',
+      '- counts albums and lists playlists',
       (widgetTester) async {
         await widgetTester.pumpWidget(
           getWidgetUT(albums: [mockAlbum], playlists: [mockPlaylist]),
         );
         await widgetTester.pump(Duration.zero);
-        expect(
-          widgetTester.widget<Text>(find.byKey(keys.counterText)).data,
-          '1 album • 1 playlist',
-        );
+        expect(inCounter('1 album'), findsOneWidget);
+        expect(find.byType(DownloadedPlaylistView), findsOneWidget);
       },
     );
   });

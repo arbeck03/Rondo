@@ -9,9 +9,9 @@ Read this first after losing context. The brief is `docs/v2-brief.md`; the board
 - [x] 3 Library, playlists, artist, album
 - [x] 4 Search and music I don't own
 - [x] 5 First run and Octo
-- [ ] 6 Settings, states, tablet, widgets (only the widgets are left; they need what Home works out)
+- [x] 6 Settings, states, tablet, widgets
 - [x] 7 Home
-- [ ] 8 On this phone and library check-up
+- [x] 8 On this phone and library check-up
 
 ## Baseline (commit 34ea431, before any change)
 
@@ -182,6 +182,10 @@ Every entry of `ContextMenuEntry` stays. Drawn rows come first, the others below
 - With one server address the text leaves out "at home or away".
 - Tablet: the queue panel is off until Queue is tapped, and only where it fits. Smaller tablets get a narrow rail. Shuffle, repeat, like and the sleep timer moved from the bar to the full player, which starts with lyrics if there are any, else the queue.
 
+- Widgets: built and unit tested, but never seen on a real phone. The player widget is black like the board, no longer coloured by the cover. Shuffle, repeat and like show only where they fit.
+- Widgets: the ring shows the place in the album; a tap is play or pause. "Comes back" shows one album a day, written seven days ahead. A tap on "Left halfway" goes on playing. The lists are refreshed only when such a widget is placed.
+- The notification is drawn by Android, so nothing changed there.
+
 ### Phase 7
 
 - Comes back: made once a day and then kept; up to two albums that go with today's listening join when there is something to go by. A single (under 4 songs) never comes back. A replaced file gets a new id, so its old plays are matched by artist and title. "A year ago today" is only said on the day itself, else "A year ago this week". "Bought, never finished" became "Never finished": Rondo doesn't know what was bought. Seasons turn around in southern countries, by the phone's region.
@@ -194,6 +198,21 @@ Every entry of `ContextMenuEntry` stays. Drawn rows come first, the others below
 - Journal: hours are the added lengths of the played songs. Week and Month use the ring of Your year. The ListenBrainz page opens from the bottom of it. Pick a day uses the calendar of the system.
 - Your year: "Hear them" plays the unopened albums. The picture is shared through the package that is already in the app.
 - Play buttons on covers lost their circle.
+
+### Phase 8
+
+- What Rondo saves by itself is remembered in the settings file of the phone, not in the database, so there is no migration. For each album it remembers which songs it brought, and only those are ever deleted. Songs that were there before, and songs a saved playlist needs, stay.
+- "Home again" means: on Wi-Fi at the server's home address, after being gone at least 2 hours (train), 9 hours (flight), 40 hours (weekend) or 4 days (longer). When Rondo can't tell, the bag stays, and "Remove it now" is on the page.
+- An album Rondo saved can be kept with "Keep it for good" (long press). One deleted by hand doesn't come back by itself.
+- "Albums I'm in the middle of" keeps at most ten. Switching it off only stops new ones.
+- "New favourites" starts with what is liked after switching it on. These never go by themselves.
+- "Never use more than" counts saved songs and recent listening, and holds for every way of saving. At least 500 MB of the phone always stays free.
+- Saving lists what is arriving first and what is done last; the board has it the other way round. The time left only shows once it can be measured.
+- On this phone also lists all saved songs below the albums, so nothing of the old page is lost. "Other apps" and free space come from Android.
+- The check-up reads the library Rondo already has and asks the server for one small cover at a time. Answers are kept, so the next one only asks about new albums.
+- Gaps: only albums with at least three songs count, and only numbers below the highest one. The same album twice needs the exact same name, so a deluxe edition isn't a double.
+- "Skip" in the cover list means that album isn't offered again.
+- Left out: "Where" (choosing a storage place; Rondo has one place), "Use a photo" for covers (needs a new package).
 
 ## Left out
 
@@ -272,12 +291,12 @@ Ticked when built and compared with its board.
 - [x] `Get` (look): Get an album
 - [x] `OnTheWay` (new): On the way
 - [x] `GetNone` (look): Get an album, problems
-- [ ] `Offline` (look): On this phone
-- [ ] `Pack` (new): Pack for a trip
-- [ ] `Saving` (look): Saving to the phone
-- [ ] `SaveRules` (new): What gets saved
-- [ ] `RemoveSave` (look): Remove from phone
-- [ ] `OfflineNone` (look): Nothing saved yet
+- [x] `Offline` (look): On this phone
+- [x] `Pack` (new): Pack for a trip
+- [x] `Saving` (look): Saving to the phone
+- [x] `SaveRules` (new): What gets saved
+- [x] `RemoveSave` (look): Remove from phone
+- [x] `OfflineNone` (look): Nothing saved yet
 - [x] `Welcome` (look): Welcome
 - [x] `Address` (look): Where is your server?
 - [x] `AddressError` (look): Address, no answer
@@ -303,8 +322,8 @@ Ticked when built and compared with its board.
 - [x] `OctoSet` (look): Octo settings
 - [x] `Connect` (look): Connect a service
 - [x] `Privacy` (new): Who Rondo talks to
-- [ ] `Health` (new): Library check-up
-- [ ] `HealthFix` (new): Check-up, missing covers
+- [x] `Health` (new): Library check-up
+- [x] `HealthFix` (new): Check-up, missing covers
 - [x] `About` (look): About
 - [x] `Loading` (look): Loading, no spinner
 - [x] `NoServerNow` (look): Server unreachable
@@ -313,5 +332,5 @@ Ticked when built and compared with its board.
 - [x] `Notices` (look): Notices and undo
 - [x] `TabletHome` (look): Tablet, Home
 - [x] `TabletNow` (look): Tablet, player
-- [ ] `Widgets` (new): Home screen widgets and notification
+- [x] `Widgets` (new): Home screen widgets and notification
 

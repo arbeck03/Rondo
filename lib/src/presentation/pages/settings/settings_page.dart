@@ -86,6 +86,7 @@ List<(String, SettingsSection)> settingsIndex(S s) => [
         s.covers,
         s.clearRecentListening,
         s.clearCovers,
+        s.neverMoreThan,
       ],
     ),
     (
@@ -287,6 +288,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       highlighted: pane && section == _selected,
                       onTap: () => _open(section, pane: pane),
                     ),
+                SettingsTile(
+                  icon: RondoIcons.checkCircle,
+                  title: s.checkUp,
+                  subtitle: s.checkUpSummary,
+                  onTap: () => context.pushNamed(Routes.health.name),
+                ),
               ] else
                 ..._found(s, query, pane: pane),
             ],
@@ -301,8 +308,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       for (final (name, section) in settingsIndex(s))
         if (name.toLowerCase().contains(query)) (name, section),
     ];
+    final checkUp = s.checkUp.toLowerCase().contains(query);
     return [
-      if (found.isEmpty)
+      if (checkUp)
+        SettingsTile(
+          title: s.checkUp,
+          onTap: () => context.pushNamed(Routes.health.name),
+        ),
+      if (found.isEmpty && !checkUp)
         Padding(
           padding: const EdgeInsets.all(20),
           child: Text(

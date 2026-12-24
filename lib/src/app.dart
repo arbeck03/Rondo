@@ -15,6 +15,7 @@ import 'package:jplayer/src/core/platform/app_icon.dart';
 import 'package:jplayer/src/core/platform/widget_tap.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
+import 'package:jplayer/src/domain/providers/auto_save_provider.dart';
 import 'package:jplayer/src/domain/providers/cast_failure_provider.dart';
 import 'package:jplayer/src/domain/providers/current_day_provider.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
@@ -214,6 +215,18 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
                       path: Routes.downloads.path,
                       name: Routes.downloads.name,
                       pageBuilder: widget.screenFactory.downloadsPage,
+                      routes: [
+                        GoRoute(
+                          path: Routes.pack.path,
+                          name: Routes.pack.name,
+                          pageBuilder: widget.screenFactory.packPage,
+                        ),
+                        GoRoute(
+                          path: Routes.saving.path,
+                          name: Routes.saving.name,
+                          pageBuilder: widget.screenFactory.savingPage,
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -312,6 +325,8 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
         page(Routes.settingsSection, screens.settingsSectionPage),
         page(Routes.palette, screens.palettePage),
         page(Routes.queueCache, screens.queueCachePage),
+        page(Routes.health, screens.checkUpPage),
+        page(Routes.healthList, screens.checkUpListPage),
         page(Routes.tasteProfile, screens.tasteProfilePage),
         page(Routes.devQueues, screens.devQueuesPage),
       ],
@@ -340,6 +355,15 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       ..listen(recommenderProvider, (_, _) {})
       ..listen(downloadSyncProvider, (_, _) {})
       ..listen(saveLaterProvider, (_, _) {})
+      ..listen(autoSaverProvider, (_, _) {})
+      ..listen(homeAgainProvider, (_, count) {
+        final context = _rootNavigatorKey.currentContext;
+        if (count == null || context == null) return;
+        final s = S.of(context);
+        _scaffoldMessengerKey.currentState?.showSnackBar(
+          SnackBar(content: Text(s.homeAgain(s.albumCount(count)))),
+        );
+      })
       ..listen(smartPlaylistPrefetchProvider, (_, _) {})
       ..listen(onTheWayResumeProvider, (_, _) {})
       ..listen(downloadProblemProvider, (previous, next) {

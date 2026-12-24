@@ -1,5 +1,9 @@
 import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/src/core/library/check_up.dart';
+import 'package:jplayer/src/presentation/pages/saved/pack_page.dart';
+import 'package:jplayer/src/presentation/pages/saved/saving_page.dart';
+import 'package:jplayer/src/presentation/pages/settings/check_up_page.dart';
 import 'package:jplayer/src/domain/models/models.dart' hide LibraryPage;
 import 'package:jplayer/src/presentation/pages/pages.dart';
 import 'package:optional_features/catalog.dart';
@@ -145,6 +149,45 @@ class ScreenFactory {
     return CupertinoPage(
       key: _pageKey(router, 'mix', mix.id),
       child: InstantMixPage(mix: mix),
+    );
+  }
+
+  Page<void> packPage(
+    BuildContext context,
+    GoRouterState router,
+  ) {
+    return const CupertinoPage(
+      child: PackPage(),
+    );
+  }
+
+  Page<void> savingPage(
+    BuildContext context,
+    GoRouterState router,
+  ) {
+    return const CupertinoPage(
+      child: SavingPage(),
+    );
+  }
+
+  Page<void> checkUpPage(
+    BuildContext context,
+    GoRouterState router,
+  ) {
+    return const CupertinoPage(
+      child: CheckUpPage(),
+    );
+  }
+
+  Page<void> checkUpListPage(
+    BuildContext context,
+    GoRouterState router,
+  ) {
+    final kind =
+        (router.extra as Map?)?['kind'] as CheckUpKind? ?? CheckUpKind.cover;
+    return CupertinoPage(
+      key: ValueKey(kind),
+      child: CheckUpListPage(kind: kind),
     );
   }
 

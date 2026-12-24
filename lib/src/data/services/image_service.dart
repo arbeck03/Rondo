@@ -17,15 +17,20 @@ class ImageService {
     required MediaServerClient Function() client,
     BaseCacheManager Function()? cacheManager,
     File? Function(String itemId)? customCover,
+    File? Function(String albumId)? chosenCover,
     Future<Uri?> Function(LibraryItem item)? coverLookup,
   }) : _client = client,
        _cacheManager = cacheManager,
        _customCover = customCover,
+       _chosenCover = chosenCover,
        _coverLookup = coverLookup;
 
   final MediaServerClient Function() _client;
   final BaseCacheManager Function()? _cacheManager;
   final File? Function(String itemId)? _customCover;
+
+  /// A cover picked in the check-up for an album without one.
+  final File? Function(String albumId)? _chosenCover;
 
   /// Finds a cover elsewhere (Deezer) for an album or song whose server cover
   /// is missing or shared.
@@ -94,6 +99,10 @@ class ImageService {
     }
     final cover = UserPlaylist.of(item.id)?.cover;
     if (cover != null) return assetUri(cover);
+    if (item.kind == ItemKind.album || item.kind == ItemKind.song) {
+      final chosen = _chosenCover?.call(item.albumId ?? item.id);
+      if (chosen != null) return chosen.uri;
+    }
     final downloaded = DownloadPaths.coverFile(item.albumId ?? item.id);
     if (downloaded != null) return downloaded.uri;
     if (!item.images.hasCover) return null;
