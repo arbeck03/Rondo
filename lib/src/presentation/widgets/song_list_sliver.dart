@@ -25,6 +25,7 @@ class SongListSliver extends ConsumerStatefulWidget {
     this.subtitleOf,
     this.trailingOf,
     this.showMore = true,
+    this.compact = false,
     super.key,
   });
 
@@ -44,6 +45,9 @@ class SongListSliver extends ConsumerStatefulWidget {
 
   /// False: no ⋯ button; the menu opens by holding a song.
   final bool showMore;
+
+  /// See [SongRowView.compact].
+  final bool compact;
 
   /// Says something else under a title than the artist.
   final String? Function(LibraryItem song)? subtitleOf;
@@ -143,6 +147,7 @@ class _SongListSliverState extends ConsumerState<SongListSliver> {
     showAlbum: widget.showAlbum,
     showCover: widget.showCover,
     showMore: widget.showMore,
+    compact: widget.compact,
     subtitleOverride: widget.subtitleOf?.call(song),
     trailing: widget.trailingOf?.call(song),
     edgePadding: widget.edgePadding,

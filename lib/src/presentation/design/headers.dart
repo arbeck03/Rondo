@@ -158,6 +158,7 @@ class SectionHeader extends StatelessWidget {
     this.trailing,
     this.horizontalPadding = 20,
     this.topMargin = 18,
+    this.minHeight = 48,
     super.key,
   });
 
@@ -172,6 +173,9 @@ class SectionHeader extends StatelessWidget {
   final double horizontalPadding;
   final double topMargin;
 
+  /// The height of the line; it grows with larger text.
+  final double minHeight;
+
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
@@ -180,7 +184,7 @@ class SectionHeader extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.fromLTRB(horizontalPadding, topMargin, end, 0),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: BoxConstraints(minHeight: minHeight),
         child: Row(
           children: [
             Expanded(

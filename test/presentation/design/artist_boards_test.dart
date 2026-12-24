@@ -22,6 +22,7 @@ import 'package:jplayer/src/presentation/pages/artist/mobile_artist_page.dart';
 import 'package:jplayer/src/presentation/pages/favourite_songs_page.dart';
 import 'package:jplayer/src/presentation/pages/favourites_page.dart';
 import 'package:jplayer/src/presentation/pages/genre_albums_page.dart';
+import 'package:jplayer/src/presentation/widgets/song_row_view.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'board_library.dart';
@@ -60,8 +61,19 @@ void main() {
   ];
   final artistSongs = [
     boardSong('Harbour Lights', 'Marlow Vance', plays: 74, loved: true),
-    boardSong('Undersea', 'Marlow Vance', plays: 30),
-    boardSong('Cold Quay', 'Marlow Vance', plays: 21, loved: true),
+    boardSong('Undersea', 'Marlow Vance', plays: 30).copyWith(
+      artists: const [
+        ArtistRef(id: 'artist-Marlow Vance', name: 'Marlow Vance'),
+        ArtistRef(id: 'artist-Sela North', name: 'Sela North'),
+        ArtistRef(id: 'artist-Juno Pale', name: 'Juno Pale'),
+      ],
+    ),
+    boardSong(
+      'Cold Quay and Everything That Was Left There',
+      'Marlow Vance',
+      plays: 21,
+      loved: true,
+    ),
     boardSong('Breakwater', 'Marlow Vance'),
   ];
   CatalogArtist similar(String name) =>
@@ -223,6 +235,42 @@ void main() {
     expect(find.text('You play these most'), findsOneWidget);
     expect(find.text('Breakwater'), findsNothing);
     await boardGolden(tester, 'artist_below');
+  });
+
+  testWidgets('ArtistSongs: rows of 52 under a heading of 44', (tester) async {
+    await pumpBoard(
+      tester,
+      MobileArtistPage(artist: artist),
+      client: artistClient(),
+      overrides: artistOverrides,
+      size: const Size(411, 2000),
+    );
+    final rows = find.byType(SongRowView);
+    expect(rows, findsNWidgets(3));
+    for (var i = 0; i < 3; i++) {
+      expect(tester.getSize(rows.at(i)).height, 52);
+    }
+    expect(
+      tester.getTopLeft(rows.at(1)).dy,
+      tester.getBottomLeft(rows.first).dy,
+    );
+    final heading = find.widgetWithText(SectionHeader, 'You play these most');
+    expect(
+      tester.getTopLeft(rows.first).dy,
+      tester.getBottomLeft(heading).dy,
+    );
+    expect(tester.getSize(heading).height, 14 + 44);
+    // The guests come from the song, and without any there is one name.
+    expect(find.text('Marlow Vance, Sela North, Juno Pale'), findsOneWidget);
+    expect(
+      find.descendant(of: rows.first, matching: find.text('Marlow Vance')),
+      findsOneWidget,
+    );
+    final more = find.descendant(
+      of: rows.first,
+      matching: find.byType(IconButton),
+    );
+    expect(tester.getSize(more.last), const Size(48, 48));
   });
 
   testWidgets('Artist at 200% text, light', (tester) async {

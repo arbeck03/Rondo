@@ -40,6 +40,7 @@ class SongRowView extends ConsumerWidget {
     this.testKeys,
     this.subtitleOverride,
     this.showMore = true,
+    this.compact = false,
     super.key,
   });
 
@@ -48,6 +49,11 @@ class SongRowView extends ConsumerWidget {
 
   /// False: no ⋯ button; the menu opens by holding the row.
   final bool showMore;
+
+  /// The rows of `ArtistSongs`: [compactHeight] high, the number in a column
+  /// of 20 px, and the download mark on the right instead of before the
+  /// artists.
+  final bool compact;
 
   final LibraryItem song;
   final bool isPlaying;
@@ -75,6 +81,8 @@ class SongRowView extends ConsumerWidget {
 
   /// A row with a number and only the title: an artist's most played.
   static const double numberedHeight = 54;
+
+  static const double compactHeight = 52;
 
   /// "4:08", "1:02:10".
   String get formattedDuration {
@@ -137,10 +145,12 @@ class SongRowView extends ConsumerWidget {
       song.name,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: (cover ? RondoText.rowTitle : RondoText.menuRow).copyWith(
-        color: titleColor,
-      ),
+      style: (cover || compact ? RondoText.rowTitle : RondoText.menuRow)
+          .copyWith(color: titleColor),
     );
+    // The ⋯ button is 48 px high, which leaves this much of a compact row.
+    final vertical = compact ? 2.0 : 4.0;
+    final badgesInSubtitle = subtitle.isNotEmpty && !compact;
 
     return GestureDetector(
       onLongPress: optionsBuilder != null ? openMenu : null,
@@ -152,17 +162,23 @@ class SongRowView extends ConsumerWidget {
             )
           : null,
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: cover ? height : numberedHeight),
+        constraints: BoxConstraints(
+          minHeight: compact
+              ? compactHeight
+              : cover
+              ? height
+              : numberedHeight,
+        ),
         child: SimpleListTile(
           onTap: onTap != null ? () => onTap!(song) : null,
           hoverColor: p.text.withValues(alpha: 0.06),
           padding: EdgeInsets.fromLTRB(
             horizontal,
-            4,
+            vertical,
             optionsBuilder != null && showMore
                 ? (horizontal - 12).clamp(0, double.infinity)
                 : horizontal,
-            4,
+            vertical,
           ),
           leading: !numbered && !cover
               ? null
@@ -171,7 +187,9 @@ class SongRowView extends ConsumerWidget {
                   children: [
                     if (numbered)
                       ConstrainedBox(
-                        constraints: const BoxConstraints(minWidth: 22),
+                        constraints: BoxConstraints(
+                          minWidth: compact ? 20 : 22,
+                        ),
                         child: isPlaying
                             ? RondoIcon(
                                 RondoIcons.chart,
@@ -193,7 +211,7 @@ class SongRowView extends ConsumerWidget {
                       CoverArt(size: 46, radius: 8, image: _coverImage(ref)),
                   ],
                 ),
-          leadingToTitle: 14,
+          leadingToTitle: compact ? 12 : 14,
           title: Row(
             children: [
               Flexible(child: titleText),
@@ -211,7 +229,7 @@ class SongRowView extends ConsumerWidget {
               ? null
               : Row(
                   children: [
-                    ...badges,
+                    if (badgesInSubtitle) ...badges,
                     Flexible(
                       child: Text(
                         subtitle,
@@ -225,7 +243,7 @@ class SongRowView extends ConsumerWidget {
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (subtitle.isEmpty) ...badges,
+              if (!badgesInSubtitle) ...badges,
               if ((numbered && !cover) ||
                   (cover && !showMore && trailing == null)) ...[
                 if (song.userData.isFavorite)

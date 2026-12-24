@@ -650,14 +650,20 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
     ]..sort((a, b) => b.userData.playCount.compareTo(a.userData.playCount));
     if (played.isEmpty) return const [];
     return [
-      SliverToBoxAdapter(child: SectionHeader(S.of(context).youPlayTheseMost)),
+      SliverToBoxAdapter(
+        child: SectionHeader(
+          S.of(context).youPlayTheseMost,
+          topMargin: 14,
+          minHeight: 44,
+        ),
+      ),
       SongListSliver(
         songs: played,
         limit: _songsShown,
         queue: played,
         showPosition: true,
         showCover: false,
-        subtitleOf: (_) => '',
+        compact: true,
         edgePadding: 20,
         onItemUpdated: (_) =>
             ref.invalidate(artistSongsProvider(widget.artist.id)),
