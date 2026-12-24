@@ -93,16 +93,10 @@ class AppUpdateBanner extends ConsumerWidget {
         title: update.phase == UpdatePhase.downloading
             ? s.downloadingVersion(release.version)
             : s.versionReady(release.version),
+        message: release.sizeLabel,
         actions: [
-          if (!update.busy)
-            (
-              label: s.later,
-              onTap: () => unawaited(
-                ref.read(appUpdateProvider.notifier).dismiss(),
-              ),
-            ),
           (
-            label: update.busy ? s.showIt : s.updateIt,
+            label: update.busy ? s.showIt : s.look2,
             onTap: () => unawaited(showAppUpdateSheet(context, ref)),
           ),
         ],

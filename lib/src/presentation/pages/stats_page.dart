@@ -18,10 +18,12 @@ import 'package:jplayer/src/domain/providers/listening_time_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/listenbrainz_connect_form.dart';
-import 'package:jplayer/src/presentation/widgets/service_sheet.dart';
 import 'package:jplayer/src/presentation/widgets/scrollable_page_scaffold.dart';
+import 'package:jplayer/src/presentation/widgets/service_sheet.dart';
+import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -372,9 +374,12 @@ class _StatsPageState extends ConsumerState<StatsPage> {
       skipLoadingOnRefresh: false,
       loading: () => [
         fill(
-          Center(
-            child: CircularProgressIndicator(
-              color: AppPalette.from(context).accent,
+          Align(
+            alignment: Alignment.topCenter,
+            child: SongRowsShimmer(
+              device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
+              count: 6,
+              edgePadding: 20,
             ),
           ),
         ),

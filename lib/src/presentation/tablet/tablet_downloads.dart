@@ -10,6 +10,7 @@ import 'package:jplayer/src/presentation/pages/artist/artist_parts.dart';
 import 'package:jplayer/src/presentation/pages/queue_cache_page.dart';
 import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
@@ -106,9 +107,9 @@ class _TabletDownloadsState extends ConsumerState<TabletDownloads> {
               child: widget.counter,
             ),
             if (loading)
-              const Padding(
-                padding: EdgeInsets.all(32),
-                child: Center(child: CircularProgressIndicator()),
+              SongRowsShimmer(
+                device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
+                count: 6,
               )
             else if (collections.isEmpty && songs.isEmpty)
               const SizedBox(

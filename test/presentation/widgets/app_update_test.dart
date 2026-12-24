@@ -75,10 +75,16 @@ void main() {
   ) async {
     final updates = await pump(tester, available, const AppUpdateBanner());
     expect(find.text('Rondo 1.3.0 is ready'), findsOneWidget);
-    await tester.tap(find.text('Update'));
+    await tester.tap(find.text('Look'));
     await tester.pumpAndSettle();
     expect(find.byType(AppUpdateSheet), findsOneWidget);
-    expect(find.textContaining('31 MB'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppUpdateSheet),
+        matching: find.textContaining('31 MB'),
+      ),
+      findsOneWidget,
+    );
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/app_update_sheet.png'),
@@ -87,8 +93,10 @@ void main() {
     expect(updates.installs, 1);
   });
 
-  testWidgets('Later closes the banner', (tester) async {
+  testWidgets('Later in the sheet closes the banner', (tester) async {
     final updates = await pump(tester, available, const AppUpdateBanner());
+    await tester.tap(find.text('Look'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Later'));
     expect(updates.dismissals, 1);
   });

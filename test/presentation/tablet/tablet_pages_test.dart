@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:jplayer/main.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
@@ -317,8 +319,14 @@ void main() {
   });
 
   testWidgets('Settings: sections left, the open one right', (tester) async {
+    appInfo = PackageInfo(
+      appName: 'Rondo',
+      packageName: 'org.arbeck03.rondo',
+      version: '1.3',
+      buildNumber: '400',
+    );
     await pumpPage(tester, const SettingsPage(), selected: 3);
-    await tester.tap(find.text('Player'));
+    await tester.tap(find.text('Sound'));
     await tester.pump(const Duration(milliseconds: 300));
     await expectLater(
       find.byType(MaterialApp),

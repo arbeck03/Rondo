@@ -64,9 +64,9 @@ void main() {
 
     expect(find.text('Is this your server?'), findsOneWidget);
     expect(find.text('A1:B2:C3'), findsOneWidget);
-    expect(find.text('Expires'), findsOneWidget);
+    expect(find.text('Valid until'), findsOneWidget);
     expect(find.text(shortDate(notExpired)), findsOneWidget);
-    expect(find.textContaining('self-signed certificate'), findsOneWidget);
+    expect(find.textContaining('signed its own certificate'), findsOneWidget);
   });
 
   testWidgets('marks an expired certificate', (tester) async {

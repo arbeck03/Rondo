@@ -1,11 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/src/core/enums/enums.dart';
-import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/storages/queue_cache_database.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/queue_cache_report_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/pages/settings/storage_settings.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 
 class QueueCachePage extends ConsumerWidget {
   const QueueCachePage({super.key});
@@ -30,157 +36,139 @@ class QueueCachePage extends ConsumerWidget {
     return '${elapsed.inDays}d ago';
   }
 
-  Future<void> _purge(WidgetRef ref) async {
-    await ref.read(queueCacheServiceProvider).purge();
-    ref.invalidate(queueCacheReportProvider);
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
+    final s = S.of(context);
+    final p = AppPalette.from(context);
     final limit = ref.watch(forwardCacheLimitProvider);
     final report = ref.watch(queueCacheReportProvider);
     final playback = ref.watch(playbackProvider);
-    final queueIds = {for (final song in playback.songs) song.id};
     final playingIndex = playback.currentMediaIndex;
     final playingId = playingIndex != null
         ? playback.songs.elementAtOrNull(playingIndex)?.id
         : null;
-
+    final entries = report.valueOrNull;
+    final used = entries?.fold(0, (sum, e) => sum + e.sizeInBytes) ?? 0;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Queue cache'),
-        actions: [
-          IconButton(
-            onPressed: () => ref.invalidate(queueCacheReportProvider),
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
-          ),
-          IconButton(
-            onPressed: () => _purge(ref),
-            icon: const Icon(Icons.delete_outline),
-            tooltip: 'Purge cache',
-          ),
-        ],
-      ),
-      body: report.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('$error')),
-        data: (entries) {
-          final used = entries.fold(0, (sum, e) => sum + e.sizeInBytes);
-          final missing = entries.where((e) => !e.onDisk).length;
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _summary(
-                theme: theme,
-                limit: limit,
-                used: used,
-                count: entries.length,
-                missing: missing,
-                queued: entries
-                    .where((e) => queueIds.contains(e.item.id))
-                    .length,
-              ),
-              const Divider(height: 1),
-              if (entries.isEmpty)
-                Expanded(
-                  child: Center(
-                    child: Text(
-                      limit.isEnabled ? 'Nothing cached yet' : 'Caching is off',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ),
-                )
-              else
-                Expanded(
-                  child: ListView.separated(
-                    itemCount: entries.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (context, index) => _entryTile(
-                      theme: theme,
-                      entry: entries[index],
-                      inQueue: queueIds.contains(entries[index].item.id),
-                      isPlaying: entries[index].item.id == playingId,
-                    ),
-                  ),
+      backgroundColor: p.background,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            BackHeader(
+              title: s.queueCache,
+              actions: [
+                RondoIconButton(
+                  icon: RondoIcons.refresh,
+                  label: s.refreshLabel,
+                  onPressed: () => ref.invalidate(queueCacheReportProvider),
                 ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _summary({
-    required ThemeData theme,
-    required ForwardCacheLimit limit,
-    required int used,
-    required int count,
-    required int missing,
-    required int queued,
-  }) {
-    final capacity = limit.isEnabled
-        ? '${formatBytes(used)} of ${formatBytes(limit.bytes)}'
-        : '${formatBytes(used)} (limit off)';
-
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(capacity, style: theme.textTheme.titleMedium),
-          const SizedBox(height: 8),
-          if (limit.isEnabled)
-            LinearProgressIndicator(
-              value: (used / limit.bytes).clamp(0.0, 1.0),
-              minHeight: 6,
+              ],
             ),
-          const SizedBox(height: 12),
-          Text(
-            '$count cached · $queued in this queue'
-            '${missing > 0 ? ' · $missing missing on disk' : ''}',
-            style: theme.textTheme.bodySmall,
-          ),
-        ],
+            Expanded(
+              child: CustomScrollView(
+                slivers: [
+                  if (entries != null)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 4, 8, 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                [
+                                  limit.isEnabled
+                                      ? s.keptOfLimit(
+                                          formatBytes(used),
+                                          formatBytes(limit.bytes),
+                                        )
+                                      : s.keptOff(formatBytes(used)),
+                                  s.keptSongs(entries.length),
+                                ].join(' · '),
+                                style: RondoText.caption.copyWith(
+                                  color: p.muted,
+                                ),
+                              ),
+                            ),
+                            if (entries.isNotEmpty)
+                              TextAction(
+                                label: s.clearKept,
+                                onPressed: () =>
+                                    unawaited(confirmClearRecent(context, ref)),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  if (entries == null)
+                    SliverToBoxAdapter(
+                      child: report.hasError
+                          ? StateMessage(
+                              icon: RondoIcons.warning,
+                              title: s.pageDidntLoad,
+                              isError: true,
+                              actionLabel: s.tryAgain,
+                              onAction: () =>
+                                  ref.invalidate(queueCacheReportProvider),
+                            )
+                          : SongRowsShimmer(
+                              device: DeviceType.fromScreenSize(
+                                MediaQuery.sizeOf(context),
+                              ),
+                              count: 7,
+                              edgePadding: 20,
+                            ),
+                    )
+                  else if (entries.isEmpty)
+                    SliverToBoxAdapter(
+                      child: StateMessage(
+                        icon: RondoIcons.clock,
+                        title: s.nothingKept,
+                        message: s.nothingKeptText,
+                      ),
+                    )
+                  else
+                    SliverList.builder(
+                      itemCount: entries.length,
+                      itemBuilder: (context, index) => _row(
+                        s,
+                        p,
+                        entries[index],
+                        isPlaying: entries[index].item.id == playingId,
+                      ),
+                    ),
+                  const SliverBarInset(),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _entryTile({
-    required ThemeData theme,
-    required CacheDetail entry,
-    required bool inQueue,
+  Widget _row(
+    S s,
+    AppPalette p,
+    CacheDetail entry, {
     required bool isPlaying,
-  }) {
-    final subtitle = [
-      formatBytes(entry.sizeInBytes),
-      'used ${formatAge(entry.lastUsedDate)}',
-      if (!entry.onDisk) 'FILE MISSING',
-    ].join(' · ');
-
-    return ListTile(
-      dense: true,
-      leading: Icon(
-        isPlaying
-            ? Icons.play_arrow
-            : entry.onDisk
-            ? Icons.offline_pin_outlined
-            : Icons.error_outline,
-        color: entry.onDisk
-            ? (isPlaying ? theme.colorScheme.primary : null)
-            : theme.colorScheme.error,
+  }) => ConstrainedBox(
+    constraints: const BoxConstraints(minHeight: 60),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      child: TitleLines(
+        title: entry.item.name,
+        titleStyle: RondoText.rowTitle.copyWith(
+          color: isPlaying ? p.accent : p.text,
+        ),
+        subtitle: entry.onDisk
+            ? s.playedWhen(
+                formatBytes(entry.sizeInBytes),
+                formatAge(entry.lastUsedDate),
+              )
+            : s.fileGone,
       ),
-      title: Text(
-        entry.item.name,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: Text(subtitle, style: theme.textTheme.bodySmall),
-      trailing: inQueue
-          ? Text('queue', style: theme.textTheme.labelSmall)
-          : null,
-    );
-  }
+    ),
+  );
 }

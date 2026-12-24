@@ -23,7 +23,6 @@ import 'package:jplayer/src/presentation/widgets/new_playlist_sheets.dart';
 import 'package:jplayer/src/presentation/widgets/sort_view_sheet.dart';
 import 'package:jplayer/src/presentation/widgets/wall_cover.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
@@ -566,21 +565,10 @@ class _BrowsePageState extends ConsumerState<BrowsePage> {
       ],
       error: (error, stackTrace) => [
         SliverToBoxAdapter(
-          child: ref.watch(isOfflineProvider)
-              ? Padding(
-                  padding: EdgeInsets.symmetric(horizontal: _edge),
-                  child: OfflineNotice(
-                    message: S.of(context).offlineLibrary,
-                    showDownloadsLink: true,
-                  ),
-                )
-              : StateMessage(
-                  icon: RondoIcons.cloudOff,
-                  title: S.of(context).loadFailed,
-                  message: S.of(context).loadFailedHint,
-                  actionLabel: S.of(context).tryAgain,
-                  onAction: () => ref.invalidate(itemListProvider(view)),
-                ),
+          child: LoadTrouble(
+            edge: _edge,
+            onRetry: () => ref.invalidate(itemListProvider(view)),
+          ),
         ),
       ],
       loading: () => [

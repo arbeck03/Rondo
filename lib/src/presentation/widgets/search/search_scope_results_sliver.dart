@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/offline_notice.dart';
+import 'package:jplayer/src/presentation/widgets/load_trouble.dart';
 import 'package:jplayer/src/presentation/widgets/search/search_filter_bar.dart';
 import 'package:jplayer/src/presentation/widgets/search_results_sliver.dart';
 import 'package:jplayer/src/presentation/widgets/search_songs_sliver.dart';
@@ -30,10 +29,7 @@ class SearchScopeResultsSliver extends ConsumerWidget {
     final device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
     if (ref.watch(isOfflineProvider)) {
       return SliverToBoxAdapter(
-        child: OfflineNotice(
-          message: S.of(context).searchNeedsConnection,
-          showDownloadsLink: true,
-        ),
+        child: LoadTrouble(edge: 20),
       );
     }
 

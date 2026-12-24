@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/album_card_metrics.dart';
 import 'package:jplayer/src/presentation/widgets/album_view.dart';
@@ -20,8 +21,6 @@ class ShimmerBox extends StatefulWidget {
 
 class _ShimmerBoxState extends State<ShimmerBox>
     with SingleTickerProviderStateMixin {
-  static final _random = Random();
-
   late final AnimationController _controller = AnimationController(
     duration: const Duration(milliseconds: 1200),
     vsync: this,
@@ -33,10 +32,13 @@ class _ShimmerBoxState extends State<ShimmerBox>
   ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
 
   @override
-  void initState() {
-    super.initState();
-    _controller.value = _random.nextDouble();
-    unawaited(_controller.repeat(reverse: true));
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+    } else if (!_controller.isAnimating) {
+      unawaited(_controller.repeat(reverse: true));
+    }
   }
 
   @override
@@ -47,7 +49,7 @@ class _ShimmerBoxState extends State<ShimmerBox>
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onSurface;
+    final p = AppPalette.from(context);
     final radius = BorderRadius.circular(widget.radius);
 
     return SizedBox(
@@ -57,7 +59,7 @@ class _ShimmerBoxState extends State<ShimmerBox>
         animation: _pulse,
         builder: (context, child) => DecoratedBox(
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.16 * _pulse.value),
+            color: Color.lerp(p.background, p.surface, _pulse.value),
             borderRadius: radius,
           ),
         ),

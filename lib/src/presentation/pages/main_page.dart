@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/update/app_update.dart';
@@ -10,6 +11,7 @@ import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:jplayer/src/presentation/widgets/app_update.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:jplayer/src/providers/server_addresses_provider.dart';
 
 class MainPage extends ConsumerStatefulWidget {
@@ -71,17 +73,26 @@ class _MainPageState extends ConsumerState<MainPage> {
     final updateNotice = ref.watch(
       appUpdateProvider.select((update) => update.showBanner),
     );
-    final hasBanner =
-        isOffline || manualOffline || updateNotice || pluginNotice != null;
+    final signedOut = ref
+        .watch(accountsProvider)
+        .where(
+          (account) =>
+              account.needsReauth &&
+              account.serverId != ref.watch(currentServerIdProvider),
+        )
+        .firstOrNull;
     final banner = isOffline
         ? const OfflineBanner()
         : manualOffline
         ? const ManualOfflineBanner()
+        : signedOut != null
+        ? SignedOutBanner(account: signedOut)
         : updateNotice
         ? const AppUpdateBanner()
         : pluginNotice != null
         ? PluginNoticeBanner(notice: pluginNotice)
         : null;
+    final hasBanner = banner != null;
     final notice = banner == null
         ? null
         : SafeArea(

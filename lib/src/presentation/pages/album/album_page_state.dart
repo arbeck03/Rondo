@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/src/domain/providers/save_later_provider.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
@@ -550,10 +551,54 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       );
     }
 
-    return OfflineNotice(
-      message: ref.watch(isOfflineProvider)
-          ? S.of(context).albumNotSaved
-          : S.of(context).couldNotLoadAlbum,
+    return troubleBody();
+  }
+
+  /// Nothing of the album can be shown, not even its songs.
+  bool get inTrouble =>
+      songs.isEmpty &&
+      !isLoadingSongs &&
+      (loadFailed || ref.watch(isOfflineProvider));
+
+  /// `NotSaved` without a connection, else what went wrong.
+  Widget troubleBody() {
+    if (!ref.watch(isOfflineProvider)) {
+      return LoadTrouble(onRetry: () => unawaited(_getSongs(silent: false)));
+    }
+    final s = S.of(context);
+    final waits = ref.watch(saveLaterProvider).containsKey(album.id);
+    final later = ref.read(saveLaterProvider.notifier);
+    return PageState(
+      art: Opacity(
+        opacity: 0.55,
+        child: CoverArt(
+          size: 150,
+          radius: 14,
+          image: imageService.itemImageOrNull(album),
+        ),
+      ),
+      title: s.onYourServer,
+      message: waits
+          ? s.onYourServerWaiting(album.name)
+          : s.onYourServerText(album.name),
+      actions: [
+        if (waits)
+          SecondaryButton(
+            label: s.dontSave,
+            onPressed: () => unawaited(later.remove(album.id)),
+          )
+        else
+          PrimaryButton(
+            icon: RondoIcons.download,
+            label: s.saveWhenHome,
+            expand: false,
+            onPressed: () => unawaited(later.add(album)),
+          ),
+        SecondaryButton(
+          label: s.somethingElse,
+          onPressed: () => context.goNamed(Routes.downloads.name),
+        ),
+      ],
     );
   }
 

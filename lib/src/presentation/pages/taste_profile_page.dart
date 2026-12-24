@@ -2,10 +2,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/recommendations/recommender.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 
 /// What the recommender thinks the user likes: top artists, genre groups
 /// (one Daily Mix each), decades and songs held back after skips. Lets the
@@ -39,42 +42,57 @@ class TasteProfilePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = AppPalette.from(context);
+    final s = S.of(context);
     final recommender = ref.watch(recommenderProvider);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Your taste'),
-        actions: [
-          IconButton(
-            onPressed: () => _rebuild(ref),
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Rebuild',
-          ),
-        ],
-      ),
-      body: recommender.when(
-        loading: () => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 12,
-            children: [
-              const CircularProgressIndicator(),
-              Text(
-                'Reading your library and listening history…',
-                style: RondoText.caption.copyWith(color: p.muted),
+      backgroundColor: AppPalette.from(context).background,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            BackHeader(
+              title: s.yourTaste,
+              actions: [
+                RondoIconButton(
+                  icon: RondoIcons.refresh,
+                  label: s.rebuildTaste,
+                  onPressed: () => _rebuild(ref),
+                ),
+              ],
+            ),
+            Expanded(
+              child: recommender.when(
+                loading: () => Semantics(
+                  label: s.readingListening,
+                  child: SongRowsShimmer(
+                    device: DeviceType.fromScreenSize(
+                      MediaQuery.sizeOf(context),
+                    ),
+                    count: 7,
+                    edgePadding: 20,
+                  ),
+                ),
+                error: (error, _) => SingleChildScrollView(
+                  child: StateMessage(
+                    icon: RondoIcons.warning,
+                    title: s.tasteFailed,
+                    isError: true,
+                    actionLabel: s.tryAgain,
+                    onAction: () => _rebuild(ref),
+                  ),
+                ),
+                data: (recommender) => recommender == null
+                    ? StateMessage(
+                        icon: RondoIcons.chart,
+                        title: s.tasteOff,
+                        message: s.tasteOffText,
+                      )
+                    : _Profile(recommender),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-        error: (error, _) => _Message('Could not build your profile: $error'),
-        data: (recommender) {
-          if (recommender == null) {
-            return const _Message(
-              'Recommendations are off, or there is no library yet.',
-            );
-          }
-          return _Profile(recommender);
-        },
       ),
     );
   }
@@ -206,26 +224,6 @@ class _Note extends StatelessWidget {
       style: RondoText.caption.copyWith(
         color: AppPalette.from(context).muted,
         height: 1.4,
-      ),
-    ),
-  );
-}
-
-class _Message extends StatelessWidget {
-  const _Message(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
-      child: Text(
-        text,
-        textAlign: TextAlign.center,
-        style: RondoText.caption.copyWith(
-          color: AppPalette.from(context).muted,
-        ),
       ),
     ),
   );

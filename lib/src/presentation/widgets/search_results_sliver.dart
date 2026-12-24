@@ -12,7 +12,6 @@ import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
-import 'package:jplayer/src/domain/providers/search_words_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/length_label.dart';
@@ -20,13 +19,12 @@ import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/cover_mosaic.dart';
 import 'package:jplayer/src/presentation/widgets/item_row_view.dart';
-import 'package:jplayer/src/presentation/widgets/offline_notice.dart';
+import 'package:jplayer/src/presentation/widgets/load_trouble.dart';
 import 'package:jplayer/src/presentation/widgets/search/lyrics_results.dart';
 import 'package:jplayer/src/presentation/widgets/search/outside_library.dart';
 import 'package:jplayer/src/presentation/widgets/search/search_filter_bar.dart';
 import 'package:jplayer/src/presentation/widgets/search_songs_sliver.dart';
 import 'package:jplayer/src/presentation/widgets/shimmer.dart';
-import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_rules_sentence.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
@@ -57,10 +55,7 @@ class SearchResultsSliver extends ConsumerWidget {
         slivers: [
           if (lyrics.isNotEmpty) _lyrics(context, ref, lyrics),
           SliverToBoxAdapter(
-            child: OfflineNotice(
-              message: s.searchNeedsConnection,
-              showDownloadsLink: true,
-            ),
+            child: LoadTrouble(edge: 20),
           ),
         ],
       );

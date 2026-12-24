@@ -10374,6 +10374,318 @@ class S {
       args: [],
     );
   }
+
+  /// `Can’t reach your server`
+  String get cantReachServer {
+    return Intl.message(
+      'Can’t reach your server',
+      name: 'cantReachServer',
+      desc: 'Can’t reach your server',
+      args: [],
+    );
+  }
+
+  /// `It didn’t answer. Maybe it’s asleep, or you’re out of signal. What’s on this phone still plays.`
+  String get cantReachServerText {
+    return Intl.message(
+      'It didn’t answer. Maybe it’s asleep, or you’re out of signal. What’s on this phone still plays.',
+      name: 'cantReachServerText',
+      desc:
+          'It didn’t answer. Maybe it’s asleep, or you’re out of signal. What’s on this phone still plays.',
+      args: [],
+    );
+  }
+
+  /// `It didn’t answer at home or away. Maybe it’s asleep, or you’re out of signal. What’s on this phone still plays.`
+  String get cantReachServerTwoText {
+    return Intl.message(
+      'It didn’t answer at home or away. Maybe it’s asleep, or you’re out of signal. What’s on this phone still plays.',
+      name: 'cantReachServerTwoText',
+      desc:
+          'It didn’t answer at home or away. Maybe it’s asleep, or you’re out of signal. What’s on this phone still plays.',
+      args: [],
+    );
+  }
+
+  /// `Play what’s here`
+  String get playWhatsHere {
+    return Intl.message(
+      'Play what’s here',
+      name: 'playWhatsHere',
+      desc: 'Play what’s here',
+      args: [],
+    );
+  }
+
+  /// `That page didn’t load`
+  String get pageDidntLoad {
+    return Intl.message(
+      'That page didn’t load',
+      name: 'pageDidntLoad',
+      desc: 'That page didn’t load',
+      args: [],
+    );
+  }
+
+  /// `Your server answered, but not with something Rondo could read.`
+  String get pageDidntLoadText {
+    return Intl.message(
+      'Your server answered, but not with something Rondo could read.',
+      name: 'pageDidntLoadText',
+      desc: 'Your server answered, but not with something Rondo could read.',
+      args: [],
+    );
+  }
+
+  /// `This one is on your server`
+  String get onYourServer {
+    return Intl.message(
+      'This one is on your server',
+      name: 'onYourServer',
+      desc: 'This one is on your server',
+      args: [],
+    );
+  }
+
+  /// `You’re offline and {name} isn’t saved here. Rondo can save it the next time you’re home.`
+  String onYourServerText(String name) {
+    return Intl.message(
+      'You’re offline and $name isn’t saved here. Rondo can save it the next time you’re home.',
+      name: 'onYourServerText',
+      desc:
+          'You’re offline and {name} isn’t saved here. Rondo can save it the next time you’re home.',
+      args: [name],
+    );
+  }
+
+  /// `You’re offline and {name} isn’t saved here. Rondo saves it the next time you’re home.`
+  String onYourServerWaiting(String name) {
+    return Intl.message(
+      'You’re offline and $name isn’t saved here. Rondo saves it the next time you’re home.',
+      name: 'onYourServerWaiting',
+      desc:
+          'You’re offline and {name} isn’t saved here. Rondo saves it the next time you’re home.',
+      args: [name],
+    );
+  }
+
+  /// `Save when I’m home`
+  String get saveWhenHome {
+    return Intl.message(
+      'Save when I’m home',
+      name: 'saveWhenHome',
+      desc: 'Save when I’m home',
+      args: [],
+    );
+  }
+
+  /// `Don’t save it`
+  String get dontSave {
+    return Intl.message(
+      'Don’t save it',
+      name: 'dontSave',
+      desc: 'Don’t save it',
+      args: [],
+    );
+  }
+
+  /// `Something else`
+  String get somethingElse {
+    return Intl.message(
+      'Something else',
+      name: 'somethingElse',
+      desc: 'Something else',
+      args: [],
+    );
+  }
+
+  /// `Saving {name} now`
+  String savedForLater(String name) {
+    return Intl.message(
+      'Saving $name now',
+      name: 'savedForLater',
+      desc: 'An album that waited for a connection.',
+      args: [name],
+    );
+  }
+
+  /// `{name} wants your password again`
+  String wantsPasswordNotice(String name) {
+    return Intl.message(
+      '$name wants your password again',
+      name: 'wantsPasswordNotice',
+      desc: '{name} wants your password again',
+      args: [name],
+    );
+  }
+
+  /// `You were signed out there`
+  String get signedOutThere {
+    return Intl.message(
+      'You were signed out there',
+      name: 'signedOutThere',
+      desc: 'You were signed out there',
+      args: [],
+    );
+  }
+
+  /// `Look`
+  String get look2 {
+    return Intl.message('Look', name: 'look2', desc: 'Look', args: []);
+  }
+
+  /// `Reading your library and what you played`
+  String get readingListening {
+    return Intl.message(
+      'Reading your library and what you played',
+      name: 'readingListening',
+      desc: 'Reading your library and what you played',
+      args: [],
+    );
+  }
+
+  /// `{used}, and nothing new is kept`
+  String keptOff(String used) {
+    return Intl.message(
+      '$used, and nothing new is kept',
+      name: 'keptOff',
+      desc: '{used}, and nothing new is kept',
+      args: [used],
+    );
+  }
+
+  /// `{count, plural, =1{1 song} other{{count} songs}}`
+  String keptSongs(int count) {
+    return Intl.plural(
+      count,
+      one: '1 song',
+      other: '$count songs',
+      name: 'keptSongs',
+      desc: '{count, plural, =1{1 song} other{{count} songs}}',
+      args: [count],
+    );
+  }
+
+  /// `Nothing is kept yet`
+  String get nothingKept {
+    return Intl.message(
+      'Nothing is kept yet',
+      name: 'nothingKept',
+      desc: 'Nothing is kept yet',
+      args: [],
+    );
+  }
+
+  /// `Songs you played and the ones coming up are kept here, so they start without a connection.`
+  String get nothingKeptText {
+    return Intl.message(
+      'Songs you played and the ones coming up are kept here, so they start without a connection.',
+      name: 'nothingKeptText',
+      desc:
+          'Songs you played and the ones coming up are kept here, so they start without a connection.',
+      args: [],
+    );
+  }
+
+  /// `{size}, played {when}`
+  String playedWhen(String size, String when) {
+    return Intl.message(
+      '$size, played $when',
+      name: 'playedWhen',
+      desc: 'A song in the cache.',
+      args: [size, when],
+    );
+  }
+
+  /// `The file is gone`
+  String get fileGone {
+    return Intl.message(
+      'The file is gone',
+      name: 'fileGone',
+      desc: 'The file is gone',
+      args: [],
+    );
+  }
+
+  /// `{used} of {limit}`
+  String keptOfLimit(String used, String limit) {
+    return Intl.message(
+      '$used of $limit',
+      name: 'keptOfLimit',
+      desc: 'How full the cache is.',
+      args: [used, limit],
+    );
+  }
+
+  /// `Read it again`
+  String get rebuildTaste {
+    return Intl.message(
+      'Read it again',
+      name: 'rebuildTaste',
+      desc: 'Read it again',
+      args: [],
+    );
+  }
+
+  /// `Your taste couldn’t be read`
+  String get tasteFailed {
+    return Intl.message(
+      'Your taste couldn’t be read',
+      name: 'tasteFailed',
+      desc: 'Your taste couldn’t be read',
+      args: [],
+    );
+  }
+
+  /// `Nothing to show yet`
+  String get tasteOff {
+    return Intl.message(
+      'Nothing to show yet',
+      name: 'tasteOff',
+      desc: 'Nothing to show yet',
+      args: [],
+    );
+  }
+
+  /// `Recommendations are off, or there is no library yet.`
+  String get tasteOffText {
+    return Intl.message(
+      'Recommendations are off, or there is no library yet.',
+      name: 'tasteOffText',
+      desc: 'Recommendations are off, or there is no library yet.',
+      args: [],
+    );
+  }
+
+  /// `Kept for playing`
+  String get queueCache {
+    return Intl.message(
+      'Kept for playing',
+      name: 'queueCache',
+      desc: 'Kept for playing',
+      args: [],
+    );
+  }
+
+  /// `Clear all`
+  String get clearKept {
+    return Intl.message(
+      'Clear all',
+      name: 'clearKept',
+      desc: 'Clear all',
+      args: [],
+    );
+  }
+
+  /// `Refresh`
+  String get refreshLabel {
+    return Intl.message(
+      'Refresh',
+      name: 'refreshLabel',
+      desc: 'Refresh',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

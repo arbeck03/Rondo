@@ -7,14 +7,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/presentation/widgets/bar_messenger.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/platform/app_icon.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/cast_failure_provider.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
+import 'package:jplayer/src/domain/providers/cast_failure_provider.dart';
 import 'package:jplayer/src/domain/providers/current_day_provider.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
@@ -23,16 +22,18 @@ import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
 import 'package:jplayer/src/domain/providers/forward_cache_provider.dart';
 import 'package:jplayer/src/domain/providers/infinite_play_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_import_watcher.dart';
-import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
-import 'package:jplayer/src/domain/providers/skip_recorder_provider.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
+import 'package:jplayer/src/domain/providers/outside_contacts_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
+import 'package:jplayer/src/domain/providers/save_later_provider.dart';
+import 'package:jplayer/src/domain/providers/skip_recorder_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/system_volume_provider.dart';
 import 'package:jplayer/src/presentation/pages/setup/setup_parts.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/bar_messenger.dart';
 import 'package:jplayer/src/presentation/widgets/landscape_player.dart';
-import 'package:jplayer/src/domain/providers/outside_contacts_provider.dart';
 import 'package:jplayer/src/presentation/widgets/octo_settings.dart';
 import 'package:jplayer/src/presentation/widgets/service_sheet.dart';
 import 'package:jplayer/src/presentation/widgets/volume_hud.dart';
@@ -299,6 +300,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       ..listen(skipRecorderProvider, (_, _) {})
       ..listen(recommenderProvider, (_, _) {})
       ..listen(downloadSyncProvider, (_, _) {})
+      ..listen(saveLaterProvider, (_, _) {})
       ..listen(smartPlaylistPrefetchProvider, (_, _) {})
       ..listen(onTheWayResumeProvider, (_, _) {})
       ..listen(downloadProblemProvider, (previous, next) {

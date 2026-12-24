@@ -45,7 +45,8 @@ void main() {
   });
 
   test('true-black schemes are black, and Rose keeps errors apart', () {
-    for (final theme in ColorTheme.pickerOrder.take(7)) {
+    for (final theme in ColorTheme.values) {
+      if (!theme.name.startsWith('black')) continue;
       expect(AppPalette.of(theme).background, const Color(0xFF000000));
     }
     expect(AppPalette.blackRose.error, const Color(0xFFFF5A5F));

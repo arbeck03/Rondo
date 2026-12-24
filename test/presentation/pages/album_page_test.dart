@@ -351,7 +351,7 @@ void main() {
     );
 
     testWidgets(
-      '- offline: shows an offline notice when nothing is downloaded',
+      '- offline: says the album is on the server when nothing is downloaded',
       (widgetTester) async {
         _usePhoneScreen(widgetTester);
         await widgetTester.pumpWidget(
@@ -359,7 +359,7 @@ void main() {
         );
         await widgetTester.pump(Duration.zero);
 
-        expect(find.byType(OfflineNotice), findsOneWidget);
+        expect(find.text('This one is on your server'), findsOneWidget);
         expect(find.byType(SongRowView), findsNothing);
         expect(find.byKey(keys.downloadButton), findsNothing);
         verifyNever(() => mockGetSongs(albumId: mockAlbum.id));

@@ -603,7 +603,7 @@ void main() {
     ) async {
       await pumpHome(widgetTester, isOffline: true);
 
-      expect(find.byType(OfflineNotice), findsOneWidget);
+      expect(find.byType(LoadTrouble), findsOneWidget);
       expect(find.byType(ItemCarousel), findsNothing);
       expect(find.text('Recently added'), findsNothing);
     });

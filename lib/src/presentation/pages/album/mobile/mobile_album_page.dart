@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
-import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/pages/album/album_page.dart';
 import 'package:jplayer/src/presentation/pages/album/album_page_state.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 
 class MobileAlbumPage extends ConsumerStatefulWidget {
   const MobileAlbumPage({
@@ -45,6 +45,21 @@ class _MobileAlbumPageState extends ConsumerState<MobileAlbumPage>
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
+    if (inTrouble) {
+      return Scaffold(
+        backgroundColor: p.background,
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const BackHeader(),
+              Expanded(child: SingleChildScrollView(child: troubleBody())),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: p.background,
       body: tinted(

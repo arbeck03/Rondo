@@ -8,6 +8,7 @@ import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/queue_cache_report_provider.dart';
 import 'package:jplayer/src/domain/providers/storage_use_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/queue_cache_page.dart';
@@ -108,7 +109,7 @@ class StorageSettings extends ConsumerWidget {
           label: s.clearRecentListening,
           subtitle: s.savedAlbumsStay,
           trailing: _Size(use == null ? '' : size(use.recent)),
-          onTap: () => unawaited(_clearRecent(context, ref, use)),
+          onTap: () => unawaited(confirmClearRecent(context, ref)),
         ),
         SheetRow(
           icon: RondoIcons.image,
@@ -119,29 +120,6 @@ class StorageSettings extends ConsumerWidget {
         ),
       ],
     );
-  }
-
-  Future<void> _clearRecent(
-    BuildContext context,
-    WidgetRef ref,
-    StorageUse? use,
-  ) async {
-    final s = S.of(context);
-    final size = QueueCachePage.formatBytes(use?.recent ?? 0);
-    final songs = use?.savedSongs ?? 0;
-    final confirmed = await showConfirmDialog(
-      context,
-      title: s.clearRecentQuestion,
-      message: songs == 0
-          ? s.clearRecentTextNone(size)
-          : s.clearRecentText(size, songs),
-      confirmLabel: s.clear,
-    );
-    if (!confirmed || !context.mounted) return;
-    final messenger = ScaffoldMessenger.of(context);
-    await ref.read(forwardCacheProvider.notifier).purge();
-    ref.invalidate(storageUseProvider);
-    messenger.showSnackBar(SnackBar(content: Text(s.recentCleared)));
   }
 
   Future<void> _clearCovers(BuildContext context, WidgetRef ref) async {
@@ -161,6 +139,30 @@ class StorageSettings extends ConsumerWidget {
     ref.invalidate(storageUseProvider);
     messenger.showSnackBar(SnackBar(content: Text(s.coversCleared)));
   }
+}
+
+/// Clears what was kept while playing, after asking (`ClearCache`).
+Future<void> confirmClearRecent(BuildContext context, WidgetRef ref) async {
+  final s = S.of(context);
+  final use = await ref.read(storageUseProvider.future);
+  if (!context.mounted) return;
+  final size = QueueCachePage.formatBytes(use.recent);
+  final songs = use.savedSongs;
+  final confirmed = await showConfirmDialog(
+    context,
+    title: s.clearRecentQuestion,
+    message: songs == 0
+        ? s.clearRecentTextNone(size)
+        : s.clearRecentText(size, songs),
+    confirmLabel: s.clear,
+  );
+  if (!confirmed || !context.mounted) return;
+  final messenger = ScaffoldMessenger.of(context);
+  await ref.read(forwardCacheProvider.notifier).purge();
+  ref
+    ..invalidate(storageUseProvider)
+    ..invalidate(queueCacheReportProvider);
+  messenger.showSnackBar(SnackBar(content: Text(s.recentCleared)));
 }
 
 /// The parts next to each other, each as wide as what it takes.

@@ -5530,5 +5530,175 @@
   "updateCheckFailed": "Could not look for a new version. Try again later.",
   "@updateCheckFailed": {
     "description": "Could not look for a new version. Try again later."
+  },
+  "cantReachServer": "Can’t reach your server",
+  "@cantReachServer": {
+    "description": "Can’t reach your server"
+  },
+  "cantReachServerText": "It didn’t answer. Maybe it’s asleep, or you’re out of signal. What’s on this phone still plays.",
+  "@cantReachServerText": {
+    "description": "It didn’t answer. Maybe it’s asleep, or you’re out of signal. What’s on this phone still plays."
+  },
+  "cantReachServerTwoText": "It didn’t answer at home or away. Maybe it’s asleep, or you’re out of signal. What’s on this phone still plays.",
+  "@cantReachServerTwoText": {
+    "description": "It didn’t answer at home or away. Maybe it’s asleep, or you’re out of signal. What’s on this phone still plays."
+  },
+  "playWhatsHere": "Play what’s here",
+  "@playWhatsHere": {
+    "description": "Play what’s here"
+  },
+  "pageDidntLoad": "That page didn’t load",
+  "@pageDidntLoad": {
+    "description": "That page didn’t load"
+  },
+  "pageDidntLoadText": "Your server answered, but not with something Rondo could read.",
+  "@pageDidntLoadText": {
+    "description": "Your server answered, but not with something Rondo could read."
+  },
+  "onYourServer": "This one is on your server",
+  "@onYourServer": {
+    "description": "This one is on your server"
+  },
+  "onYourServerText": "You’re offline and {name} isn’t saved here. Rondo can save it the next time you’re home.",
+  "@onYourServerText": {
+    "description": "You’re offline and {name} isn’t saved here. Rondo can save it the next time you’re home.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "onYourServerWaiting": "You’re offline and {name} isn’t saved here. Rondo saves it the next time you’re home.",
+  "@onYourServerWaiting": {
+    "description": "You’re offline and {name} isn’t saved here. Rondo saves it the next time you’re home.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "saveWhenHome": "Save when I’m home",
+  "@saveWhenHome": {
+    "description": "Save when I’m home"
+  },
+  "dontSave": "Don’t save it",
+  "@dontSave": {
+    "description": "Don’t save it"
+  },
+  "somethingElse": "Something else",
+  "@somethingElse": {
+    "description": "Something else"
+  },
+  "savedForLater": "Saving {name} now",
+  "@savedForLater": {
+    "description": "An album that waited for a connection.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wantsPasswordNotice": "{name} wants your password again",
+  "@wantsPasswordNotice": {
+    "description": "{name} wants your password again",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "signedOutThere": "You were signed out there",
+  "@signedOutThere": {
+    "description": "You were signed out there"
+  },
+  "look2": "Look",
+  "@look2": {
+    "description": "Look"
+  },
+  "readingListening": "Reading your library and what you played",
+  "@readingListening": {
+    "description": "Reading your library and what you played"
+  },
+  "keptOff": "{used}, and nothing new is kept",
+  "@keptOff": {
+    "description": "{used}, and nothing new is kept",
+    "placeholders": {
+      "used": {
+        "type": "String"
+      }
+    }
+  },
+  "keptSongs": "{count, plural, =1{1 song} other{{count} songs}}",
+  "@keptSongs": {
+    "description": "{count, plural, =1{1 song} other{{count} songs}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nothingKept": "Nothing is kept yet",
+  "@nothingKept": {
+    "description": "Nothing is kept yet"
+  },
+  "nothingKeptText": "Songs you played and the ones coming up are kept here, so they start without a connection.",
+  "@nothingKeptText": {
+    "description": "Songs you played and the ones coming up are kept here, so they start without a connection."
+  },
+  "playedWhen": "{size}, played {when}",
+  "@playedWhen": {
+    "description": "A song in the cache.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "fileGone": "The file is gone",
+  "@fileGone": {
+    "description": "The file is gone"
+  },
+  "keptOfLimit": "{used} of {limit}",
+  "@keptOfLimit": {
+    "description": "How full the cache is.",
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "rebuildTaste": "Read it again",
+  "@rebuildTaste": {
+    "description": "Read it again"
+  },
+  "tasteFailed": "Your taste couldn’t be read",
+  "@tasteFailed": {
+    "description": "Your taste couldn’t be read"
+  },
+  "tasteOff": "Nothing to show yet",
+  "@tasteOff": {
+    "description": "Nothing to show yet"
+  },
+  "tasteOffText": "Recommendations are off, or there is no library yet.",
+  "@tasteOffText": {
+    "description": "Recommendations are off, or there is no library yet."
+  },
+  "queueCache": "Kept for playing",
+  "@queueCache": {
+    "description": "Kept for playing"
+  },
+  "clearKept": "Clear all",
+  "@clearKept": {
+    "description": "Clear all"
+  },
+  "refreshLabel": "Refresh",
+  "@refreshLabel": {
+    "description": "Refresh"
   }
 }

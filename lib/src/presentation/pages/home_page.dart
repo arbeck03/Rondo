@@ -353,15 +353,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       slivers: [
         if (isOffline)
           SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: _horizontalPadding),
-              child: OfflineNotice(
-                message:
-                    "You're offline. Your library will be back "
-                    'once the server is reachable.',
-                showDownloadsLink: true,
-              ),
-            ),
+            child: LoadTrouble(edge: _horizontalPadding),
           )
         else ...[
           if (!ref.watch(settingProvider(AppSetting.recentlyAddedHidden)))
