@@ -115,7 +115,7 @@ class ConnectionSection extends ConsumerWidget {
         ),
         settingsGroupGap,
         DeskSettingsGroup(
-          label: s.tabDownloads,
+          label: s.onThisComputer,
           children: [
             DeskSettingsRow(
               title: s.downloadLocation,

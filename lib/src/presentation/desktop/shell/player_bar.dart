@@ -52,27 +52,25 @@ class DeskPlayerBar extends ConsumerWidget {
             : null,
         child: Container(
           height: DeskMetrics.playerBarHeight,
-          padding: const EdgeInsets.only(left: 12, right: 14),
+          padding: const EdgeInsets.only(left: 12, right: 16),
           decoration: BoxDecoration(
             color: palette.surface,
             borderRadius: BorderRadius.circular(DeskRadius.panel),
-            border: Border.all(color: palette.divider),
-            boxShadow: DeskShadow.playerBar,
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
               // Narrow windows give the seek bar the room of the codec badge and
-              // most of the volume slider.
-              final narrow = constraints.maxWidth < 1000;
+              // the volume slider, which then shows with the pointer.
+              final narrow = constraints.maxWidth < 1160;
               return Row(
-                spacing: 16,
                 children: [
-                  SizedBox(width: narrow ? 200 : 280, child: const _Song()),
-                  const Expanded(child: _Transport()),
-                  SizedBox(
-                    width: narrow ? 300 : 400,
-                    child: _Extras(narrow: narrow),
-                  ),
+                  const SizedBox(width: 288, child: _Song()),
+                  const SizedBox(width: 12),
+                  const _Transport(),
+                  const SizedBox(width: 22),
+                  const Expanded(child: _Seek()),
+                  const SizedBox(width: 22),
+                  _Extras(narrow: narrow),
                 ],
               );
             },
@@ -104,7 +102,7 @@ class _Song extends ConsumerWidget {
           child: MouseRegion(
             cursor: item == null ? MouseCursor.defer : SystemMouseCursors.click,
             child: Row(
-              spacing: 12,
+              spacing: 14,
               children: [
                 // The cover cross-fades when the song changes; the titles fade
                 // through (old out, then new in).
@@ -114,11 +112,11 @@ class _Song extends ConsumerWidget {
                   switchOutCurve: DeskMotion.curve,
                   child: DeskCover(
                     key: ValueKey(item?.artUri),
-                    size: 58,
+                    size: 60,
                     radius: DeskRadius.button,
                     image: images?.artworkImageOrNull(
                       item?.artUri,
-                      size: (58 * MediaQuery.devicePixelRatioOf(context))
+                      size: (60 * MediaQuery.devicePixelRatioOf(context))
                           .round(),
                     ),
                   ),
@@ -152,7 +150,7 @@ class _Song extends ConsumerWidget {
                                   item.title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: DeskText.bodyStrong.copyWith(
+                                  style: DeskText.playing.copyWith(
                                     color: palette.text,
                                   ),
                                 ),
@@ -209,8 +207,8 @@ class _Song extends ConsumerWidget {
           DeskIconButton(
             icon: favourite ? DeskIcons.heartFilled : DeskIcons.heart,
             label: favourite ? s.removeFavourite : s.addFavourite,
-            size: 32,
-            iconSize: 18,
+            size: 40,
+            iconSize: 21,
             color: favourite ? palette.favourite : palette.text,
             toggled: favourite,
             onPressed: () =>
@@ -235,66 +233,52 @@ class _Transport extends ConsumerWidget {
     final controls = ref.read(barControlsProvider);
     VoidCallback? when(VoidCallback action) => active ? action : null;
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      spacing: 6,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 2,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: 14,
-          children: [
-            DeskIconButton(
-              icon: DeskIcons.shuffle,
-              label: s.shuffle,
-              size: 32,
-              iconSize: 18,
-              toggled: shuffle,
-              color: shuffle ? palette.accent : palette.muted,
-              onPressed: when(() => controls.setShuffle(enabled: !shuffle)),
-            ),
-            DeskIconButton(
-              icon: DeskIcons.previous,
-              label: s.previousTrack,
-              iconSize: 20,
-              onPressed: when(controls.previous),
-            ),
-            DeskIconButton(
-              icon: playing ? DeskIcons.pause : DeskIcons.play,
-              label: playing ? s.pause : s.play,
-              size: 42,
-              iconSize: 20,
-              color: palette.background,
-              background: active ? palette.text : palette.raised,
-              onPressed: when(controls.togglePlay),
-            ),
-            DeskIconButton(
-              icon: DeskIcons.next,
-              label: s.nextTrack,
-              iconSize: 20,
-              onPressed: when(controls.next),
-            ),
-            DeskIconButton(
-              icon: repeat == LoopMode.one
-                  ? DeskIcons.repeatOne
-                  : DeskIcons.repeat,
-              label: s.repeat,
-              size: 32,
-              iconSize: 18,
-              toggled: repeat != LoopMode.off,
-              color: repeat == LoopMode.off ? palette.muted : palette.accent,
-              onPressed: when(
-                () => controls.setRepeat(switch (repeat) {
-                  LoopMode.off => LoopMode.all,
-                  LoopMode.all => LoopMode.one,
-                  LoopMode.one => LoopMode.off,
-                }),
-              ),
-            ),
-          ],
+        DeskIconButton(
+          icon: DeskIcons.shuffle,
+          label: s.shuffle,
+          size: 40,
+          toggled: shuffle,
+          color: shuffle ? palette.accent : palette.text,
+          onPressed: when(() => controls.setShuffle(enabled: !shuffle)),
         ),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: const _Seek(),
+        DeskIconButton(
+          icon: DeskIcons.previous,
+          label: s.previousTrack,
+          size: 44,
+          iconSize: 26,
+          onPressed: when(controls.previous),
+        ),
+        DeskIconButton(
+          icon: playing ? DeskIcons.pause : DeskIcons.play,
+          label: playing ? s.pause : s.play,
+          size: 52,
+          iconSize: 34,
+          onPressed: when(controls.togglePlay),
+        ),
+        DeskIconButton(
+          icon: DeskIcons.next,
+          label: s.nextTrack,
+          size: 44,
+          iconSize: 26,
+          onPressed: when(controls.next),
+        ),
+        DeskIconButton(
+          icon: repeat == LoopMode.one ? DeskIcons.repeatOne : DeskIcons.repeat,
+          label: s.repeat,
+          size: 40,
+          toggled: repeat != LoopMode.off,
+          color: repeat == LoopMode.off ? palette.text : palette.accent,
+          onPressed: when(
+            () => controls.setRepeat(switch (repeat) {
+              LoopMode.off => LoopMode.all,
+              LoopMode.all => LoopMode.one,
+              LoopMode.one => LoopMode.off,
+            }),
+          ),
         ),
       ],
     );
@@ -310,21 +294,14 @@ class _Seek extends ConsumerWidget {
     final s = S.of(context);
     final progress = ref.watch(barProgressProvider);
     final total = progress.duration.inMilliseconds;
-    final style = DeskText.small.copyWith(color: palette.muted);
+    final style = DeskText.time.copyWith(color: palette.muted);
     Duration at(double fraction) =>
         Duration(milliseconds: (total * fraction).round());
 
     return Row(
-      spacing: 10,
+      spacing: 12,
       children: [
-        SizedBox(
-          width: 40,
-          child: Text(
-            total == 0 ? '' : playerTime(progress.position),
-            textAlign: TextAlign.right,
-            style: style,
-          ),
-        ),
+        if (total > 0) Text(playerTime(progress.position), style: style),
         Expanded(
           child: DeskSlider(
             label: s.playbackPosition,
@@ -335,13 +312,7 @@ class _Seek extends ConsumerWidget {
             onChangeEnd: (v) => ref.read(barControlsProvider).seek(at(v)),
           ),
         ),
-        SizedBox(
-          width: 40,
-          child: Text(
-            total == 0 ? '' : '-${playerTime(progress.remaining)}',
-            style: style,
-          ),
-        ),
+        if (total > 0) Text('-${playerTime(progress.remaining)}', style: style),
       ],
     );
   }
@@ -358,22 +329,20 @@ class _Extras extends ConsumerWidget {
     final palette = AppPalette.from(context);
     final item = ref.watch(barMediaItemProvider);
     final codec = item == null ? null : QualityExtras.heard(item.extras).codec;
-    final volume = ref.watch(volumeProvider);
     final panel = ref.watch(nowPanelProvider);
 
     Widget tab(DeskIcons icon, String label, NowTab value) => DeskIconButton(
       icon: icon,
       label: label,
-      radius: DeskRadius.button,
+      size: 40,
+      iconSize: 21,
       toggled: panel == value,
       color: panel == value ? palette.accent : palette.text,
-      background: panel == value ? palette.raised : null,
       onPressed: () => ref.read(nowPanelProvider.notifier).toggle(value),
     );
 
     return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      spacing: 2,
+      mainAxisSize: MainAxisSize.min,
       children: [
         if (!narrow && codec != null && codec.isNotEmpty)
           Padding(
@@ -384,31 +353,12 @@ class _Extras extends ConsumerWidget {
         tab(DeskIcons.queue, s.queue, NowTab.queue),
         const _PlayOnButton(),
         const _SleepButton(),
-        const SizedBox(width: 4),
-        DeskIconButton(
-          icon: volume.isSilent ? DeskIcons.volumeOff : DeskIcons.volume,
-          label: volume.muted ? s.unmute : s.mute,
-          size: 28,
-          iconSize: 18,
-          onPressed: ref.read(volumeProvider.notifier).toggleMute,
-        ),
-        SizedBox(
-          width: narrow ? 48 : 72,
-          child: DeskSlider(
-            label: s.volume,
-            value: volume.effectiveLevel,
-            color: palette.text,
-            knob: 12,
-            onChanged: (v) =>
-                ref.read(volumeProvider.notifier).setLevel(v, persist: false),
-            onChangeEnd: ref.read(volumeProvider.notifier).setLevel,
-          ),
-        ),
-        const SizedBox(width: 6),
+        _Volume(folded: narrow),
         DeskIconButton(
           icon: DeskIcons.expand,
           label: s.stageView,
-          radius: DeskRadius.button,
+          size: 40,
+          iconSize: 21,
           onPressed: () => ref.read(stageViewProvider.notifier).state = true,
         ),
       ],
@@ -416,7 +366,76 @@ class _Extras extends ConsumerWidget {
   }
 }
 
-/// The moon: opens the sleep timer, lit while one runs.
+/// Mute and the volume slider. [folded], the slider shows only while the
+/// pointer, the keyboard focus or a drag is on them.
+class _Volume extends ConsumerStatefulWidget {
+  const _Volume({required this.folded});
+
+  final bool folded;
+
+  @override
+  ConsumerState<_Volume> createState() => _VolumeState();
+}
+
+class _VolumeState extends ConsumerState<_Volume> {
+  var _hovered = false;
+  var _focused = false;
+  var _dragging = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final volume = ref.watch(volumeProvider);
+    final notifier = ref.read(volumeProvider.notifier);
+    final open = !widget.folded || _hovered || _focused || _dragging;
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (value) => setState(() => _focused = value),
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DeskIconButton(
+              icon: volume.isSilent ? DeskIcons.volumeOff : DeskIcons.volume,
+              label: volume.muted ? s.unmute : s.mute,
+              size: 40,
+              iconSize: 21,
+              onPressed: notifier.toggleMute,
+            ),
+            AnimatedContainer(
+              duration: DeskMotion.quick,
+              curve: DeskMotion.curve,
+              width: open ? 96 : 0,
+              padding: EdgeInsets.only(
+                left: open ? 2 : 0,
+                right: open ? 10 : 0,
+              ),
+              child: open
+                  ? DeskSlider(
+                      label: s.volume,
+                      value: volume.effectiveLevel,
+                      onChanged: (v) {
+                        if (!_dragging) setState(() => _dragging = true);
+                        unawaited(notifier.setLevel(v, persist: false));
+                      },
+                      onChangeEnd: (v) {
+                        setState(() => _dragging = false);
+                        unawaited(notifier.setLevel(v));
+                      },
+                    )
+                  : null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Where the music plays, lit while that is another device.
 class _PlayOnButton extends ConsumerWidget {
   const _PlayOnButton();
 
@@ -435,10 +454,10 @@ class _PlayOnButton extends ConsumerWidget {
         return DeskIconButton(
           icon: DeskIcons.playOn,
           label: s.playOn,
-          radius: DeskRadius.button,
+          size: 40,
+          iconSize: 21,
           toggled: away,
           color: away ? palette.accent : palette.text,
-          background: away ? palette.raised : null,
           onPressed: () => unawaited(showPlayOnPopover(anchor)),
         );
       },
@@ -446,6 +465,7 @@ class _PlayOnButton extends ConsumerWidget {
   }
 }
 
+/// The moon: opens the sleep timer, lit while one runs.
 class _SleepButton extends ConsumerWidget {
   const _SleepButton();
 
@@ -465,10 +485,10 @@ class _SleepButton extends ConsumerWidget {
         return DeskIconButton(
           icon: DeskIcons.moon,
           label: on ? s.sleepTimerOn(sleepTimerState(s, timer)) : s.sleepTimer,
-          radius: DeskRadius.button,
+          size: 40,
+          iconSize: 21,
           toggled: on,
           color: on ? palette.accent : palette.text,
-          background: on ? palette.raised : null,
           onPressed: () => unawaited(showSleepTimerPopover(anchor)),
         );
       },

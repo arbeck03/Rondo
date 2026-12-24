@@ -246,7 +246,6 @@ class _TopRow extends ConsumerWidget {
           icon: DeskIcons.minimize,
           label: s.leaveStageView,
           size: 40,
-          iconSize: 20,
           background: palette.heroButton,
           onPressed: onLeave,
         ),
@@ -276,7 +275,6 @@ class _TopRow extends ConsumerWidget {
           icon: DeskIcons.restore,
           label: s.miniPlayer,
           size: 40,
-          iconSize: 20,
           background: palette.heroButton,
           onPressed: null,
         ),
@@ -285,7 +283,6 @@ class _TopRow extends ConsumerWidget {
             icon: DeskIcons.more,
             label: s.moreOptions,
             size: 40,
-            iconSize: 20,
             background: palette.heroButton,
             onPressed: song == null
                 ? null
@@ -488,7 +485,6 @@ class _Controls extends ConsumerWidget {
                     DeskIconButton(
                       icon: favourite ? DeskIcons.heartFilled : DeskIcons.heart,
                       label: favourite ? s.removeFavourite : s.addFavourite,
-                      iconSize: 20,
                       toggled: favourite,
                       color: favourite ? palette.favourite : palette.text,
                       onPressed: () =>
@@ -504,7 +500,6 @@ class _Controls extends ConsumerWidget {
                       DeskIconButton(
                         icon: DeskIcons.save,
                         label: s.addToPlaylist,
-                        iconSize: 20,
                         onPressed: () => runItemAction(
                           context,
                           ref,
@@ -523,7 +518,6 @@ class _Controls extends ConsumerWidget {
                 DeskIconButton(
                   icon: DeskIcons.shuffle,
                   label: s.shuffle,
-                  iconSize: 20,
                   toggled: shuffle,
                   color: shuffle ? palette.accent : palette.text,
                   onPressed: when(
@@ -558,7 +552,6 @@ class _Controls extends ConsumerWidget {
                       ? DeskIcons.repeatOne
                       : DeskIcons.repeat,
                   label: s.repeat,
-                  iconSize: 20,
                   toggled: repeat != LoopMode.off,
                   color: repeat == LoopMode.off ? palette.text : palette.accent,
                   onPressed: when(
@@ -625,7 +618,6 @@ class _Controls extends ConsumerWidget {
                         label: s.volume,
                         value: volume.effectiveLevel,
                         color: palette.text,
-                        knob: 12,
                         onChanged: (v) => ref
                             .read(volumeProvider.notifier)
                             .setLevel(v, persist: false),

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:jplayer/main.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
@@ -15,6 +16,7 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/desktop_app.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
+import 'package:jplayer/src/presentation/desktop/design/fields.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';
 import 'package:jplayer/src/presentation/desktop/shell/stage_view.dart';
@@ -43,7 +45,12 @@ class _Volume extends StateNotifier<VolumeState>
 class _Pins extends StateNotifier<List<PinnedItem>>
     with Mock
     implements PinsNotifier {
-  _Pins() : super(const []);
+  _Pins([super.state = const []]);
+
+  final removed = <String>[];
+
+  @override
+  Future<void> unpin(String itemId) async => removed.add(itemId);
 }
 
 class _SignedIn extends AuthNotifier {
@@ -114,6 +121,17 @@ class _Window extends DesktopWindow {
 
   @override
   Future<void> startDragging() async => calls.add('drag');
+}
+
+class _LinuxWindow extends _Window {
+  @override
+  TitleBarStyleKind get style => TitleBarStyleKind.linux;
+
+  @override
+  WindowButtons get buttons => const WindowButtons(
+    left: [WindowButton.close, WindowButton.minimise],
+    right: [],
+  );
 }
 
 void main() {
@@ -187,11 +205,16 @@ void main() {
   }
 
   Finder title(String text) => find.byWidgetPredicate(
-    (w) => w is Text && w.data == text && w.style?.fontSize == 32,
+    (w) => w is Text && w.data == text && w.style?.fontSize == 36,
   );
 
   Finder iconButton(String label) => find.byWidgetPredicate(
     (w) => w is DeskIconButton && w.label == label,
+  );
+
+  /// The chip of a Library view, on or not.
+  Finder tab(String label, {required bool on}) => find.byWidgetPredicate(
+    (w) => w is DeskChip && w.label == label && w.pressed == on,
   );
 
   Finder pressable(String label) => find.byWidgetPredicate(
@@ -205,26 +228,35 @@ void main() {
     expect(title('Home'), findsOneWidget);
     expect(find.text('Artists'), findsNothing);
 
-    await tester.tap(find.text('Browse'));
+    await tester.tap(find.text('Library'));
     await tester.pumpAndSettle();
-    expect(title('Albums'), findsOneWidget);
+    expect(title('Library'), findsOneWidget);
+    expect(tab('Albums', on: true), findsOneWidget);
     await tester.tap(find.text('Artists'));
     await tester.pumpAndSettle();
-    expect(title('Artists'), findsOneWidget);
+    expect(tab('Artists', on: true), findsOneWidget);
 
     await tester.tap(iconButton('Back'));
     await tester.pumpAndSettle();
-    expect(title('Albums'), findsOneWidget);
+    expect(tab('Albums', on: true), findsOneWidget);
     await tester.tap(iconButton('Forward'));
     await tester.pumpAndSettle();
-    expect(title('Artists'), findsOneWidget);
+    expect(tab('Artists', on: true), findsOneWidget);
   });
 
   testWidgets('section, panel and playback shortcuts work', (tester) async {
     await pumpApp(tester);
 
+    await chord(tester, LogicalKeyboardKey.digit5);
+    expect(title('Journal'), findsOneWidget);
     await chord(tester, LogicalKeyboardKey.digit4);
-    expect(title('Stats'), findsOneWidget);
+    expect(title('On this computer'), findsOneWidget);
+    await chord(tester, LogicalKeyboardKey.digit3);
+    expect(title('Favourites'), findsOneWidget);
+    await chord(tester, LogicalKeyboardKey.digit2);
+    expect(title('Library'), findsOneWidget);
+    await chord(tester, LogicalKeyboardKey.digit1);
+    expect(title('Home'), findsOneWidget);
     await chord(tester, LogicalKeyboardKey.comma);
     expect(title('Settings'), findsOneWidget);
     expect(find.text('Servers'), findsOneWidget);
@@ -249,7 +281,7 @@ void main() {
   ) async {
     await pumpApp(tester);
     await chord(tester, LogicalKeyboardKey.keyK);
-    expect(find.text('SEARCH ONLY IN'), findsOneWidget);
+    expect(find.text('Search only in'), findsOneWidget);
     expect(find.text('Search everything'), findsOneWidget);
 
     container.read(searchHistoryProvider.notifier).addQuery('harbor');
@@ -262,7 +294,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Results for “harbor”'), findsOneWidget);
-    expect(find.text('SEARCH ONLY IN'), findsNothing);
+    expect(find.text('Search only in'), findsNothing);
   });
 
   testWidgets('Escape closes the search dropdown and the field', (
@@ -270,12 +302,12 @@ void main() {
   ) async {
     await pumpApp(tester);
     await chord(tester, LogicalKeyboardKey.keyK);
-    expect(find.text('SEARCH ONLY IN'), findsOneWidget);
+    expect(find.text('Search only in'), findsOneWidget);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
 
-    expect(find.text('SEARCH ONLY IN'), findsNothing);
+    expect(find.text('Search only in'), findsNothing);
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.focusNode!.hasFocus, isFalse);
   });
@@ -416,8 +448,8 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     verify(controls.togglePlay).called(1);
-    await chord(tester, LogicalKeyboardKey.digit4);
-    expect(title('Stats'), findsOneWidget);
+    await chord(tester, LogicalKeyboardKey.digit5);
+    expect(title('Journal'), findsOneWidget);
     await chord(tester, LogicalKeyboardKey.keyL);
     expect(container.read(nowPanelProvider), NowTab.lyrics);
   });
@@ -521,21 +553,141 @@ void main() {
     await chord(tester, LogicalKeyboardKey.keyK);
     await tester.tap(find.text('Lossless'), kind: PointerDeviceKind.mouse);
     await tester.pumpAndSettle();
-    expect(find.text('SEARCH ONLY IN'), findsOneWidget);
+    expect(find.text('Search only in'), findsOneWidget);
     expect(container.read(searchFiltersProvider).lossless, isTrue);
   });
 
-  testWidgets('Liked songs is the first playlist; no Favourites section', (
+  testWidgets('Liked songs is the first playlist, beside Favourites', (
     tester,
   ) async {
     container = build(liked: likedSongsPlaylistFor('me'));
     await pumpApp(tester);
-    expect(find.text('Favourites'), findsNothing);
+    expect(find.text('Favourites'), findsOneWidget);
 
-    await tester.tap(find.text('Browse'));
+    await tester.tap(find.text('Library'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Playlists'));
     await tester.pumpAndSettle();
     expect(find.text('Liked songs'), findsOneWidget);
+  });
+
+  testWidgets('a small window shows the sidebar as named icons', (
+    tester,
+  ) async {
+    await pumpApp(tester, size: const Size(1120, 700));
+    expect(tester.getSize(find.byType(DeskSidebar)).width, 72);
+    expect(find.text('Library'), findsNothing);
+    expect(pressable('Favourites'), findsOneWidget);
+
+    await tester.tap(pressable('Library'));
+    await tester.pumpAndSettle();
+    expect(title('Library'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a small window unfolds the volume under the pointer', (
+    tester,
+  ) async {
+    await pumpApp(tester, size: const Size(1120, 700));
+    Finder slider() => find.byWidgetPredicate(
+      (w) => w is DeskSlider && w.label == 'Volume',
+    );
+    expect(slider(), findsNothing);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(iconButton('Mute')));
+    await tester.pumpAndSettle();
+    expect(slider(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('pins open their page and can be taken off', (tester) async {
+    final pins = _Pins([
+      (
+        itemId: 'a1',
+        kind: ItemKind.album,
+        name: 'Slow Weather',
+        imageUrl: null,
+        pinnedAt: DateTime(2026),
+      ),
+    ]);
+    container = build(extra: [pinsProvider.overrideWith((ref) => pins)]);
+    await pumpApp(tester);
+
+    await tester.tap(find.text('Slow Weather'), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Unpin'));
+    await tester.pumpAndSettle();
+    expect(pins.removed, ['a1']);
+
+    await tester.tap(find.text('Slow Weather'));
+    await tester.pumpAndSettle();
+    final router = GoRouter.of(tester.element(find.byType(DeskSidebar)));
+    expect(router.state.uri.path, '/album/a1');
+  });
+
+  testWidgets('Pin something: Escape clears the search, then closes it', (
+    tester,
+  ) async {
+    container = build(
+      extra: [
+        isOfflineProvider.overrideWithValue(true),
+      ],
+    );
+    await pumpApp(tester);
+    await tester.tap(iconButton('Pin something'));
+    await tester.pumpAndSettle();
+    final field = find.descendant(
+      of: find.byType(DeskFilterField),
+      matching: find.byType(TextField),
+    );
+    // It can be typed in at once.
+    expect(tester.widget<TextField>(field).autofocus, isTrue);
+    await tester.enterText(field, 'gym');
+    // The search waits for a pause in the typing.
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing found to pin.'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(field, findsNothing);
+  });
+
+  testWidgets('the window buttons follow the desktop, left side too', (
+    tester,
+  ) async {
+    window = _LinuxWindow();
+    container = build();
+    await pumpApp(tester);
+    expect(pressable('Maximise'), findsNothing);
+    expect(tester.getCenter(pressable('Close')).dx, lessThan(60));
+    // The name stays clear of them.
+    expect(
+      tester.getTopLeft(find.text('Rondo')).dx,
+      greaterThan(tester.getTopRight(pressable('Minimise')).dx),
+    );
+    await tester.tap(pressable('Close'));
+    expect(window.calls, ['close']);
+  });
+
+  test('a GTK button layout is read, an unusable one is not', () {
+    final gnome = WindowButtons.parse("'appmenu:close'\n")!;
+    expect(gnome.left, isEmpty);
+    expect(gnome.right, [WindowButton.close]);
+    final left = WindowButtons.parse('close,minimize,maximize:')!;
+    expect(left.left, [
+      WindowButton.close,
+      WindowButton.minimise,
+      WindowButton.maximise,
+    ]);
+    expect(left.right, isEmpty);
+    expect(WindowButtons.parse('icon:minimize'), isNull);
+    expect(WindowButtons.parse(''), isNull);
   });
 }

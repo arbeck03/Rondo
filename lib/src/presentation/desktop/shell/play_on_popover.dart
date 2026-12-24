@@ -239,7 +239,7 @@ class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
         color: palette.elevated,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: palette.divider),
-        boxShadow: DeskShadow.dialog,
+        boxShadow: DeskShadow.floating(palette),
       ),
       child: Material(
         type: MaterialType.transparency,

@@ -8,7 +8,6 @@ import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/fields.dart';
-import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/welcome_layout.dart';
@@ -113,11 +112,7 @@ class _DeskLibraryPageState extends ConsumerState<DeskLibraryPage> {
                   builder: (context) => PillButton(
                     label: s.switchServer,
                     height: 44,
-                    onPressed: () => showServerSwitcher(
-                      context,
-                      ref,
-                      position: menuAnchorBelow(context),
-                    ),
+                    onPressed: () => showServerSwitcher(context),
                   ),
                 ),
               if (account != null)

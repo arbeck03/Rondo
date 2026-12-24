@@ -117,14 +117,14 @@ GoRouter deskRouter({
         ),
       ),
       route(DeskSection.home.path, (_) => const DeskHomePage()),
-      // Liked albums, artists and playlists: the Home row's See all.
-      route('/favourites', (_) => const DeskFavouritesPage()),
+      route(DeskSection.favourites.path, (_) => const DeskFavouritesPage()),
       route(likedSongsPath, (_) => const DeskFavouriteSongsPage()),
       route(DeskSection.downloads.path, (_) => const DeskDownloadsPage()),
       route(DeskSection.stats.path, (_) => const DeskStatsPage()),
       for (final section in DeskSection.values)
         if (section != DeskSection.browse &&
             section != DeskSection.home &&
+            section != DeskSection.favourites &&
             section != DeskSection.downloads &&
             section != DeskSection.stats)
           page(section.path, section.label, section.icon),

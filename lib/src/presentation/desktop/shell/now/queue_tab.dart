@@ -323,7 +323,7 @@ class _InfiniteCard extends ConsumerWidget {
     return Container(
       height: QueueMetrics.card - 12,
       margin: const EdgeInsets.fromLTRB(8, 12, 8, 0),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
         color: palette.background,
         borderRadius: BorderRadius.circular(DeskRadius.menu),

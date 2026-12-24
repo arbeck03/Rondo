@@ -174,7 +174,7 @@ class _AddToPlaylistDialogState extends ConsumerState<AddToPlaylistDialog> {
               color: palette.surface,
               borderRadius: BorderRadius.circular(DeskRadius.dialog),
               border: Border.all(color: palette.raised),
-              boxShadow: DeskShadow.dialog,
+              boxShadow: DeskShadow.floating(palette),
             ),
             child: Material(
               type: MaterialType.transparency,

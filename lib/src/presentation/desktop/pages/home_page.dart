@@ -261,7 +261,7 @@ class _DeskHomePageState extends ConsumerState<DeskHomePage> {
                     DeskNotice(
                       icon: DeskIcons.offline,
                       message: s.homeOffline,
-                      actionLabel: s.tabDownloads,
+                      actionLabel: s.onThisComputer,
                       onAction: () => context.go(DeskSection.downloads.path),
                     ),
                   ],

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
+import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
@@ -31,7 +32,7 @@ class DeskNotice extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: palette.selection,
-        borderRadius: BorderRadius.circular(DeskRadius.menu),
+        borderRadius: BorderRadius.circular(DeskRadius.button),
         border: Border.all(color: palette.selectionLine),
       ),
       child: Row(
@@ -48,7 +49,6 @@ class DeskNotice extends StatelessWidget {
             PillButton(
               label: actionLabel!,
               style: PillStyle.primary,
-              height: 30,
               onPressed: onAction,
             ),
           if (onClose != null)
@@ -106,7 +106,7 @@ class DeskSectionError extends StatelessWidget {
 class DeskSoftBox extends StatelessWidget {
   const DeskSoftBox({
     required this.child,
-    this.radius = DeskRadius.menu,
+    this.radius = DeskRadius.button,
     super.key,
   });
 
@@ -149,9 +149,9 @@ void showDeskToast(
 
   entry = OverlayEntry(
     builder: (context) => Positioned(
-      left: DeskMetrics.sidebarWidth,
+      left: DeskMetrics.sidebarFor(MediaQuery.sizeOf(context).width),
       right: 0,
-      bottom: DeskMetrics.playerBarHeight + 3 * DeskMetrics.floatGap,
+      bottom: DeskMetrics.playerBarSpace + DeskMetrics.floatGap,
       child: Center(
         // An overlay entry sits outside the page's Material: without one the
         // text falls back to Flutter's unstyled look (monospace, yellow
@@ -161,31 +161,34 @@ void showDeskToast(
           child: Semantics(
             liveRegion: true,
             child: Container(
+              constraints: const BoxConstraints(minHeight: 54, maxWidth: 560),
+              margin: const EdgeInsets.symmetric(horizontal: 24),
               padding: EdgeInsets.fromLTRB(
-                16,
-                onAction == null ? 10 : 6,
-                onAction == null ? 16 : 6,
-                onAction == null ? 10 : 6,
+                18,
+                7,
+                onAction == null ? 22 : 10,
+                7,
               ),
               decoration: BoxDecoration(
-                color: palette.text,
-                borderRadius: BorderRadius.circular(20),
+                color: palette.raised,
+                borderRadius: BorderRadius.circular(27),
+                boxShadow: DeskShadow.floating(palette),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                spacing: 10,
+                spacing: 12,
                 children: [
                   DeskIcon(
                     problem ? DeskIcons.warning : DeskIcons.check,
-                    size: 16,
-                    color: palette.background,
+                    size: 20,
+                    color: palette.text,
                   ),
                   Flexible(
                     child: Text(
                       message,
-                      style: DeskText.chip.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: palette.background,
+                      style: DeskText.body.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: palette.text,
                       ),
                     ),
                   ),
@@ -220,20 +223,21 @@ class _ToastAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
-    return Material(
-      color: palette.background,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onPressed,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+    return DeskPressable(
+      onPressed: onPressed,
+      radius: 20,
+      builder: (context, hovered) => Container(
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: hovered ? hoverFill(palette) : null,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Center(
+          widthFactor: 1,
           child: Text(
             label,
-            style: DeskText.chip.copyWith(
-              fontWeight: FontWeight.w800,
-              color: palette.text,
-            ),
+            style: DeskText.body.copyWith(color: palette.accent),
           ),
         ),
       ),

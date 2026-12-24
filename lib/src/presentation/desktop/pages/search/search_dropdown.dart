@@ -59,13 +59,13 @@ class DeskSearchDropdown extends ConsumerWidget {
     return Material(
       type: MaterialType.transparency,
       child: Container(
-        width: DeskMetrics.searchWidth,
+        width: DeskMetrics.searchDropdownWidth,
         constraints: const BoxConstraints(maxHeight: 620),
         decoration: BoxDecoration(
           color: palette.elevated,
-          borderRadius: BorderRadius.circular(DeskRadius.menu),
+          borderRadius: BorderRadius.circular(DeskRadius.card),
           border: Border.all(color: palette.divider),
-          boxShadow: DeskShadow.dialog,
+          boxShadow: DeskShadow.floating(palette),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -285,7 +285,7 @@ class _Label extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
     return Text(
-      text.toUpperCase(),
+      text,
       style: DeskText.overline.copyWith(color: palette.muted),
     );
   }

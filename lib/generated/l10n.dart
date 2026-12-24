@@ -868,10 +868,10 @@ class S {
     );
   }
 
-  /// `Search albums, artists, songs, playlists`
+  /// `Songs, albums, artists`
   String get searchPlaceholder {
     return Intl.message(
-      'Search albums, artists, songs, playlists',
+      'Songs, albums, artists',
       name: 'searchPlaceholder',
       desc: 'Hint in the desktop search field.',
       args: [],
@@ -1632,10 +1632,10 @@ class S {
     );
   }
 
-  /// `Stage view`
+  /// `Full window player`
   String get stageView {
     return Intl.message(
-      'Stage view',
+      'Full window player',
       name: 'stageView',
       desc: 'Full-window player.',
       args: [],
@@ -1682,10 +1682,10 @@ class S {
     );
   }
 
-  /// `Pin albums, artists or playlists from their menu.`
+  /// `Pin albums, artists or playlists here or from their menu.`
   String get pinnedEmpty {
     return Intl.message(
-      'Pin albums, artists or playlists from their menu.',
+      'Pin albums, artists or playlists here or from their menu.',
       name: 'pinnedEmpty',
       desc: 'Shown when nothing is pinned.',
       args: [],
@@ -6139,6 +6139,111 @@ class S {
       name: 'notInLibraryHint',
       desc: 'Tooltip of the Not in library badge.',
       args: [],
+    );
+  }
+
+  /// `Library`
+  String get library {
+    return Intl.message(
+      'Library',
+      name: 'library',
+      desc: 'Section with all albums, artists, playlists, songs and genres.',
+      args: [],
+    );
+  }
+
+  /// `Journal`
+  String get journal {
+    return Intl.message(
+      'Journal',
+      name: 'journal',
+      desc: 'Section with the listening history and statistics.',
+      args: [],
+    );
+  }
+
+  /// `Unpin`
+  String get unpin {
+    return Intl.message('Unpin', name: 'unpin', desc: '', args: []);
+  }
+
+  /// `Open`
+  String get openPin {
+    return Intl.message('Open', name: 'openPin', desc: '', args: []);
+  }
+
+  /// `Find an album, artist or playlist`
+  String get findToPin {
+    return Intl.message(
+      'Find an album, artist or playlist',
+      name: 'findToPin',
+      desc: 'Hint of the search field in the Pin something dialog.',
+      args: [],
+    );
+  }
+
+  /// `Nothing found to pin.`
+  String get nothingToPin {
+    return Intl.message(
+      'Nothing found to pin.',
+      name: 'nothingToPin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Type a name to search your library.`
+  String get typeToPin {
+    return Intl.message(
+      'Type a name to search your library.',
+      name: 'typeToPin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Servers`
+  String get servers {
+    return Intl.message('Servers', name: 'servers', desc: '', args: []);
+  }
+
+  /// `Libraries on {name}`
+  String librariesOn(Object name) {
+    return Intl.message(
+      'Libraries on $name',
+      name: 'librariesOn',
+      desc: 'Label above the libraries of a server.',
+      args: [name],
+    );
+  }
+
+  /// `Signed out`
+  String get serverSignedOut {
+    return Intl.message(
+      'Signed out',
+      name: 'serverSignedOut',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Play only what’s on this computer`
+  String get offlineSwitchHint {
+    return Intl.message(
+      'Play only what’s on this computer',
+      name: 'offlineSwitchHint',
+      desc: 'Second line of the Offline switch.',
+      args: [],
+    );
+  }
+
+  /// `Could not open “{name}”`
+  String couldNotOpen(Object name) {
+    return Intl.message(
+      'Could not open “$name”',
+      name: 'couldNotOpen',
+      desc: 'Notice when an item\'s page can\'t be opened.',
+      args: [name],
     );
   }
 }

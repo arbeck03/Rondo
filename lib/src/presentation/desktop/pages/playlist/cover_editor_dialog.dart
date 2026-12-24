@@ -168,7 +168,7 @@ class _CoverEditorDialogState extends ConsumerState<CoverEditorDialog> {
               color: palette.surface,
               borderRadius: BorderRadius.circular(DeskRadius.dialog),
               border: Border.all(color: palette.raised),
-              boxShadow: DeskShadow.dialog,
+              boxShadow: DeskShadow.floating(palette),
             ),
             child: Material(
               type: MaterialType.transparency,
@@ -577,7 +577,6 @@ class _SizeSlider extends StatelessWidget {
             value: (scale - coverTitleScaleMin) / _span,
             label: S.of(context).coverFontSize,
             semanticValue: (_) => percent,
-            knob: 12,
             step: 0.1 / _span,
             color: palette.text,
             onChanged: design.showsTitle
@@ -702,7 +701,7 @@ class _IconGrid extends StatelessWidget {
         color: palette.elevated,
         borderRadius: BorderRadius.circular(DeskRadius.menu),
         border: Border.all(color: palette.divider),
-        boxShadow: DeskShadow.menu,
+        boxShadow: DeskShadow.floating(palette),
       ),
       child: Wrap(
         spacing: 4,

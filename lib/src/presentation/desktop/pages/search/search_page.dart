@@ -322,7 +322,6 @@ class _FilterChip extends StatelessWidget {
     return DeskPressable(
       onPressed: onPressed,
       toggled: selected,
-      radius: 16,
       builder: (context, hovered) => Container(
         height: 32,
         padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -435,7 +434,6 @@ class _GenreChips extends ConsumerWidget {
                   ],
                 ),
               ),
-              radius: 16,
               builder: (context, hovered) {
                 final palette = AppPalette.from(context);
                 return Container(

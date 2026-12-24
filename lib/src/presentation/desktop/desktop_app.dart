@@ -15,6 +15,7 @@ import 'package:jplayer/src/domain/providers/skip_recorder_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/desktop/design/input_mode.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
+import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/auth_gate.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_router.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
@@ -25,14 +26,22 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/octo_settings.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 
-/// Manrope until the Interface setting says otherwise.
+/// Onest until the Interface setting says otherwise.
 final deskFontProvider = Provider<AppFont>(
   (ref) =>
       ref.watch(
         appSettingsProvider.select((s) => s.containsKey(AppSetting.appFont)),
       )
       ? ref.watch(appFontProvider)
-      : AppFont.manrope,
+      : AppFont.onest,
+);
+
+/// The app theme on [deskPalette].
+final deskThemeProvider = Provider<ThemeData>(
+  (ref) => Themes.build(
+    deskPalette(ref.watch(colorThemeProvider)),
+    Themes.fontFamily(ref.watch(deskFontProvider)),
+  ),
 );
 
 class DesktopApp extends ConsumerStatefulWidget {
@@ -221,10 +230,7 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
 
     return MaterialApp.router(
       title: 'Rondo',
-      theme: Themes.of(
-        ref.watch(colorThemeProvider),
-        font: ref.watch(deskFontProvider),
-      ),
+      theme: ref.watch(deskThemeProvider),
       debugShowCheckedModeBanner: false,
       localizationsDelegates: const [
         DefaultWidgetsLocalizations.delegate,

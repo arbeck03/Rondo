@@ -158,7 +158,7 @@ class SongRow extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: DeskText.menu.copyWith(
           color: palette.muted,
-          fontWeight: FontWeight.w500,
+          fontWeight: FontWeight.w400,
         ),
       ),
     );
@@ -171,18 +171,19 @@ class SongRow extends StatelessWidget {
           onPressed: onPressed,
           onSecondaryTap: onMenu,
           selected: selected,
+          radius: DeskRadius.item,
           builder: (context, hovered) => Container(
-            height: compact ? 48 : 56,
+            height: compact ? 48 : 52,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: selected
                   ? palette.selection
                   : hovered
-                  ? hoverFill(palette)
+                  ? palette.surface
                   : playing
-                  ? palette.raised
+                  ? palette.surface
                   : null,
-              borderRadius: BorderRadius.circular(DeskRadius.button),
+              borderRadius: BorderRadius.circular(DeskRadius.item),
             ),
             child: Row(
               spacing: _Cols.gap,
@@ -210,7 +211,7 @@ class SongRow extends StatelessWidget {
                     children: [
                       if (!compact)
                         DeskCover(
-                          size: 40,
+                          size: 36,
                           image: data.image,
                           radius: DeskRadius.smallCover,
                         ),
@@ -264,7 +265,11 @@ class SongRow extends StatelessWidget {
                     child: Text(
                       data.duration,
                       textAlign: TextAlign.right,
-                      style: DeskText.menu.copyWith(color: palette.muted),
+                      style: DeskText.menu.copyWith(
+                        color: palette.muted,
+                        fontWeight: FontWeight.w400,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
                 ],
@@ -283,7 +288,7 @@ class SongRow extends StatelessWidget {
           ),
         if (!minimal)
           Positioned(
-            top: compact ? 6 : 10,
+            top: compact ? 6 : 8,
             right: 12 + _Cols.action + _Cols.duration + 2 * _Cols.gap,
             child: DeskIconButton(
               icon: data.favourite ? DeskIcons.heartFilled : DeskIcons.heart,
@@ -295,7 +300,7 @@ class SongRow extends StatelessWidget {
             ),
           ),
         Positioned(
-          top: compact ? 6 : 10,
+          top: compact ? 6 : 8,
           right: 12,
           child: Builder(
             builder: (context) => DeskIconButton(

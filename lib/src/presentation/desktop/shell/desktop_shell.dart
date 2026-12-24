@@ -24,7 +24,7 @@ import 'package:jplayer/src/presentation/desktop/window/desktop_window.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
 /// The window around every signed-in page: title bar, sidebar, content, Now
-/// panel and the floating player bar.
+/// panel and the player bar.
 class DesktopShell extends ConsumerStatefulWidget {
   const DesktopShell({
     required this.router,
@@ -234,6 +234,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
             ref.read(stageViewProvider.notifier).state = false,
       DeskAction.home: () => _go(DeskSection.home.path),
       DeskAction.browse: () => _go(browsePath(ref)),
+      DeskAction.favourites: () => _go(DeskSection.favourites.path),
       DeskAction.downloads: () => _go(DeskSection.downloads.path),
       DeskAction.stats: () => _go(DeskSection.stats.path),
       DeskAction.settings: () => _go(DeskSettingsSection.servers.path),
@@ -280,13 +281,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
         .clamp(DeskMetrics.nowPanelMin, panelMax);
     // Opening and closing ease; a drag is followed as it goes.
     final panelMotion = _resizingPanel ? Duration.zero : DeskMotion.standard;
-    // The panel ends one gap above the player bar.
-    const barSpace = DeskMetrics.playerBarHeight + 2 * DeskMetrics.floatGap;
-    final buttons = switch (window.style) {
-      TitleBarStyleKind.windows => 46.0 * 3,
-      TitleBarStyleKind.linux => 24.0 * 3 + 10 * 2 + 12,
-      TitleBarStyleKind.mac || TitleBarStyleKind.system => 0.0,
-    };
+    final sidebarWidth = DeskMetrics.sidebarFor(windowWidth);
 
     return Scaffold(
       backgroundColor: palette.background,
@@ -327,25 +322,32 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                       child: DeskSidebar(
                         location: widget.location,
                         onNavigate: _go,
+                        rail: sidebarWidth == DeskMetrics.railWidth,
                       ),
                     ),
                     AnimatedPositioned(
                       duration: panelMotion,
                       curve: DeskMotion.curve,
-                      left: DeskMetrics.sidebarWidth,
+                      left: sidebarWidth == DeskMetrics.railWidth
+                          ? sidebarWidth - 4
+                          : sidebarWidth,
                       top: 0,
                       bottom: 0,
-                      right: tab != null && !overlay ? panelWidth : 0,
+                      right: tab != null && !overlay
+                          ? panelWidth
+                          : DeskMetrics.contentEndExtra,
                       // Each page comes in with a short fade and rise.
-                      child: DeskEntrance(
-                        key: ValueKey(widget.location),
-                        child: widget.child,
+                      child: _BottomFade(
+                        child: DeskEntrance(
+                          key: ValueKey(widget.location),
+                          child: widget.child,
+                        ),
                       ),
                     ),
                     Positioned(
                       right: DeskMetrics.floatGap,
-                      top: DeskMetrics.floatGap,
-                      bottom: barSpace,
+                      top: 0,
+                      bottom: DeskMetrics.floatGap,
                       child: AnimatedSwitcher(
                         duration: DeskMotion.standard,
                         switchInCurve: DeskMotion.curve,
@@ -363,6 +365,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                                 key: const ValueKey(true),
                                 tab: tab,
                                 width: panelWidth,
+                                floating: overlay,
                               ),
                       ),
                     ),
@@ -372,8 +375,8 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                             panelWidth -
                             DeskMetrics.floatGap -
                             DeskMetrics.floatGap / 2,
-                        top: DeskMetrics.floatGap,
-                        bottom: barSpace,
+                        top: 0,
+                        bottom: DeskMetrics.floatGap,
                         width: DeskMetrics.floatGap,
                         child: NowPanelResizeHandle(
                           maxWidth: panelMax,
@@ -383,48 +386,84 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                       ),
                     if (_searchOpen && !stage)
                       Positioned(
-                        left: DeskMetrics.sidebarWidth,
-                        right: 0,
-                        top: 8,
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: buttons > 92 ? buttons + 8 : 92,
-                          ),
-                          child: Center(
-                            // Clicks in the panel count as clicks in
-                            // the field, so it keeps the focus and the
-                            // panel stays until the click lands.
-                            child: TextFieldTapRegion(
-                              child: DeskEntrance(
-                                rise: 0,
-                                scale: 0.97,
-                                duration: DeskMotion.quick,
-                                child: DeskSearchDropdown(
-                                  highlighted: _highlight,
-                                  onRunQuery: _runQuery,
-                                  onFillQuery: _fillQuery,
-                                  onOpenItem: _openFromSearch,
-                                  onClose: _closeSearch,
-                                  keepOpenWhile: _keepSearchOpen,
-                                ),
+                        left:
+                            DeskTitleBar.leadFor(window, windowWidth) +
+                            DeskMetrics.searchInset,
+                        top: 0,
+                        bottom: DeskMetrics.floatGap,
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          // Clicks in the panel count as clicks in the
+                          // field, so it keeps the focus and the panel stays
+                          // until the click lands.
+                          child: TextFieldTapRegion(
+                            child: DeskEntrance(
+                              rise: 0,
+                              scale: 0.97,
+                              duration: DeskMotion.quick,
+                              child: DeskSearchDropdown(
+                                highlighted: _highlight,
+                                onRunQuery: _runQuery,
+                                onFillQuery: _fillQuery,
+                                onOpenItem: _openFromSearch,
+                                onClose: _closeSearch,
+                                keepOpenWhile: _keepSearchOpen,
                               ),
                             ),
                           ),
                         ),
                       ),
-                    const Positioned(
-                      left: DeskMetrics.sidebarWidth + DeskMetrics.floatGap,
-                      right: DeskMetrics.floatGap,
-                      bottom: DeskMetrics.floatGap,
-                      child: DeskPlayerBar(),
-                    ),
                   ],
                 ),
+              ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(
+                  DeskMetrics.floatGap,
+                  0,
+                  DeskMetrics.floatGap,
+                  DeskMetrics.floatGap,
+                ),
+                child: DeskPlayerBar(),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Scrolling content fades into the page above the player bar.
+class _BottomFade extends StatelessWidget {
+  const _BottomFade({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final page = AppPalette.from(context).background;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        child,
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: DeskMetrics.contentFade,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [page.withValues(alpha: 0), page],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

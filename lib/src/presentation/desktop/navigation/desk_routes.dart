@@ -4,13 +4,13 @@ import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 
-/// The destinations of the sidebar, in the order of ⌘1–4. Liked songs is
-/// a playlist under Browse, not a section of its own.
+/// The destinations of the sidebar, in the order of ⌘1–5.
 enum DeskSection {
   home('/home', DeskIcons.home),
-  browse('/browse/albums', DeskIcons.browse),
+  browse('/browse/albums', DeskIcons.library),
+  favourites('/favourites', DeskIcons.heart),
   downloads('/downloads', DeskIcons.download),
-  stats('/stats', DeskIcons.stats);
+  stats('/stats', DeskIcons.journal);
 
   const DeskSection(this.path, this.icon);
 
@@ -21,9 +21,10 @@ enum DeskSection {
 
   String label(S s) => switch (this) {
     home => s.tabHome,
-    browse => s.tabBrowse,
-    downloads => s.tabDownloads,
-    stats => s.stats,
+    browse => s.library,
+    favourites => s.favourites,
+    downloads => s.onThisComputer,
+    stats => s.journal,
   };
 }
 
@@ -43,9 +44,9 @@ String startPath(WidgetRef ref) =>
 enum DeskBrowse {
   albums,
   artists,
-  genres,
   playlists,
-  songs;
+  songs,
+  genres;
 
   String get path => '/browse/$name';
 
@@ -96,15 +97,14 @@ enum DeskSettingsSection {
   };
 }
 
-/// Where the sidebar shows a page as: an item's page sits under its Browse
-/// view, as on the boards.
+/// Where the sidebar shows a page as: an item's page sits under its Library
+/// view.
 String sidebarLocation(String location) {
   for (final (prefix, view) in const [
     ('/album/', DeskBrowse.albums),
     ('/artist/', DeskBrowse.artists),
     ('/playlist/', DeskBrowse.playlists),
     ('/genre/', DeskBrowse.genres),
-    ('/favourites/songs', DeskBrowse.playlists),
   ]) {
     if (location.startsWith(prefix)) return view.path;
   }

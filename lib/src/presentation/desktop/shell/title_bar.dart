@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/presentation/design/brand.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
@@ -41,23 +44,35 @@ class DeskTitleBar extends StatelessWidget {
   /// The keys that focus the search field, such as `['Ctrl', 'K']`.
   final List<String> shortcutHint;
 
+  /// Where Back and Forward start: past the sidebar's column, or past window
+  /// buttons on the left when those reach further.
+  static double leadFor(DesktopWindow window, double windowWidth) {
+    final sidebar = DeskMetrics.sidebarFor(windowWidth);
+    final rail = sidebar == DeskMetrics.railWidth;
+    return math.max(rail ? sidebar + 8 : sidebar, _leftButtons(window) + 8);
+  }
+
+  /// The room window buttons on the left take, traffic lights included.
+  static double _leftButtons(DesktopWindow window) => switch (window.style) {
+    TitleBarStyleKind.mac => 76,
+    TitleBarStyleKind.linux when window.buttons.left.isNotEmpty =>
+      16 + _WindowButtons.roundWidth(window.buttons.left.length),
+    _ => 0,
+  };
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
     final s = S.of(context);
     final ownBar = window.style != TitleBarStyleKind.system;
-    final buttons = switch (window.style) {
-      TitleBarStyleKind.windows => 46.0 * 3,
-      TitleBarStyleKind.linux => 24.0 * 3 + 10 * 2 + 12,
-      TitleBarStyleKind.mac || TitleBarStyleKind.system => 0.0,
-    };
+    final windowWidth = MediaQuery.sizeOf(context).width;
+    final rail = DeskMetrics.sidebarFor(windowWidth) == DeskMetrics.railWidth;
+    final left = _leftButtons(window);
+    final lead = leadFor(window, windowWidth);
 
     return Container(
       height: DeskMetrics.titleBarHeight,
-      decoration: BoxDecoration(
-        color: palette.background,
-        border: Border(bottom: BorderSide(color: palette.divider)),
-      ),
+      color: palette.background,
       child: Stack(
         children: [
           if (ownBar)
@@ -68,10 +83,32 @@ class DeskTitleBar extends StatelessWidget {
                 onDoubleTap: window.toggleMaximise,
               ),
             ),
-          if (history case final history?)
+          if (history case final history?) ...[
+            // The mark and name; window buttons on the left take the mark's
+            // place. Clicks fall through to the drag area.
+            if (left == 0 || !rail)
+              Positioned(
+                left: left > 0 ? left + 18 : (rail ? 22 : 26),
+                top: 0,
+                bottom: 0,
+                child: IgnorePointer(
+                  child: Row(
+                    spacing: 10,
+                    children: [
+                      if (left == 0) RondoMark(size: 28, color: palette.text),
+                      if (!rail)
+                        Text(
+                          'Rondo',
+                          style: DeskText.brand.copyWith(color: palette.text),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             Positioned(
-              left: DeskMetrics.sidebarWidth + 16,
-              top: 6,
+              left: lead,
+              top: 0,
+              bottom: 0,
               child: ListenableBuilder(
                 listenable: history,
                 builder: (context, _) => Row(
@@ -80,67 +117,62 @@ class DeskTitleBar extends StatelessWidget {
                     DeskIconButton(
                       icon: DeskIcons.back,
                       label: s.goBack,
-                      size: 32,
-                      iconSize: 18,
-                      background: history.canGoBack ? palette.raised : null,
                       onPressed: history.canGoBack ? history.back : null,
                     ),
                     DeskIconButton(
                       icon: DeskIcons.forward,
                       label: s.goForward,
-                      size: 32,
-                      iconSize: 18,
-                      background: history.canGoForward ? palette.raised : null,
                       onPressed: history.canGoForward ? history.forward : null,
                     ),
                   ],
                 ),
               ),
             ),
+          ],
           if (searchController case final searchController?)
             Positioned(
-              // Centred over the content, clear of the history buttons and the
-              // window buttons.
-              left: DeskMetrics.sidebarWidth,
-              right: 0,
-              top: 6,
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: buttons > 92 ? buttons + 8 : 92,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: DeskMetrics.searchWidth,
-                    ),
-                    child: _SearchField(
-                      controller: searchController,
-                      focusNode: searchFocus!,
-                      onSubmitted: onSearch!,
-                      onClear: onClear,
-                      hint: shortcutHint,
-                    ),
-                  ),
-                ),
+              left: lead + DeskMetrics.searchInset,
+              top: 10,
+              width: rail
+                  ? DeskMetrics.searchWidthNarrow
+                  : DeskMetrics.searchWidth,
+              child: _SearchField(
+                controller: searchController,
+                focusNode: searchFocus!,
+                onSubmitted: onSearch!,
+                onClear: onClear,
+                hint: shortcutHint,
               ),
             ),
           if (window.style == TitleBarStyleKind.windows)
             Positioned(
               right: 0,
               top: 0,
-              child: _WindowButtons(window: window, width: 46, height: 43),
-            ),
-          if (window.style == TitleBarStyleKind.linux)
-            Positioned(
-              right: 12,
-              top: 10,
               child: _WindowButtons(
                 window: window,
-                width: 24,
-                height: 24,
+                buttons: WindowButton.values,
+              ),
+            ),
+          if (window.style == TitleBarStyleKind.linux) ...[
+            Positioned(
+              left: 16,
+              top: (DeskMetrics.titleBarHeight - _WindowButtons.roundSize) / 2,
+              child: _WindowButtons(
+                window: window,
+                buttons: window.buttons.left,
                 round: true,
               ),
             ),
+            Positioned(
+              right: 16,
+              top: (DeskMetrics.titleBarHeight - _WindowButtons.roundSize) / 2,
+              child: _WindowButtons(
+                window: window,
+                buttons: window.buttons.right,
+                round: true,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -166,18 +198,21 @@ class _SearchField extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
     final s = S.of(context);
-    final style = DeskText.menu.copyWith(color: palette.text);
+    final style = DeskText.menu.copyWith(
+      fontWeight: FontWeight.w400,
+      color: palette.text,
+    );
     return ListenableBuilder(
       listenable: focusNode,
       builder: (context, child) => Container(
-        height: 32,
-        padding: const EdgeInsets.only(left: 12, right: 6),
+        height: 40,
+        padding: const EdgeInsets.only(left: 13, right: 7),
         decoration: BoxDecoration(
           color: palette.raised,
-          borderRadius: BorderRadius.circular(DeskRadius.button),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: focusNode.hasFocus ? palette.accent : palette.raised,
-            width: 1.5,
+            width: 2,
           ),
         ),
         child: child,
@@ -185,7 +220,7 @@ class _SearchField extends StatelessWidget {
       child: Row(
         spacing: 10,
         children: [
-          DeskIcon(DeskIcons.search, size: 16, color: palette.muted),
+          DeskIcon(DeskIcons.search, size: 18, color: palette.muted),
           Expanded(
             child: Semantics(
               label: s.searchPlaceholder,
@@ -214,16 +249,12 @@ class _SearchField extends StatelessWidget {
           ListenableBuilder(
             listenable: controller,
             builder: (context, _) => controller.text.isEmpty
-                ? Row(
-                    spacing: 3,
-                    children: [for (final key in hint) KeyCap(key)],
-                  )
+                ? KeyCap(hint.join(' '))
                 : DeskIconButton(
                     icon: DeskIcons.close,
                     label: s.clearSearch,
-                    size: 24,
-                    iconSize: 13,
-                    radius: 6,
+                    size: 28,
+                    iconSize: 14,
                     color: palette.muted,
                     onPressed: () {
                       controller.clear();
@@ -241,20 +272,29 @@ class _SearchField extends StatelessWidget {
 class _WindowButtons extends StatelessWidget {
   const _WindowButtons({
     required this.window,
-    required this.width,
-    required this.height,
+    required this.buttons,
     this.round = false,
   });
 
+  static const roundSize = 28.0;
+  static const _roundGap = 10.0;
+
+  static double roundWidth(int count) =>
+      count * roundSize + (count - 1) * _roundGap;
+
   final DesktopWindow window;
-  final double width;
-  final double height;
+  final List<WindowButton> buttons;
+
+  /// Rondo's own round buttons on Linux; else Windows' tall ones, as high as
+  /// the bar.
   final bool round;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
     final s = S.of(context);
+    final width = round ? roundSize : 46.0;
+    final height = round ? roundSize : DeskMetrics.titleBarHeight;
 
     Widget button(
       DeskIcons icon,
@@ -275,7 +315,7 @@ class _WindowButtons extends StatelessWidget {
               ? palette.error
               : round
               ? (hovered ? palette.dim : palette.raised)
-              : (hovered ? hoverFill(palette) : null),
+              : (hovered ? palette.raised : null),
         ),
         child: DeskIcon(
           icon,
@@ -288,15 +328,27 @@ class _WindowButtons extends StatelessWidget {
     return ValueListenableBuilder(
       valueListenable: window.maximised,
       builder: (context, maximised, _) => Row(
-        spacing: round ? 10 : 0,
+        spacing: round ? _roundGap : 0,
         children: [
-          button(DeskIcons.minimize, s.minimiseWindow, window.minimise),
-          button(
-            maximised ? DeskIcons.restore : DeskIcons.maximize,
-            maximised ? s.restoreWindow : s.maximiseWindow,
-            window.toggleMaximise,
-          ),
-          button(DeskIcons.close, s.close, window.close, closes: true),
+          for (final kind in buttons)
+            switch (kind) {
+              WindowButton.minimise => button(
+                DeskIcons.minimize,
+                s.minimiseWindow,
+                window.minimise,
+              ),
+              WindowButton.maximise => button(
+                maximised ? DeskIcons.restore : DeskIcons.maximize,
+                maximised ? s.restoreWindow : s.maximiseWindow,
+                window.toggleMaximise,
+              ),
+              WindowButton.close => button(
+                DeskIcons.close,
+                s.close,
+                window.close,
+                closes: true,
+              ),
+            },
         ],
       ),
     );

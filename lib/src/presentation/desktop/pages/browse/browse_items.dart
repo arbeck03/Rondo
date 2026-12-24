@@ -39,10 +39,10 @@ abstract final class BrowseMetrics {
   static const tileHeight = 170.0;
   static const tileGap = 24.0;
   static const row = 60.0;
-  static const songRow = 58.0;
+  static const songRow = 54.0;
 
   /// Card text under the cover: 10 px gap, a title and one line.
-  static const double cardText = 10 + 19.0 + 16;
+  static const double cardText = 10 + 21 + 1 + 18;
 }
 
 /// The items of a Browse view as a sliver: cards, tiles, rows or the songs

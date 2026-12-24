@@ -192,7 +192,7 @@ class _SleepTimerPopoverState extends ConsumerState<SleepTimerPopover> {
         color: palette.elevated,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: palette.divider),
-        boxShadow: DeskShadow.dialog,
+        boxShadow: DeskShadow.floating(palette),
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -405,7 +405,6 @@ class _Preset extends StatelessWidget {
     return DeskPressable(
       label: label,
       toggled: pressed,
-      radius: 16,
       onPressed: onPressed,
       builder: (context, hovered) => Container(
         height: 32,

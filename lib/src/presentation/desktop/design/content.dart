@@ -138,6 +138,7 @@ class DeskMediaCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           line(title, DeskText.bodyStrong, palette.text),
+          const SizedBox(height: 1),
           if (subtitle != null)
             line(subtitle!, DeskText.caption, palette.muted),
           if (detail != null) line(detail!, DeskText.caption, palette.accent),
@@ -264,12 +265,12 @@ class DeskEmptyState extends StatelessWidget {
     final palette = AppPalette.from(context);
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 320),
+        constraints: const BoxConstraints(maxWidth: 400),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            DeskIcon(icon, size: 40, color: palette.muted),
-            const SizedBox(height: 14),
+            DeskIcon(icon, size: 32, color: palette.muted),
+            const SizedBox(height: 16),
             Text(
               title,
               textAlign: TextAlign.center,
@@ -280,16 +281,16 @@ class DeskEmptyState extends StatelessWidget {
               Text(
                 message!,
                 textAlign: TextAlign.center,
-                style: DeskText.menu.copyWith(
+                style: DeskText.body.copyWith(
                   color: palette.muted,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w400,
                   height: 1.5,
                 ),
               ),
             ],
             if (actionLabel != null) ...[
-              const SizedBox(height: 14),
-              PillButton(label: actionLabel!, onPressed: onAction, height: 34),
+              const SizedBox(height: 18),
+              PillButton(label: actionLabel!, onPressed: onAction, height: 40),
             ],
           ],
         ),
@@ -298,7 +299,7 @@ class DeskEmptyState extends StatelessWidget {
   }
 }
 
-/// A card of rows under an upper-case label.
+/// A card of rows under a label.
 class DeskSettingsGroup extends StatelessWidget {
   const DeskSettingsGroup({
     required this.children,
@@ -333,11 +334,8 @@ class DeskSettingsGroup extends StatelessWidget {
                   child: Semantics(
                     header: true,
                     child: Text(
-                      label!.toUpperCase(),
-                      style: DeskText.overline.copyWith(
-                        color: palette.muted,
-                        fontSize: 12,
-                      ),
+                      label!,
+                      style: DeskText.overline.copyWith(color: palette.muted),
                     ),
                   ),
                 ),
@@ -350,7 +348,6 @@ class DeskSettingsGroup extends StatelessWidget {
           decoration: BoxDecoration(
             color: palette.surface,
             borderRadius: BorderRadius.circular(DeskRadius.card),
-            border: Border.all(color: palette.raised),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -368,11 +365,7 @@ class DeskSettingsGroup extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
             child: Text(
               note!,
-              style: DeskText.caption.copyWith(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: palette.muted,
-              ),
+              style: DeskText.caption.copyWith(color: palette.muted),
             ),
           ),
       ],
@@ -404,7 +397,7 @@ class DeskSettingsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
     return Container(
-      constraints: const BoxConstraints(minHeight: 56),
+      constraints: const BoxConstraints(minHeight: 62),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       child: Row(
         spacing: 16,
@@ -421,12 +414,7 @@ class DeskSettingsRow extends StatelessWidget {
                     Flexible(
                       child: Text(
                         title,
-                        style: DeskText.body.copyWith(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          height: 1.35,
-                          color: palette.text,
-                        ),
+                        style: DeskText.body.copyWith(color: palette.text),
                       ),
                     ),
                   ],
@@ -437,8 +425,6 @@ class DeskSettingsRow extends StatelessWidget {
                     child: Text(
                       subtitle!,
                       style: DeskText.caption.copyWith(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
                         height: 1.45,
                         color: subtitleColor ?? palette.muted,
                       ),

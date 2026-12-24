@@ -227,7 +227,8 @@ void main() {
         octoProvider.overrideWith(_ReadyOcto.new),
         catalogAlbumProvider.overrideWith((_, _) async => _detail),
         ownedTracksProvider.overrideWith(
-          (_, _) async => LibraryCheck(owned: {_owned.key: _song('Breakwater')}),
+          (_, _) async =>
+              LibraryCheck(owned: {_owned.key: _song('Breakwater')}),
         ),
         preparedAlbumProvider.overrideWith((_, _) async {}),
         catalogTrackIdsProvider.overrideWith((_, _) async => const {}),
@@ -275,7 +276,7 @@ void main() {
       overrides: [octoProvider.overrideWith(_ReadyOcto.new)],
     );
 
-    expect(find.text('OCTO'), findsOneWidget);
+    expect(find.text('Octo'), findsOneWidget);
     expect(find.text('Enable Octo'), findsOneWidget);
     expect(
       find.textContaining('https://octo.example.com'),

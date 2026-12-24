@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:io' show Platform;
+import 'dart:io' show File, Platform, Process;
 import 'dart:math' show max;
 
 import 'package:flutter/foundation.dart';
@@ -37,6 +37,7 @@ class ManagedWindow extends DesktopWindow with WindowListener {
     final position = wayland ? null : await _onScreen(placement.position);
 
     final window = ManagedWindow._(placement);
+    if (Platform.isLinux) window.buttons = await _linuxButtons();
     await windowManager.waitUntilReadyToShow(
       WindowOptions(
         size: size,
@@ -74,6 +75,50 @@ class ManagedWindow extends DesktopWindow with WindowListener {
       debugPrint('[Window] checking the saved position failed: $error');
     }
     return null;
+  }
+
+  @override
+  WindowButtons buttons = const WindowButtons();
+
+  /// The desktop's button order: KDE and others write it to GTK's settings
+  /// file, GNOME keeps it in its own settings.
+  static Future<WindowButtons> _linuxButtons() async {
+    final env = Platform.environment;
+    final desktop = (env['XDG_CURRENT_DESKTOP'] ?? '').toLowerCase();
+    Future<WindowButtons?> fromGnome() async {
+      final result = await Process.run('gsettings', [
+        'get',
+        'org.gnome.desktop.wm.preferences',
+        'button-layout',
+      ]).timeout(const Duration(seconds: 1));
+      return result.exitCode == 0
+          ? WindowButtons.parse('${result.stdout}')
+          : null;
+    }
+
+    Future<WindowButtons?> fromGtk() async {
+      final config = env['XDG_CONFIG_HOME'] ?? '${env['HOME']}/.config';
+      final file = File('$config/gtk-3.0/settings.ini');
+      if (!file.existsSync()) return null;
+      for (final line in await file.readAsLines()) {
+        final (key, value) = switch (line.split('=')) {
+          [final key, final value] => (key.trim(), value),
+          _ => ('', ''),
+        };
+        if (key == 'gtk-decoration-layout') return WindowButtons.parse(value);
+      }
+      return null;
+    }
+
+    final gnomeFirst = desktop.contains('gnome') || desktop.contains('unity');
+    for (final read in gnomeFirst ? [fromGnome, fromGtk] : [fromGtk]) {
+      try {
+        if (await read() case final buttons?) return buttons;
+      } on Object catch (error) {
+        debugPrint('[Window] reading the button order failed: $error');
+      }
+    }
+    return const WindowButtons();
   }
 
   /// Set from Settings › Desktop › Title bar before the window opens.

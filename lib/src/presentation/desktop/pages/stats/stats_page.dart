@@ -136,7 +136,7 @@ class _DeskStatsPageState extends ConsumerState<DeskStatsPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           DeskPageHeader(
-            title: s.stats,
+            title: s.journal,
             subtitle: subtitle,
             actions: [
               if (connected) ...[

@@ -82,14 +82,14 @@ class DeskDownloadsPage extends ConsumerWidget {
             .shufflePlay(
               LibraryItem(
                 id: 'downloads',
-                name: s.tabDownloads,
+                name: s.onThisComputer,
                 kind: ItemKind.playlist,
               ),
               () async => items,
             );
       } on Object {
         if (context.mounted) {
-          showDeskToast(context, s.couldNotPlay(s.tabDownloads));
+          showDeskToast(context, s.couldNotPlay(s.onThisComputer));
         }
       }
     }
@@ -152,7 +152,7 @@ class DeskDownloadsPage extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           DeskPageHeader(
-            title: s.tabDownloads,
+            title: s.onThisComputer,
             subtitle: counts.isEmpty ? null : counts,
             actions: [
               if (all.isNotEmpty)
@@ -645,8 +645,9 @@ class _StorageCardState extends ConsumerState<_StorageCard> {
               style: DeskText.menu.copyWith(color: palette.muted),
             ),
           const SizedBox(height: 14),
-          Row(
+          Wrap(
             spacing: 8,
+            runSpacing: 8,
             children: [
               PillButton(
                 label: s.openFolder,

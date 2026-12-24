@@ -608,7 +608,7 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
             decoration: BoxDecoration(
               color: palette.elevated,
               borderRadius: BorderRadius.circular(DeskRadius.button),
-              boxShadow: DeskShadow.menu,
+              boxShadow: DeskShadow.floating(palette),
             ),
             child: Material(color: Colors.transparent, child: child),
           ),

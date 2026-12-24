@@ -14,6 +14,42 @@ enum TitleBarStyleKind {
   system,
 }
 
+enum WindowButton { minimise, maximise, close }
+
+/// Which window buttons stand on which side of Rondo's own title bar.
+@immutable
+class WindowButtons {
+  const WindowButtons({
+    this.left = const [],
+    this.right = WindowButton.values,
+  });
+
+  /// Reads a GTK layout such as `appmenu:minimize,maximize,close`. Names
+  /// Rondo doesn't draw are left out; null when there is no close button to
+  /// draw, as then the layout can't be used.
+  static WindowButtons? parse(String layout) {
+    final sides = layout.trim().replaceAll(RegExp("['\"]"), '').split(':');
+    List<WindowButton> side(String names) => [
+      for (final name in names.split(','))
+        ?switch (name.trim()) {
+          'minimize' => WindowButton.minimise,
+          'maximize' => WindowButton.maximise,
+          'close' => WindowButton.close,
+          _ => null,
+        },
+    ];
+    final buttons = WindowButtons(
+      left: side(sides.first),
+      right: sides.length > 1 ? side(sides[1]) : const [],
+    );
+    final all = [...buttons.left, ...buttons.right];
+    return all.contains(WindowButton.close) ? buttons : null;
+  }
+
+  final List<WindowButton> left;
+  final List<WindowButton> right;
+}
+
 /// The window operations the title bar needs. Tests use [DesktopWindow.none].
 abstract class DesktopWindow {
   const DesktopWindow();
@@ -21,6 +57,9 @@ abstract class DesktopWindow {
   static const DesktopWindow none = _NoWindow();
 
   TitleBarStyleKind get style;
+
+  /// The buttons Rondo draws, in the desktop's own order on Linux.
+  WindowButtons get buttons => const WindowButtons();
   ValueListenable<bool> get maximised;
   Future<void> minimise();
   Future<void> toggleMaximise();

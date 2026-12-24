@@ -29,7 +29,7 @@ class InterfaceSection extends ConsumerWidget {
               value: defaultStartPageProvider,
               options: {
                 StartPage.home: s.tabHome,
-                StartPage.browse: s.tabBrowse,
+                StartPage.browse: s.library,
               },
             ),
             DeskEnumSetting<ItemList>(

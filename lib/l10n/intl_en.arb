@@ -370,7 +370,7 @@
   "@offlineMode": {
     "description": "Sidebar switch that hides everything that is not downloaded."
   },
-  "searchPlaceholder": "Search albums, artists, songs, playlists",
+  "searchPlaceholder": "Songs, albums, artists",
   "@searchPlaceholder": {
     "description": "Hint in the desktop search field."
   },
@@ -593,7 +593,7 @@
   "@sleepTimer": {
     "description": "Button that opens the sleep timer."
   },
-  "stageView": "Stage view",
+  "stageView": "Full window player",
   "@stageView": {
     "description": "Full-window player."
   },
@@ -613,7 +613,7 @@
   "@pinSomething": {
     "description": "Button above the pinned list."
   },
-  "pinnedEmpty": "Pin albums, artists or playlists from their menu.",
+  "pinnedEmpty": "Pin albums, artists or playlists here or from their menu.",
   "@pinnedEmpty": {
     "description": "Shown when nothing is pinned."
   },
@@ -1723,5 +1723,41 @@
   "notInLibraryHint": "This item is not hosted in your Navidrome library. It streams on demand.",
   "@notInLibraryHint": {
     "description": "Tooltip of the Not in library badge."
+  },
+  "library": "Library",
+  "@library": {
+    "description": "Section with all albums, artists, playlists, songs and genres."
+  },
+  "journal": "Journal",
+  "@journal": {
+    "description": "Section with the listening history and statistics."
+  },
+  "unpin": "Unpin",
+  "openPin": "Open",
+  "findToPin": "Find an album, artist or playlist",
+  "@findToPin": {
+    "description": "Hint of the search field in the Pin something dialog."
+  },
+  "nothingToPin": "Nothing found to pin.",
+  "typeToPin": "Type a name to search your library.",
+  "servers": "Servers",
+  "librariesOn": "Libraries on {name}",
+  "@librariesOn": {
+    "description": "Label above the libraries of a server.",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "serverSignedOut": "Signed out",
+  "offlineSwitchHint": "Play only what’s on this computer",
+  "@offlineSwitchHint": {
+    "description": "Second line of the Offline switch."
+  },
+  "couldNotOpen": "Could not open “{name}”",
+  "@couldNotOpen": {
+    "description": "Notice when an item's page can't be opened.",
+    "placeholders": {
+      "name": {}
+    }
   }
 }

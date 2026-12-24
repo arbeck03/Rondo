@@ -4,7 +4,7 @@ import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
-/// A labelled text field: 42 tall on the raised fill, red outline on error.
+/// A labelled text field: 44 tall on the raised fill, red outline on error.
 class DeskTextField extends StatelessWidget {
   const DeskTextField({
     required this.label,
@@ -38,7 +38,7 @@ class DeskTextField extends StatelessWidget {
     final palette = AppPalette.from(context);
     final style = DeskText.body.copyWith(color: palette.text);
     OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide(color: color, width: width),
     );
     return Column(
@@ -53,7 +53,7 @@ class DeskTextField extends StatelessWidget {
           ),
         ),
         SizedBox(
-          height: 42,
+          height: 44,
           child: Semantics(
             label: label,
             child: TextField(
@@ -140,6 +140,7 @@ class DeskFilterField extends StatelessWidget {
     required this.controller,
     required this.onChanged,
     this.width = 280,
+    this.autofocus = false,
     super.key,
   });
 
@@ -147,31 +148,40 @@ class DeskFilterField extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final double width;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
     final style = DeskText.menu.copyWith(color: palette.text);
     OutlineInputBorder border(Color color) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(DeskRadius.button),
+      borderRadius: BorderRadius.circular(18),
       borderSide: BorderSide(color: color, width: 1.5),
     );
     return SizedBox(
       width: width,
       height: 36,
-      child: CallbackShortcuts(
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.escape): () {
-            if (controller.text.isEmpty) return;
-            controller.clear();
-            onChanged('');
-          },
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        // Escape clears the field; in an empty one it goes on to close the
+        // dialog around it.
+        onKeyEvent: (_, event) {
+          if (event is! KeyDownEvent ||
+              event.logicalKey != LogicalKeyboardKey.escape ||
+              controller.text.isEmpty) {
+            return KeyEventResult.ignored;
+          }
+          controller.clear();
+          onChanged('');
+          return KeyEventResult.handled;
         },
         child: Semantics(
           label: hint,
           textField: true,
           child: TextField(
             controller: controller,
+            autofocus: autofocus,
             onChanged: onChanged,
             style: style,
             cursorColor: palette.accent,
@@ -179,11 +189,11 @@ class DeskFilterField extends StatelessWidget {
               hintText: hint,
               hintStyle: style.copyWith(color: palette.muted),
               filled: true,
-              fillColor: palette.divider,
+              fillColor: palette.raised,
               isDense: true,
               contentPadding: const EdgeInsets.symmetric(vertical: 10),
               prefixIcon: Padding(
-                padding: const EdgeInsets.only(left: 12, right: 8),
+                padding: const EdgeInsets.only(left: 14, right: 8),
                 child: DeskIcon(
                   DeskIcons.search,
                   size: 15,
@@ -191,7 +201,7 @@ class DeskFilterField extends StatelessWidget {
                 ),
               ),
               prefixIconConstraints: const BoxConstraints(),
-              enabledBorder: border(palette.divider),
+              enabledBorder: border(palette.raised),
               focusedBorder: border(palette.accent),
             ),
           ),

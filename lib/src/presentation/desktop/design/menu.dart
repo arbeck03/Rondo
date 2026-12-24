@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/input_mode.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
@@ -48,7 +47,7 @@ Future<void> showDeskMenu(
   BuildContext context, {
   required Offset position,
   required List<DeskMenuEntry> entries,
-  double width = 220,
+  double width = 260,
 }) async {
   final chosen = await Navigator.of(context, rootNavigator: true).push(
     _DeskMenuRoute(
@@ -83,12 +82,14 @@ Offset menuAnchorBelowEnd(
 
 /// Shows [builder]'s panel above [anchor] (a widget's context), its right
 /// edge [endInset] past the anchor's, kept inside the window. Escape and a
-/// click outside close it; focus moves into it.
+/// click outside close it; focus moves into it. With [left], its left edge
+/// sits there instead.
 Future<void> showDeskPopover(
   BuildContext anchor, {
   required WidgetBuilder builder,
   double gap = 12,
   double endInset = 0,
+  double? left,
   String? label,
 }) {
   final box = anchor.findRenderObject()! as RenderBox;
@@ -106,6 +107,7 @@ Future<void> showDeskPopover(
   return Navigator.of(anchor, rootNavigator: true).push(
     _DeskPopoverRoute(
       right: rect.right + endInset,
+      left: left,
       bottom: top,
       builder: builder,
       label: label,
@@ -140,9 +142,11 @@ class _DeskPopoverRoute extends PopupRoute<void> {
     required this.bottom,
     required this.builder,
     required this.barrierLabel,
+    this.left,
     this.label,
   });
 
+  final double? left;
   final double right;
   final double bottom;
   final WidgetBuilder builder;
@@ -169,15 +173,15 @@ class _DeskPopoverRoute extends PopupRoute<void> {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
   ) => CustomSingleChildLayout(
-    delegate: _AboveLayout(right: right, bottom: bottom),
+    delegate: _AboveLayout(right: right, bottom: bottom, left: left),
     child: FadeTransition(
       opacity: animation,
       // Grows out of the button it hangs above.
       child: ScaleTransition(
-        scale: Tween(begin: 0.96, end: 1.0).animate(
+        scale: Tween<double>(begin: 0.96, end: 1).animate(
           CurvedAnimation(parent: animation, curve: DeskMotion.curve),
         ),
-        alignment: Alignment.bottomRight,
+        alignment: left == null ? Alignment.bottomRight : Alignment.bottomLeft,
         child: Semantics(
           scopesRoute: true,
           namesRoute: true,
@@ -191,8 +195,9 @@ class _DeskPopoverRoute extends PopupRoute<void> {
 }
 
 class _AboveLayout extends SingleChildLayoutDelegate {
-  const _AboveLayout({required this.right, required this.bottom});
+  const _AboveLayout({required this.right, required this.bottom, this.left});
 
+  final double? left;
   final double right;
   final double bottom;
   static const _margin = 8.0;
@@ -205,7 +210,7 @@ class _AboveLayout extends SingleChildLayoutDelegate {
 
   @override
   Offset getPositionForChild(Size size, Size childSize) => Offset(
-    (right - childSize.width).clamp(
+    (left ?? right - childSize.width).clamp(
       _margin,
       size.width - childSize.width - _margin,
     ),
@@ -217,7 +222,9 @@ class _AboveLayout extends SingleChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_AboveLayout oldDelegate) =>
-      oldDelegate.right != right || oldDelegate.bottom != bottom;
+      oldDelegate.right != right ||
+      oldDelegate.left != left ||
+      oldDelegate.bottom != bottom;
 }
 
 class _DeskMenuRoute extends PopupRoute<VoidCallback> {
@@ -286,13 +293,15 @@ class DeskPopoverSurface extends StatelessWidget {
   const DeskPopoverSurface({
     required this.child,
     this.width,
-    this.padding = const EdgeInsets.all(6),
+    this.padding = const EdgeInsets.all(8),
+    this.radius = DeskRadius.menu,
     super.key,
   });
 
   final Widget child;
   final double? width;
   final EdgeInsets padding;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
@@ -302,9 +311,9 @@ class DeskPopoverSurface extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: palette.elevated,
-        borderRadius: BorderRadius.circular(DeskRadius.menu),
+        borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: palette.divider),
-        boxShadow: DeskShadow.menu,
+        boxShadow: DeskShadow.floating(palette),
       ),
       child: Material(type: MaterialType.transparency, child: child),
     );
@@ -364,16 +373,16 @@ class _MenuPanelState extends State<_MenuPanel> {
                 for (final entry in entries)
                   switch (entry) {
                     DeskMenuHeader(:final label) => Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
                       child: Text(
-                        label.toUpperCase(),
+                        label,
                         style: DeskText.overline.copyWith(color: palette.muted),
                       ),
                     ),
                     DeskMenuDivider() => Container(
                       height: 1,
                       margin: const EdgeInsets.symmetric(
-                        horizontal: 4,
+                        horizontal: 12,
                         vertical: 6,
                       ),
                       color: palette.divider,
@@ -431,21 +440,21 @@ class _MenuPanelState extends State<_MenuPanel> {
       onPressed: onPressed,
       autofocus: autofocus,
       selected: selected,
-      radius: 8,
+      radius: DeskRadius.item,
       builder: (context, hovered) => Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        height: 40,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: hovered ? hoverFill(palette) : null,
-          borderRadius: BorderRadius.circular(8),
+          color: hovered ? palette.raised : null,
+          borderRadius: BorderRadius.circular(DeskRadius.item),
         ),
         child: Row(
-          spacing: 10,
+          spacing: 12,
           children: [
             if (leading != null)
-              DeskIcon(leading, size: 17, color: ink)
+              DeskIcon(leading, size: 19, color: ink)
             else if (reserveLeading)
-              const SizedBox(width: 17),
+              const SizedBox(width: 19),
             Expanded(
               child: Text(
                 label,

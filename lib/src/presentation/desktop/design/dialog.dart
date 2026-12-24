@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
+import 'package:jplayer/src/presentation/desktop/design/motion.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
-import 'package:jplayer/src/presentation/desktop/design/motion.dart';
 
 /// Shows [builder] over the scrim. Escape and a click outside close it, and
 /// focus stays inside.
@@ -28,7 +28,7 @@ class DeskDialog extends StatelessWidget {
     this.icon,
     this.message,
     this.child,
-    this.width = 360,
+    this.width = 420,
     super.key,
   });
 
@@ -51,12 +51,12 @@ class DeskDialog extends StatelessWidget {
         child: Container(
           width: width,
           margin: const EdgeInsets.all(24),
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.all(26),
           decoration: BoxDecoration(
             color: palette.surface,
             borderRadius: BorderRadius.circular(DeskRadius.dialog),
             border: Border.all(color: palette.divider),
-            boxShadow: DeskShadow.dialog,
+            boxShadow: DeskShadow.floating(palette),
           ),
           child: Material(
             type: MaterialType.transparency,
@@ -86,18 +86,18 @@ class DeskDialog extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       message!,
-                      style: DeskText.menu.copyWith(
+                      style: DeskText.body.copyWith(
                         color: palette.muted,
-                        fontWeight: FontWeight.w500,
+                        fontWeight: FontWeight.w400,
                         height: 1.5,
                       ),
                     ),
                   ],
                   if (child != null) ...[const SizedBox(height: 14), child!],
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 22),
                   Align(
                     alignment: Alignment.centerRight,
-                    child: Wrap(spacing: 8, runSpacing: 8, children: actions),
+                    child: Wrap(spacing: 10, runSpacing: 10, children: actions),
                   ),
                 ],
               ),
@@ -128,10 +128,12 @@ Future<bool> confirmDesk(
         actions: [
           PillButton(
             label: cancelLabel,
+            height: 44,
             onPressed: () => Navigator.of(context).pop(false),
           ),
           PillButton(
             label: confirmLabel,
+            height: 44,
             style: danger ? PillStyle.danger : PillStyle.primary,
             onPressed: () => Navigator.of(context).pop(true),
           ),

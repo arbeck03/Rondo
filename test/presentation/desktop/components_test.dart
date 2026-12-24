@@ -6,6 +6,7 @@ import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/input_mode.dart';
 import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
+import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
 double _contrast(Color a, Color b) {
@@ -20,20 +21,48 @@ Widget _app(Widget child) => MaterialApp(
 );
 
 void main() {
-  test('text stays readable on menus and selected rows in every palette', () {
+  test('every colour scheme stays readable in the desktop design', () {
+    final weak = <String>[];
     for (final theme in ColorTheme.values) {
-      final p = AppPalette.of(theme);
-      for (final fill in [p.elevated, p.selection]) {
-        expect(_contrast(p.text, fill), greaterThan(4.5), reason: p.name);
+      final p = deskPalette(theme);
+      void check(String what, Color ink, Color ground, double atLeast) {
+        final contrast = _contrast(ink, ground);
+        if (contrast < atLeast) {
+          weak.add('${p.name}: $what ${contrast.toStringAsFixed(2)}');
+        }
       }
+
+      for (final (name, fill) in [
+        ('page', p.background),
+        ('panel', p.surface),
+        ('menu', p.elevated),
+        ('field', p.raised),
+      ]) {
+        check('text on $name', p.text, fill, 4.5);
+        check('second line on $name', p.muted, fill, 4.5);
+        check('accent icon on $name', p.accent, fill, 3);
+      }
+      check('text on selection', p.text, p.selection, 4.5);
+      check('accent text on toast', p.accent, p.raised, 4.5);
+      check('error on page', p.error, p.background, 4.5);
+      check('error on panel', p.error, p.surface, 4.5);
+      check('switch knob, on', p.onAccent, p.accent, 3);
+      check('switch knob, off', p.text, p.dim, 3);
+      check('key cap', p.text, p.dim, 4.5);
     }
+    expect(weak, isEmpty);
   });
 
-  test('Black & Ice keeps the values of the desktop design', () {
-    const p = AppPalette.blackIce;
-    expect(p.elevated, const Color(0xFF171A1D));
-    expect(p.dim, const Color(0xFF3A4047));
+  test('Black & Ice has the values of the desktop boards', () {
+    final p = deskPalette(ColorTheme.blackIce);
+    expect(p.surface, const Color(0xFF14171A));
+    expect(p.raised, const Color(0xFF22272C));
+    expect(p.muted, const Color(0xFFA9B2BA));
+    expect(p.dim, const Color(0xFF343B41));
     expect(p.selection, const Color(0xFF14303D));
+    // The phone keeps the shared ones.
+    expect(AppPalette.blackIce.surface, const Color(0xFF101214));
+    expect(AppPalette.blackIce.muted, const Color(0xFF9AA3AB));
   });
 
   testWidgets('a toast is set in the app font, not unstyled', (tester) async {

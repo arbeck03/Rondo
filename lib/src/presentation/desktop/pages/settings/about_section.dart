@@ -147,7 +147,7 @@ class AboutSection extends StatelessWidget {
                 color: palette.surface,
                 borderRadius: BorderRadius.circular(DeskRadius.dialog),
                 border: Border.all(color: palette.divider),
-                boxShadow: DeskShadow.dialog,
+                boxShadow: DeskShadow.floating(palette),
               ),
               child: const QueueCachePage(),
             ),

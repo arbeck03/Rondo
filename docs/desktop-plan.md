@@ -587,7 +587,7 @@ without the flash of the previous line on tap, a sharper top-right logo, then ev
 
 ## Redesign (2026-12-24)
 
-Status: **approved 2026-12-24.** Phase 1 in progress.
+Status: **approved 2026-12-24.** Phase 1 done 2026-12-24, waiting for review.
 
 Branch `desktop/redesign`, cut from `desktop/app` (`a512255`). `main` is not merged in. Boards: `design/desktop-v2/`
 (49 boards and `canvas.json`, artifact version `1798125593-3af2`). They replace `design/desktop/` as the reference; the
@@ -621,7 +621,7 @@ This is a restyle. Providers, player, casting, downloads, routing and shortcut l
 | Player bar | 84, radius 20 | 84, radius 28, 12 from the edges, content no longer runs under it |
 | Side panel | 372 with margins | 372, radius 28, margin 12 right and below |
 | Search field | 520 | 420×40, radius 20 (580 on Results) |
-| Content padding | 28 / 32 / 112 | 14 top, 32 right, 48 bottom, 24 left, 44 px fade at the bottom |
+| Content padding | 28 / 32 / 112 | 14 top, 32 right, 48 bottom, 24 left (20 beside the rail), 44 px fade at the bottom |
 | Page title | 32/800 | 36/600, −0.04em (album 44–46, artist 68) |
 | Section title | 20/800 | 19–20/600 |
 | Body / second line | 14 / 12 | 15/600 and 13 |
@@ -654,7 +654,7 @@ Colours, as a **desktop override of Black & Ice** (`deskPalette(AppPalette)`, in
 | Board | Existing file | What changes | Phase |
 |---|---|---|---|
 | Tokens and components (all boards) | `design/*` | Values above. New: main pill, icon pill, chip row, hover play button on cards, mosaic cover, progress ring, bottom fade. Focus rings, labels and reduced motion stay in `DeskPressable` and `DeskMotion`. | 1 |
-| TitleBars | `shell/title_bar.dart`, `window/desktop_window.dart` | 60 px. Logo moves in from the sidebar; on macOS the traffic lights take its place. Linux follows the desktop's button order (read from GTK's `decoration-layout`) or uses the system bar. Windows Snap hit-test is adjusted to the new height. | 1 |
+| TitleBars | `shell/title_bar.dart`, `window/desktop_window.dart` | 60 px. Logo moves in from the sidebar; on macOS the traffic lights take its place. Linux follows the desktop's button order (read from GTK's `decoration-layout`) or uses the system bar. Windows buttons fill the bar's height. | 1 |
 | Main, sidebar and player bar | `shell/sidebar.dart`, `shell/player_bar.dart`, `shell/desktop_shell.dart`, `navigation/desk_routes.dart`, `navigation/shortcuts.dart` | Five sections, no sub-rows. Pins become clickable links with a "Pin something" button. Server button and settings icon at the foot. Bar: song, heart, transport, seek, tools in one row. | 1 |
 | Narrow | `shell/desktop_shell.dart`, `shell/sidebar.dart` | Icon rail with tooltips and labels at small widths; floating panel stays as built. Volume slider gives way first. | 1 |
 | Switcher | `shell/server_switcher.dart` | Opens upward from the foot. Library chips and the Offline switch move in. | 1 |
@@ -766,3 +766,35 @@ commit, then stop. Nothing is pushed or tagged without asking.
 - The uncommitted change in `lib/src/data/storages/linux_keyring_storage.dart` (no keyring on this VM) was there before.
   It is only for screenshot runs and is never committed.
 - macOS and Windows title bars can only be checked by CI builds and by the user.
+
+### Phase 1, done 2026-12-24
+
+Built: `deskPalette` and `deskThemeProvider` (the phone's palette is untouched), Onest as default, the type scale, icons
+from the boards, pills, chips, switches, sliders, menus, dialogs, toasts, focus ring, 60 px title bar, sidebar with five
+sections, icon rail below 1200 px, clickable pins, server switcher, search field, player bar, bottom fade.
+
+Choices the boards don't settle:
+
+- **Library tabs** came forward from phase 2: without the sidebar's sub-rows the views would be out of reach.
+- **Pin something** opens a dialog (`shell/pins.dart`): recently opened items and playlists, or a search of the library.
+  Right-click on a pin takes it off. A pinned song opens its album.
+- **Rail:** the server button stays, as an icon above Settings; the board leaves it out.
+- **Volume at small widths:** the board shows only Mute. The slider unfolds under the pointer, the keyboard focus or a
+  drag, and takes its room from the seek bar.
+- **Codec badge** stays in the bar in wide windows; the board leaves it out.
+- **Switcher:** Manage servers is kept as a last row. Other servers' libraries are no longer listed there: a click on the
+  server switches to it, then its libraries show.
+- **Liked songs** lights Favourites in the sidebar, as its path is `/favourites/songs`.
+- **Linux button order** comes from GNOME's setting, or from GTK's `settings.ini` elsewhere, read once at start.
+
+Differences that remain:
+
+- The search hint leaves out "words in lyrics" until 6d. Servers don't show an answer time.
+- Pages inside the frame still have their old layout (phases 2 to 5), so some labels there are upper case.
+- Windows: hovering Maximise does not open the Snap menu. Rondo has no hit-test code for it, and the plan was wrong to
+  say so; it needs native code that can't be built or tested here. macOS: the traffic lights sit where the system puts
+  them, which is higher than the middle of the 60 px bar. Neither title bar has been seen on a real machine yet.
+
+Checks: analyzer 719 notes, 43 of them warnings (baseline 720 and 43). All tests pass except the date-dependent phone golden
+`artist_mobile_390.png`, which failed before too. Linux and Android debug builds work. Split test runs by file, not with
+`--total-shards`: that splits inside files, and two phone goldens then miss the fonts an earlier test loads.

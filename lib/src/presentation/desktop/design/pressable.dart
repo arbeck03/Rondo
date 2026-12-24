@@ -62,18 +62,10 @@ class _DeskPressableState extends State<DeskPressable> {
     final enabled = widget.onPressed != null;
     final palette = AppPalette.from(context);
 
-    Widget child = DecoratedBox(
-      position: DecorationPosition.foreground,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(widget.radius),
-        border: _focused
-            ? Border.all(
-                color: palette.accent,
-                width: 2,
-                strokeAlign: BorderSide.strokeAlignOutside,
-              )
-            : null,
-      ),
+    Widget child = CustomPaint(
+      foregroundPainter: _focused
+          ? FocusRingPainter(color: palette.accent, radius: widget.radius)
+          : null,
       child: widget.builder(context, enabled && _hovered),
     );
 
@@ -120,4 +112,29 @@ class _DeskPressableState extends State<DeskPressable> {
       child: child,
     );
   }
+}
+
+/// The focus ring: 2 px wide and 2 px away from a control with rounded
+/// corners of [radius].
+class FocusRingPainter extends CustomPainter {
+  const FocusRingPainter({required this.color, required this.radius});
+
+  final Color color;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      (Offset.zero & size).inflate(3),
+      Radius.circular(radius + 3),
+    ),
+    Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2,
+  );
+
+  @override
+  bool shouldRepaint(FocusRingPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.radius != radius;
 }

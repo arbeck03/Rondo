@@ -107,7 +107,7 @@ double nowPanelMaxFor(double windowWidth) {
   final docked = windowWidth >= DeskMetrics.panelOverlayBelow;
   final room =
       windowWidth -
-      DeskMetrics.sidebarWidth -
+      DeskMetrics.sidebarFor(windowWidth) -
       (docked ? DeskMetrics.contentMin : 120);
   return room.clamp(DeskMetrics.nowPanelMin, DeskMetrics.nowPanelMax);
 }
@@ -118,6 +118,7 @@ class DeskNowPanel extends ConsumerWidget {
     required this.width,
     this.provider,
     this.color,
+    this.floating = false,
     super.key,
   });
 
@@ -126,6 +127,9 @@ class DeskNowPanel extends ConsumerWidget {
   /// The panel's fill; the palette's surface when null. Stage view gives
   /// it the stage's colour.
   final Color? color;
+
+  /// Over the content instead of beside it: outlined, with a shadow.
+  final bool floating;
 
   /// Whose tab it shows: the window's ([nowPanelProvider]) by default, or
   /// Stage view's.
@@ -149,12 +153,13 @@ class DeskNowPanel extends ConsumerWidget {
         decoration: BoxDecoration(
           color: color ?? palette.surface,
           borderRadius: BorderRadius.circular(DeskRadius.panel),
-          border: Border.all(color: palette.divider),
+          border: floating ? Border.all(color: palette.divider) : null,
+          boxShadow: floating ? DeskShadow.floating(palette) : null,
         ),
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: Row(
                 spacing: 8,
                 children: [
