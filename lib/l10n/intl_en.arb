@@ -5701,42 +5701,6 @@
   "@refreshLabel": {
     "description": "Refresh"
   },
-  "homeMorning": "{day} morning",
-  "@homeMorning": {
-    "description": "Title of Home: Tuesday morning.",
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
-  },
-  "homeAfternoon": "{day} afternoon",
-  "@homeAfternoon": {
-    "description": "Title of Home.",
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
-  },
-  "homeEvening": "{day} evening",
-  "@homeEvening": {
-    "description": "Title of Home.",
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
-  },
-  "homeNight": "{day} night",
-  "@homeNight": {
-    "description": "Title of Home.",
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
-  },
   "journal": "Journal",
   "@journal": {
     "description": "Journal"
@@ -5987,18 +5951,6 @@
       }
     }
   },
-  "newInLibrary": "New in your library",
-  "@newInLibrary": {
-    "description": "New in your library"
-  },
-  "mixedFromLibrary": "Mixed from your library",
-  "@mixedFromLibrary": {
-    "description": "Mixed from your library"
-  },
-  "howItWorks": "How it works",
-  "@howItWorks": {
-    "description": "How it works"
-  },
   "keptOnHome": "Kept on Home",
   "@keptOnHome": {
     "description": "Kept on Home"
@@ -6063,17 +6015,9 @@
       }
     }
   },
-  "rowLeftOffNote": "Always first, it’s the point",
-  "@rowLeftOffNote": {
-    "description": "Always first, it’s the point"
-  },
   "rowComesBackNote": "Albums due another listen",
   "@rowComesBackNote": {
     "description": "Albums due another listen"
-  },
-  "rowNewNote": "Last 30 days",
-  "@rowNewNote": {
-    "description": "Last 30 days"
   },
   "rowMixesNote": "Redone daily",
   "@rowMixesNote": {
@@ -7115,5 +7059,67 @@
   "uiSize": "Size of everything",
   "@uiSize": {
     "description": "Setting: how large the whole app is drawn, in percent."
+  },
+  "rowLeftOffNote": "Albums you stopped halfway",
+  "@rowLeftOffNote": {
+    "description": "Settings, Home: note under \"Where you left off\""
+  },
+  "recentlyAddedRow": "Recently added",
+  "@recentlyAddedRow": {
+    "description": "Home row"
+  },
+  "madeForYouRow": "Made for you",
+  "@madeForYouRow": {
+    "description": "Home row with the mixes"
+  },
+  "releasedOn": "Released {date}",
+  "@releasedOn": {
+    "description": "Under an album on Home; the date is a day and a month",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "onRepeatNote": "What you play most",
+  "@onRepeatNote": {
+    "description": "Under the playlist On repeat on Home"
+  },
+  "mixNotLately": "Not played for 3 months",
+  "@mixNotLately": {
+    "description": "Why the mix Rediscover holds these songs"
+  },
+  "mixNeverHeard": "You never played these",
+  "@mixNeverHeard": {
+    "description": "Why the mix Discover holds these songs"
+  },
+  "mixFromListenBrainz": "From ListenBrainz",
+  "@mixFromListenBrainz": {
+    "description": "Where the mix ListenBrainz picks comes from"
+  },
+  "nothingPinned": "Nothing pinned yet. Choose “{action}” in the menu of an album, artist, playlist or song.",
+  "@nothingPinned": {
+    "description": "The pinned items on Home, while there are none",
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "homeButtons": "Buttons at the top",
+  "@homeButtons": {
+    "description": "Settings, Home: the group with the buttons beside the title"
+  },
+  "pinnedButton": "Pinned items",
+  "@pinnedButton": {
+    "description": "Settings, Home: switch for the button"
+  },
+  "offlineButton": "Offline button",
+  "@offlineButton": {
+    "description": "Settings, Home: switch for the button"
+  },
+  "offlineButtonNote": "Goes offline and back with one tap",
+  "@offlineButtonNote": {
+    "description": "Settings, Home: note under the switch for the offline button"
   }
 }

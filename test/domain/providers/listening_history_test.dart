@@ -130,13 +130,33 @@ void main() {
       expect(HomeRow.parse(''), HomeRow.values);
     });
 
-    test('keeps the first row first and finds a place for new rows', () {
-      final order = HomeRow.parse('mixes,nonsense,leftOff,comesBack');
+    test('starts with the rows of version 1, the others are off', () {
+      const usual = [
+        HomeRow.recentlyAdded,
+        HomeRow.recentReleases,
+        HomeRow.madeForYou,
+        HomeRow.recentlyPlayed,
+        HomeRow.favourites,
+        HomeRow.playlists,
+        HomeRow.frequentlyPlayed,
+      ];
+      expect(HomeRow.values.take(usual.length), usual);
+      for (final row in HomeRow.values) {
+        expect(row.hidden.defaultValue, !usual.contains(row), reason: row.name);
+      }
+    });
+
+    test('keeps a chosen order and finds a place for new rows', () {
+      final order = HomeRow.parse('madeForYou,nonsense,leftOff,recentlyAdded');
       expect(order.take(3), [
-        HomeRow.leftOff,
-        HomeRow.mixes,
-        HomeRow.onTheWay,
+        HomeRow.madeForYou,
+        HomeRow.recentlyPlayed,
+        HomeRow.favourites,
       ]);
+      expect(
+        order.indexOf(HomeRow.recentReleases),
+        order.indexOf(HomeRow.recentlyAdded) + 1,
+      );
       expect(order.toSet(), HomeRow.values.toSet());
       expect(order, hasLength(HomeRow.values.length));
     });

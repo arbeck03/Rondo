@@ -10687,46 +10687,6 @@ class S {
     );
   }
 
-  /// `{day} morning`
-  String homeMorning(String day) {
-    return Intl.message(
-      '$day morning',
-      name: 'homeMorning',
-      desc: 'Title of Home: Tuesday morning.',
-      args: [day],
-    );
-  }
-
-  /// `{day} afternoon`
-  String homeAfternoon(String day) {
-    return Intl.message(
-      '$day afternoon',
-      name: 'homeAfternoon',
-      desc: 'Title of Home.',
-      args: [day],
-    );
-  }
-
-  /// `{day} evening`
-  String homeEvening(String day) {
-    return Intl.message(
-      '$day evening',
-      name: 'homeEvening',
-      desc: 'Title of Home.',
-      args: [day],
-    );
-  }
-
-  /// `{day} night`
-  String homeNight(String day) {
-    return Intl.message(
-      '$day night',
-      name: 'homeNight',
-      desc: 'Title of Home.',
-      args: [day],
-    );
-  }
-
   /// `Journal`
   String get journal {
     return Intl.message('Journal', name: 'journal', desc: 'Journal', args: []);
@@ -11113,36 +11073,6 @@ class S {
     );
   }
 
-  /// `New in your library`
-  String get newInLibrary {
-    return Intl.message(
-      'New in your library',
-      name: 'newInLibrary',
-      desc: 'New in your library',
-      args: [],
-    );
-  }
-
-  /// `Mixed from your library`
-  String get mixedFromLibrary {
-    return Intl.message(
-      'Mixed from your library',
-      name: 'mixedFromLibrary',
-      desc: 'Mixed from your library',
-      args: [],
-    );
-  }
-
-  /// `How it works`
-  String get howItWorks {
-    return Intl.message(
-      'How it works',
-      name: 'howItWorks',
-      desc: 'How it works',
-      args: [],
-    );
-  }
-
   /// `Kept on Home`
   String get keptOnHome {
     return Intl.message(
@@ -11252,32 +11182,12 @@ class S {
     );
   }
 
-  /// `Always first, it’s the point`
-  String get rowLeftOffNote {
-    return Intl.message(
-      'Always first, it’s the point',
-      name: 'rowLeftOffNote',
-      desc: 'Always first, it’s the point',
-      args: [],
-    );
-  }
-
   /// `Albums due another listen`
   String get rowComesBackNote {
     return Intl.message(
       'Albums due another listen',
       name: 'rowComesBackNote',
       desc: 'Albums due another listen',
-      args: [],
-    );
-  }
-
-  /// `Last 30 days`
-  String get rowNewNote {
-    return Intl.message(
-      'Last 30 days',
-      name: 'rowNewNote',
-      desc: 'Last 30 days',
       args: [],
     );
   }
@@ -13081,6 +12991,136 @@ class S {
       'Size of everything',
       name: 'uiSize',
       desc: 'Setting: how large the whole app is drawn, in percent.',
+      args: [],
+    );
+  }
+
+  /// `Albums you stopped halfway`
+  String get rowLeftOffNote {
+    return Intl.message(
+      'Albums you stopped halfway',
+      name: 'rowLeftOffNote',
+      desc: 'Settings, Home: note under "Where you left off"',
+      args: [],
+    );
+  }
+
+  /// `Recently added`
+  String get recentlyAddedRow {
+    return Intl.message(
+      'Recently added',
+      name: 'recentlyAddedRow',
+      desc: 'Home row',
+      args: [],
+    );
+  }
+
+  /// `Made for you`
+  String get madeForYouRow {
+    return Intl.message(
+      'Made for you',
+      name: 'madeForYouRow',
+      desc: 'Home row with the mixes',
+      args: [],
+    );
+  }
+
+  /// `Released {date}`
+  String releasedOn(String date) {
+    return Intl.message(
+      'Released $date',
+      name: 'releasedOn',
+      desc: 'Under an album on Home; the date is a day and a month',
+      args: [date],
+    );
+  }
+
+  /// `What you play most`
+  String get onRepeatNote {
+    return Intl.message(
+      'What you play most',
+      name: 'onRepeatNote',
+      desc: 'Under the playlist On repeat on Home',
+      args: [],
+    );
+  }
+
+  /// `Not played for 3 months`
+  String get mixNotLately {
+    return Intl.message(
+      'Not played for 3 months',
+      name: 'mixNotLately',
+      desc: 'Why the mix Rediscover holds these songs',
+      args: [],
+    );
+  }
+
+  /// `You never played these`
+  String get mixNeverHeard {
+    return Intl.message(
+      'You never played these',
+      name: 'mixNeverHeard',
+      desc: 'Why the mix Discover holds these songs',
+      args: [],
+    );
+  }
+
+  /// `From ListenBrainz`
+  String get mixFromListenBrainz {
+    return Intl.message(
+      'From ListenBrainz',
+      name: 'mixFromListenBrainz',
+      desc: 'Where the mix ListenBrainz picks comes from',
+      args: [],
+    );
+  }
+
+  /// `Nothing pinned yet. Choose “{action}” in the menu of an album, artist, playlist or song.`
+  String nothingPinned(String action) {
+    return Intl.message(
+      'Nothing pinned yet. Choose “$action” in the menu of an album, artist, playlist or song.',
+      name: 'nothingPinned',
+      desc: 'The pinned items on Home, while there are none',
+      args: [action],
+    );
+  }
+
+  /// `Buttons at the top`
+  String get homeButtons {
+    return Intl.message(
+      'Buttons at the top',
+      name: 'homeButtons',
+      desc: 'Settings, Home: the group with the buttons beside the title',
+      args: [],
+    );
+  }
+
+  /// `Pinned items`
+  String get pinnedButton {
+    return Intl.message(
+      'Pinned items',
+      name: 'pinnedButton',
+      desc: 'Settings, Home: switch for the button',
+      args: [],
+    );
+  }
+
+  /// `Offline button`
+  String get offlineButton {
+    return Intl.message(
+      'Offline button',
+      name: 'offlineButton',
+      desc: 'Settings, Home: switch for the button',
+      args: [],
+    );
+  }
+
+  /// `Goes offline and back with one tap`
+  String get offlineButtonNote {
+    return Intl.message(
+      'Goes offline and back with one tap',
+      name: 'offlineButtonNote',
+      desc: 'Settings, Home: note under the switch for the offline button',
       args: [],
     );
   }

@@ -26,6 +26,7 @@ class AlbumView extends ConsumerStatefulWidget {
     this.radius = 10,
     this.coverOverride,
     this.showDownloadBadge = true,
+    this.markPlaying = false,
     super.key,
   });
 
@@ -51,6 +52,9 @@ class AlbumView extends ConsumerStatefulWidget {
   final Widget? coverOverride;
 
   final bool showDownloadBadge;
+
+  /// The name is in the accent colour while this plays.
+  final bool markPlaying;
 
   @override
   ConsumerState<AlbumView> createState() => _AlbumViewState();
@@ -196,7 +200,9 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
       fontSize: AlbumView.titleFontSize,
       fontWeight: FontWeight.w600,
       height: AlbumView.lineHeight,
-      color: AppPalette.from(context).text,
+      color: widget.markPlaying && _isSourcePlaying
+          ? AppPalette.from(context).accent
+          : AppPalette.from(context).text,
       overflow: TextOverflow.ellipsis,
     ).merge(widget.mainTextStyle),
     maxLines: 1,

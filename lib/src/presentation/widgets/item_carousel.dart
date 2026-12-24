@@ -26,7 +26,6 @@ class ItemCarousel extends StatelessWidget {
     this.onRetry,
     this.onRefresh,
     this.onTitleTap,
-    this.titleAction,
     this.trailing,
     this.coverBuilder,
     this.subtitleBuilder,
@@ -45,8 +44,6 @@ class ItemCarousel extends StatelessWidget {
   final Future<void> Function()? onRefresh;
   final VoidCallback? onTitleTap;
 
-  /// The words that do [onTitleTap]; "See all" when null.
-  final String? titleAction;
   final Widget? trailing;
   final Widget? Function(LibraryItem)? coverBuilder;
   final double horizontalPadding;
@@ -79,14 +76,11 @@ class ItemCarousel extends StatelessWidget {
         SectionHeader(
           title,
           horizontalPadding: horizontalPadding,
-          actionLabel: onTitleTap == null
-              ? null
-              : titleAction ?? S.of(context).seeAll,
+          actionLabel: onTitleTap == null ? null : S.of(context).seeAll,
           onAction: onTitleTap,
           trailing: trailing,
         ),
         content,
-        const SizedBox(height: 8),
       ],
     );
   }
@@ -125,6 +119,8 @@ class ItemCarousel extends StatelessWidget {
     return AlbumView(
       album: item,
       alignTextStart: true,
+      radius: 12,
+      markPlaying: true,
       coverOverride: coverBuilder?.call(item),
       onTap: onItemTap,
       onPlayPressed: onPlayPressed,

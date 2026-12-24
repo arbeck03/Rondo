@@ -1,14 +1,13 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
-import 'package:jplayer/src/core/recommendations/mix_maker.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/on_the_way_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
@@ -18,18 +17,17 @@ import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/home/comes_back_row.dart';
 import 'package:jplayer/src/presentation/pages/home/home_parts.dart';
 import 'package:jplayer/src/presentation/pages/home/left_off.dart';
-import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
+import 'package:jplayer/src/presentation/pages/home/mix_reason.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/server_in_use.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/dev_tools_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
-/// Where the app opens: what was left halfway, what is due again, what is
-/// new (boards `Home`, `HomeOffline`, `HomeNew`). Which rows, and in what
-/// order, is up to Settings, Home.
+/// Where the app opens: the rows of version 1 in the new design (boards
+/// `HomeV1`, `HomeV1Full`; `HomeNew` before anything was played). Which rows,
+/// and in what order, is up to Settings, Home.
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
@@ -57,7 +55,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     _awaitNextPart();
   }
 
-  /// The title and the first mix change with the time of day.
+  /// The first mix changes with the time of day.
   void _awaitNextPart() {
     final now = ref.read(clockProvider)();
     final next = [5, 12, 18, 23, 29]
@@ -293,6 +291,37 @@ class _HomePageState extends ConsumerState<HomePage> {
     ..invalidate(favouriteAlbumsProvider)
     ..invalidate(favouritePlaylistsProvider);
 
+  Future<void> _reloadFavourites() async {
+    _refreshFavourites();
+    await Future.wait([
+      ref.read(favouritePlaylistsProvider.future),
+      ref.read(favouriteAlbumsProvider.future),
+    ]);
+  }
+
+  /// Under a playlist: how many songs. Null, an album, gives its artist.
+  String? _cardNote(LibraryItem item) {
+    if (item.kind != ItemKind.playlist) return null;
+    final s = S.of(context);
+    if (isOnRepeatId(item.id)) return s.onRepeatNote;
+    final int? count;
+    if (isLikedSongsId(item.id)) {
+      final page = ref.watch(favouriteSongsProvider).valueOrNull;
+      count = page == null
+          ? null
+          : max(page.totalRecordCount, page.items.length);
+    } else if (item.songCount case final songs?) {
+      count = songs;
+    } else if (ref
+        .watch(smartPlaylistItemsProvider)
+        .any((smart) => smart.id == item.id)) {
+      count = ref.watch(smartSongCountProvider(item.id)).valueOrNull;
+    } else {
+      count = null;
+    }
+    return count == null || count == 0 ? '' : s.songCount(count);
+  }
+
   void _onFavouritesTap() =>
       context.pushNamed(branchAwareName(context, Routes.favouriteSongs));
 
@@ -306,58 +335,69 @@ class _HomePageState extends ConsumerState<HomePage> {
     context.goNamed(Routes.browse.name);
   }
 
-  /// "Tuesday evening". The night still belongs to the day before.
-  String _title(S s) {
-    final now = ref.watch(clockProvider)();
-    final day = DateFormat(
-      'EEEE',
-      'en_US',
-    ).format(now.subtract(const Duration(hours: 5)));
-    return switch (DayPart.of(now)) {
-      DayPart.morning => s.homeMorning(day),
-      DayPart.afternoon => s.homeAfternoon(day),
-      DayPart.evening => s.homeEvening(day),
-      DayPart.night => s.homeNight(day),
-    };
-  }
-
   Widget _header({required bool isNew}) {
     final s = S.of(context);
     final p = AppPalette.from(context);
-    final tablet = TabletLayout.of(context);
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    Widget title(String text) => Semantics(
+      header: true,
+      child: Text(
+        text,
+        maxLines: large ? 3 : 1,
+        overflow: TextOverflow.ellipsis,
+        style: RondoText.heroTitle.copyWith(
+          letterSpacing: -0.84,
+          height: 1.2,
+          color: p.text,
+        ),
+      ),
+    );
     return Padding(
-      padding: EdgeInsets.fromLTRB(_edge, tablet ? 24 : 20, 8, 10),
+      padding: EdgeInsets.fromLTRB(_edge, 12, 8, 4),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    isNew ? s.welcome : _title(s),
-                    style: RondoText.heroTitle.copyWith(
-                      fontSize: tablet ? 40 : 32,
-                      height: 1.2,
-                      color: p.text,
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: isNew
+                  ? title(s.welcome)
+                  : Semantics(
+                      button: true,
+                      child: InkWell(
+                        onTap: () => unawaited(showMusicSwitcher(context)),
+                        borderRadius: BorderRadius.circular(12),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 8,
+                            children: [
+                              Flexible(child: title(_libraryName(s))),
+                              RondoIcon(
+                                RondoIcons.chevronDown,
+                                size: 20,
+                                color: p.text,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                // The tablet has it in the rail.
-                if (!tablet && !isNew) const ServerInUse(padding: 0),
-              ],
             ),
           ),
-          if (!tablet && !isNew)
+          if (!isNew) ...[
             RondoIconButton(
               icon: RondoIcons.journal,
-              label: s.journal,
+              label: s.listeningStats,
               onPressed: () => unawaited(
                 context.pushNamed(branchAwareName(context, Routes.journal)),
               ),
             ),
+            if (ref.watch(settingProvider(AppSetting.pinsEnabled)))
+              const PinnedItemsButton(),
+            if (ref.watch(settingProvider(AppSetting.offlineModeToggle)))
+              const OfflineModeButton(),
+          ],
           RondoIconButton(
             icon: RondoIcons.sliders,
             label: s.settings,
@@ -370,17 +410,16 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  /// Albums added in the last 30 days, as far as the server says when.
-  AsyncValue<List<LibraryItem>> get _newAlbums {
-    final since = ref.watch(clockProvider)().subtract(const Duration(days: 30));
-    return ref
-        .watch(recentlyAddedAlbumsProvider)
-        .whenData(
-          (albums) => [
-            for (final album in albums)
-              if (album.dateAdded?.isAfter(since) ?? true) album,
-          ],
-        );
+  /// The library as the server calls it now; the one remembered from last
+  /// time until it answers.
+  String _libraryName(S s) {
+    final current = ref.watch(currentLibraryProvider).valueOrNull;
+    final fresh = ref
+        .watch(librariesProvider)
+        .valueOrNull
+        ?.firstWhereOrNull((library) => library.id == current?.id);
+    final name = (fresh ?? current)?.name ?? '';
+    return name.isEmpty ? s.yourMusic : name;
   }
 
   AsyncValue<List<LibraryItem>> get _playlists {
@@ -398,14 +437,18 @@ class _HomePageState extends ConsumerState<HomePage> {
         );
   }
 
-  Widget _row(HomeRow row) {
+  Widget _row(HomeRow row, {required bool first}) {
     final s = S.of(context);
     switch (row) {
       case HomeRow.leftOff:
         final points = ref.watch(leftOffProvider).valueOrNull ?? const [];
         return points.isEmpty
             ? const SizedBox.shrink()
-            : LeftOffSection(points: points, edge: _edge);
+            : LeftOffSection(
+                points: points,
+                edge: _edge,
+                topMargin: first ? 6 : 24,
+              );
       case HomeRow.comesBack:
         final entries = ref.watch(comesBackProvider).valueOrNull ?? const [];
         return entries.isEmpty
@@ -416,10 +459,10 @@ class _HomePageState extends ConsumerState<HomePage> {
                 cardSize: _device.isMobile ? 166 : 206,
                 offline: ref.watch(isOfflineProvider),
               );
-      case HomeRow.newInLibrary:
+      case HomeRow.recentlyAdded:
         return ItemCarousel(
-          title: s.newInLibrary,
-          items: _newAlbums,
+          title: s.recentlyAddedRow,
+          items: ref.watch(recentlyAddedAlbumsProvider),
           device: _device,
           horizontalPadding: _edge,
           onItemTap: _onAlbumTap,
@@ -427,21 +470,19 @@ class _HomePageState extends ConsumerState<HomePage> {
           onTitleTap: _onRecentlyAddedTap,
           optionsBuilder: _cardOptions(recentlyAddedAlbumsProvider),
           onRetry: () => ref.invalidate(recentlyAddedAlbumsProvider),
+          onRefresh: () => ref.refresh(recentlyAddedAlbumsProvider.future),
         );
-      case HomeRow.mixes:
+      case HomeRow.madeForYou:
         final mixes = ref.watch(homeMixesProvider);
         return ItemCarousel(
-          title: s.mixedFromLibrary,
+          title: s.madeForYouRow,
           items: mixes.whenData((list) => [for (final mix in list) mix.item]),
           device: _device,
           horizontalPadding: _edge,
           onItemTap: _onGeneratedPlaylistTap,
           onPlayPressed: _onPlayGeneratedPlaylist,
-          titleAction: s.howItWorks,
-          onTitleTap: () =>
-              unawaited(context.pushNamed(Routes.tasteProfile.name)),
           coverBuilder: _generatedPlaylistCover,
-          subtitleBuilder: (item) => item.overview ?? '',
+          subtitleBuilder: (item) => mixReason(s, item) ?? '',
           optionsBuilder: _setOptions,
           onRetry: () => ref.invalidate(todaysPlaylistsProvider),
           trailing: ref.watch(devToolsEnabledProvider)
@@ -474,6 +515,8 @@ class _HomePageState extends ConsumerState<HomePage> {
           onPlayPressed: _onPlayPlaylist,
           optionsBuilder: _cardOptions(homePlaylistsProvider),
           onRetry: () => ref.invalidate(homePlaylistsProvider),
+          onRefresh: () => ref.refresh(homePlaylistsProvider.future),
+          subtitleBuilder: _cardNote,
           trailing: (playlists.valueOrNull?.isNotEmpty ?? false)
               ? _playlistSortButton()
               : null,
@@ -489,6 +532,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           coverBuilder: _instantMixCover,
           optionsBuilder: _cardOptions(recentlyPlayedAlbumsProvider),
           onRetry: () => ref.invalidate(recentlyPlayedAlbumsProvider),
+          onRefresh: () => ref.refresh(recentlyPlayedAlbumsProvider.future),
         );
       case HomeRow.favourites:
         return ItemCarousel(
@@ -501,6 +545,8 @@ class _HomePageState extends ConsumerState<HomePage> {
           onTitleTap: _onFavouritesTap,
           optionsBuilder: _cardOptions(homeFavouritesProvider),
           onRetry: _refreshFavourites,
+          onRefresh: _reloadFavourites,
+          subtitleBuilder: _cardNote,
         );
       case HomeRow.frequentlyPlayed:
         return ItemCarousel(
@@ -512,6 +558,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           onPlayPressed: _onPlayAlbum,
           optionsBuilder: _cardOptions(frequentlyPlayedAlbumsProvider),
           onRetry: () => ref.invalidate(frequentlyPlayedAlbumsProvider),
+          onRefresh: () => ref.refresh(frequentlyPlayedAlbumsProvider.future),
         );
       case HomeRow.recentReleases:
         return ReleaseCardStrip(
@@ -525,32 +572,6 @@ class _HomePageState extends ConsumerState<HomePage> {
           onRetry: () => ref.invalidate(recentReleasesProvider),
         );
     }
-  }
-
-  /// Without the server: what is stored here, and nothing that would need
-  /// to be asked for (board `HomeOffline`).
-  List<Widget> _offlineRows(List<HomeRow> rows) {
-    final s = S.of(context);
-    final saved = ref.watch(downloadedAlbumsProvider);
-    final albums = saved.valueOrNull;
-    if (albums == null && saved.isLoading) return const [];
-    if (albums == null || albums.isEmpty) return [LoadTrouble(edge: _edge)];
-    return [
-      if (rows.contains(HomeRow.leftOff)) _row(HomeRow.leftOff),
-      ItemCarousel(
-        title: s.onThisPhone,
-        items: AsyncData([
-          for (final album in albums.take(20)) album.item,
-        ]),
-        device: _device,
-        horizontalPadding: _edge,
-        onItemTap: _onAlbumTap,
-        onPlayPressed: _onPlayAlbum,
-        onTitleTap: () => context.goNamed(Routes.downloads.name),
-        optionsBuilder: _setOptions,
-      ),
-      if (rows.contains(HomeRow.comesBack)) _row(HomeRow.comesBack),
-    ];
   }
 
   /// Nothing played, left halfway or pinned yet (board `HomeNew`).
@@ -588,8 +609,11 @@ class _HomePageState extends ConsumerState<HomePage> {
     final rows = isNew
         ? [HomeWelcome(edge: _edge)]
         : isOffline
-        ? _offlineRows(shown)
-        : [for (final row in shown) _row(row)];
+        ? [LoadTrouble(edge: _edge, offerAddress: true)]
+        : [
+            for (final (index, row) in shown.indexed)
+              _row(row, first: index == 0),
+          ];
 
     return Scaffold(
       backgroundColor: p.background,

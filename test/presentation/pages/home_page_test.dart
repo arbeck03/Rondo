@@ -25,7 +25,6 @@ import 'package:jplayer/src/domain/providers/todays_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/pages/home/left_off.dart';
 import 'package:jplayer/src/presentation/pages/home_page.dart';
-import 'package:jplayer/src/presentation/widgets/server_in_use.dart';
 import 'package:jplayer/src/presentation/widgets/horizontal_scroll_region.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
@@ -166,18 +165,6 @@ void main() {
             ).overrideWithValue(true),
           for (final setting in hidden)
             settingProvider(setting).overrideWithValue(true),
-          // Off until switched on in Settings, Home.
-          for (final setting in {
-            AppSetting.recentReleasesHidden,
-            AppSetting.recentlyPlayedHidden,
-            AppSetting.favouritesHidden,
-            AppSetting.homePlaylistsHidden,
-            AppSetting.frequentlyPlayedHidden,
-          }.difference({
-            ...hidden,
-            if (recentReleasesHidden) AppSetting.recentReleasesHidden,
-          }))
-            settingProvider(setting).overrideWithValue(false),
           clockProvider.overrideWithValue(() => DateTime(2026, 12, 22, 20)),
           listeningHistoryProvider.overrideWith(_SomeHistory.new),
           leftOffProvider.overrideWith((_) async => const []),
@@ -376,8 +363,8 @@ void main() {
       await pumpHome(widgetTester);
 
       expect(find.text('Recently played'), findsOneWidget);
-      expect(find.text('Mixed from your library'), findsOneWidget);
-      expect(find.text('New in your library'), findsOneWidget);
+      expect(find.text('Made for you'), findsOneWidget);
+      expect(find.text('Recently added'), findsOneWidget);
       expect(find.text('Favourites'), findsOneWidget);
       expect(find.text('Playlists'), findsOneWidget);
       expect(find.text('Frequently played'), findsOneWidget);
@@ -391,13 +378,13 @@ void main() {
     ) async {
       await pumpHome(widgetTester);
 
-      // One row of 250 px cards (ice-H-Full); the second peeks in.
+      // One row of 252 px cards (HomeV1); the second peeks in.
       final cards = find.byType(ReleaseCard);
       final first = widgetTester.getRect(cards.first);
       final second = widgetTester.getRect(cards.at(1));
       expect(first.left, 20);
-      expect(first.width, 250);
-      expect(second.left, first.right + 12);
+      expect(first.width, 252);
+      expect(second.left, first.right + 14);
       expect(second.left, lessThan(390));
       expect(second.top, first.top);
     });
@@ -423,7 +410,7 @@ void main() {
         },
       );
 
-      expect(find.text('New in your library'), findsNothing);
+      expect(find.text('Recently added'), findsNothing);
       expect(find.text('Playlists'), findsNothing);
       expect(find.text('Frequently played'), findsNothing);
       expect(find.text('Recent releases'), findsOneWidget);
@@ -494,13 +481,13 @@ void main() {
       await pumpHome(widgetTester);
 
       final titles = [
-        'New in your library',
-        'Mixed from your library',
-        'Playlists',
+        'Recently added',
+        'Recent releases',
+        'Made for you',
         'Recently played',
         'Favourites',
+        'Playlists',
         'Frequently played',
-        'Recent releases',
       ].map((title) => widgetTester.getTopLeft(find.text(title)).dy).toList();
 
       for (var i = 1; i < titles.length; i++) {
@@ -519,7 +506,7 @@ void main() {
 
       expect(find.text('Recently played'), findsNothing);
       expect(find.text('Frequently played'), findsNothing);
-      expect(find.text('New in your library'), findsOneWidget);
+      expect(find.text('Recently added'), findsOneWidget);
       expect(find.text('Playlists'), findsOneWidget);
     });
 
@@ -537,8 +524,8 @@ void main() {
         );
 
         expect(find.text('Recently played'), findsNothing);
-        expect(find.text('Mixed from your library'), findsNothing);
-        expect(find.text('New in your library'), findsNothing);
+        expect(find.text('Made for you'), findsNothing);
+        expect(find.text('Recently added'), findsNothing);
         expect(find.text('Frequently played'), findsNothing);
         expect(find.text('Favourites'), findsNothing);
 
@@ -638,7 +625,7 @@ void main() {
 
       expect(find.byType(LoadTrouble), findsOneWidget);
       expect(find.byType(ItemCarousel), findsNothing);
-      expect(find.text('New in your library'), findsNothing);
+      expect(find.text('Recently added'), findsNothing);
     });
 
     testWidgets(
@@ -650,7 +637,7 @@ void main() {
 
         final seeAll = find.text('See all');
         expect(seeAll, findsNWidgets(3));
-        for (final title in ['New in your library', 'Favourites', 'Playlists']) {
+        for (final title in ['Recently added', 'Favourites', 'Playlists']) {
           expect(
             find.ancestor(
               of: seeAll,
@@ -668,7 +655,7 @@ void main() {
       await pumpHome(widgetTester, devTools: true);
 
       final button = find.descendant(
-        of: find.widgetWithText(ItemCarousel, 'Mixed from your library'),
+        of: find.widgetWithText(ItemCarousel, 'Made for you'),
         matching: find.byIcon(Icons.refresh),
       );
       expect(button, findsOneWidget);
@@ -685,10 +672,10 @@ void main() {
     ) async {
       await pumpHome(widgetTester, generated: const [], devTools: true);
 
-      expect(find.text('Mixed from your library'), findsOneWidget);
+      expect(find.text('Made for you'), findsOneWidget);
       expect(
         find.descendant(
-          of: find.widgetWithText(ItemCarousel, 'Mixed from your library'),
+          of: find.widgetWithText(ItemCarousel, 'Made for you'),
           matching: find.byIcon(Icons.refresh),
         ),
         findsOneWidget,
@@ -704,20 +691,56 @@ void main() {
         generatedDisabled: true,
       );
 
-      expect(find.text('Mixed from your library'), findsNothing);
+      expect(find.text('Made for you'), findsNothing);
       expect(find.byIcon(Icons.refresh), findsNothing);
       expect(find.text('Recently played'), findsOneWidget);
     });
 
-    testWidgets('- names the server, which opens the switcher', (
+    testWidgets('- names the library, which opens the switcher', (
       widgetTester,
     ) async {
       await pumpHome(widgetTester);
 
-      expect(find.text('Tuesday evening'), findsOneWidget);
-      expect(find.byType(ServerInUse), findsOneWidget);
-      expect(find.byTooltip('Journal'), findsOneWidget);
+      expect(find.byTooltip('Listening stats'), findsOneWidget);
       expect(find.byTooltip('Settings'), findsOneWidget);
+      await widgetTester.tap(find.text(mockLibrary.name));
+      await widgetTester.pump();
+      await widgetTester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(MusicSwitcher), findsOneWidget);
+    });
+
+    testWidgets('- has the pin and offline buttons their settings ask for', (
+      widgetTester,
+    ) async {
+      await pumpHome(widgetTester);
+      final container = ProviderScope.containerOf(
+        widgetTester.element(find.byType(HomePage)),
+      );
+      final settings = container.read(appSettingsProvider.notifier);
+      expect(find.byType(PinnedItemsButton), findsOneWidget);
+      expect(find.byType(OfflineModeButton), findsNothing);
+
+      settings
+        ..setEnabled(AppSetting.pinsEnabled, value: true)
+        ..setEnabled(AppSetting.offlineModeToggle, value: true);
+      await widgetTester.pump();
+      expect(find.byType(PinnedItemsButton), findsOneWidget);
+      expect(find.byType(OfflineModeButton), findsOneWidget);
+      expect(
+        widgetTester.getTopLeft(find.byType(OfflineModeButton)).dx,
+        widgetTester.getTopRight(find.byType(PinnedItemsButton)).dx,
+      );
+
+      await widgetTester.tap(find.byType(PinnedItemsButton));
+      await widgetTester.pump(const Duration(milliseconds: 400));
+      expect(find.textContaining('Nothing pinned yet.'), findsOneWidget);
+      await widgetTester.tapAt(const Offset(10, 1900));
+      await widgetTester.pump(const Duration(milliseconds: 400));
+      expect(find.textContaining('Nothing pinned yet.'), findsNothing);
+
+      settings.setEnabled(AppSetting.pinsEnabled, value: false);
+      await widgetTester.pump();
+      expect(find.byType(PinnedItemsButton), findsNothing);
     });
   });
 

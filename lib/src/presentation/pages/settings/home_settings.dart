@@ -8,7 +8,8 @@ import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
-/// Which rows Home has, and in what order (board `HomeRows`).
+/// Which rows Home has, in what order, and the buttons beside its title
+/// (board `HomeRows`).
 class HomeSettings extends ConsumerWidget {
   const HomeSettings({super.key});
 
@@ -20,18 +21,18 @@ class HomeSettings extends ConsumerWidget {
   };
 
   static (String, String?) _label(S s, HomeRow row) => switch (row) {
+    HomeRow.recentlyAdded => (s.recentlyAddedRow, null),
+    HomeRow.recentReleases => (s.recentReleases, s.rowReleasesNote),
+    HomeRow.madeForYou => (s.madeForYouRow, s.rowMixesNote),
+    HomeRow.recentlyPlayed => (s.recentlyPlayedRow, null),
+    HomeRow.favourites => (s.favourites, null),
+    HomeRow.playlists => (s.playlists, null),
+    HomeRow.frequentlyPlayed => (s.frequentlyPlayedRow, null),
     HomeRow.leftOff => (s.whereYouLeftOff, s.rowLeftOffNote),
     HomeRow.comesBack => (s.comesBack, s.rowComesBackNote),
-    HomeRow.newInLibrary => (s.newInLibrary, s.rowNewNote),
-    HomeRow.mixes => (s.mixedFromLibrary, s.rowMixesNote),
     HomeRow.onTheWay => (s.onTheWay, s.rowOnTheWayNote),
     HomeRow.kept => (s.keptOnHome, s.rowKeptNote),
     HomeRow.genres => (s.genres, null),
-    HomeRow.playlists => (s.playlists, null),
-    HomeRow.recentlyPlayed => (s.recentlyPlayedRow, null),
-    HomeRow.favourites => (s.favourites, null),
-    HomeRow.frequentlyPlayed => (s.frequentlyPlayedRow, null),
-    HomeRow.recentReleases => (s.recentReleases, s.rowReleasesNote),
   };
 
   @override
@@ -40,9 +41,9 @@ class HomeSettings extends ConsumerWidget {
     final order = ref.watch(homeRowOrderProvider);
     final settings = ref.read(appSettingsProvider.notifier);
 
-    /// Moves the row at [from] to stand at [to]; the first stays first.
+    /// Moves the row at [from] to stand at [to].
     void move(int from, int to) {
-      if (from == 0 || to < 1 || to >= order.length || from == to) return;
+      if (to < 0 || to >= order.length || from == to) return;
       final rows = [...order];
       rows.insert(to, rows.removeAt(from));
       settings.setHomeRowOrder(rows);
@@ -73,21 +74,23 @@ class HomeSettings extends ConsumerWidget {
               note: note,
               shown: ref.watch(homeRowShownProvider(row)),
               onChanged: (value) => settings.showHomeRow(row, shown: value),
-              onUp: index > 1 ? () => move(index, index - 1) : null,
-              onDown: index > 0 && index < order.length - 1
+              onUp: index > 0 ? () => move(index, index - 1) : null,
+              onDown: index < order.length - 1
                   ? () => move(index, index + 1)
                   : null,
             );
           },
         ),
-        if (ref.watch(homeRowShownProvider(HomeRow.recentReleases))) ...[
-          GroupLabel(s.recentReleases),
-          const SettingCheckbox(
-            setting: AppSetting.recentReleasesTinted,
-            label: 'Colour cards from cover art',
-          ),
-        ],
-        GroupLabel(s.keptOnHome),
+        GroupLabel(s.homeButtons),
+        SettingCheckbox(
+          setting: AppSetting.pinsEnabled,
+          label: s.pinnedButton,
+        ),
+        SettingCheckbox(
+          setting: AppSetting.offlineModeToggle,
+          label: s.offlineButton,
+          note: s.offlineButtonNote,
+        ),
         SettingsEnumDropdown<PinLongevity>(
           label: 'Pins longevity',
           setting: AppSetting.pinLongevity,
@@ -124,7 +127,6 @@ class _HomeRowTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final p = AppPalette.from(context);
-    final movable = onUp != null || onDown != null;
     return Material(
       type: MaterialType.transparency,
       child: ConstrainedBox(
@@ -132,32 +134,28 @@ class _HomeRowTile extends StatelessWidget {
         child: Row(
           children: [
             const SizedBox(width: 10),
-            // The first row stays first, so it has nothing to take hold of.
-            if (movable)
-              Semantics(
-                label: s.moveRow(title),
-                customSemanticsActions: {
-                  if (onUp case final up?)
-                    CustomSemanticsAction(label: s.moveRowUp(title)): up,
-                  if (onDown case final down?)
-                    CustomSemanticsAction(label: s.moveRowDown(title)): down,
-                },
-                child: ReorderableDragStartListener(
-                  index: index,
-                  child: SizedBox.square(
-                    dimension: 48,
-                    child: Center(
-                      child: RondoIcon(
-                        RondoIcons.dragHandle,
-                        size: 22,
-                        color: p.muted,
-                      ),
+            Semantics(
+              label: s.moveRow(title),
+              customSemanticsActions: {
+                if (onUp case final up?)
+                  CustomSemanticsAction(label: s.moveRowUp(title)): up,
+                if (onDown case final down?)
+                  CustomSemanticsAction(label: s.moveRowDown(title)): down,
+              },
+              child: ReorderableDragStartListener(
+                index: index,
+                child: SizedBox.square(
+                  dimension: 48,
+                  child: Center(
+                    child: RondoIcon(
+                      RondoIcons.dragHandle,
+                      size: 22,
+                      color: p.muted,
                     ),
                   ),
                 ),
-              )
-            else
-              const SizedBox(width: 48),
+              ),
+            ),
             Expanded(
               child: SettingsSwitch(
                 title: title,

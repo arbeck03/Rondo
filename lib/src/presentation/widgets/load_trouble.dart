@@ -8,17 +8,26 @@ import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/widgets/app_log.dart';
+import 'package:jplayer/src/presentation/widgets/server_address_settings.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/server_addresses_provider.dart';
 
 /// What a page says when its music didn't come: the server can't be reached
 /// (`NoServerNow`), or it answered with something else (`Broken`).
 class LoadTrouble extends ConsumerWidget {
-  const LoadTrouble({this.onRetry, this.edge = 28, super.key});
+  const LoadTrouble({
+    this.onRetry,
+    this.edge = 28,
+    this.offerAddress = false,
+    super.key,
+  });
 
   /// Asks again; without a connection the server is looked for first.
   final VoidCallback? onRetry;
   final double edge;
+
+  /// Offers to set the server's address for away while it can't be reached.
+  final bool offerAddress;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -67,7 +76,8 @@ class LoadTrouble extends ConsumerWidget {
         ],
       );
     }
-    final away = ref.watch(serverAddressesProvider)?.remote != null;
+    final addresses = ref.watch(serverAddressesProvider);
+    final away = addresses?.remote != null;
     return PageState(
       art: const FallenMark(),
       title: s.cantReachServer,
@@ -80,6 +90,11 @@ class LoadTrouble extends ConsumerWidget {
           label: s.tryAgain,
           onPressed: () => unawaited(_look(ref)),
         ),
+        if (offerAddress && addresses != null)
+          SecondaryButton(
+            label: away ? s.changeAwayAddress : s.addAwayAddress,
+            onPressed: () => unawaited(showAddressSheet(context, away: true)),
+          ),
       ],
     );
   }

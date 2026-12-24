@@ -15,7 +15,7 @@ class AlbumCardMetrics {
       device.isMobile ? 16 : 28;
 
   static double carouselWidth(DeviceType device) => device.isMobile
-      ? 140
+      ? 144
       : device.isTabletLandscape
       ? 160
       : width(device);

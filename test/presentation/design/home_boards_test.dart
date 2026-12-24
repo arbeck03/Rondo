@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/main.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/history/album_history.dart';
@@ -16,8 +17,10 @@ import 'package:jplayer/src/domain/providers/on_the_way_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/domain/providers/resume_points_provider.dart';
-import 'package:jplayer/src/presentation/pages/pages.dart';
+import 'package:jplayer/src/presentation/pages/home/mix_reason.dart';
+import 'package:jplayer/src/presentation/pages/pages.dart' hide LibraryPage;
 import 'package:jplayer/src/presentation/pages/settings/settings_section.dart';
+import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -158,6 +161,87 @@ final _mixes = [
     ),
 ];
 
+LibraryItem _album(String name) =>
+    boardAlbums.firstWhere((item) => item.name == name);
+
+/// The rows of `HomeV1Full`.
+List<Override> _v1Rows() => [
+  recentlyAddedAlbumsProvider.overrideWith(
+    (_) async => [
+      for (final name in [
+        'Slow Weather',
+        'Salt & Wire',
+        'Concrete Garden',
+        'Undergrowth',
+      ])
+        _album(name),
+    ],
+  ),
+  recentReleasesProvider.overrideWith(
+    (_) async => [
+      _album('Night Ferry').copyWith(
+        originalReleaseDate: DateTime(2026, 12, 12),
+      ),
+      _album('Slow Weather').copyWith(
+        originalReleaseDate: DateTime(2026, 11, 28),
+      ),
+      _album('Undergrowth'),
+    ],
+  ),
+  recentlyPlayedAlbumsProvider.overrideWith(
+    (_) async => [
+      for (final name in [
+        'Low Tide Signals',
+        'Glass Harbor',
+        'Static Bloom',
+        'Undergrowth',
+      ])
+        _album(name),
+    ],
+  ),
+  favouriteAlbumsProvider.overrideWith(
+    (_) async => [
+      for (final name in ['Second Light', 'Amber Rooms', 'Paper Suns'])
+        _album(name),
+    ],
+  ),
+  favouritePlaylistsProvider.overrideWith((_) async => const []),
+  favouriteSongsProvider.overrideWith(
+    (_) async =>
+        LibraryPage(items: _songs.take(1).toList(), totalRecordCount: 214),
+  ),
+  onRepeatCardProvider.overrideWith(
+    (ref) async => ref.watch(onRepeatPlaylistProvider),
+  ),
+  homePlaylistsProvider.overrideWith((_) async => boardPlaylists),
+  frequentlyPlayedAlbumsProvider.overrideWith(
+    (_) async => [
+      for (final name in [
+        'Static Bloom',
+        'Night Ferry',
+        'Paper Suns',
+        'Northbound',
+      ])
+        _album(name),
+    ],
+  ),
+];
+
+/// The rows that are off until they are switched on.
+void _extras(ProviderContainer container) {
+  final settings = container.read(appSettingsProvider.notifier);
+  for (final row in HomeRow.values) {
+    settings.showHomeRow(
+      row,
+      shown: const {
+        HomeRow.leftOff,
+        HomeRow.comesBack,
+        HomeRow.onTheWay,
+      }.contains(row),
+    );
+  }
+}
+
 /// A cover's colour, made up from its name.
 Color _colour(String id) =>
     HSLColor.fromAHSL(1, id.hashCode.abs() % 360, 0.6, 0.6).toColor();
@@ -180,12 +264,7 @@ List<Override> _overrides({
           _point('Paper Suns', 4),
         ],
   ),
-  recentlyAddedAlbumsProvider.overrideWith(
-    (_) async => [
-      for (final album in boardAlbums.take(5))
-        album.copyWith(dateAdded: DateTime(2026, 12, 10)),
-    ],
-  ),
+  ..._v1Rows(),
   homeMixesProvider.overrideWith((_) => AsyncData(_mixes)),
   coverColorProvider.overrideWith((_, key) async => _colour(key.$1.id)),
 ];
@@ -262,69 +341,108 @@ void main() {
     );
   });
 
-  testWidgets('Home', (tester) async {
-    final container = await pumpBoard(
-      tester,
-      const HomePage(),
-      overrides: _overrides(),
-    );
-    _wayTo(container);
-    await settleBoard(tester);
-    expect(find.text('Tuesday evening'), findsOneWidget);
-    expect(find.text('Song 2 of 10\n38 min left'), findsOneWidget);
+  testWidgets('HomeV1', (tester) async {
+    await pumpBoard(tester, const HomePage(), overrides: _overrides());
+    expect(find.text('Released 12 December'), findsOneWidget);
+    expect(find.text('Because it’s evening'), findsOneWidget);
+    expect(find.text('Where you left off'), findsNothing);
     await boardGolden(tester, 'home');
   });
 
-  testWidgets('Home, all of it', (tester) async {
-    final container = await pumpBoard(
+  testWidgets('HomeV1Full', (tester) async {
+    await pumpBoard(
       tester,
       const HomePage(),
-      size: const Size(411, 1500),
+      size: const Size(411, 1900),
       overrides: _overrides(),
     );
-    _wayTo(container);
-    await settleBoard(tester);
+    expect(find.text('214 songs'), findsOneWidget);
+    expect(find.text('What you play most'), findsOneWidget);
+    expect(find.text('42 songs'), findsOneWidget);
     await boardGolden(tester, 'home_long');
   });
 
-  testWidgets('HomeOffline', (tester) async {
+  testWidgets('the measures of HomeV1', (tester) async {
+    await pumpBoard(
+      tester,
+      const HomePage(),
+      size: const Size(411, 1900),
+      overrides: _overrides(),
+    );
+    Finder row(String title) => find.widgetWithText(ItemCarousel, title);
+    Rect cover(String title, int index) => tester.getRect(
+      find
+          .descendant(of: row(title), matching: find.byType(AlbumView))
+          .at(index),
+    );
+    final first = cover('Recently added', 0);
+    final second = cover('Recently added', 1);
+    expect(first.left, 20);
+    expect(first.width, 144);
+    expect(second.left - first.right, 14);
+    final release = tester.getRect(find.byType(ReleaseCard).first);
+    expect(release.left, 20);
+    expect(release.size, const Size(252, 84));
+  });
+
+  testWidgets('rows that are off can be switched on', (tester) async {
+    final container = await pumpBoard(
+      tester,
+      const HomePage(),
+      size: const Size(411, 1100),
+      overrides: _overrides(),
+    );
+    _wayTo(container);
+    _extras(container);
+    await settleBoard(tester);
+    expect(find.text('Song 2 of 10\n38 min left'), findsOneWidget);
+    await boardGolden(tester, 'home_extras');
+  });
+
+  testWidgets('a release without a whole date shows none', (tester) async {
+    await pumpBoard(
+      tester,
+      const HomePage(),
+      overrides: [
+        ..._overrides(),
+        recentReleasesProvider.overrideWith(
+          (_) async => [
+            _album('Undergrowth'),
+          ],
+        ),
+      ],
+    );
+    expect(find.byType(ReleaseCard), findsOneWidget);
+    expect(find.textContaining('Released'), findsNothing);
+    expect(find.text('2025'), findsNothing);
+  });
+
+  test('a mix gives a reason only when its rule has one', () {
+    final s = S();
+    LibraryItem mix(String slug, String overview) => LibraryItem(
+      id: EphemeralPlaylistId.dailyMix(slug, _now),
+      name: slug,
+      kind: ItemKind.playlist,
+      overview: overview,
+    );
+    expect(mixReason(s, mix('part-evening', 'Because')), 'Because');
+    expect(mixReason(s, mix('steady-metal', 'You skip')), 'You skip');
+    expect(mixReason(s, mix('waiting', '9 songs')), '9 songs');
+    expect(mixReason(s, mix('rediscover', 'x')), s.mixNotLately);
+    expect(mixReason(s, mix('discover', 'x')), s.mixNeverHeard);
+    expect(mixReason(s, mix('daily-1', 'A, B and more')), isNull);
+  });
+
+  testWidgets('Home without the server is only the notice', (tester) async {
     await pumpBoard(
       tester,
       const HomePage(),
       offline: true,
-      overrides: [
-        ..._overrides(comesBack: [_comesBack[0], _comesBack[3]]),
-        downloadedAlbumsProvider.overrideWith(
-          (_) async => [
-            for (final name in [
-              'Low Tide Signals',
-              'Northbound',
-              'Night Ferry',
-            ])
-              DownloadedAlbum(
-                item: boardAlbums.firstWhere((item) => item.name == name),
-                sizeInBytes: 1,
-                downloadDate: _now,
-              ),
-          ],
-        ),
-        downloadedSongsProvider.overrideWith(
-          (_) async => [
-            for (final song in _songs)
-              if (song.albumName == 'Low Tide Signals')
-                DownloadedSong(
-                  item: song,
-                  sizeInBytes: 1,
-                  downloadDate: _now,
-                  filePath: '/x',
-                ),
-          ],
-        ),
-        downloadedPlaylistsProvider.overrideWith((_) async => const []),
-      ],
+      overrides: _overrides(),
     );
-    expect(find.text('Only albums you can play right now.'), findsOneWidget);
-    expect(find.text('Night Ferry'), findsOneWidget, reason: 'not to resume');
+    expect(find.byType(LoadTrouble), findsOneWidget);
+    expect(find.byType(ItemCarousel), findsNothing);
+    expect(find.text('Play what’s here'), findsOneWidget);
     await boardGolden(tester, 'home_offline');
   });
 
@@ -411,14 +529,13 @@ void main() {
     );
     await boardGolden(tester, 'home_rows');
     container.read(appSettingsProvider.notifier).setHomeRowOrder([
-      HomeRow.leftOff,
-      HomeRow.mixes,
-      HomeRow.comesBack,
+      HomeRow.madeForYou,
+      HomeRow.recentlyAdded,
     ]);
     await tester.pump();
     expect(
-      tester.getTopLeft(find.text('Mixed from your library')).dy,
-      lessThan(tester.getTopLeft(find.text('Comes back')).dy),
+      tester.getTopLeft(find.text('Made for you')).dy,
+      lessThan(tester.getTopLeft(find.text('Recently added')).dy),
     );
   });
 

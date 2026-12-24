@@ -22,7 +22,7 @@ class ArtistAvatarCard extends StatelessWidget {
   static const textBlockHeight = 52.0;
 
   static double avatarSize(DeviceType device) =>
-      AlbumCardMetrics.carouselWidth(device) * 0.8;
+      device.isMobile ? 112 : AlbumCardMetrics.carouselWidth(device) * 0.8;
 
   static double cardHeight(double size) => size + textBlockHeight;
 

@@ -54,10 +54,16 @@ double leftOffProgress(ResumePoint point) =>
 /// "Where you left off": the last album large, the ones before it as small
 /// cards (board `Home`).
 class LeftOffSection extends ConsumerWidget {
-  const LeftOffSection({required this.points, this.edge = 20, super.key});
+  const LeftOffSection({
+    required this.points,
+    this.edge = 20,
+    this.topMargin = 6,
+    super.key,
+  });
 
   final List<ResumePoint> points;
   final double edge;
+  final double topMargin;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -66,7 +72,7 @@ class LeftOffSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(edge, 6, edge, 0),
+          padding: EdgeInsets.fromLTRB(edge, topMargin, edge, 0),
           child: _Hero(point: points.first),
         ),
         if (next.isNotEmpty) ...[

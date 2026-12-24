@@ -33,9 +33,9 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     for (final row in [
-      'New in your library',
+      'Recently added',
       'Recent releases',
-      'Mixed from your library',
+      'Made for you',
       'Recently played',
       'Favourites',
       'Playlists',
@@ -52,7 +52,7 @@ void main() {
       container.read(settingProvider(AppSetting.recentlyAddedHidden)),
       isFalse,
     );
-    await tester.tap(find.text('New in your library'));
+    await tester.tap(find.text('Recently added'));
     await tester.pump();
     expect(
       container.read(settingProvider(AppSetting.recentlyAddedHidden)),
