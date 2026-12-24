@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
@@ -10,21 +11,7 @@ import 'package:jplayer/src/presentation/widgets/search/search_filter_bar.dart';
 /// Opens the search filters (`B-SearchFilterSheet`). Changes apply at once;
 /// the button at the bottom only closes the sheet.
 Future<void> showSearchFilterSheet(BuildContext context) =>
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: AppPalette.from(context).surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      constraints: BoxConstraints(
-        maxWidth: 640,
-        maxHeight: MediaQuery.sizeOf(context).height * 0.9,
-      ),
-      clipBehavior: Clip.antiAlias,
-      builder: (context) => const SearchFilterSheet(),
-    );
+    showRondoSheet<void>(context, builder: (_) => const SearchFilterSheet());
 
 class SearchFilterSheet extends ConsumerStatefulWidget {
   const SearchFilterSheet({super.key});
@@ -100,6 +87,7 @@ class _SearchFilterSheetState extends ConsumerState<SearchFilterSheet> {
 
     return SafeArea(
       top: false,
+      minimum: const EdgeInsets.only(bottom: 34),
       child: SingleChildScrollView(
         padding: const EdgeInsets.only(bottom: 16),
         child: Column(
@@ -107,35 +95,7 @@ class _SearchFilterSheetState extends ConsumerState<SearchFilterSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const SheetHandle(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 12, 4),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        'Filters',
-                        style: RondoText.heroTitle.copyWith(
-                          color: p.text,
-                          fontSize: 20,
-                        ),
-                      ),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: filters.isActive
-                        ? () => set(const SearchFilters())
-                        : null,
-                    style: TextButton.styleFrom(
-                      foregroundColor: p.accent,
-                      minimumSize: const Size(44, 44),
-                    ),
-                    child: Text('Reset', style: RondoText.button),
-                  ),
-                ],
-              ),
-            ),
+            SheetTitle(S.of(context).searchFilters),
             groupLabel('Show only'),
             SettingsSwitch(
               title: 'Downloaded',
@@ -210,6 +170,13 @@ class _SearchFilterSheetState extends ConsumerState<SearchFilterSheet> {
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
             ),
+            if (filters.isActive)
+              Align(
+                child: TextAction(
+                  label: 'Reset',
+                  onPressed: () => set(const SearchFilters()),
+                ),
+              ),
           ],
         ),
       ),

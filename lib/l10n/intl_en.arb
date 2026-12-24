@@ -3323,5 +3323,298 @@
   "notOffline": "Not available offline",
   "@notOffline": {
     "description": "Not available offline"
+  },
+  "fieldLoudness": "Loudness",
+  "@fieldLoudness": {
+    "description": "Loudness"
+  },
+  "opHigh": "high",
+  "@opHigh": {
+    "description": "high"
+  },
+  "opLow": "low",
+  "@opLow": {
+    "description": "low"
+  },
+  "ruleLoud": "that are *loud*",
+  "@ruleLoud": {
+    "description": "that are *loud*"
+  },
+  "ruleQuiet": "that are *quiet*",
+  "@ruleQuiet": {
+    "description": "that are *quiet*"
+  },
+  "chipOf": "{field}: {value}",
+  "@chipOf": {
+    "description": "A rule as a chip: \"Length: under 3:00\"",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chipOver": "over {value}",
+  "@chipOver": {
+    "description": "over {value}",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chipUnder": "under {value}",
+  "@chipUnder": {
+    "description": "under {value}",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chipInLast": "in the last {value}",
+  "@chipInLast": {
+    "description": "in the last {value}",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chipNotInLast": "not in the last {value}",
+  "@chipNotInLast": {
+    "description": "not in the last {value}",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "chipNone": "none",
+  "@chipNone": {
+    "description": "none"
+  },
+  "lookingFor": "Looking for",
+  "@lookingFor": {
+    "description": "Search page: heading over earlier searches."
+  },
+  "recentlyOpened": "Recently opened",
+  "@recentlyOpened": {
+    "description": "Search page: heading over what was opened from results."
+  },
+  "clearAll": "Clear all",
+  "@clearAll": {
+    "description": "Clear all"
+  },
+  "forgetNamed": "Forget {name}",
+  "@forgetNamed": {
+    "description": "Forget {name}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "searchAll": "All",
+  "@searchAll": {
+    "description": "Search: the tab with every kind of result."
+  },
+  "searchFilters": "Filters",
+  "@searchFilters": {
+    "description": "Filters"
+  },
+  "searchFiltersOn": "Filters, {count}",
+  "@searchFiltersOn": {
+    "description": "Filters, {count}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inTheLyrics": "In the lyrics",
+  "@inTheLyrics": {
+    "description": "In the lyrics"
+  },
+  "lyricLineAt": "“{line}” at {time}",
+  "@lyricLineAt": {
+    "description": "A line of lyrics and when it is sung.",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lyricLine": "“{line}”",
+  "@lyricLine": {
+    "description": "“{line}”",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "lyricsSearchHint": "Searches the lyrics of the songs saved on this phone.",
+  "@lyricsSearchHint": {
+    "description": "Under the results of the Lyrics tab."
+  },
+  "noLyricsFound": "No saved lyrics have these words",
+  "@noLyricsFound": {
+    "description": "No saved lyrics have these words"
+  },
+  "notInYourLibrary": "Not in your library",
+  "@notInYourLibrary": {
+    "description": "Not in your library"
+  },
+  "outsideLibrary": "Outside your library",
+  "@outsideLibrary": {
+    "description": "Outside your library"
+  },
+  "moreLabel": "More",
+  "@moreLabel": {
+    "description": "More"
+  },
+  "lookLabel": "Look",
+  "@lookLabel": {
+    "description": "Opens an artist or album that is not in the library."
+  },
+  "kindArtist": "Artist",
+  "@kindArtist": {
+    "description": "Artist"
+  },
+  "kindAlbum": "Album",
+  "@kindAlbum": {
+    "description": "Album"
+  },
+  "kindPlaylist": "Playlist",
+  "@kindPlaylist": {
+    "description": "Playlist"
+  },
+  "kindSong": "Song",
+  "@kindSong": {
+    "description": "Song"
+  },
+  "allSongsCount": "{count, plural, =1{1 song} other{All {count} songs}}",
+  "@allSongsCount": {
+    "description": "Opens every song found.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nothingInSongs": "{count, plural, =1{Nothing in 1 song matches “{query}”.} other{Nothing in {songs} songs matches “{query}”.}}",
+  "@nothingInSongs": {
+    "description": "{songs} is the number with commas.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "query": {
+        "type": "String"
+      },
+      "songs": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingMatches": "Nothing matches “{query}”.",
+  "@nothingMatches": {
+    "description": "Nothing matches “{query}”.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "didYouMean": "Did you mean *{name}*?",
+  "@didYouMean": {
+    "description": "Bold is between asterisks.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fromCatalogue": "From {name}’s catalogue. Your search text was sent there. You can turn this off in Settings.",
+  "@fromCatalogue": {
+    "description": "From {name}’s catalogue. Your search text was sent there. You can turn this off in Settings.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "readThisAs": "Rondo read this as",
+  "@readThisAs": {
+    "description": "Rondo read this as"
+  },
+  "playSongsCount": "{count, plural, =1{Play 1 song} other{Play {count} songs}}",
+  "@playSongsCount": {
+    "description": "Main button.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keepAsPlaylist": "Keep as playlist",
+  "@keepAsPlaylist": {
+    "description": "Keep as playlist"
+  },
+  "workedOutHere": "Worked out on the phone from your file tags.",
+  "@workedOutHere": {
+    "description": "Worked out on the phone from your file tags."
+  },
+  "searchWordsInstead": "Search for “{query}” instead",
+  "@searchWordsInstead": {
+    "description": "Search for “{query}” instead",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "noSongsFit": "No songs fit",
+  "@noSongsFit": {
+    "description": "No songs fit"
+  },
+  "takeOffToSeeMore": "Take something off to see more.",
+  "@takeOffToSeeMore": {
+    "description": "Take something off to see more."
+  },
+  "searchNeedsConnection": "You’re offline, so search needs a connection.",
+  "@searchNeedsConnection": {
+    "description": "You’re offline, so search needs a connection."
+  },
+  "searchFailed": "Search didn’t work",
+  "@searchFailed": {
+    "description": "Search didn’t work"
+  },
+  "checkConnection": "Check the connection and try again.",
+  "@checkConnection": {
+    "description": "Check the connection and try again."
+  },
+  "soundsLike": "Sounds like “{query}”",
+  "@soundsLike": {
+    "description": "Sounds like “{query}”",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchEverything": "Search everything",
+  "@searchEverything": {
+    "description": "Search everything"
+  },
+  "searchEverythingBody": "Songs, albums, artists, playlists and saved lyrics.",
+  "@searchEverythingBody": {
+    "description": "Songs, albums, artists, playlists and saved lyrics."
   }
 }

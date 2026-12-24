@@ -7,6 +7,8 @@ import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/providers/search_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
+import 'package:jplayer/src/domain/providers/search_words_provider.dart';
 import 'package:jplayer/src/presentation/widgets/search_results_sliver.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
@@ -86,6 +88,8 @@ void main() {
         isOfflineProvider.overrideWithValue(false),
         searchItemsProvider.overrideWith(() => _SearchItems(library)),
         soundSearchProvider.overrideWith(_NoSounds.new),
+        librarySongsProvider.overrideWith((_) async => const []),
+        lyricsSearchProvider.overrideWith((_) async => const []),
         catalogSourcesProvider.overrideWithValue(
           discovery ? [catalog] : const [],
         ),
@@ -132,7 +136,7 @@ void main() {
       },
     );
 
-    expect(find.text("Albums you don't have"), findsOneWidget);
+    expect(find.text('Not in your library'), findsOneWidget);
     expect(find.text('In Rainbows'), findsOneWidget);
     expect(catalog.queries, contains('albums:radiohead'));
   });
@@ -145,7 +149,8 @@ void main() {
       catalog: _Catalog(foundAlbums: [_album('2', 'In Rainbows', 'Radiohead')]),
     );
 
-    expect(find.text('Nothing found'), findsNothing);
+    expect(find.text('Nothing matches “radiohead”.'), findsOneWidget);
+    expect(find.text('Outside your library'), findsOneWidget);
     expect(find.text('In Rainbows'), findsOneWidget);
   });
 
@@ -155,7 +160,8 @@ void main() {
     );
     await pump(tester, catalog: catalog, discovery: false);
 
-    expect(find.text("Albums you don't have"), findsNothing);
+    expect(find.text('Outside your library'), findsNothing);
+    expect(find.textContaining('Your search text was sent'), findsNothing);
     expect(catalog.queries, isEmpty);
   });
 }

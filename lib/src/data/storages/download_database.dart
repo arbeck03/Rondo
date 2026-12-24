@@ -12,6 +12,10 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
+/// A song whose lyrics hold what was searched for: the line, and when it is
+/// sung if the lyrics are timed.
+typedef LyricsMatch = ({LibraryItem song, String line, Duration? at});
+
 class DownloadDatabase {
   DownloadDatabase({
     this.serverId = '',
@@ -376,6 +380,62 @@ class DownloadDatabase {
     } on FormatException {
       return null;
     }
+  }
+
+  /// The saved songs with [words] in a line of their lyrics, newest saved
+  /// first, each with the first such line.
+  Future<List<LyricsMatch>> searchLyrics(String words, {int limit = 30}) async {
+    final wanted = words.trim();
+    if (wanted.isEmpty) return const [];
+    final db = await database;
+    // LIKE ignores case for plain Latin letters only; these cover a word at
+    // the start of a line in other alphabets.
+    final forms = {
+      wanted,
+      wanted.toLowerCase(),
+      wanted.toUpperCase(),
+      wanted[0].toUpperCase() + wanted.substring(1).toLowerCase(),
+    };
+    String pattern(String form) {
+      final json = jsonEncode(form);
+      final text = json.substring(1, json.length - 1);
+      return '%${text.replaceAllMapped(RegExp(r'[\\%_]'), (m) => '\\${m[0]}')}%';
+    }
+
+    final rows = await db.query(
+      'Downloads',
+      where:
+          'ServerId = ? AND Lyrics IS NOT NULL AND '
+          "(${forms.map((_) => r"Lyrics LIKE ? ESCAPE '\'").join(' OR ')})",
+      whereArgs: [serverId, ...forms.map(pattern)],
+      orderBy: 'DownloadDate DESC',
+      // The words can also sit in the JSON around the lines.
+      limit: limit * 4,
+    );
+    final lower = wanted.toLowerCase();
+    final found = <LyricsMatch>[];
+    for (final row in rows) {
+      if (found.length == limit) break;
+      try {
+        final lyrics = lyricsFromJson(
+          jsonDecode(row['Lyrics']! as String) as Map<String, Object?>,
+        );
+        final line = lyrics.lines
+            .where((line) => line.text.toLowerCase().contains(lower))
+            .firstOrNull;
+        if (line == null) continue;
+        found.add((
+          song: LibraryItem.fromJson(
+            jsonDecode(row['Data']! as String) as Map<String, dynamic>,
+          ),
+          line: line.text.trim(),
+          at: lyrics.isSynced ? line.start : null,
+        ));
+      } on Object {
+        continue;
+      }
+    }
+    return found;
   }
 
   Future<List<String>> pendingSongIds() async {

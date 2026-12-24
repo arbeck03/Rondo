@@ -11,23 +11,39 @@ class SmartRulesSentence extends StatelessWidget {
   final SmartRules rules;
 
   @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.from(context);
-    // Every second part stood between asterisks.
-    final parts = smartRulesWords(S.of(context), rules).split('*');
-    return Text.rich(
-      TextSpan(
-        children: [
-          for (final (index, part) in parts.indexed)
-            TextSpan(
-              text: part,
-              style: index.isOdd
-                  ? TextStyle(color: p.text, fontWeight: FontWeight.w600)
-                  : null,
-            ),
-        ],
-      ),
-      style: RondoText.body.copyWith(fontSize: 19, height: 1.5, color: p.muted),
-    );
-  }
+  Widget build(BuildContext context) => BoldWords(
+    smartRulesWords(S.of(context), rules),
+    style: RondoText.body.copyWith(
+      fontSize: 19,
+      height: 1.5,
+      color: AppPalette.from(context).muted,
+    ),
+  );
+}
+
+/// A sentence whose words between asterisks stand out.
+class BoldWords extends StatelessWidget {
+  const BoldWords(this.text, {required this.style, super.key});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => Text.rich(
+    TextSpan(
+      children: [
+        for (final (index, part) in text.split('*').indexed)
+          TextSpan(
+            text: part,
+            style: index.isOdd
+                ? TextStyle(
+                    color: AppPalette.from(context).text,
+                    fontWeight: FontWeight.w600,
+                  )
+                : null,
+          ),
+      ],
+    ),
+    style: style,
+  );
 }

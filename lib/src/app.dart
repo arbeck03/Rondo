@@ -243,7 +243,6 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       page(Routes.instantMix, screens.instantMixPage),
       page(Routes.onRepeat, screens.onRepeatPage),
       page(Routes.stats, screens.statsPage),
-      page(Routes.searchResults, screens.searchResultsPage),
       page(Routes.favourites, screens.favouritesPage, [
         page(Routes.favouriteSongs, screens.favouriteSongsPage),
       ]),

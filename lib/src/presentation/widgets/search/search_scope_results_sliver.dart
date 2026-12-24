@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/context_menu.dart';
-import 'package:jplayer/src/presentation/widgets/item_row_view.dart';
 import 'package:jplayer/src/presentation/widgets/offline_notice.dart';
 import 'package:jplayer/src/presentation/widgets/search/search_filter_bar.dart';
+import 'package:jplayer/src/presentation/widgets/search_results_sliver.dart';
 import 'package:jplayer/src/presentation/widgets/search_songs_sliver.dart';
 import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -29,9 +29,9 @@ class SearchScopeResultsSliver extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
     if (ref.watch(isOfflineProvider)) {
-      return const SliverToBoxAdapter(
+      return SliverToBoxAdapter(
         child: OfflineNotice(
-          message: "You're offline, so search needs a connection.",
+          message: S.of(context).searchNeedsConnection,
           showDownloadsLink: true,
         ),
       );
@@ -54,6 +54,7 @@ class SearchScopeResultsSliver extends ConsumerWidget {
             SizedBox(
               height: filtering ? 240 : 320,
               child: StateMessage(
+                horizontalPadding: 0,
                 icon: RondoIcons.search,
                 title: results.hasError
                     ? 'Search failed'
@@ -82,18 +83,7 @@ class SearchScopeResultsSliver extends ConsumerWidget {
           SliverList.builder(
             itemCount: shown.length,
             itemBuilder: (context, index) {
-              final item = shown[index];
-              return ItemRowView(
-                item: item,
-                edgePadding: 0,
-                onTap: (item) => openSearchResult(context, ref, category, item),
-                optionsBuilder: (context) => contextMenuActions(
-                  context,
-                  ref,
-                  item,
-                  scope: ContextMenuScope.browse,
-                ),
-              );
+              return SearchItemRow(item: shown[index], category: category);
             },
           ),
         const SliverToBoxAdapter(child: SearchHiddenNotice()),

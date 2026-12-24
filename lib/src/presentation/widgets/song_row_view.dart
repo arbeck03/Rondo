@@ -226,7 +226,7 @@ class SongRowView extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (subtitle.isEmpty) ...badges,
-              if (numbered && !cover) ...[
+              if ((numbered && !cover) || (cover && !showMore)) ...[
                 if (song.userData.isFavorite)
                   Padding(
                     padding: const EdgeInsets.only(left: 8, right: 4),

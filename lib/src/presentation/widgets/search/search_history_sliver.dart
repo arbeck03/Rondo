@@ -1,47 +1,51 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/search_categories.dart';
-import 'package:jplayer/src/presentation/widgets/search/search_filter_bar.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
-/// Search before anything is typed (`B-SearchHistory`): quick filters, the
-/// recent searches and what was recently opened from results.
+/// Search before anything is typed (board `Search`): what was looked for,
+/// then what was opened from results.
 class SearchHistorySliver extends ConsumerWidget {
   const SearchHistorySliver({required this.onQueryPicked, super.key});
 
   /// Puts a recent search into the field. `run` is true when the row itself
-  /// was tapped (search now), false for the fill-in arrow (keep typing).
+  /// was tapped (search now), false when it was held (keep typing).
   final void Function(String query, {required bool run}) onQueryPicked;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
     final history = ref.watch(searchHistoryProvider);
     final notifier = ref.read(searchHistoryProvider.notifier);
 
     return SliverMainAxisGroup(
       slivers: [
-        const SliverToBoxAdapter(child: SearchQuickFilters()),
         if (history.isEmpty)
-          const SliverToBoxAdapter(
+          SliverToBoxAdapter(
             child: SizedBox(
               height: 320,
               child: StateMessage(
+                horizontalPadding: 0,
                 icon: RondoIcons.search,
-                title: 'Search everything',
-                message: 'Playlists, albums, artists and songs.',
+                title: s.searchEverything,
+                message: s.searchEverythingBody,
               ),
             ),
           ),
         if (history.queries.isNotEmpty) ...[
           SliverToBoxAdapter(
-            child: _Header(
-              'Recent searches',
-              onClear: notifier.clearQueries,
+            child: SectionHeader(
+              s.lookingFor,
+              horizontalPadding: 0,
+              topMargin: 0,
+              actionLabel: s.clearAll,
+              onAction: notifier.clearQueries,
             ),
           ),
           SliverList.builder(
@@ -61,11 +65,13 @@ class SearchHistorySliver extends ConsumerWidget {
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.only(
-                top: history.queries.isEmpty ? 0 : 8,
+                top: history.queries.isEmpty ? 0 : 4,
               ),
-              child: _Header(
-                'Recently opened',
-                onClear: notifier.clearOpened,
+              child: SectionHeader(
+                s.recentlyOpened,
+                horizontalPadding: 0,
+                actionLabel: s.clearAll,
+                onAction: notifier.clearOpened,
               ),
             ),
           ),
@@ -103,43 +109,6 @@ class SearchHistorySliver extends ConsumerWidget {
   }
 }
 
-/// `Recent searches` / `Recently opened` with a muted Clear all.
-class _Header extends StatelessWidget {
-  const _Header(this.title, {required this.onClear});
-
-  final String title;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.from(context);
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, top: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(
-                title,
-                style: RondoText.sectionTitle.copyWith(color: p.text),
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: onClear,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(44, 44),
-              foregroundColor: p.muted,
-            ),
-            child: Text('Clear all', style: RondoText.label),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _QueryRow extends StatelessWidget {
   const _QueryRow({
     required this.query,
@@ -156,38 +125,40 @@ class _QueryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
-    return InkWell(
-      onTap: onTap,
-      child: SizedBox(
-        height: 48,
-        child: Row(
-          children: [
-            const SizedBox(width: 4),
-            RondoIcon(RondoIcons.clock, size: 18, color: p.muted),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                query,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: RondoText.rowTitle.copyWith(color: p.text),
+    return Row(
+      children: [
+        Expanded(
+          child: InkWell(
+            onTap: onTap,
+            // Holding it puts the words in the field, to go on typing.
+            onLongPress: onFillIn,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
+              child: Row(
+                children: [
+                  RondoIcon(RondoIcons.clock, size: 20, color: p.muted),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      query,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: RondoText.rowTitle.copyWith(color: p.text),
+                    ),
+                  ),
+                ],
               ),
             ),
-            _IconButton(
-              icon: RondoIcons.fillIn,
-              size: 18,
-              tooltip: 'Put “$query” in the search field',
-              onPressed: onFillIn,
-            ),
-            _IconButton(
-              icon: RondoIcons.close,
-              size: 16,
-              tooltip: 'Remove “$query” from history',
-              onPressed: onRemove,
-            ),
-          ],
+          ),
         ),
-      ),
+        RondoIconButton(
+          icon: RondoIcons.close,
+          label: S.of(context).forgetNamed(query),
+          size: 18,
+          color: p.muted,
+          onPressed: onRemove,
+        ),
+      ],
     );
   }
 }
@@ -205,81 +176,42 @@ class _OpenedRow extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onRemove;
 
-  String get _subtitle {
+  String _subtitle(S s) {
     final artist = item.albumArtist ?? item.artistLabel;
+    final kind = switch (item.kind) {
+      ItemKind.album => s.kindAlbum,
+      ItemKind.artist => s.kindArtist,
+      ItemKind.playlist => s.kindPlaylist,
+      _ => s.kindSong,
+    };
     return switch (item.kind) {
-      ItemKind.album => artist.isEmpty ? 'Album' : 'Album · $artist',
-      ItemKind.artist => 'Artist',
-      ItemKind.playlist => 'Playlist',
-      ItemKind.song =>
-        item.artistLabel.isEmpty ? 'Song' : 'Song · ${item.artistLabel}',
-      _ => '',
+      ItemKind.album ||
+      ItemKind.song when artist.isNotEmpty => '$kind, $artist',
+      _ => kind,
     };
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final p = AppPalette.from(context);
-    final isArtist = item.kind == ItemKind.artist;
-    return InkWell(
-      onTap: onTap,
-      child: SizedBox(
-        height: 60,
-        child: Row(
-          children: [
-            const SizedBox(width: 4),
-            CoverArt(
-              size: 44,
-              image: image,
-              radius: isArtist ? 22 : null,
-              placeholderIcon: switch (item.kind) {
-                ItemKind.artist => Icons.person_outline,
-                ItemKind.playlist => Icons.queue_music,
-                ItemKind.song => Icons.music_note_outlined,
-                _ => Icons.album_outlined,
-              },
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TitleLines(
-                title: item.name,
-                subtitle: _subtitle,
-                titleStyle: RondoText.rowTitle,
-                titleColor: p.text,
-              ),
-            ),
-            _IconButton(
-              icon: RondoIcons.close,
-              size: 16,
-              tooltip: 'Remove ${item.name} from history',
-              onPressed: onRemove,
-            ),
-          ],
-        ),
+    return ListRow(
+      title: item.name,
+      subtitle: _subtitle(s),
+      horizontalPadding: 0,
+      leading: CoverArt(
+        size: 46,
+        image: image,
+        radius: item.kind == ItemKind.artist ? 23 : 8,
       ),
+      trailing: RondoIconButton(
+        icon: RondoIcons.close,
+        label: s.forgetNamed(item.name),
+        size: 18,
+        color: p.muted,
+        onPressed: onRemove,
+      ),
+      onTap: onTap,
     );
   }
-}
-
-class _IconButton extends StatelessWidget {
-  const _IconButton({
-    required this.icon,
-    required this.size,
-    required this.tooltip,
-    required this.onPressed,
-  });
-
-  final RondoIcons icon;
-  final double size;
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: tooltip,
-    onPressed: onPressed,
-    constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-    padding: EdgeInsets.zero,
-    icon: RondoIcon(icon, size: size, color: AppPalette.from(context).muted),
-  );
 }

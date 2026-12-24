@@ -11,6 +11,8 @@ import 'package:jplayer/src/domain/providers/item_list_providers.dart';
 import 'package:jplayer/src/domain/providers/libraries_provider.dart';
 import 'package:jplayer/src/domain/providers/search_items_providers.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
+import 'package:jplayer/src/domain/providers/search_words_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/search_page.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
@@ -104,6 +106,8 @@ void main() {
           currentLibraryProvider.overrideWith(() => currentLibrary),
           librariesProvider.overrideWith(() => libraries),
           currentUserProvider.overrideWith((_) => user),
+          librarySongsProvider.overrideWith((_) async => const []),
+          lyricsSearchProvider.overrideWith((_) async => const []),
           serverCapabilitiesProvider.overrideWithValue(
             const MediaServerCapabilities(),
           ),

@@ -21,7 +21,6 @@ enum Routes {
   queueCache('queue-cache'),
   tasteProfile('taste-profile'),
   devQueues('dev-queues'),
-  searchResults('search-results'),
   playlist('playlist'),
   favourites('favourites'),
   favouriteSongs('favourite-songs'),
@@ -75,7 +74,6 @@ const contentRoutes = {
   Routes.instantMix,
   Routes.onRepeat,
   Routes.stats,
-  Routes.searchResults,
   Routes.favourites,
   Routes.favouriteSongs,
 };

@@ -11,17 +11,16 @@ import 'package:jplayer/src/domain/providers/search_ranking_provider.dart';
 
 /// The type tabs above search results (`B-SearchFiltered`).
 enum SearchScope {
-  all('All', null),
-  playlists('Playlists', ItemList.playlists),
-  albums('Albums', ItemList.albums),
-  artists('Artists', ItemList.artists),
-  songs('Songs', ItemList.songs);
+  all(null),
+  songs(ItemList.songs),
+  albums(ItemList.albums),
+  artists(ItemList.artists),
+  lyrics(null),
+  playlists(ItemList.playlists);
 
-  const SearchScope(this.label, this.category);
+  const SearchScope(this.category);
 
-  final String label;
-
-  /// The one result list this tab shows; null for All.
+  /// The one result list this tab shows; null for All and Lyrics.
   final ItemList? category;
 
   String noun(int count) => switch (this) {
@@ -29,7 +28,7 @@ enum SearchScope {
     SearchScope.playlists => count == 1 ? 'playlist' : 'playlists',
     SearchScope.albums => count == 1 ? 'album' : 'albums',
     SearchScope.artists => count == 1 ? 'artist' : 'artists',
-    SearchScope.songs => count == 1 ? 'song' : 'songs',
+    SearchScope.songs || SearchScope.lyrics => count == 1 ? 'song' : 'songs',
   };
 }
 

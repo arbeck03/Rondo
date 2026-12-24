@@ -6179,6 +6179,468 @@ class S {
       args: [],
     );
   }
+
+  /// `Loudness`
+  String get fieldLoudness {
+    return Intl.message(
+      'Loudness',
+      name: 'fieldLoudness',
+      desc: 'Loudness',
+      args: [],
+    );
+  }
+
+  /// `high`
+  String get opHigh {
+    return Intl.message('high', name: 'opHigh', desc: 'high', args: []);
+  }
+
+  /// `low`
+  String get opLow {
+    return Intl.message('low', name: 'opLow', desc: 'low', args: []);
+  }
+
+  /// `that are *loud*`
+  String get ruleLoud {
+    return Intl.message(
+      'that are *loud*',
+      name: 'ruleLoud',
+      desc: 'that are *loud*',
+      args: [],
+    );
+  }
+
+  /// `that are *quiet*`
+  String get ruleQuiet {
+    return Intl.message(
+      'that are *quiet*',
+      name: 'ruleQuiet',
+      desc: 'that are *quiet*',
+      args: [],
+    );
+  }
+
+  /// `{field}: {value}`
+  String chipOf(String field, String value) {
+    return Intl.message(
+      '$field: $value',
+      name: 'chipOf',
+      desc: 'A rule as a chip: "Length: under 3:00"',
+      args: [field, value],
+    );
+  }
+
+  /// `over {value}`
+  String chipOver(String value) {
+    return Intl.message(
+      'over $value',
+      name: 'chipOver',
+      desc: 'over {value}',
+      args: [value],
+    );
+  }
+
+  /// `under {value}`
+  String chipUnder(String value) {
+    return Intl.message(
+      'under $value',
+      name: 'chipUnder',
+      desc: 'under {value}',
+      args: [value],
+    );
+  }
+
+  /// `in the last {value}`
+  String chipInLast(String value) {
+    return Intl.message(
+      'in the last $value',
+      name: 'chipInLast',
+      desc: 'in the last {value}',
+      args: [value],
+    );
+  }
+
+  /// `not in the last {value}`
+  String chipNotInLast(String value) {
+    return Intl.message(
+      'not in the last $value',
+      name: 'chipNotInLast',
+      desc: 'not in the last {value}',
+      args: [value],
+    );
+  }
+
+  /// `none`
+  String get chipNone {
+    return Intl.message('none', name: 'chipNone', desc: 'none', args: []);
+  }
+
+  /// `Looking for`
+  String get lookingFor {
+    return Intl.message(
+      'Looking for',
+      name: 'lookingFor',
+      desc: 'Search page: heading over earlier searches.',
+      args: [],
+    );
+  }
+
+  /// `Recently opened`
+  String get recentlyOpened {
+    return Intl.message(
+      'Recently opened',
+      name: 'recentlyOpened',
+      desc: 'Search page: heading over what was opened from results.',
+      args: [],
+    );
+  }
+
+  /// `Clear all`
+  String get clearAll {
+    return Intl.message(
+      'Clear all',
+      name: 'clearAll',
+      desc: 'Clear all',
+      args: [],
+    );
+  }
+
+  /// `Forget {name}`
+  String forgetNamed(String name) {
+    return Intl.message(
+      'Forget $name',
+      name: 'forgetNamed',
+      desc: 'Forget {name}',
+      args: [name],
+    );
+  }
+
+  /// `All`
+  String get searchAll {
+    return Intl.message(
+      'All',
+      name: 'searchAll',
+      desc: 'Search: the tab with every kind of result.',
+      args: [],
+    );
+  }
+
+  /// `Filters`
+  String get searchFilters {
+    return Intl.message(
+      'Filters',
+      name: 'searchFilters',
+      desc: 'Filters',
+      args: [],
+    );
+  }
+
+  /// `Filters, {count}`
+  String searchFiltersOn(int count) {
+    return Intl.message(
+      'Filters, $count',
+      name: 'searchFiltersOn',
+      desc: 'Filters, {count}',
+      args: [count],
+    );
+  }
+
+  /// `In the lyrics`
+  String get inTheLyrics {
+    return Intl.message(
+      'In the lyrics',
+      name: 'inTheLyrics',
+      desc: 'In the lyrics',
+      args: [],
+    );
+  }
+
+  /// `“{line}” at {time}`
+  String lyricLineAt(String line, String time) {
+    return Intl.message(
+      '“$line” at $time',
+      name: 'lyricLineAt',
+      desc: 'A line of lyrics and when it is sung.',
+      args: [line, time],
+    );
+  }
+
+  /// `“{line}”`
+  String lyricLine(String line) {
+    return Intl.message(
+      '“$line”',
+      name: 'lyricLine',
+      desc: '“{line}”',
+      args: [line],
+    );
+  }
+
+  /// `Searches the lyrics of the songs saved on this phone.`
+  String get lyricsSearchHint {
+    return Intl.message(
+      'Searches the lyrics of the songs saved on this phone.',
+      name: 'lyricsSearchHint',
+      desc: 'Under the results of the Lyrics tab.',
+      args: [],
+    );
+  }
+
+  /// `No saved lyrics have these words`
+  String get noLyricsFound {
+    return Intl.message(
+      'No saved lyrics have these words',
+      name: 'noLyricsFound',
+      desc: 'No saved lyrics have these words',
+      args: [],
+    );
+  }
+
+  /// `Not in your library`
+  String get notInYourLibrary {
+    return Intl.message(
+      'Not in your library',
+      name: 'notInYourLibrary',
+      desc: 'Not in your library',
+      args: [],
+    );
+  }
+
+  /// `Outside your library`
+  String get outsideLibrary {
+    return Intl.message(
+      'Outside your library',
+      name: 'outsideLibrary',
+      desc: 'Outside your library',
+      args: [],
+    );
+  }
+
+  /// `More`
+  String get moreLabel {
+    return Intl.message('More', name: 'moreLabel', desc: 'More', args: []);
+  }
+
+  /// `Look`
+  String get lookLabel {
+    return Intl.message(
+      'Look',
+      name: 'lookLabel',
+      desc: 'Opens an artist or album that is not in the library.',
+      args: [],
+    );
+  }
+
+  /// `Artist`
+  String get kindArtist {
+    return Intl.message('Artist', name: 'kindArtist', desc: 'Artist', args: []);
+  }
+
+  /// `Album`
+  String get kindAlbum {
+    return Intl.message('Album', name: 'kindAlbum', desc: 'Album', args: []);
+  }
+
+  /// `Playlist`
+  String get kindPlaylist {
+    return Intl.message(
+      'Playlist',
+      name: 'kindPlaylist',
+      desc: 'Playlist',
+      args: [],
+    );
+  }
+
+  /// `Song`
+  String get kindSong {
+    return Intl.message('Song', name: 'kindSong', desc: 'Song', args: []);
+  }
+
+  /// `{count, plural, =1{1 song} other{All {count} songs}}`
+  String allSongsCount(int count) {
+    return Intl.plural(
+      count,
+      one: '1 song',
+      other: 'All $count songs',
+      name: 'allSongsCount',
+      desc: 'Opens every song found.',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{Nothing in 1 song matches “{query}”.} other{Nothing in {songs} songs matches “{query}”.}}`
+  String nothingInSongs(int count, String query, String songs) {
+    return Intl.plural(
+      count,
+      one: 'Nothing in 1 song matches “$query”.',
+      other: 'Nothing in $songs songs matches “$query”.',
+      name: 'nothingInSongs',
+      desc: '{songs} is the number with commas.',
+      args: [count, query, songs],
+    );
+  }
+
+  /// `Nothing matches “{query}”.`
+  String nothingMatches(String query) {
+    return Intl.message(
+      'Nothing matches “$query”.',
+      name: 'nothingMatches',
+      desc: 'Nothing matches “{query}”.',
+      args: [query],
+    );
+  }
+
+  /// `Did you mean *{name}*?`
+  String didYouMean(String name) {
+    return Intl.message(
+      'Did you mean *$name*?',
+      name: 'didYouMean',
+      desc: 'Bold is between asterisks.',
+      args: [name],
+    );
+  }
+
+  /// `From {name}’s catalogue. Your search text was sent there. You can turn this off in Settings.`
+  String fromCatalogue(String name) {
+    return Intl.message(
+      'From $name’s catalogue. Your search text was sent there. You can turn this off in Settings.',
+      name: 'fromCatalogue',
+      desc:
+          'From {name}’s catalogue. Your search text was sent there. You can turn this off in Settings.',
+      args: [name],
+    );
+  }
+
+  /// `Rondo read this as`
+  String get readThisAs {
+    return Intl.message(
+      'Rondo read this as',
+      name: 'readThisAs',
+      desc: 'Rondo read this as',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{Play 1 song} other{Play {count} songs}}`
+  String playSongsCount(int count) {
+    return Intl.plural(
+      count,
+      one: 'Play 1 song',
+      other: 'Play $count songs',
+      name: 'playSongsCount',
+      desc: 'Main button.',
+      args: [count],
+    );
+  }
+
+  /// `Keep as playlist`
+  String get keepAsPlaylist {
+    return Intl.message(
+      'Keep as playlist',
+      name: 'keepAsPlaylist',
+      desc: 'Keep as playlist',
+      args: [],
+    );
+  }
+
+  /// `Worked out on the phone from your file tags.`
+  String get workedOutHere {
+    return Intl.message(
+      'Worked out on the phone from your file tags.',
+      name: 'workedOutHere',
+      desc: 'Worked out on the phone from your file tags.',
+      args: [],
+    );
+  }
+
+  /// `Search for “{query}” instead`
+  String searchWordsInstead(String query) {
+    return Intl.message(
+      'Search for “$query” instead',
+      name: 'searchWordsInstead',
+      desc: 'Search for “{query}” instead',
+      args: [query],
+    );
+  }
+
+  /// `No songs fit`
+  String get noSongsFit {
+    return Intl.message(
+      'No songs fit',
+      name: 'noSongsFit',
+      desc: 'No songs fit',
+      args: [],
+    );
+  }
+
+  /// `Take something off to see more.`
+  String get takeOffToSeeMore {
+    return Intl.message(
+      'Take something off to see more.',
+      name: 'takeOffToSeeMore',
+      desc: 'Take something off to see more.',
+      args: [],
+    );
+  }
+
+  /// `You’re offline, so search needs a connection.`
+  String get searchNeedsConnection {
+    return Intl.message(
+      'You’re offline, so search needs a connection.',
+      name: 'searchNeedsConnection',
+      desc: 'You’re offline, so search needs a connection.',
+      args: [],
+    );
+  }
+
+  /// `Search didn’t work`
+  String get searchFailed {
+    return Intl.message(
+      'Search didn’t work',
+      name: 'searchFailed',
+      desc: 'Search didn’t work',
+      args: [],
+    );
+  }
+
+  /// `Check the connection and try again.`
+  String get checkConnection {
+    return Intl.message(
+      'Check the connection and try again.',
+      name: 'checkConnection',
+      desc: 'Check the connection and try again.',
+      args: [],
+    );
+  }
+
+  /// `Sounds like “{query}”`
+  String soundsLike(String query) {
+    return Intl.message(
+      'Sounds like “$query”',
+      name: 'soundsLike',
+      desc: 'Sounds like “{query}”',
+      args: [query],
+    );
+  }
+
+  /// `Search everything`
+  String get searchEverything {
+    return Intl.message(
+      'Search everything',
+      name: 'searchEverything',
+      desc: 'Search everything',
+      args: [],
+    );
+  }
+
+  /// `Songs, albums, artists, playlists and saved lyrics.`
+  String get searchEverythingBody {
+    return Intl.message(
+      'Songs, albums, artists, playlists and saved lyrics.',
+      name: 'searchEverythingBody',
+      desc: 'Songs, albums, artists, playlists and saved lyrics.',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

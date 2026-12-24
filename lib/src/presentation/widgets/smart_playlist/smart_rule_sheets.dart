@@ -28,7 +28,7 @@ const _song = [
   SmartField.title,
   SmartField.playlist,
 ];
-const _file = [SmartField.dateAdded, SmartField.codec];
+const _file = [SmartField.dateAdded, SmartField.codec, SmartField.loudness];
 
 Future<SmartField?> showRuleFieldSheet(
   BuildContext context,

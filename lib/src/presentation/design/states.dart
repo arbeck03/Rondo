@@ -122,6 +122,7 @@ class StateMessage extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.isError = false,
+    this.horizontalPadding = 28,
     super.key,
   });
 
@@ -130,6 +131,9 @@ class StateMessage extends StatelessWidget {
   final String? message;
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// Less inside a page that already keeps its distance.
+  final double horizontalPadding;
 
   /// Draws the icon in the error colour.
   final bool isError;
@@ -142,7 +146,12 @@ class StateMessage extends StatelessWidget {
     return Align(
       alignment: Alignment.topLeft,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(28, 32, 28, 24),
+        padding: EdgeInsets.fromLTRB(
+          horizontalPadding,
+          32,
+          horizontalPadding,
+          24,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

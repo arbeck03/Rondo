@@ -7,8 +7,12 @@ import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
+import 'package:jplayer/src/domain/providers/search_words_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
+import 'package:jplayer/src/presentation/widgets/search/ask_sliver.dart';
+import 'package:jplayer/src/presentation/widgets/search/lyrics_results.dart';
 import 'package:jplayer/src/presentation/widgets/search/search_filter_bar.dart';
 import 'package:jplayer/src/presentation/widgets/search/search_history_sliver.dart';
 import 'package:jplayer/src/presentation/widgets/search/search_scope_results_sliver.dart';
@@ -56,7 +60,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
     });
   }
 
-  /// A recent search: tapping the row searches it, the arrow puts it in the
+  /// A recent search: tapping the row searches it, holding it puts it in the
   /// field to keep typing.
   void _onRecentPicked(String query, {required bool run}) {
     _controller.value = TextEditingValue(
@@ -96,10 +100,24 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       if (_scroll.hasClients) _scroll.jumpTo(0);
       _focus.requestFocus();
     });
+    ref.listen(searchForProvider, (_, words) {
+      if (words == null) return;
+      // Not while the provider is still telling its listeners.
+      scheduleMicrotask(() {
+        if (!mounted) return;
+        ref.invalidate(searchForProvider);
+        _onRecentPicked(words, run: true);
+      });
+    });
+    // Read ahead, so the first search in plain words is understood at once.
+    ref.listen(librarySongsProvider, (_, _) {});
     final s = S.of(context);
     final edge = TabletLayout.of(context) ? TabletLayout.edge : 20.0;
     final pending = _query != (ref.watch(searchProvider)?.trim() ?? '');
-    final category = ref.watch(searchScopeProvider).category;
+    final scope = ref.watch(searchScopeProvider);
+    final words = _query.isEmpty || pending
+        ? null
+        : ref.watch(plainWordsProvider);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -136,18 +154,22 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       padding: EdgeInsets.fromLTRB(edge, 10, edge, 0),
                       sliver: _query.isEmpty
                           ? SearchHistorySliver(onQueryPicked: _onRecentPicked)
+                          : words != null
+                          ? AskSliver(words: words)
                           : SliverMainAxisGroup(
                               slivers: [
                                 const SliverToBoxAdapter(
                                   child: SearchFilterBar(),
                                 ),
-                                if (category == null)
-                                  SearchResultsSliver(isPending: pending)
-                                else
+                                if (scope == SearchScope.lyrics)
+                                  LyricsResultsSliver(isPending: pending)
+                                else if (scope.category case final category?)
                                   SearchScopeResultsSliver(
                                     category: category,
                                     isPending: pending,
-                                  ),
+                                  )
+                                else
+                                  SearchResultsSliver(isPending: pending),
                               ],
                             ),
                     ),

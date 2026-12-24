@@ -13,6 +13,8 @@ import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/item_list_providers.dart';
 import 'package:jplayer/src/domain/providers/libraries_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
+import 'package:jplayer/src/domain/providers/search_words_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/browse_page.dart';
 import 'package:jplayer/src/presentation/pages/search_page.dart';
@@ -137,6 +139,8 @@ void main() {
             const MediaServerCapabilities(),
           ),
           soundSearchProvider.overrideWith(SilentSoundSearch.new),
+          librarySongsProvider.overrideWith((_) async => const []),
+          lyricsSearchProvider.overrideWith((_) async => const []),
           catalogSourcesProvider.overrideWithValue(const []),
           downloadedIdsProvider.overrideWithValue(
             const DownloadedIds(songs: {'song-Breakwater'}),
@@ -159,7 +163,13 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('empty search shows quick filters and the history', (
+  /// Filters is the last chip of the row.
+  Future<void> showFilters(WidgetTester tester) async {
+    await tester.drag(find.byType(RondoChip).first, const Offset(-900, 0));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('empty search shows the history', (
     tester,
   ) async {
     stubScreenPlugins({
@@ -173,21 +183,20 @@ void main() {
     useWindow(tester, 390, 844);
     await openSearch(tester);
 
-    expect(find.text('Recent searches'), findsOneWidget);
+    expect(find.text('Looking for'), findsOneWidget);
     expect(find.text('Recently opened'), findsOneWidget);
-    expect(find.text('Album · Marlow Vance'), findsOneWidget);
-    expect(find.text('Downloaded'), findsOneWidget);
+    expect(find.text('Album, Marlow Vance'), findsOneWidget);
     await expectLater(
       find.byType(SearchPage),
       matchesGoldenFile('goldens/search_history_390.png'),
     );
 
-    await tester.tap(find.byTooltip('Remove “harbor” from history'));
+    await tester.tap(find.byTooltip('Forget harbor'));
     await tester.pump();
     expect(find.text('harbor'), findsNothing);
 
-    // The arrow fills the field without searching yet.
-    await tester.tap(find.byTooltip('Put “fern line” in the search field'));
+    // Holding one fills the field without searching yet.
+    await tester.longPress(find.text('fern line'));
     await tester.pump();
     expect(find.widgetWithText(TextField, 'fern line'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 600));
@@ -236,7 +245,7 @@ void main() {
     await search(tester, 'harbor');
     await tester.tap(find.byTooltip('Clear'));
     await tester.pumpAndSettle();
-    expect(find.text('Recent searches'), findsOneWidget);
+    expect(find.text('Looking for'), findsOneWidget);
     expect(find.text('harbor'), findsOneWidget);
 
     // Tapping the row runs it.
@@ -257,20 +266,24 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(RondoChip, 'Songs'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Lossless'));
+    await showFilters(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Filters'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Lossless'));
     await tester.pumpAndSettle();
-    expect(find.text('3 songs · Lossless'), findsOneWidget);
+    await tester.tap(find.text('Show 3 songs'));
+    await tester.pumpAndSettle();
+    expect(find.text('3 songs, Lossless'), findsOneWidget);
     expect(find.text('Glass Harbor'), findsNothing);
     expect(
       find.text('2 more songs match “harbor” without filters.'),
       findsOneWidget,
     );
 
-    await tester.ensureVisible(find.text('Filters · 1'));
+    await showFilters(tester);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Filters · 1'));
+    await tester.tap(find.text('Filters, 1'));
     await tester.pumpAndSettle();
     expect(find.text('Show only'), findsOneWidget);
     await tester.tap(find.text('Indie'));
@@ -283,7 +296,7 @@ void main() {
     await tester.tap(find.text('Show 2 songs'));
     await tester.pumpAndSettle();
 
-    expect(find.text('2 songs · Lossless · Indie'), findsOneWidget);
+    expect(find.text('2 songs, Lossless, Indie'), findsOneWidget);
     expect(find.text('Harbor Wall'), findsNothing);
     await expectLater(
       find.byType(SearchPage),
@@ -303,7 +316,13 @@ void main() {
     await search(tester, 'harbor');
     expect(find.text('Ilse Harrow'), findsOneWidget);
 
+    await showFilters(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Filters'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Downloaded'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show 1 result'));
     await tester.pumpAndSettle();
     // Artists are never downloaded; of the songs only Breakwater is.
     expect(find.text('Ilse Harrow'), findsNothing);

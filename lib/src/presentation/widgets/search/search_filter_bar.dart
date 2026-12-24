@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
@@ -7,18 +8,18 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/search_categories.dart';
 import 'package:jplayer/src/presentation/widgets/search/search_filter_sheet.dart';
 
-/// A sideways row of 36 px chips, 52 px tall, edge to edge.
+/// A sideways row of chips, edge to edge.
 class _ChipRow extends StatelessWidget {
-  const _ChipRow({required this.children, this.height = 52});
+  const _ChipRow({required this.children});
 
   final List<Widget> children;
-  final double height;
 
   @override
   Widget build(BuildContext context) => ScrollConfiguration(
     behavior: ScrollConfiguration.of(context).copyWith(overscroll: false),
     child: SizedBox(
-      height: height,
+      // 48 px to touch, more when the letters are larger.
+      height: MediaQuery.textScalerOf(context).scale(20) + 32,
       // No overscroll stretch: it squashed the chips at the row's ends.
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
@@ -35,61 +36,24 @@ class _ChipRow extends StatelessWidget {
   );
 }
 
-/// The quick filters over the search history (`B-SearchHistory`):
-/// Downloaded, Lossless, Favourites and a Genre menu.
-class SearchQuickFilters extends ConsumerWidget {
-  const SearchQuickFilters({super.key});
+String _scopeLabel(S s, SearchScope scope) => switch (scope) {
+  SearchScope.all => s.searchAll,
+  SearchScope.songs => s.songs,
+  SearchScope.albums => s.albums,
+  SearchScope.artists => s.artists,
+  SearchScope.lyrics => s.lyrics,
+  SearchScope.playlists => s.playlists,
+};
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final filters = ref.watch(searchFiltersProvider);
-    final notifier = ref.read(searchFiltersProvider.notifier);
-    return _ChipRow(
-      children: [
-        RondoChip(
-          animated: false,
-          label: 'Downloaded',
-          leadingIcon: RondoIcons.download,
-          selected: filters.downloaded,
-          onTap: () => notifier.state = filters.copyWith(
-            downloaded: !filters.downloaded,
-          ),
-        ),
-        RondoChip(
-          animated: false,
-          label: 'Lossless',
-          selected: filters.lossless,
-          onTap: () =>
-              notifier.state = filters.copyWith(lossless: !filters.lossless),
-        ),
-        RondoChip(
-          animated: false,
-          label: 'Favourites',
-          selected: filters.favourites,
-          onTap: () => notifier.state = filters.copyWith(
-            favourites: !filters.favourites,
-          ),
-        ),
-        RondoChip(
-          animated: false,
-          label: filters.genre ?? 'Genre',
-          selected: filters.genre != null,
-          trailingIcon: RondoIcons.chevronDown,
-          onTap: () => showSearchFilterSheet(context),
-        ),
-      ],
-    );
-  }
-}
-
-/// Above the results (`B-SearchFiltered`): the type tabs, then the filters
-/// (the sheet button, active filters with a cross, quick toggles), then a
-/// summary with Clear filters while any filter is on.
+/// Above the results (board `Results`): the kinds of results, then the
+/// filters behind the last chip. Filters that are on get a row of their own,
+/// each with a cross, and a line that says what is left.
 class SearchFilterBar extends ConsumerWidget {
   const SearchFilterBar({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
     final p = AppPalette.from(context);
     final scope = ref.watch(searchScopeProvider);
     final filters = ref.watch(searchFiltersProvider);
@@ -123,27 +87,6 @@ class SearchFilterBar extends ConsumerWidget {
           onRemove: () => set(filters.copyWith(released: ReleaseDecade.any)),
         ),
     ];
-    final toggles = <Widget>[
-      if (!filters.downloaded)
-        RondoChip(
-          animated: false,
-          label: 'Downloaded',
-          leadingIcon: RondoIcons.download,
-          onTap: () => set(filters.copyWith(downloaded: true)),
-        ),
-      if (!filters.lossless)
-        RondoChip(
-          animated: false,
-          label: 'Lossless',
-          onTap: () => set(filters.copyWith(lossless: true)),
-        ),
-      if (!filters.favourites)
-        RondoChip(
-          animated: false,
-          label: 'Favourites',
-          onTap: () => set(filters.copyWith(favourites: true)),
-        ),
-    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -153,59 +96,42 @@ class SearchFilterBar extends ConsumerWidget {
             for (final value in SearchScope.values)
               RondoChip(
                 animated: false,
-                label: value.label,
+                label: _scopeLabel(s, value),
                 selected: value == scope,
                 onTap: () =>
                     ref.read(searchScopeProvider.notifier).state = value,
               ),
-          ],
-        ),
-        _ChipRow(
-          height: 48,
-          children: [
-            RondoChip(
-              animated: false,
-              label: filters.isActive
-                  ? 'Filters · ${filters.count}'
-                  : 'Filters',
-              leadingIcon: RondoIcons.sliders,
-              onTap: () => showSearchFilterSheet(context),
-            ),
-            ...active,
-            ...toggles,
-          ],
-        ),
-        if (filters.isActive)
-          DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: p.divider)),
-            ),
-            child: SizedBox(
-              height: 40,
-              child: Row(
-                children: [
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Text(
-                      _summary(ref, scope, filters),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: RondoText.groupLabel.copyWith(color: p.muted),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => set(const SearchFilters()),
-                    style: TextButton.styleFrom(
-                      foregroundColor: p.accent,
-                      minimumSize: const Size(44, 40),
-                    ),
-                    child: Text('Clear filters', style: RondoText.chip),
-                  ),
-                ],
+            // Lyrics come from the phone, without the details to filter by.
+            if (scope != SearchScope.lyrics)
+              RondoChip(
+                animated: false,
+                label: filters.isActive
+                    ? s.searchFiltersOn(filters.count)
+                    : s.searchFilters,
+                leadingIcon: RondoIcons.sliders,
+                onTap: () => showSearchFilterSheet(context),
               ),
-            ),
+          ],
+        ),
+        if (filters.isActive && scope != SearchScope.lyrics) ...[
+          _ChipRow(children: active),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _summary(ref, scope, filters),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: RondoText.caption.copyWith(color: p.muted),
+                ),
+              ),
+              TextAction(
+                label: 'Clear filters',
+                onPressed: () => set(const SearchFilters()),
+              ),
+            ],
           ),
-        const SizedBox(height: 8),
+        ],
       ],
     );
   }
@@ -215,7 +141,7 @@ class SearchFilterBar extends ConsumerWidget {
     return [
       if (count != null) '$count ${scope.noun(count)}',
       ...filters.labels,
-    ].join(' · ');
+    ].join(', ');
   }
 }
 

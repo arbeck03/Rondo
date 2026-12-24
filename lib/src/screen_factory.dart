@@ -315,17 +315,6 @@ class ScreenFactory {
     );
   }
 
-  Page<void> searchResultsPage(
-    BuildContext context,
-    GoRouterState router,
-  ) {
-    final params = router.extra! as Map<String, dynamic>;
-
-    return CupertinoPage(
-      child: SearchResultsPage(category: params['category'] as ItemList),
-    );
-  }
-
   Page<void> settingsPage(
     BuildContext context,
     GoRouterState router,

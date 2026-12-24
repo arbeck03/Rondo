@@ -18,6 +18,7 @@ import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/user_playlists_provider.dart';
 import 'package:jplayer/src/domain/smart_playlists/smart_playlists_notifier.dart';
+import 'package:jplayer/src/domain/providers/search_words_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/length_label.dart';
@@ -33,16 +34,20 @@ import 'package:jplayer/src/presentation/widgets/song_row_view.dart';
 Future<SmartPlaylist?> showSmartPlaylistEditor(
   BuildContext context, {
   SmartPlaylist? existing,
+  SmartRules? rules,
 }) => Navigator.of(context, rootNavigator: true).push<SmartPlaylist>(
   MaterialPageRoute(
     fullscreenDialog: true,
-    builder: (_) => SmartPlaylistEditor(existing: existing),
+    builder: (_) => SmartPlaylistEditor(existing: existing, rules: rules),
   ),
 );
 
 /// The rules of a playlist that fills itself (board `SmartEdit`).
 class SmartPlaylistEditor extends ConsumerStatefulWidget {
-  const SmartPlaylistEditor({this.existing, super.key});
+  const SmartPlaylistEditor({this.existing, this.rules, super.key});
+
+  /// What a new playlist starts with, for instance from a search in words.
+  final SmartRules? rules;
 
   final SmartPlaylist? existing;
 
@@ -70,6 +75,7 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
   late final _name = TextEditingController(text: widget.existing?.name ?? '');
   late SmartRules _rules =
       widget.existing?.rules ??
+      widget.rules ??
       SmartRules(
         root: RuleGroup(children: [SmartRule.initial(SmartField.genre)]),
         maxSongs: 100,
@@ -329,7 +335,14 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
 
   List<SmartField> get _fields => [
     for (final field in SmartField.values)
-      if (field != SmartField.rating || _ratings) field,
+      if (switch (field) {
+        SmartField.rating => _ratings,
+        SmartField.loudness =>
+          ref.watch(libraryLoudnessKnownProvider) ||
+              _rules.root.allRules.any((rule) => rule.field == field),
+        _ => true,
+      })
+        field,
   ];
 
   @override

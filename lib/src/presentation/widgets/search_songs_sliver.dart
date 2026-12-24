@@ -8,7 +8,17 @@ import 'package:jplayer/src/presentation/widgets/song_list_sliver.dart';
 
 /// Song results, already filtered; playing one keeps the search in history.
 class SearchSongsSliver extends ConsumerWidget {
-  const SearchSongsSliver({required this.songs, this.limit, super.key});
+  const SearchSongsSliver({
+    required this.songs,
+    this.limit,
+    this.queue,
+    this.showMore = true,
+    super.key,
+  });
+
+  /// What plays on after the song; the [songs] when null.
+  final List<LibraryItem>? queue;
+  final bool showMore;
 
   final List<LibraryItem> songs;
   final int? limit;
@@ -17,6 +27,8 @@ class SearchSongsSliver extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => SongListSliver(
     songs: songs,
     limit: limit,
+    queue: queue,
+    showMore: showMore,
     onPlayed: (song) => rememberSearch(ref, opened: song),
     onItemUpdated: (updated) => ref
         .read(searchItemsProvider(ItemList.songs).notifier)

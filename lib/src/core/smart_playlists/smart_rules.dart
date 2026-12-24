@@ -18,6 +18,7 @@ enum SmartField {
   dateAdded,
   playlist,
   recentPlays,
+  loudness,
 }
 
 enum RuleOperator {
@@ -91,7 +92,8 @@ Set<RuleOperator> operatorsFor(SmartField field) => switch (field) {
   SmartField.duration ||
   SmartField.playCount ||
   SmartField.recentPlays => _numberOperators,
-  SmartField.favourite => const {RuleOperator.isTrue, RuleOperator.isFalse},
+  SmartField.favourite ||
+  SmartField.loudness => const {RuleOperator.isTrue, RuleOperator.isFalse},
   SmartField.lastPlayed || SmartField.dateAdded => const {
     RuleOperator.inLast,
     RuleOperator.notInLast,
@@ -228,7 +230,7 @@ class SmartRule extends RuleNode {
       number: 0,
       period: RulePeriod.month,
     ),
-    SmartField.favourite => SmartRule(
+    SmartField.favourite || SmartField.loudness => SmartRule(
       field: field,
       operator: RuleOperator.isTrue,
     ),

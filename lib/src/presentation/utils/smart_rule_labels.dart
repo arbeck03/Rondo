@@ -13,6 +13,7 @@ String smartFieldLabel(S s, SmartField field, {bool linked = false}) =>
       SmartField.duration => s.fieldLength,
       SmartField.codec => s.fieldFormat,
       SmartField.favourite => s.fieldFavourite,
+      SmartField.loudness => s.fieldLoudness,
       SmartField.rating => s.fieldRating,
       SmartField.playCount => s.fieldPlays,
       SmartField.lastPlayed => s.fieldLastPlayed,
@@ -41,6 +42,8 @@ String smartOperatorLabel(S s, SmartField field, RuleOperator operator) =>
       (_, RuleOperator.notInLast) => s.opNotInLast,
       (_, RuleOperator.isEmpty) => s.opMissing,
       (_, RuleOperator.isNotEmpty) => s.opKnown,
+      (SmartField.loudness, RuleOperator.isTrue) => s.opHigh,
+      (SmartField.loudness, _) => s.opLow,
       (_, RuleOperator.isTrue) => s.opYes,
       (_, RuleOperator.isFalse) => s.opNo,
     };
@@ -209,6 +212,7 @@ String smartRuleWords(S s, SmartRule rule) {
     },
     SmartField.favourite =>
       op == RuleOperator.isTrue ? s.ruleFavourite : s.ruleNotFavourite,
+    SmartField.loudness => op == RuleOperator.isTrue ? s.ruleLoud : s.ruleQuiet,
     SmartField.playCount => plays(),
     SmartField.recentPlays => s.rulePlaysHere(plays(), period),
     SmartField.lastPlayed => switch (op) {
@@ -224,6 +228,37 @@ String smartRuleWords(S s, SmartRule rule) {
       _ => s.ruleHasAddedDate,
     },
   };
+}
+
+/// One rule as a chip of board `Ask`: "Length: under 3:00".
+String smartRuleChip(S s, SmartRule rule) {
+  final field = smartFieldLabel(s, rule.field);
+  final op = rule.operator;
+  if (rule.field == SmartField.playCount &&
+      op == RuleOperator.equals &&
+      rule.number == 0) {
+    return s.chipOf(field, s.chipNone);
+  }
+  String number(num value) => switch (rule.field) {
+    SmartField.duration =>
+      '${value ~/ 60}:${'${value.round() % 60}'.padLeft(2, '0')}',
+    SmartField.rating => s.valueStars(value.round()),
+    _ => numberLabel(value),
+  };
+  final value = switch (op) {
+    RuleOperator.greaterThan => s.chipOver(number(rule.number!)),
+    RuleOperator.lessThan => s.chipUnder(number(rule.number!)),
+    RuleOperator.between => s.rangeOf(
+      number(rule.number!),
+      number(rule.upper!),
+    ),
+    RuleOperator.inLast => s.chipInLast(periodLabel(s, rule.period!)),
+    RuleOperator.notInLast => s.chipNotInLast(periodLabel(s, rule.period!)),
+    RuleOperator.isEmpty => s.chipNone,
+    _ when smartRuleTakesValue(rule) => smartValueLabel(s, rule) ?? '',
+    _ => smartOperatorLabel(s, rule.field, op),
+  };
+  return s.chipOf(field, value);
 }
 
 String _groupWords(S s, RuleGroup group, {bool inner = false}) {

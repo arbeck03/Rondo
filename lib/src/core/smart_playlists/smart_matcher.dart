@@ -17,6 +17,11 @@ class MatchContext {
       signals[song.id] ?? const SongSignal();
 }
 
+/// The ReplayGain of loud and quiet songs. It is what a player adds to reach
+/// the same loudness, so the louder the song, the lower the number.
+const loudGain = -8.5;
+const quietGain = -4.0;
+
 bool matchesNode(LibraryItem song, RuleNode node, MatchContext context) =>
     switch (node) {
       SmartRule() => matchesRule(song, node, context),
@@ -67,6 +72,12 @@ bool matchesRule(LibraryItem song, SmartRule rule, MatchContext context) =>
       ),
       SmartField.favourite =>
         song.userData.isFavorite == (rule.operator == RuleOperator.isTrue),
+      SmartField.loudness => switch (song.gain) {
+        null => false,
+        final gain when rule.operator == RuleOperator.isTrue =>
+          gain <= loudGain,
+        final gain => gain >= quietGain,
+      },
       SmartField.lastPlayed => _matchLastPlayed(song, rule, context),
       SmartField.dateAdded => _matchDate(
         rule,
