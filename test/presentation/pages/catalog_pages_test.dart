@@ -153,18 +153,30 @@ void main() {
         if (name == 'artist') {
           // The phone layout of a library artist's page.
           expect(
-            find.text('3 releases · 214K fans · Not in your library'),
+            find.text('Not in your library. 2 albums on Deezer.'),
             findsOneWidget,
           );
-          expect(find.text('Add to Lidarr'), findsOneWidget);
-          expect(find.text('Latest release'), findsOneWidget);
+          expect(find.text('Get everything'), findsOneWidget);
           expect(find.text('Popular tracks'), findsOneWidget);
+          // The newest is an album, which the list starts with.
+          expect(find.text('Latest release'), findsNothing);
+          await tester.drag(
+            find.byType(CustomScrollView),
+            const Offset(0, -500),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('214K fans, Active since 2022'), findsOneWidget);
           // The catalogue's notes sit in one row, each as wide as its text.
           final chips = [
             for (final text in ['digital hardcore duo', 'Group', 'US'])
               tester.getRect(find.text(text)),
           ];
           expect(chips.map((rect) => rect.top).toSet(), hasLength(1));
+          await tester.drag(
+            find.byType(CustomScrollView),
+            const Offset(0, 900),
+          );
+          await tester.pumpAndSettle();
         }
         await expectLater(
           find.byType(MaterialApp),

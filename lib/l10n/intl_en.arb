@@ -14,11 +14,10 @@
   },
   "optionsFor": "Options for {name}",
   "@optionsFor": {
-    "description": "Tooltip and screen-reader label of the ⋯ button on a row.",
+    "description": "Options for {name}",
     "placeholders": {
       "name": {
-        "type": "String",
-        "example": "Song title"
+        "type": "String"
       }
     }
   },
@@ -3616,5 +3615,426 @@
   "searchEverythingBody": "Songs, albums, artists, playlists and saved lyrics.",
   "@searchEverythingBody": {
     "description": "Songs, albums, artists, playlists and saved lyrics."
+  },
+  "getNamed": "Get {name}",
+  "@getNamed": {
+    "description": "Sheet that asks Lidarr for an album or artist.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "getLabel": "Get",
+  "@getLabel": {
+    "description": "Small button beside an album that is not in the library."
+  },
+  "getEverything": "Get everything",
+  "@getEverything": {
+    "description": "Asks Lidarr for all albums of an artist."
+  },
+  "getThisAlbum": "Get this album",
+  "@getThisAlbum": {
+    "description": "Get this album"
+  },
+  "watchArtist": "Watch",
+  "@watchArtist": {
+    "description": "Has Lidarr get what an artist releases from now on."
+  },
+  "watchingArtist": "Watching",
+  "@watchingArtist": {
+    "description": "Watching"
+  },
+  "watchTheirNew": "Get their new albums",
+  "@watchTheirNew": {
+    "description": "Menu row; Lidarr does it."
+  },
+  "lidarrWatches": "Lidarr watches for them",
+  "@lidarrWatches": {
+    "description": "Lidarr watches for them"
+  },
+  "rememberIt": "Remember it",
+  "@rememberIt": {
+    "description": "Puts an album on the list of remembered albums."
+  },
+  "rememberedIt": "Remembered",
+  "@rememberedIt": {
+    "description": "Remembered"
+  },
+  "forgetIt": "Forget it",
+  "@forgetIt": {
+    "description": "Forget it"
+  },
+  "onTheWay": "On the way",
+  "@onTheWay": {
+    "description": "On the way"
+  },
+  "onTheWayNote": "What you asked for, and where it is.",
+  "@onTheWayNote": {
+    "description": "What you asked for, and where it is."
+  },
+  "onTheWayPercent": "On the way, {percent} percent",
+  "@onTheWayPercent": {
+    "description": "Screen readers: the ring of an album being downloaded.",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "rememberedForLater": "Remembered for later",
+  "@rememberedForLater": {
+    "description": "Remembered for later"
+  },
+  "nothingOnTheWay": "Nothing on the way",
+  "@nothingOnTheWay": {
+    "description": "Nothing on the way"
+  },
+  "nothingOnTheWayNote": "Albums you ask for or remember show up here.",
+  "@nothingOnTheWayNote": {
+    "description": "Albums you ask for or remember show up here."
+  },
+  "stageAsked": "Asked",
+  "@stageAsked": {
+    "description": "Asked"
+  },
+  "stageFound": "Found",
+  "@stageFound": {
+    "description": "Found"
+  },
+  "stageDownloading": "Downloading",
+  "@stageDownloading": {
+    "description": "Downloading"
+  },
+  "stageArrived": "In your library",
+  "@stageArrived": {
+    "description": "In your library"
+  },
+  "wayPercent": "{percent}%",
+  "@wayPercent": {
+    "description": "{percent}%",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "wayMinutesLeft": "about {minutes} min left",
+  "@wayMinutesLeft": {
+    "description": "about {minutes} min left",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "wayHoursLeft": "about {hours} h left",
+  "@wayHoursLeft": {
+    "description": "Time until an album is downloaded.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "wayWaiting": "waiting to start",
+  "@wayWaiting": {
+    "description": "waiting to start"
+  },
+  "wayAskedNow": "asked just now",
+  "@wayAskedNow": {
+    "description": "asked just now"
+  },
+  "wayNothingYet": "Nothing found yet",
+  "@wayNothingYet": {
+    "description": "Nothing found yet"
+  },
+  "wayProblem": "Stopped. Have a look in Lidarr.",
+  "@wayProblem": {
+    "description": "Stopped. Have a look in Lidarr."
+  },
+  "wayArrived": "arrived {when}",
+  "@wayArrived": {
+    "description": "{when} is \"today\" or \"on Sunday\".",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "wayListing": "Looking up the albums of {name}",
+  "@wayListing": {
+    "description": "While Lidarr lists what an artist released.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "takeOffList": "Take off this list",
+  "@takeOffList": {
+    "description": "Lidarr goes on getting the album."
+  },
+  "notOnServerYet": "Your server hasn’t added {name} yet. Try again in a few minutes.",
+  "@notOnServerYet": {
+    "description": "Your server hasn’t added {name} yet. Try again in a few minutes.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lidarrSettings": "Lidarr settings",
+  "@lidarrSettings": {
+    "description": "Lidarr settings"
+  },
+  "askingAboutAlbum": "Asking Lidarr about this album",
+  "@askingAboutAlbum": {
+    "description": "Asking Lidarr about this album"
+  },
+  "askingAboutArtist": "Asking Lidarr about this artist",
+  "@askingAboutArtist": {
+    "description": "Asking Lidarr about this artist"
+  },
+  "lidarrFoundOne": "Lidarr found it.",
+  "@lidarrFoundOne": {
+    "description": "Lidarr found it."
+  },
+  "lidarrFoundVersions": "{count, plural, =2{Lidarr found two versions. Pick the one you want.} other{Lidarr found {count} versions. Pick the one you want.}}",
+  "@lidarrFoundVersions": {
+    "description": "{count, plural, =2{Lidarr found two versions. Pick the one you want.} other{Lidarr found {count} versions. Pick the one you want.}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lidarrFoundOthers": "Lidarr isn’t sure. Pick the one you mean.",
+  "@lidarrFoundOthers": {
+    "description": "Lidarr isn’t sure. Pick the one you mean."
+  },
+  "lidarrHasIt": "Lidarr has it already.",
+  "@lidarrHasIt": {
+    "description": "Lidarr has it already."
+  },
+  "lidarrGetsIt": "Lidarr is getting it already.",
+  "@lidarrGetsIt": {
+    "description": "Lidarr is getting it already."
+  },
+  "getTheirNew": "Get their new albums too",
+  "@getTheirNew": {
+    "description": "Get their new albums too"
+  },
+  "getTheirNewNote": "Lidarr will watch {name} from now on",
+  "@getTheirNewNote": {
+    "description": "Lidarr will watch {name} from now on",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "getAllNote": "Lidarr gets every album it knows by {name}.",
+  "@getAllNote": {
+    "description": "Lidarr gets every album it knows by {name}.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "watchNote": "Lidarr gets what {name} releases from now on. Older albums stay as they are.",
+  "@watchNote": {
+    "description": "Lidarr gets what {name} releases from now on. Older albums stay as they are.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "quality": "Quality",
+  "@quality": {
+    "description": "Quality"
+  },
+  "goesTo": "Goes to {folder} on your server",
+  "@goesTo": {
+    "description": "The folder Lidarr puts music in.",
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "folder": "Folder",
+  "@folder": {
+    "description": "Folder"
+  },
+  "sendToLidarr": "Send to Lidarr",
+  "@sendToLidarr": {
+    "description": "Send to Lidarr"
+  },
+  "sentToLidarr": "{name} is sent to Lidarr",
+  "@sentToLidarr": {
+    "description": "{name} is sent to Lidarr",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lidarrUnknownAlbum": "Lidarr doesn’t know this album",
+  "@lidarrUnknownAlbum": {
+    "description": "Lidarr doesn’t know this album"
+  },
+  "lidarrUnknownAlbumNote": "It may be listed under another name on MusicBrainz. You can still keep it on your list.",
+  "@lidarrUnknownAlbumNote": {
+    "description": "It may be listed under another name on MusicBrainz. You can still keep it on your list."
+  },
+  "lidarrUnknownArtist": "Lidarr doesn’t know this artist",
+  "@lidarrUnknownArtist": {
+    "description": "Lidarr doesn’t know this artist"
+  },
+  "lidarrUnknownArtistNote": "They may be listed under another name on MusicBrainz.",
+  "@lidarrUnknownArtistNote": {
+    "description": "They may be listed under another name on MusicBrainz."
+  },
+  "openMusicBrainz": "Open MusicBrainz",
+  "@openMusicBrainz": {
+    "description": "Open MusicBrainz"
+  },
+  "lidarrNotConnected": "Lidarr isn’t connected",
+  "@lidarrNotConnected": {
+    "description": "Lidarr isn’t connected"
+  },
+  "lidarrNotConnectedNote": "Lidarr is a separate program that finds albums and puts them on your server. You need your own.",
+  "@lidarrNotConnectedNote": {
+    "description": "Lidarr is a separate program that finds albums and puts them on your server. You need your own."
+  },
+  "connectLidarr": "Connect Lidarr",
+  "@connectLidarr": {
+    "description": "Connect Lidarr"
+  },
+  "lidarrNoFolder": "Lidarr has no folder for music yet. Choose one in Lidarr first.",
+  "@lidarrNoFolder": {
+    "description": "Lidarr has no folder for music yet. Choose one in Lidarr first."
+  },
+  "didntWork": "That didn’t work",
+  "@didntWork": {
+    "description": "That didn’t work"
+  },
+  "notInLibraryYet": "Not in your library yet",
+  "@notInLibraryYet": {
+    "description": "Album page; the album is not in the library."
+  },
+  "inYourLibrary": "In your library",
+  "@inYourLibrary": {
+    "description": "In your library"
+  },
+  "albumsOnSource": "{count, plural, =1{1 album on {source}.} other{{count} albums on {source}.}}",
+  "@albumsOnSource": {
+    "description": "After \"Not in your library.\"",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "notInYourLibraryDot": "Not in your library.",
+  "@notInYourLibraryDot": {
+    "description": "Not in your library."
+  },
+  "fansCount": "{amount} fans",
+  "@fansCount": {
+    "description": "{amount} is like \"214K\".",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "openOnSource": "Open on {source}",
+  "@openOnSource": {
+    "description": "Open on {source}",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "playedThroughOcto": "played through Octo",
+  "@playedThroughOcto": {
+    "description": "Beside the heading Songs: how these play."
+  },
+  "previewsOnly": "30-second previews",
+  "@previewsOnly": {
+    "description": "30-second previews"
+  },
+  "previewNamed": "Preview {name}",
+  "@previewNamed": {
+    "description": "Preview {name}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "stopPreviewNamed": "Stop the preview of {name}",
+  "@stopPreviewNamed": {
+    "description": "Stop the preview of {name}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "albumDidntLoad": "This album didn’t load",
+  "@albumDidntLoad": {
+    "description": "This album didn’t load"
+  },
+  "albumsDidntLoad": "The albums didn’t load",
+  "@albumsDidntLoad": {
+    "description": "The albums didn’t load"
+  },
+  "activeSince": "Active since {year}",
+  "@activeSince": {
+    "description": "Active since {year}",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "moreAlbums": "{count, plural, =1{1 more album} other{{count} more albums}}",
+  "@moreAlbums": {
+    "description": "Opens all albums of an artist.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playPopular": "Play popular tracks",
+  "@playPopular": {
+    "description": "Play popular tracks"
+  },
+  "shufflePopular": "Shuffle popular tracks",
+  "@shufflePopular": {
+    "description": "Shuffle popular tracks"
+  },
+  "stopWatching": "Stop watching",
+  "@stopWatching": {
+    "description": "Lidarr no longer gets what an artist releases."
+  },
+  "lidarrWatchesAlready": "Lidarr is watching for new albums by {name} already.",
+  "@lidarrWatchesAlready": {
+    "description": "Lidarr is watching for new albums by {name} already.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

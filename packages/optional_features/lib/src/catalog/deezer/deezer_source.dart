@@ -268,6 +268,10 @@ class DeezerCatalogSource implements CatalogSource {
       url: _uri(json['link']),
       additionalData: {
         if (json['nb_tracks'] case final num tracks) 'tracks': tracks.toInt(),
+        if (json['genres'] case {
+          'data': [{'name': final String genre}, ...],
+        })
+          'genre': genre,
         'label': ?_string(json['label']),
       },
     );

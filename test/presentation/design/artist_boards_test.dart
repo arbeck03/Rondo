@@ -5,6 +5,8 @@ import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/providers/download_database_provider.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:optional_features/lidarr.dart';
+import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
 import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/fanart_provider.dart';
@@ -52,7 +54,7 @@ void main() {
   final artistAlbums = [
     played(boardAlbum('Undersea EP', 'Marlow Vance', 2025), 0),
     played(album('Low Tide Signals'), 12),
-    played(album('Glass Harbor'), 40, daysAgo: 3),
+    played(album('Glass Harbor'), 40, daysAgo: 1),
   ];
   final artistSongs = [
     boardSong('Harbour Lights', 'Marlow Vance', plays: 74, loved: true),
@@ -231,7 +233,12 @@ void main() {
       tester,
       MobileArtistPage(artist: artist),
       client: artistClient(),
-      overrides: artistOverrides,
+      overrides: [
+        ...artistOverrides,
+        lidarrClientProvider.overrideWithValue(
+          LidarrClient(baseUrl: 'https://lidarr.example', apiKey: 'k'),
+        ),
+      ],
     );
     await tester.tap(find.byTooltip('Options for Marlow Vance').first);
     await settleBoard(tester);
@@ -243,6 +250,7 @@ void main() {
       'Save all 3 albums',
       'Add to favourites',
       'Keep on Home',
+      'Get their new albums',
     ]) {
       expect(find.text(row), findsOneWidget, reason: row);
     }

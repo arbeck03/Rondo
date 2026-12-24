@@ -152,13 +152,15 @@ class LidarrClient {
       (await albums(foreignAlbumId: releaseGroupId)).firstOrNull;
 
   /// Adds [artist] with [defaults]. [monitor] picks which existing albums are
-  /// monitored ([monitorAll], [monitorFuture] or [monitorNone]); with
+  /// monitored ([monitorAll], [monitorFuture] or [monitorNone]), [watch]
+  /// whether later ones are (unless told: when any are); with
   /// [search], Lidarr looks for the monitored albums straight away.
   Future<LidarrArtist> addArtist(
     LidarrArtist artist, {
     required LidarrAddDefaults defaults,
     bool search = true,
     String monitor = monitorAll,
+    bool? watch,
   }) async {
     final body = {
       ...artist.json,
@@ -166,7 +168,7 @@ class LidarrClient {
       'foreignArtistId': artist.foreignArtistId,
       'artistName': artist.name,
       'monitored': true,
-      'monitorNewItems': monitor == monitorNone ? 'none' : 'all',
+      'monitorNewItems': watch ?? monitor != monitorNone ? 'all' : 'none',
       'addOptions': {
         'monitor': monitor,
         'searchForMissingAlbums': search && monitor != monitorNone,
@@ -203,6 +205,17 @@ class LidarrClient {
     }..remove('id');
     return LidarrAlbum.fromJson(await _send('POST', 'album', body));
   }
+
+  /// Has Lidarr get what [artist], which it already has, releases from now
+  /// on, or stops that. Albums it already gets stay as they are.
+  Future<void> setArtistWatched(
+    LidarrArtist artist, {
+    required bool watched,
+  }) => _send('PUT', 'artist/${artist.id}', {
+    ...artist.json,
+    'monitored': watched || artist.monitored,
+    'monitorNewItems': watched ? 'all' : 'none',
+  });
 
   Future<void> monitorAlbum(int albumId) =>
       setAlbumsMonitored([albumId], monitored: true);

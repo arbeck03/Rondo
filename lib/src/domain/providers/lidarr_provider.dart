@@ -11,6 +11,7 @@ import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_import_watcher.dart';
 import 'package:jplayer/src/domain/providers/musicbrainz_provider.dart';
+import 'package:jplayer/src/domain/providers/on_the_way_provider.dart';
 import 'package:optional_features/lidarr.dart';
 
 sealed class LidarrTarget {
@@ -260,26 +261,11 @@ final lidarrAvailableProvider = Provider<bool>(
   (ref) => LidarrClient(baseUrl: '', apiKey: '').available,
 );
 
-/// "Add to Lidarr" shows only for users who connected their own Lidarr.
+/// Getting music shows unless it was hidden in Settings. Without a Lidarr it
+/// leads to connecting one.
 final lidarrAddVisibleProvider = Provider<bool>(
   (ref) =>
       ref.watch(lidarrAvailableProvider) &&
-      ref.watch(lidarrAccountProvider.select((a) => a.isConnected)) &&
-      !ref.watch(settingProvider(AppSetting.lidarrHideAddButton)),
-);
-
-/// Users without a Lidarr see a short hint where the button would be,
-/// unless they hid the button.
-final lidarrConnectHintProvider = Provider<bool>(
-  (ref) =>
-      ref.watch(lidarrAvailableProvider) &&
-      ref.watch(
-        lidarrAccountProvider.select(
-          (a) =>
-              a.status == LidarrStatus.disconnected ||
-              a.status == LidarrStatus.rejected,
-        ),
-      ) &&
       !ref.watch(settingProvider(AppSetting.lidarrHideAddButton)),
 );
 
@@ -434,6 +420,9 @@ String? musicBrainzArtistOf(CatalogArtist artist) =>
 /// there is one, else by name.
 typedef LidarrArtistKey = ({String name, String? musicBrainzId});
 
+LidarrArtistKey lidarrArtistKey(CatalogArtist artist) =>
+    (name: artist.name, musicBrainzId: musicBrainzArtistOf(artist));
+
 final AutoDisposeFutureProviderFamily<LidarrEntityStatus?, LidarrAlbumKey>
 lidarrAlbumStatusProvider = FutureProvider.autoDispose
     .family<LidarrEntityStatus?, LidarrAlbumKey>((ref, key) async {
@@ -456,25 +445,83 @@ lidarrAlbumStatusProvider = FutureProvider.autoDispose
       if (album == null) {
         return const LidarrEntityStatus(LidarrEntityState.notAdded);
       }
-      if (album.isDownloaded) {
-        return LidarrEntityStatus(
-          LidarrEntityState.downloaded,
-          albumId: album.id,
-        );
-      }
-      final active = await _queued(client, album);
-      if (active != null) {
-        return LidarrEntityStatus(
-          LidarrEntityState.downloading,
-          progress: active.progress,
-          albumId: album.id,
-        );
-      }
-      return LidarrEntityStatus(
-        album.monitored ? LidarrEntityState.monitored : LidarrEntityState.added,
-        albumId: album.id,
-      );
+      if (album.isDownloaded) return _statusOf(album, null);
+      return _statusOf(album, await _queued(client, album));
     });
+
+/// How far each album of an artist is in Lidarr, by [lidarrAlbumMatch]. Asked
+/// once for all of them; empty when Lidarr doesn't have the artist.
+final AutoDisposeFutureProviderFamily<
+  Map<String, LidarrEntityStatus>,
+  LidarrArtistKey
+>
+lidarrArtistAlbumsProvider = FutureProvider.autoDispose
+    .family<Map<String, LidarrEntityStatus>, LidarrArtistKey>((ref, key) async {
+      final client = ref.watch(lidarrClientProvider);
+      if (client == null) return const {};
+      final artist = lidarrArtistOf(
+        await ref.watch(lidarrArtistsProvider.future),
+        key,
+      );
+      if (artist == null) return const {};
+      final (albums, queue) = await (
+        client.albums(artistId: artist.id),
+        client
+            .queue(artistIds: [artist.id])
+            .onError<Object>(
+              (_, _) => const [],
+            ),
+      ).wait;
+      final active = {
+        for (final item in queue)
+          if (item.albumId case final id?) id: item,
+      };
+      return {
+        for (final album in albums)
+          for (final name in {
+            album.foreignAlbumId,
+            normalizeCatalogName(catalogEditionlessTitle(album.title)),
+          })
+            name: _statusOf(album, active[album.id]),
+      };
+    });
+
+/// The status of [album] in what [lidarrArtistAlbumsProvider] answered.
+LidarrEntityStatus? lidarrAlbumMatch(
+  Map<String, LidarrEntityStatus> statuses,
+  CatalogAlbum album,
+) =>
+    statuses[musicBrainzReleaseGroupOf(album)] ??
+    statuses[normalizeCatalogName(catalogEditionlessTitle(album.title))];
+
+LidarrArtist? lidarrArtistOf(List<LidarrArtist> artists, LidarrArtistKey key) {
+  final mbid = key.musicBrainzId;
+  final wanted = normalizeCatalogName(key.name);
+  return artists
+      .where(
+        (artist) => mbid != null
+            ? artist.foreignArtistId == mbid
+            : normalizeCatalogName(artist.name) == wanted,
+      )
+      .firstOrNull;
+}
+
+LidarrEntityStatus _statusOf(LidarrAlbum album, LidarrQueueItem? active) {
+  if (album.isDownloaded) {
+    return LidarrEntityStatus(LidarrEntityState.downloaded, albumId: album.id);
+  }
+  if (active != null) {
+    return LidarrEntityStatus(
+      LidarrEntityState.downloading,
+      progress: active.progress,
+      albumId: album.id,
+    );
+  }
+  return LidarrEntityStatus(
+    album.monitored ? LidarrEntityState.monitored : LidarrEntityState.added,
+    albumId: album.id,
+  );
+}
 
 Future<LidarrQueueItem?> _queued(LidarrClient client, LidarrAlbum album) async {
   try {
@@ -501,19 +548,14 @@ lidarrArtistStatusProvider = FutureProvider.autoDispose
     .family<LidarrEntityStatus?, LidarrArtistKey>((ref, key) async {
       if (ref.watch(lidarrClientProvider) == null) return null;
       final artists = await ref.watch(lidarrArtistsProvider.future);
-      final mbid = key.musicBrainzId;
-      final wanted = normalizeCatalogName(key.name);
-      final match = mbid != null
-          ? artists
-                .where((artist) => artist.foreignArtistId == mbid)
-                .firstOrNull
-          : artists
-                .where((artist) => normalizeCatalogName(artist.name) == wanted)
-                .firstOrNull;
-      if (match == null) {
-        return const LidarrEntityStatus(LidarrEntityState.notAdded);
-      }
-      return const LidarrEntityStatus(LidarrEntityState.added);
+      final match = lidarrArtistOf(artists, key);
+      return LidarrEntityStatus(
+        match == null
+            ? LidarrEntityState.notAdded
+            : match.watchesNew
+            ? LidarrEntityState.monitored
+            : LidarrEntityState.added,
+      );
     });
 
 class LidarrAddPlan {
@@ -629,6 +671,7 @@ class LidarrAdder {
     required LidarrAddDefaults defaults,
     required bool search,
     bool monitorArtist = true,
+    CatalogAlbum? catalog,
   }) async {
     if (album.isAdded) return LidarrAddOutcome.alreadyAdded;
     final added = await _client.addAlbum(
@@ -637,51 +680,113 @@ class LidarrAdder {
       search: search,
       monitorArtist: monitorArtist,
     );
-    if (added.isAdded) _ref.read(lidarrImportWatcherProvider).watch(added.id);
+    if (added.isAdded) {
+      _follow(added.id, title: album.title, album: album, catalog: catalog);
+    }
     _refreshStatuses();
     return LidarrAddOutcome.added;
   }
 
+  /// Adds [artist]. With [everything] Lidarr gets all their albums now;
+  /// [watch] has it get what they release from now on.
   Future<LidarrAddOutcome> addArtist(
     LidarrArtist artist, {
     required LidarrAddDefaults defaults,
     required bool search,
+    required bool everything,
+    required bool watch,
+    CatalogArtist? catalog,
   }) async {
-    if (artist.isAdded) return LidarrAddOutcome.alreadyAdded;
-    final monitor = _ref
-        .read(appSettingsProvider.notifier)
-        .valueOf(AppSetting.lidarrArtistMonitor);
-    await _client.addArtist(
-      artist,
-      defaults: defaults,
-      search: search,
-      monitor: switch (monitor) {
-        LidarrClient.monitorFuture => LidarrClient.monitorFuture,
-        LidarrClient.monitorNone => LidarrClient.monitorNone,
-        _ => LidarrClient.monitorAll,
-      },
-    );
+    final LidarrArtist added;
+    if (artist.isAdded) {
+      if (watch && !artist.watchesNew) {
+        await _client.setArtistWatched(artist, watched: true);
+      }
+      if (everything) {
+        final albums = await _client.albums(artistId: artist.id);
+        await _client.setAlbumsMonitored([
+          for (final album in albums) album.id,
+        ], monitored: true);
+        if (search) await _client.searchArtist(artist.id);
+      }
+      added = artist;
+    } else {
+      added = await _client.addArtist(
+        artist,
+        defaults: defaults,
+        search: search,
+        monitor: everything
+            ? LidarrClient.monitorAll
+            : watch
+            ? LidarrClient.monitorFuture
+            : LidarrClient.monitorNone,
+        watch: watch,
+      );
+    }
+    if (everything && added.isAdded) {
+      _ref
+          .read(onTheWayProvider.notifier)
+          .askedArtist(added.id, artist.name, catalog?.key);
+      _ref.read(lidarrImportWatcherProvider).watchArtist();
+    }
     _refreshStatuses();
-    return LidarrAddOutcome.added;
+    return artist.isAdded
+        ? LidarrAddOutcome.alreadyAdded
+        : LidarrAddOutcome.added;
   }
 
-  Future<void> monitorAlbum(int albumId, {required bool search}) async {
+  /// Stops getting what the artist releases from now on.
+  Future<void> stopWatching(LidarrArtist artist) async {
+    await _client.setArtistWatched(artist, watched: false);
+    _refreshStatuses();
+  }
+
+  Future<void> monitorAlbum(
+    int albumId, {
+    required bool search,
+    required String title,
+    CatalogAlbum? catalog,
+  }) async {
     await _client.monitorAlbum(albumId);
     if (search) await _client.searchAlbum(albumId);
-    _ref.read(lidarrImportWatcherProvider).watch(albumId);
+    _follow(albumId, title: title, catalog: catalog);
     _refreshStatuses();
   }
 
   Future<void> searchAlbum(int albumId) async {
     await _client.searchAlbum(albumId);
+    _ref.read(onTheWayProvider.notifier).askedAgain(albumId);
     _ref.read(lidarrImportWatcherProvider).watch(albumId);
     _refreshStatuses();
+  }
+
+  /// Puts an album Lidarr is already getting on the list.
+  void follow(int albumId, CatalogAlbum catalog) =>
+      _follow(albumId, title: catalog.title, catalog: catalog);
+
+  void _follow(
+    int albumId, {
+    required String title,
+    LidarrAlbum? album,
+    CatalogAlbum? catalog,
+  }) {
+    _ref
+        .read(onTheWayProvider.notifier)
+        .asked(
+          albumId,
+          title: title,
+          artist: catalog?.artistName ?? album?.artist?.name,
+          year: (catalog?.releaseDate ?? album?.releaseDate)?.year,
+          catalog: catalog,
+        );
+    _ref.read(lidarrImportWatcherProvider).watch(albumId);
   }
 
   void _refreshStatuses() {
     _ref
       ..invalidate(lidarrAlbumStatusProvider)
       ..invalidate(lidarrArtistsProvider)
+      ..invalidate(lidarrArtistAlbumsProvider)
       ..invalidate(lidarrArtistStatusProvider);
   }
 }

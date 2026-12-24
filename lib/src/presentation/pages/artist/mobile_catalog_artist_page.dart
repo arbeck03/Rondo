@@ -1,15 +1,17 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/fanart_provider.dart';
-import 'package:jplayer/src/domain/providers/octo_provider.dart';
+import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/artist/artist_header.dart';
 import 'package:jplayer/src/presentation/pages/artist/artist_parts.dart';
@@ -17,11 +19,11 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-/// The phone page of an artist the library lacks, laid out like a library
-/// artist's (`Artist · info and albums`): the photo, Add to Lidarr with play
-/// and shuffle of the popular tracks, the latest release, popular tracks from
-/// Deezer, the catalogue's releases by kind, and artists their fans like.
+/// The phone page of an artist the library lacks (board `CatArtist`): the
+/// photo, getting everything or watching for new albums, the albums, then the
+/// newest release, popular tracks, the other releases and similar artists.
 class MobileCatalogArtistPage extends ConsumerStatefulWidget {
   const MobileCatalogArtistPage({required this.artist, super.key});
 
@@ -99,21 +101,19 @@ class _MobileCatalogArtistPageState
           CustomScrollView(
             controller: _scroll,
             slivers: [
-              SliverToBoxAdapter(child: _hero(list)),
-              SliverToBoxAdapter(child: _actions()),
-              SliverToBoxAdapter(child: _about(p, list)),
+              SliverToBoxAdapter(
+                child: _hero(grouped[ReleaseGroup.albums]!.length),
+              ),
+              ..._albums(releases, grouped[ReleaseGroup.albums]!),
               if (latest != null) SliverToBoxAdapter(child: latest),
               ...popularTrackSlivers(
                 context,
                 popular: ref.watch(catalogPopularProvider(_key)),
                 artist: _item,
                 onOpen: _openPopular,
+                actions: _popularActions(),
               ),
-              for (final group in [
-                ReleaseGroup.albums,
-                ReleaseGroup.singles,
-                ReleaseGroup.other,
-              ])
+              for (final group in [ReleaseGroup.singles, ReleaseGroup.other])
                 if (grouped[group] case final row? when row.isNotEmpty)
                   ...releaseRowSlivers(
                     title: group.label,
@@ -123,16 +123,7 @@ class _MobileCatalogArtistPageState
                     showSource: false,
                     catalogMenu: true,
                   ),
-              if (releases.hasError && list.isEmpty)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                    child: Text(
-                      'Could not load albums.',
-                      style: RondoText.body.copyWith(color: p.muted),
-                    ),
-                  ),
-                ),
+              SliverToBoxAdapter(child: _about(p, list)),
               SliverToBoxAdapter(
                 child: SimilarArtistsRow(
                   artists: ref.watch(catalogRelatedArtistsProvider(_key)),
@@ -149,7 +140,21 @@ class _MobileCatalogArtistPageState
             top: 0,
             left: 0,
             right: 0,
-            child: ArtistTopBar(scroll: _scroll, name: _artist.name),
+            child: ArtistTopBar(
+              scroll: _scroll,
+              name: _artist.name,
+              actions: [
+                if (_artist.url case final url?)
+                  RondoIconButton(
+                    icon: RondoIcons.external,
+                    label: S.of(context).openOnSource(_brand),
+                    color: p.text,
+                    onPressed: () => unawaited(
+                      launchUrl(url, mode: LaunchMode.externalApplication),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ],
       ),
@@ -158,7 +163,8 @@ class _MobileCatalogArtistPageState
 
   // ---- hero ----------------------------------------------------------------
 
-  bool get _streamable => ref.watch(octoProvider).isReady;
+  String get _brand =>
+      ref.watch(catalogBrandProvider(_key.source))?.name ?? _key.source;
 
   ImageProvider? get _heroImage {
     final images = ref.read(imageServiceProvider);
@@ -176,71 +182,140 @@ class _MobileCatalogArtistPageState
     return url == null ? null : images.artworkImageOrNull(Uri.tryParse(url));
   }
 
-  Widget _hero(List<CatalogAlbum> releases) {
-    final fans = _artist.fans;
-    final stats = [
-      if (releases.isNotEmpty)
-        '${releases.length} ${releases.length == 1 ? 'release' : 'releases'}',
-      if (fans > 0) '${_formatFans(fans)} fans',
-      // With Octo the badge says it instead.
-      if (!_streamable) 'Not in your library',
-    ].join(' · ');
+  Widget _hero(int albums) {
+    final s = S.of(context);
     return ArtistHero(
       name: _artist.name,
       image: _heroImage,
-      stats: stats,
-      badge: _streamable ? const NotInLibraryBadge(fontSize: 11) : null,
+      stats: [
+        s.notInYourLibraryDot,
+        if (albums > 0) s.albumsOnSource(albums, _brand),
+      ].join(' '),
+      buttons: ref.watch(lidarrAddVisibleProvider)
+          ? GetArtistButtons(artist: _artist)
+          : null,
     );
   }
 
-  // ---- actions -------------------------------------------------------------
+  // ---- albums --------------------------------------------------------------
 
-  /// Add to Lidarr across the row; shuffle and play of the popular tracks
-  /// beside it when Octo can stream them.
-  Widget _actions() {
+  static const _albumsShown = 6;
+
+  List<Widget> _albums(
+    AsyncValue<List<CatalogAlbum>> releases,
+    List<ArtistRelease> albums,
+  ) {
+    final s = S.of(context);
+    if (releases.hasError && albums.isEmpty) {
+      return [
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: 260,
+            child: StateMessage(
+              horizontalPadding: 20,
+              icon: RondoIcons.album,
+              title: s.albumsDidntLoad,
+              message: s.checkConnection,
+              isError: true,
+              actionLabel: s.tryAgain,
+              onAction: () => ref.invalidate(catalogAlbumsProvider(_key)),
+            ),
+          ),
+        ),
+      ];
+    }
+    if (albums.isEmpty && !releases.isLoading) return const [];
+    final get = ref.watch(lidarrAddVisibleProvider);
+    final statuses = get
+        ? ref
+                  .watch(lidarrArtistAlbumsProvider(lidarrArtistKey(_artist)))
+                  .valueOrNull ??
+              const <String, LidarrEntityStatus>{}
+        : const <String, LidarrEntityStatus>{};
+    final more = albums.length - _albumsShown;
+    return [
+      SliverToBoxAdapter(child: ArtistSectionTitle(s.albums)),
+      if (albums.isEmpty)
+        SliverToBoxAdapter(
+          child: SongRowsShimmer(
+            device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
+            count: 4,
+            edgePadding: 20,
+          ),
+        ),
+      SliverList.list(
+        children: [
+          for (final release in albums.take(_albumsShown))
+            if (release.missing case final album?)
+              _AlbumRow(
+                album: album,
+                trailing: get
+                    ? GetAlbumTrailing(
+                        album: album,
+                        status: lidarrAlbumMatch(statuses, album),
+                      )
+                    : null,
+              ),
+          if (more > 0)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextAction(
+                  label: s.moreAlbums(more),
+                  padding: 0,
+                  onPressed: () => _openDiscography(ReleaseGroup.albums),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ];
+  }
+
+  // ---- popular tracks ------------------------------------------------------
+
+  /// Playing them, when Octo or the library can.
+  List<Widget> _popularActions() {
+    final s = S.of(context);
+    final p = AppPalette.from(context);
     final popular = ref.watch(catalogPopularProvider(_key)).valueOrNull;
     final notifier = ref.read(popularPlaybackProvider.notifier);
     final playable = [
       for (final track in popular?.tracks ?? const <PopularTrack>[])
         if (notifier.canPlay(track)) track,
     ];
-    final busy = ref.watch(popularPlaybackProvider) != null;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: AddToLidarrButton(
-              target: LidarrArtistTarget(_artist),
-              fullWidth: true,
-            ),
-          ),
-          if (playable.isNotEmpty) ...[
-            const SizedBox(width: 12),
-            RoundIconButton(
-              icon: RondoIcons.shuffle,
-              tooltip: 'Shuffle popular tracks',
-              onPressed: () => unawaited(
-                notifier.play(_item, [...playable]..shuffle(), 0),
-              ),
-            ),
-            const SizedBox(width: 8),
-            AccentPlayButton(
-              tooltip: 'Play popular tracks',
-              busy: busy,
-              onPressed: () => unawaited(notifier.play(_item, playable, 0)),
-            ),
-          ],
-        ],
+    if (playable.isEmpty) return const [];
+    return [
+      RondoIconButton(
+        icon: RondoIcons.shuffle,
+        label: s.shufflePopular,
+        color: p.text,
+        onPressed: () => unawaited(
+          notifier.play(_item, [...playable]..shuffle(), 0),
+        ),
       ),
-    );
+      if (ref.watch(popularPlaybackProvider) != null)
+        const SizedBox.square(
+          dimension: 48,
+          child: Center(child: WaitingRing(size: 24)),
+        )
+      else
+        RondoIconButton(
+          icon: RondoIcons.play,
+          label: s.playPopular,
+          color: p.text,
+          onPressed: () => unawaited(notifier.play(_item, playable, 0)),
+        ),
+    ];
   }
 
   // ---- about ---------------------------------------------------------------
 
-  /// What the catalogue says about the artist, when they began, and where
-  /// it comes from.
+  /// What the catalogue says about the artist, how many follow them there and
+  /// when they began.
   Widget _about(AppPalette p, List<CatalogAlbum> releases) {
+    final s = S.of(context);
     final data = _artist.additionalData;
     final about = [
       if (data['disambiguation'] case final String text when text.isNotEmpty)
@@ -252,32 +327,27 @@ class _MobileCatalogArtistPageState
       for (final album in releases) ?album.releaseDate?.year,
     ]..removeWhere((year) => year <= 0);
     final since = years.isEmpty ? null : years.reduce(min);
+    final facts = [
+      if (_artist.fans > 0) s.fansCount(_formatFans(_artist.fans)),
+      if (since != null) s.activeSince('$since'),
+    ];
+    if (about.isEmpty && facts.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 4),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          if (about.isNotEmpty || since != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  for (final text in about) _chip(p, text),
-                  if (since != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        'Active since $since',
-                        style: RondoText.label.copyWith(color: p.muted),
-                      ),
-                    ),
-                ],
+          for (final text in about) _chip(p, text),
+          if (facts.isNotEmpty)
+            Text(
+              facts.join(', '),
+              style: RondoText.label.copyWith(
+                fontWeight: FontWeight.w400,
+                color: p.muted,
               ),
             ),
-          CatalogAttribution(source: _artist.source, url: _artist.url),
         ],
       ),
     );
@@ -286,10 +356,9 @@ class _MobileCatalogArtistPageState
   /// As wide as its text, like the genre chips of a library artist.
   Widget _chip(AppPalette p, String text) => IntrinsicWidth(
     child: Container(
-      height: 28,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       alignment: Alignment.center,
-      constraints: const BoxConstraints(maxWidth: 260),
+      constraints: const BoxConstraints(minHeight: 28, maxWidth: 260),
       decoration: ShapeDecoration(
         color: p.surface,
         shape: StadiumBorder(side: BorderSide(color: p.raised)),
@@ -309,12 +378,21 @@ class _MobileCatalogArtistPageState
   // ---- latest --------------------------------------------------------------
 
   /// The newest release Deezer lists, with its day; the catalogue's newest
-  /// when Deezer doesn't know the artist.
+  /// when Deezer doesn't know the artist. Only one that isn't an album.
   Widget? _latest(AsyncValue<List<CatalogAlbum>> releases) {
     final deezer = ref.watch(catalogDeezerReleasesProvider(_key));
     final newest =
         deezer.valueOrNull?.firstOrNull ??
         ([...?releases.valueOrNull]..sort(newestCatalogAlbumFirst)).firstOrNull;
+    // Not a second time under the list that starts with it.
+    final listed = (releases.valueOrNull ?? const <CatalogAlbum>[])
+        .where((album) => ReleaseGroup.ofCatalog(album) == ReleaseGroup.albums)
+        .any(
+          (album) =>
+              normalizeCatalogName(album.title) ==
+              normalizeCatalogName(newest?.title ?? ''),
+        );
+    if (listed) return null;
     if (newest != null && !deezer.isLoading) {
       return CatalogLatestReleaseCard(album: newest, showSource: false);
     }
@@ -329,4 +407,38 @@ String _formatFans(int value) {
   if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)}M';
   if (value >= 1000) return '${(value / 1000).toStringAsFixed(0)}K';
   return '$value';
+}
+
+/// An album the library lacks, in a list.
+class _AlbumRow extends StatelessWidget {
+  const _AlbumRow({required this.album, this.trailing});
+
+  final CatalogAlbum album;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final url = album.coverUrl;
+    return CatalogContextMenuRegion(
+      target: LidarrAlbumTarget(album),
+      child: ListRow(
+        title: album.title,
+        subtitle: [
+          if (album.releaseDate?.year case final year?) '$year',
+          if (album.additionalData['tracks'] case final int songs
+              when songs > 0)
+            s.songCount(songs),
+        ].join(', '),
+        minHeight: 84,
+        leading: CoverArt(
+          size: 64,
+          radius: 10,
+          image: url == null ? null : CachedNetworkImageProvider(url),
+        ),
+        trailing: trailing,
+        onTap: () => openCatalogAlbum(context, album),
+      ),
+    );
+  }
 }

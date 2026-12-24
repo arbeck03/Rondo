@@ -7,7 +7,7 @@ Read this first after losing context. The brief is `docs/v2-brief.md`; the board
 - [x] 1 Shared parts
 - [x] 2 Player
 - [x] 3 Library, playlists, artist, album
-- [ ] 4 Search and music I don't own
+- [x] 4 Search and music I don't own
 - [ ] 5 First run and Octo
 - [ ] 6 Settings, states, tablet, widgets
 - [ ] 7 Home
@@ -144,6 +144,21 @@ Every entry of `ContextMenuEntry` stays. Drawn rows come first, the others below
   shared buttons. "Tint album pages" colours the top of the page as before.
 - Song lengths read 4:08 instead of 04:08, as on the boards.
 
+### Phase 4
+
+- Search: the old quick filters are in the Filters sheet, the last chip of the row. Holding an earlier search puts it in the field. "Recently opened" stays under "Looking for".
+- Results: the best match is the first item of the kind the existing ranker puts first. "See all" and the chips lead to the same tab per kind. The old separate results page had no link to it any more and is gone.
+- Lyrics: only those saved with downloads. The Subsonic API can't search lyrics on the server. A result plays from its line when the lyrics have times.
+- Plain words: every word must be understood, else it is a normal search. A lone genre, year or "loud" also stays a normal search. "Loud" and "quiet" need ReplayGain on most of the library and became a rule of playlists that keep themselves up to date.
+- Under plain-words results it only says "Worked out on the phone from your file tags." The board adds "Nothing is sent anywhere", which isn't always true: before the library list is loaded the same words go through normal search.
+- Did you mean: from names in the library.
+- Get everything and Watch say what they do, so they replace the setting for what Lidarr gets of a new artist. "Get their new albums too" starts switched off, as drawn; the old one-time notice about it is replaced by the line under the switch.
+- The Get buttons show without a Lidarr too and lead to connecting one, unless hidden in Settings.
+- Get: only a version with exactly the same name shows the catalogue's cover. Pictures from Lidarr would mean a new network host.
+- On the way: kept on the phone for each server and user. It goes on after a restart, asks each minute, and every 15 minutes once everything has waited two hours. Arrived albums stay a week. Holding a row takes it off the list. Get everything lists the artist's albums once Lidarr knows them.
+- Artist menu: "Get their new albums" in place of "Tell me about new albums", because Rondo sends no message about them. Only with a connected Lidarr.
+- Wide catalogue pages keep their layout with the new buttons.
+
 ## Left out
 
 - NewList, "Start from a mix": there is no saved mix to start from.
@@ -206,15 +221,15 @@ Ticked when built and compared with its board.
 - [x] `Favourites` (look): Favourites
 - [x] `Artist` (look): Artist
 - [x] `ArtistMenu` (look): Artist menu
-- [ ] `Search` (look): Search
-- [ ] `Results` (look): Search results
-- [ ] `Ask` (new): Search in plain words
-- [ ] `NoResults` (look): Nothing found
-- [ ] `CatArtist` (look): Artist you don’t own
-- [ ] `CatAlbum` (look): Album you don’t own
-- [ ] `Get` (look): Get an album
-- [ ] `OnTheWay` (new): On the way
-- [ ] `GetNone` (look): Get an album, problems
+- [x] `Search` (look): Search
+- [x] `Results` (look): Search results
+- [x] `Ask` (new): Search in plain words
+- [x] `NoResults` (look): Nothing found
+- [x] `CatArtist` (look): Artist you don’t own
+- [x] `CatAlbum` (look): Album you don’t own
+- [x] `Get` (look): Get an album
+- [x] `OnTheWay` (new): On the way
+- [x] `GetNone` (look): Get an album, problems
 - [ ] `Offline` (look): On this phone
 - [ ] `Pack` (new): Pack for a trip
 - [ ] `Saving` (look): Saving to the phone

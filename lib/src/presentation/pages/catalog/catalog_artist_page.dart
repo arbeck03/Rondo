@@ -215,7 +215,10 @@ class _WideCatalogArtistPageState extends ConsumerState<WideCatalogArtistPage> {
               ),
             ),
             const SizedBox(width: 12),
-            AddToLidarrButton(target: LidarrArtistTarget(_artist)),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: GetArtistButtons(artist: _artist),
+            ),
           ],
         ),
         const SizedBox(height: 12),

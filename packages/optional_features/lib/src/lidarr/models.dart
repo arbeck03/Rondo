@@ -132,6 +132,9 @@ class LidarrArtist {
   final Map<String, dynamic> json;
 
   bool get isAdded => id > 0;
+
+  /// Lidarr gets what this artist releases from now on.
+  bool get watchesNew => monitored && json['monitorNewItems'] == 'all';
 }
 
 class LidarrAlbum {
@@ -188,6 +191,20 @@ class LidarrAlbum {
   bool get isAdded => id > 0;
 
   bool get isDownloaded => trackFileCount > 0 && percentOfTracks >= 100;
+
+  /// How many songs it has: of the release Lidarr picked, else its first.
+  int get songCount {
+    if (trackCount > 0) return trackCount;
+    final releases = [
+      if (json['releases'] case final List<Object?> list)
+        for (final release in list)
+          if (release is Map) release,
+    ];
+    final picked =
+        releases.where((r) => r['monitored'] == true).firstOrNull ??
+        releases.firstOrNull;
+    return (picked?['trackCount'] as num?)?.toInt() ?? 0;
+  }
 }
 
 class LidarrTrack {
@@ -258,6 +275,8 @@ class LidarrQueueItem {
     this.sizeLeft = 0,
     this.status,
     this.downloadState,
+    this.downloadStatus,
+    this.timeLeft,
   });
 
   factory LidarrQueueItem.fromJson(Map<String, dynamic> json) =>
@@ -270,6 +289,8 @@ class LidarrQueueItem {
         sizeLeft: (json['sizeleft'] as num?)?.toDouble() ?? 0,
         status: json['status'] as String?,
         downloadState: json['trackedDownloadState'] as String?,
+        downloadStatus: json['trackedDownloadStatus'] as String?,
+        timeLeft: parseTimeLeft(json['timeleft'] as String?),
       );
 
   final int id;
@@ -280,6 +301,35 @@ class LidarrQueueItem {
   final double sizeLeft;
   final String? status;
   final String? downloadState;
+
+  /// `ok`, `warning` or `error`.
+  final String? downloadStatus;
+  final Duration? timeLeft;
+
+  /// It stopped, and only somebody looking in Lidarr can help.
+  bool get hasProblem =>
+      downloadStatus == 'warning' ||
+      downloadStatus == 'error' ||
+      status == 'failed' ||
+      status == 'warning';
+
+  /// Found, but not a byte of it is here yet.
+  bool get isWaiting => progress == 0;
+
+  /// Reads .NET's "[days.]hh:mm:ss".
+  static Duration? parseTimeLeft(String? value) {
+    final match = RegExp(
+      r'^(?:(\d+)\.)?(\d+):(\d+):(\d+)',
+    ).firstMatch(value ?? '');
+    if (match == null) return null;
+    int part(int group) => int.parse(match[group] ?? '0');
+    return Duration(
+      days: part(1),
+      hours: part(2),
+      minutes: part(3),
+      seconds: part(4),
+    );
+  }
 
   double get progress => size <= 0 ? 0 : ((size - sizeLeft) / size).clamp(0, 1);
 }

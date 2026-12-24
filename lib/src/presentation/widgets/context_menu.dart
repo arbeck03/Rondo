@@ -37,6 +37,7 @@ import 'package:jplayer/src/presentation/widgets/rating_stars.dart';
 import 'package:jplayer/src/presentation/widgets/remove_saved_song.dart';
 import 'package:jplayer/src/presentation/widgets/resume_set_button.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/presentation/widgets/get_sheet.dart';
 import 'package:optional_features/lidarr.dart' show LidarrException;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -60,6 +61,8 @@ enum ContextMenuEntry {
   deletePlaylist,
   removeMix,
   addToLidarr,
+  remember,
+  watchArtist,
   preview,
   pin,
   editCover,
@@ -111,6 +114,7 @@ const contextMenuLayout =
           ContextMenuEntry.download,
           ContextMenuEntry.like,
           ContextMenuEntry.pin,
+          ContextMenuEntry.watchArtist,
           ContextMenuEntry.addToPlaylist,
           ContextMenuEntry.metadataLinks,
         ],
@@ -234,6 +238,8 @@ class ContextMenuAction {
     ContextMenuEntry.preview => RondoIcons.playOutline,
     ContextMenuEntry.addToLibrary ||
     ContextMenuEntry.addToLidarr => RondoIcons.plus,
+    ContextMenuEntry.remember => RondoIcons.bookmark,
+    ContextMenuEntry.watchArtist => RondoIcons.bell,
     ContextMenuEntry.instantMix || ContextMenuEntry.genreMix => RondoIcons.mix,
     ContextMenuEntry.download ||
     ContextMenuEntry.downloadToServer => RondoIcons.download,
@@ -526,6 +532,11 @@ List<ContextMenuAction> contextMenuActions(
                 ? actions.goToAlbum()
                 : null,
           ContextMenuEntry.metadataLinks => actions.metadataLinks(),
+          ContextMenuEntry.watchArtist =>
+            ref.read(lidarrClientProvider) != null &&
+                    ref.read(lidarrAddVisibleProvider)
+                ? actions.watchArtist()
+                : null,
           ContextMenuEntry.rate =>
             ref.read(ratingsEnabledProvider) && !item.isRadioStream
                 ? actions.rate()
@@ -562,6 +573,7 @@ List<ContextMenuAction> contextMenuActions(
           ContextMenuEntry.removeFromPlaylist ||
           ContextMenuEntry.addToLibrary ||
           ContextMenuEntry.addToLidarr ||
+          ContextMenuEntry.remember ||
           ContextMenuEntry.preview ||
           ContextMenuEntry.showFullAlbum ||
           ContextMenuEntry.downloadToServer ||
@@ -1545,6 +1557,30 @@ class _ContextMenuActions {
 
   static Widget _pinLabel(bool isPinned) =>
       Text(isPinned ? S.current.takeOffHome : S.current.keepOnHome);
+
+  /// Lidarr gets what the artist releases from now on.
+  ContextMenuAction watchArtist() => ContextMenuAction(
+    entry: ContextMenuEntry.watchArtist,
+    icon: const RondoIcon(RondoIcons.bell, size: 22),
+    label: Text(S.current.watchTheirNew),
+    run: () async {
+      if (_guardOffline()) return;
+      final musicBrainzId = libraryArtistKey(item).musicBrainzId;
+      await showGetSheet(
+        context,
+        LidarrArtistTarget(
+          CatalogArtist(
+            source: musicBrainzId == null
+                ? ''
+                : MusicBrainzCatalogSource.sourceId,
+            id: musicBrainzId ?? '',
+            name: item.name,
+          ),
+        ),
+        everything: false,
+      );
+    },
+  );
 
   ContextMenuAction addToLibrary() => ContextMenuAction(
     entry: ContextMenuEntry.addToLibrary,

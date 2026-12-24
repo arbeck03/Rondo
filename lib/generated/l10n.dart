@@ -89,7 +89,7 @@ class S {
     return Intl.message(
       'Options for $name',
       name: 'optionsFor',
-      desc: 'Tooltip and screen-reader label of the ⋯ button on a row.',
+      desc: 'Options for {name}',
       args: [name],
     );
   }
@@ -6639,6 +6639,766 @@ class S {
       name: 'searchEverythingBody',
       desc: 'Songs, albums, artists, playlists and saved lyrics.',
       args: [],
+    );
+  }
+
+  /// `Get {name}`
+  String getNamed(String name) {
+    return Intl.message(
+      'Get $name',
+      name: 'getNamed',
+      desc: 'Sheet that asks Lidarr for an album or artist.',
+      args: [name],
+    );
+  }
+
+  /// `Get`
+  String get getLabel {
+    return Intl.message(
+      'Get',
+      name: 'getLabel',
+      desc: 'Small button beside an album that is not in the library.',
+      args: [],
+    );
+  }
+
+  /// `Get everything`
+  String get getEverything {
+    return Intl.message(
+      'Get everything',
+      name: 'getEverything',
+      desc: 'Asks Lidarr for all albums of an artist.',
+      args: [],
+    );
+  }
+
+  /// `Get this album`
+  String get getThisAlbum {
+    return Intl.message(
+      'Get this album',
+      name: 'getThisAlbum',
+      desc: 'Get this album',
+      args: [],
+    );
+  }
+
+  /// `Watch`
+  String get watchArtist {
+    return Intl.message(
+      'Watch',
+      name: 'watchArtist',
+      desc: 'Has Lidarr get what an artist releases from now on.',
+      args: [],
+    );
+  }
+
+  /// `Watching`
+  String get watchingArtist {
+    return Intl.message(
+      'Watching',
+      name: 'watchingArtist',
+      desc: 'Watching',
+      args: [],
+    );
+  }
+
+  /// `Get their new albums`
+  String get watchTheirNew {
+    return Intl.message(
+      'Get their new albums',
+      name: 'watchTheirNew',
+      desc: 'Menu row; Lidarr does it.',
+      args: [],
+    );
+  }
+
+  /// `Lidarr watches for them`
+  String get lidarrWatches {
+    return Intl.message(
+      'Lidarr watches for them',
+      name: 'lidarrWatches',
+      desc: 'Lidarr watches for them',
+      args: [],
+    );
+  }
+
+  /// `Remember it`
+  String get rememberIt {
+    return Intl.message(
+      'Remember it',
+      name: 'rememberIt',
+      desc: 'Puts an album on the list of remembered albums.',
+      args: [],
+    );
+  }
+
+  /// `Remembered`
+  String get rememberedIt {
+    return Intl.message(
+      'Remembered',
+      name: 'rememberedIt',
+      desc: 'Remembered',
+      args: [],
+    );
+  }
+
+  /// `Forget it`
+  String get forgetIt {
+    return Intl.message(
+      'Forget it',
+      name: 'forgetIt',
+      desc: 'Forget it',
+      args: [],
+    );
+  }
+
+  /// `On the way`
+  String get onTheWay {
+    return Intl.message(
+      'On the way',
+      name: 'onTheWay',
+      desc: 'On the way',
+      args: [],
+    );
+  }
+
+  /// `What you asked for, and where it is.`
+  String get onTheWayNote {
+    return Intl.message(
+      'What you asked for, and where it is.',
+      name: 'onTheWayNote',
+      desc: 'What you asked for, and where it is.',
+      args: [],
+    );
+  }
+
+  /// `On the way, {percent} percent`
+  String onTheWayPercent(String percent) {
+    return Intl.message(
+      'On the way, $percent percent',
+      name: 'onTheWayPercent',
+      desc: 'Screen readers: the ring of an album being downloaded.',
+      args: [percent],
+    );
+  }
+
+  /// `Remembered for later`
+  String get rememberedForLater {
+    return Intl.message(
+      'Remembered for later',
+      name: 'rememberedForLater',
+      desc: 'Remembered for later',
+      args: [],
+    );
+  }
+
+  /// `Nothing on the way`
+  String get nothingOnTheWay {
+    return Intl.message(
+      'Nothing on the way',
+      name: 'nothingOnTheWay',
+      desc: 'Nothing on the way',
+      args: [],
+    );
+  }
+
+  /// `Albums you ask for or remember show up here.`
+  String get nothingOnTheWayNote {
+    return Intl.message(
+      'Albums you ask for or remember show up here.',
+      name: 'nothingOnTheWayNote',
+      desc: 'Albums you ask for or remember show up here.',
+      args: [],
+    );
+  }
+
+  /// `Asked`
+  String get stageAsked {
+    return Intl.message('Asked', name: 'stageAsked', desc: 'Asked', args: []);
+  }
+
+  /// `Found`
+  String get stageFound {
+    return Intl.message('Found', name: 'stageFound', desc: 'Found', args: []);
+  }
+
+  /// `Downloading`
+  String get stageDownloading {
+    return Intl.message(
+      'Downloading',
+      name: 'stageDownloading',
+      desc: 'Downloading',
+      args: [],
+    );
+  }
+
+  /// `In your library`
+  String get stageArrived {
+    return Intl.message(
+      'In your library',
+      name: 'stageArrived',
+      desc: 'In your library',
+      args: [],
+    );
+  }
+
+  /// `{percent}%`
+  String wayPercent(String percent) {
+    return Intl.message(
+      '$percent%',
+      name: 'wayPercent',
+      desc: '{percent}%',
+      args: [percent],
+    );
+  }
+
+  /// `about {minutes} min left`
+  String wayMinutesLeft(int minutes) {
+    return Intl.message(
+      'about $minutes min left',
+      name: 'wayMinutesLeft',
+      desc: 'about {minutes} min left',
+      args: [minutes],
+    );
+  }
+
+  /// `about {hours} h left`
+  String wayHoursLeft(int hours) {
+    return Intl.message(
+      'about $hours h left',
+      name: 'wayHoursLeft',
+      desc: 'Time until an album is downloaded.',
+      args: [hours],
+    );
+  }
+
+  /// `waiting to start`
+  String get wayWaiting {
+    return Intl.message(
+      'waiting to start',
+      name: 'wayWaiting',
+      desc: 'waiting to start',
+      args: [],
+    );
+  }
+
+  /// `asked just now`
+  String get wayAskedNow {
+    return Intl.message(
+      'asked just now',
+      name: 'wayAskedNow',
+      desc: 'asked just now',
+      args: [],
+    );
+  }
+
+  /// `Nothing found yet`
+  String get wayNothingYet {
+    return Intl.message(
+      'Nothing found yet',
+      name: 'wayNothingYet',
+      desc: 'Nothing found yet',
+      args: [],
+    );
+  }
+
+  /// `Stopped. Have a look in Lidarr.`
+  String get wayProblem {
+    return Intl.message(
+      'Stopped. Have a look in Lidarr.',
+      name: 'wayProblem',
+      desc: 'Stopped. Have a look in Lidarr.',
+      args: [],
+    );
+  }
+
+  /// `arrived {when}`
+  String wayArrived(String when) {
+    return Intl.message(
+      'arrived $when',
+      name: 'wayArrived',
+      desc: '{when} is "today" or "on Sunday".',
+      args: [when],
+    );
+  }
+
+  /// `Looking up the albums of {name}`
+  String wayListing(String name) {
+    return Intl.message(
+      'Looking up the albums of $name',
+      name: 'wayListing',
+      desc: 'While Lidarr lists what an artist released.',
+      args: [name],
+    );
+  }
+
+  /// `Take off this list`
+  String get takeOffList {
+    return Intl.message(
+      'Take off this list',
+      name: 'takeOffList',
+      desc: 'Lidarr goes on getting the album.',
+      args: [],
+    );
+  }
+
+  /// `Your server hasn’t added {name} yet. Try again in a few minutes.`
+  String notOnServerYet(String name) {
+    return Intl.message(
+      'Your server hasn’t added $name yet. Try again in a few minutes.',
+      name: 'notOnServerYet',
+      desc: 'Your server hasn’t added {name} yet. Try again in a few minutes.',
+      args: [name],
+    );
+  }
+
+  /// `Lidarr settings`
+  String get lidarrSettings {
+    return Intl.message(
+      'Lidarr settings',
+      name: 'lidarrSettings',
+      desc: 'Lidarr settings',
+      args: [],
+    );
+  }
+
+  /// `Asking Lidarr about this album`
+  String get askingAboutAlbum {
+    return Intl.message(
+      'Asking Lidarr about this album',
+      name: 'askingAboutAlbum',
+      desc: 'Asking Lidarr about this album',
+      args: [],
+    );
+  }
+
+  /// `Asking Lidarr about this artist`
+  String get askingAboutArtist {
+    return Intl.message(
+      'Asking Lidarr about this artist',
+      name: 'askingAboutArtist',
+      desc: 'Asking Lidarr about this artist',
+      args: [],
+    );
+  }
+
+  /// `Lidarr found it.`
+  String get lidarrFoundOne {
+    return Intl.message(
+      'Lidarr found it.',
+      name: 'lidarrFoundOne',
+      desc: 'Lidarr found it.',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =2{Lidarr found two versions. Pick the one you want.} other{Lidarr found {count} versions. Pick the one you want.}}`
+  String lidarrFoundVersions(int count) {
+    return Intl.plural(
+      count,
+      two: 'Lidarr found two versions. Pick the one you want.',
+      other: 'Lidarr found $count versions. Pick the one you want.',
+      name: 'lidarrFoundVersions',
+      desc:
+          '{count, plural, =2{Lidarr found two versions. Pick the one you want.} other{Lidarr found {count} versions. Pick the one you want.}}',
+      args: [count],
+    );
+  }
+
+  /// `Lidarr isn’t sure. Pick the one you mean.`
+  String get lidarrFoundOthers {
+    return Intl.message(
+      'Lidarr isn’t sure. Pick the one you mean.',
+      name: 'lidarrFoundOthers',
+      desc: 'Lidarr isn’t sure. Pick the one you mean.',
+      args: [],
+    );
+  }
+
+  /// `Lidarr has it already.`
+  String get lidarrHasIt {
+    return Intl.message(
+      'Lidarr has it already.',
+      name: 'lidarrHasIt',
+      desc: 'Lidarr has it already.',
+      args: [],
+    );
+  }
+
+  /// `Lidarr is getting it already.`
+  String get lidarrGetsIt {
+    return Intl.message(
+      'Lidarr is getting it already.',
+      name: 'lidarrGetsIt',
+      desc: 'Lidarr is getting it already.',
+      args: [],
+    );
+  }
+
+  /// `Get their new albums too`
+  String get getTheirNew {
+    return Intl.message(
+      'Get their new albums too',
+      name: 'getTheirNew',
+      desc: 'Get their new albums too',
+      args: [],
+    );
+  }
+
+  /// `Lidarr will watch {name} from now on`
+  String getTheirNewNote(String name) {
+    return Intl.message(
+      'Lidarr will watch $name from now on',
+      name: 'getTheirNewNote',
+      desc: 'Lidarr will watch {name} from now on',
+      args: [name],
+    );
+  }
+
+  /// `Lidarr gets every album it knows by {name}.`
+  String getAllNote(String name) {
+    return Intl.message(
+      'Lidarr gets every album it knows by $name.',
+      name: 'getAllNote',
+      desc: 'Lidarr gets every album it knows by {name}.',
+      args: [name],
+    );
+  }
+
+  /// `Lidarr gets what {name} releases from now on. Older albums stay as they are.`
+  String watchNote(String name) {
+    return Intl.message(
+      'Lidarr gets what $name releases from now on. Older albums stay as they are.',
+      name: 'watchNote',
+      desc:
+          'Lidarr gets what {name} releases from now on. Older albums stay as they are.',
+      args: [name],
+    );
+  }
+
+  /// `Quality`
+  String get quality {
+    return Intl.message('Quality', name: 'quality', desc: 'Quality', args: []);
+  }
+
+  /// `Goes to {folder} on your server`
+  String goesTo(String folder) {
+    return Intl.message(
+      'Goes to $folder on your server',
+      name: 'goesTo',
+      desc: 'The folder Lidarr puts music in.',
+      args: [folder],
+    );
+  }
+
+  /// `Folder`
+  String get folder {
+    return Intl.message('Folder', name: 'folder', desc: 'Folder', args: []);
+  }
+
+  /// `Send to Lidarr`
+  String get sendToLidarr {
+    return Intl.message(
+      'Send to Lidarr',
+      name: 'sendToLidarr',
+      desc: 'Send to Lidarr',
+      args: [],
+    );
+  }
+
+  /// `{name} is sent to Lidarr`
+  String sentToLidarr(String name) {
+    return Intl.message(
+      '$name is sent to Lidarr',
+      name: 'sentToLidarr',
+      desc: '{name} is sent to Lidarr',
+      args: [name],
+    );
+  }
+
+  /// `Lidarr doesn’t know this album`
+  String get lidarrUnknownAlbum {
+    return Intl.message(
+      'Lidarr doesn’t know this album',
+      name: 'lidarrUnknownAlbum',
+      desc: 'Lidarr doesn’t know this album',
+      args: [],
+    );
+  }
+
+  /// `It may be listed under another name on MusicBrainz. You can still keep it on your list.`
+  String get lidarrUnknownAlbumNote {
+    return Intl.message(
+      'It may be listed under another name on MusicBrainz. You can still keep it on your list.',
+      name: 'lidarrUnknownAlbumNote',
+      desc:
+          'It may be listed under another name on MusicBrainz. You can still keep it on your list.',
+      args: [],
+    );
+  }
+
+  /// `Lidarr doesn’t know this artist`
+  String get lidarrUnknownArtist {
+    return Intl.message(
+      'Lidarr doesn’t know this artist',
+      name: 'lidarrUnknownArtist',
+      desc: 'Lidarr doesn’t know this artist',
+      args: [],
+    );
+  }
+
+  /// `They may be listed under another name on MusicBrainz.`
+  String get lidarrUnknownArtistNote {
+    return Intl.message(
+      'They may be listed under another name on MusicBrainz.',
+      name: 'lidarrUnknownArtistNote',
+      desc: 'They may be listed under another name on MusicBrainz.',
+      args: [],
+    );
+  }
+
+  /// `Open MusicBrainz`
+  String get openMusicBrainz {
+    return Intl.message(
+      'Open MusicBrainz',
+      name: 'openMusicBrainz',
+      desc: 'Open MusicBrainz',
+      args: [],
+    );
+  }
+
+  /// `Lidarr isn’t connected`
+  String get lidarrNotConnected {
+    return Intl.message(
+      'Lidarr isn’t connected',
+      name: 'lidarrNotConnected',
+      desc: 'Lidarr isn’t connected',
+      args: [],
+    );
+  }
+
+  /// `Lidarr is a separate program that finds albums and puts them on your server. You need your own.`
+  String get lidarrNotConnectedNote {
+    return Intl.message(
+      'Lidarr is a separate program that finds albums and puts them on your server. You need your own.',
+      name: 'lidarrNotConnectedNote',
+      desc:
+          'Lidarr is a separate program that finds albums and puts them on your server. You need your own.',
+      args: [],
+    );
+  }
+
+  /// `Connect Lidarr`
+  String get connectLidarr {
+    return Intl.message(
+      'Connect Lidarr',
+      name: 'connectLidarr',
+      desc: 'Connect Lidarr',
+      args: [],
+    );
+  }
+
+  /// `Lidarr has no folder for music yet. Choose one in Lidarr first.`
+  String get lidarrNoFolder {
+    return Intl.message(
+      'Lidarr has no folder for music yet. Choose one in Lidarr first.',
+      name: 'lidarrNoFolder',
+      desc: 'Lidarr has no folder for music yet. Choose one in Lidarr first.',
+      args: [],
+    );
+  }
+
+  /// `That didn’t work`
+  String get didntWork {
+    return Intl.message(
+      'That didn’t work',
+      name: 'didntWork',
+      desc: 'That didn’t work',
+      args: [],
+    );
+  }
+
+  /// `Not in your library yet`
+  String get notInLibraryYet {
+    return Intl.message(
+      'Not in your library yet',
+      name: 'notInLibraryYet',
+      desc: 'Album page; the album is not in the library.',
+      args: [],
+    );
+  }
+
+  /// `In your library`
+  String get inYourLibrary {
+    return Intl.message(
+      'In your library',
+      name: 'inYourLibrary',
+      desc: 'In your library',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 album on {source}.} other{{count} albums on {source}.}}`
+  String albumsOnSource(int count, String source) {
+    return Intl.plural(
+      count,
+      one: '1 album on $source.',
+      other: '$count albums on $source.',
+      name: 'albumsOnSource',
+      desc: 'After "Not in your library."',
+      args: [count, source],
+    );
+  }
+
+  /// `Not in your library.`
+  String get notInYourLibraryDot {
+    return Intl.message(
+      'Not in your library.',
+      name: 'notInYourLibraryDot',
+      desc: 'Not in your library.',
+      args: [],
+    );
+  }
+
+  /// `{amount} fans`
+  String fansCount(String amount) {
+    return Intl.message(
+      '$amount fans',
+      name: 'fansCount',
+      desc: '{amount} is like "214K".',
+      args: [amount],
+    );
+  }
+
+  /// `Open on {source}`
+  String openOnSource(String source) {
+    return Intl.message(
+      'Open on $source',
+      name: 'openOnSource',
+      desc: 'Open on {source}',
+      args: [source],
+    );
+  }
+
+  /// `played through Octo`
+  String get playedThroughOcto {
+    return Intl.message(
+      'played through Octo',
+      name: 'playedThroughOcto',
+      desc: 'Beside the heading Songs: how these play.',
+      args: [],
+    );
+  }
+
+  /// `30-second previews`
+  String get previewsOnly {
+    return Intl.message(
+      '30-second previews',
+      name: 'previewsOnly',
+      desc: '30-second previews',
+      args: [],
+    );
+  }
+
+  /// `Preview {name}`
+  String previewNamed(String name) {
+    return Intl.message(
+      'Preview $name',
+      name: 'previewNamed',
+      desc: 'Preview {name}',
+      args: [name],
+    );
+  }
+
+  /// `Stop the preview of {name}`
+  String stopPreviewNamed(String name) {
+    return Intl.message(
+      'Stop the preview of $name',
+      name: 'stopPreviewNamed',
+      desc: 'Stop the preview of {name}',
+      args: [name],
+    );
+  }
+
+  /// `This album didn’t load`
+  String get albumDidntLoad {
+    return Intl.message(
+      'This album didn’t load',
+      name: 'albumDidntLoad',
+      desc: 'This album didn’t load',
+      args: [],
+    );
+  }
+
+  /// `The albums didn’t load`
+  String get albumsDidntLoad {
+    return Intl.message(
+      'The albums didn’t load',
+      name: 'albumsDidntLoad',
+      desc: 'The albums didn’t load',
+      args: [],
+    );
+  }
+
+  /// `Active since {year}`
+  String activeSince(String year) {
+    return Intl.message(
+      'Active since $year',
+      name: 'activeSince',
+      desc: 'Active since {year}',
+      args: [year],
+    );
+  }
+
+  /// `{count, plural, =1{1 more album} other{{count} more albums}}`
+  String moreAlbums(int count) {
+    return Intl.plural(
+      count,
+      one: '1 more album',
+      other: '$count more albums',
+      name: 'moreAlbums',
+      desc: 'Opens all albums of an artist.',
+      args: [count],
+    );
+  }
+
+  /// `Play popular tracks`
+  String get playPopular {
+    return Intl.message(
+      'Play popular tracks',
+      name: 'playPopular',
+      desc: 'Play popular tracks',
+      args: [],
+    );
+  }
+
+  /// `Shuffle popular tracks`
+  String get shufflePopular {
+    return Intl.message(
+      'Shuffle popular tracks',
+      name: 'shufflePopular',
+      desc: 'Shuffle popular tracks',
+      args: [],
+    );
+  }
+
+  /// `Stop watching`
+  String get stopWatching {
+    return Intl.message(
+      'Stop watching',
+      name: 'stopWatching',
+      desc: 'Lidarr no longer gets what an artist releases.',
+      args: [],
+    );
+  }
+
+  /// `Lidarr is watching for new albums by {name} already.`
+  String lidarrWatchesAlready(String name) {
+    return Intl.message(
+      'Lidarr is watching for new albums by $name already.',
+      name: 'lidarrWatchesAlready',
+      desc: 'Lidarr is watching for new albums by {name} already.',
+      args: [name],
     );
   }
 }

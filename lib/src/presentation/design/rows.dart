@@ -425,7 +425,6 @@ class RadioRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.from(context);
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: selected,
@@ -440,26 +439,7 @@ class RadioRow extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Container(
-                  width: 22,
-                  height: 22,
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: selected ? p.accent : p.chevron,
-                      width: 2,
-                    ),
-                  ),
-                  child: selected
-                      ? DecoratedBox(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: p.accent,
-                          ),
-                        )
-                      : null,
-                ),
+                RadioDot(selected: selected),
                 const SizedBox(width: 16),
                 Expanded(
                   child: TitleLines(
@@ -476,6 +456,35 @@ class RadioRow extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The ring of a [RadioRow], filled with ice while [selected].
+class RadioDot extends StatelessWidget {
+  const RadioDot({required this.selected, super.key});
+
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.from(context);
+    return Container(
+      width: 22,
+      height: 22,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: selected ? p.accent : p.chevron, width: 2),
+      ),
+      child: selected
+          ? DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: p.accent,
+              ),
+            )
+          : null,
     );
   }
 }

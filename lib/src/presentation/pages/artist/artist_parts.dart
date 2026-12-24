@@ -278,8 +278,7 @@ class CatalogReleaseTile extends ConsumerWidget {
   List<ContextMenuAction> _actions(BuildContext context, WidgetRef ref) => [
     if (ref.read(octoProvider).isReady)
       ...externalAlbumActions(context, ref, album),
-    if (ref.read(lidarrAddVisibleProvider))
-      ...catalogItemActions(context, LidarrAlbumTarget(album)),
+    ...catalogItemActions(context, LidarrAlbumTarget(album)),
   ];
 
   @override
@@ -383,14 +382,23 @@ class SnapScrollPhysics extends ScrollPhysics {
 
 /// A section title; with [onOpen] "See all" leads to the whole list.
 class ArtistSectionTitle extends StatelessWidget {
-  const ArtistSectionTitle(this.title, {this.onOpen, super.key});
+  const ArtistSectionTitle(
+    this.title, {
+    this.onOpen,
+    this.actions = const [],
+    super.key,
+  });
 
   final String title;
   final VoidCallback? onOpen;
 
+  /// Icon buttons before "See all".
+  final List<Widget> actions;
+
   @override
   Widget build(BuildContext context) => SectionHeader(
     title,
+    trailing: actions.isEmpty ? null : Row(children: actions),
     actionLabel: onOpen == null ? null : S.of(context).seeAll,
     onAction: onOpen,
   );

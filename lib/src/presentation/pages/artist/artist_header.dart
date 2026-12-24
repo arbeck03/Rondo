@@ -175,6 +175,7 @@ List<Widget> popularTrackSlivers(
   required AsyncValue<ArtistPopular> popular,
   required LibraryItem artist,
   required VoidCallback onOpen,
+  List<Widget> actions = const [],
 }) {
   final tracks = popular.valueOrNull?.tracks ?? const <PopularTrack>[];
   if (popular.isLoading && tracks.isEmpty) {
@@ -196,7 +197,11 @@ List<Widget> popularTrackSlivers(
   final columns = (shown.length / _popularRows).ceil();
   return [
     SliverToBoxAdapter(
-      child: ArtistSectionTitle(S.of(context).popularTracks, onOpen: onOpen),
+      child: ArtistSectionTitle(
+        S.of(context).popularTracks,
+        onOpen: onOpen,
+        actions: actions,
+      ),
     ),
     SliverToBoxAdapter(
       child: LayoutBuilder(

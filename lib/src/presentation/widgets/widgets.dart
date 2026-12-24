@@ -51,7 +51,7 @@ export 'lastfm_settings.dart';
 export 'letter_ruler.dart';
 export 'library_selector_button.dart';
 export 'library_view.dart';
-export 'lidarr_add_sheet.dart';
+export 'get_sheet.dart';
 export 'lidarr_connect_form.dart';
 export 'lidarr_settings.dart';
 export 'not_in_library_badge.dart';

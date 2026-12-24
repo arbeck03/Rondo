@@ -22,6 +22,7 @@ import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
 import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
 import 'package:jplayer/src/domain/providers/forward_cache_provider.dart';
 import 'package:jplayer/src/domain/providers/infinite_play_provider.dart';
+import 'package:jplayer/src/domain/providers/lidarr_import_watcher.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/domain/providers/skip_recorder_provider.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
@@ -242,6 +243,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       page(Routes.generatedPlaylist, screens.generatedPlaylistPage),
       page(Routes.instantMix, screens.instantMixPage),
       page(Routes.onRepeat, screens.onRepeatPage),
+      page(Routes.onTheWay, screens.onTheWayPage),
       page(Routes.stats, screens.statsPage),
       page(Routes.favourites, screens.favouritesPage, [
         page(Routes.favouriteSongs, screens.favouriteSongsPage),
@@ -293,6 +295,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       ..listen(recommenderProvider, (_, _) {})
       ..listen(downloadSyncProvider, (_, _) {})
       ..listen(smartPlaylistPrefetchProvider, (_, _) {})
+      ..listen(onTheWayResumeProvider, (_, _) {})
       ..listen(downloadProblemProvider, (previous, next) {
         if (next == null) return;
         _scaffoldMessengerKey.currentState?.showSnackBar(
