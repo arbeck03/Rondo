@@ -18,7 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Where new versions are announced. Release builds set it with
 /// `--dart-define=UPDATE_URL=https://…/update.json`; without it the app has
 /// no update check at all.
-const _updateUrl = String.fromEnvironment('UPDATE_URL');
+const appUpdateUrl = String.fromEnvironment('UPDATE_URL');
 
 enum UpdatePhase {
   idle,
@@ -88,7 +88,7 @@ class AppUpdateState {
 /// Finds, downloads and installs new versions of the app.
 class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
   AppUpdateNotifier({
-    String url = _updateUrl,
+    String url = appUpdateUrl,
     Dio? dio,
     UpdatePlatform? platform,
     int? versionCode,
@@ -151,14 +151,24 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
       notify: prefs.getBool(notifyKey) ?? true,
       dismissed: prefs.getString(dismissedKey),
     );
-    await _platform.schedule(state.notify ? _url : null);
+    await _platform.schedule(state.notify && !_paused ? _url : null);
     if (state.notify) await _platform.askPermission();
+  }
+
+  bool _paused = false;
+
+  /// Everything but the server is cut off: Android's own check stops too.
+  Future<void> pause({required bool paused}) async {
+    if (!state.enabled || paused == _paused) return;
+    _paused = paused;
+    await _started;
+    await _platform.schedule(state.notify && !paused ? _url : null);
   }
 
   Future<void> setNotify({required bool notify}) async {
     state = state.copyWith(notify: notify);
     await (await SharedPreferences.getInstance()).setBool(notifyKey, notify);
-    await _platform.schedule(notify ? _url : null);
+    await _platform.schedule(notify && !_paused ? _url : null);
     if (notify) await _platform.askPermission(again: true);
   }
 
@@ -181,7 +191,7 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
   /// Looks for a newer version. A running check is joined, a running
   /// download left alone.
   Future<void> check() {
-    if (!state.enabled || state.busy) return Future.value();
+    if (!state.enabled || state.busy || _paused) return Future.value();
     return _checking ??= _check().whenComplete(() => _checking = null);
   }
 

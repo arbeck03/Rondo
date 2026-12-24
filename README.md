@@ -64,16 +64,18 @@ and only for the feature named:
 | `api.listenbrainz.org` | Only once you connect a ListenBrainz account |
 | `webservice.fanart.tv` | Artist backgrounds, only with your own fanart.tv API key |
 | `artwork.m8tec.top` | Animated covers; off by default |
-| `api.deezer.com` | Search and pages for music not on your server (Settings → Integrations → Discover, on by default); your search text is sent |
-| Deezer's CDN (`*.dzcdn.net`) | 30-second previews; **off by default** |
+| `api.deezer.com` | Search and pages for music not on your server (Settings → Connections → Look beyond my library, on by default); your search text is sent |
+| Deezer's CDN (`*.dzcdn.net`) | Covers of music not on your server, and 30-second previews (previews are **off by default**) |
+| `coverartarchive.org` (and `archive.org`, where it keeps its pictures) | Covers of music not on your server, and in the ListenBrainz stats |
 | `musicbrainz.org` | Matching an album to Lidarr by its barcode, only once you connect Lidarr |
 | `demo.navidrome.org` | Only when you tap "Try the demo" while setting up |
 | `www.navidrome.org` | Only when you tap "Open navidrome.org"; opens in your browser |
 | Your Lidarr server | Only once you connect it; each user of your music server connects their own |
 | Devices on your network | Chromecast and DLNA discovery and casting (the Google Cast library runs as part of Android) |
 
-The app log stays on the device. **About → Send the app log** opens the
-Android share sheet, so you choose where it goes.
+**Settings → Privacy** shows the same list inside the app, with the time each
+address last heard from Rondo (kept on the phone, only the time), and one
+button that cuts off everything but your own server.
 
 ## Development
 

@@ -32,8 +32,9 @@ import 'package:jplayer/src/domain/providers/system_volume_provider.dart';
 import 'package:jplayer/src/presentation/pages/setup/setup_parts.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/landscape_player.dart';
-import 'package:jplayer/src/presentation/widgets/form_modal.dart';
+import 'package:jplayer/src/domain/providers/outside_contacts_provider.dart';
 import 'package:jplayer/src/presentation/widgets/octo_settings.dart';
+import 'package:jplayer/src/presentation/widgets/service_sheet.dart';
 import 'package:jplayer/src/presentation/widgets/volume_hud.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 import 'package:jplayer/src/providers/base_url_provider.dart';
@@ -74,8 +75,9 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
     initRoutes();
     WidgetsBinding.instance.addObserver(this);
     _watchDayRollover();
+    ref.listenManual(outsideHostsProvider, (_, _) {}, fireImmediately: true);
     ref.listenManual(
-      colorThemeProvider,
+      launcherIconProvider,
       (_, theme) => unawaited(AppIcon.follow(theme)),
       fireImmediately: true,
     );
@@ -334,10 +336,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
         final context = _rootNavigatorKey.currentContext;
         if (next.message == octoPasswordMessage && context != null) {
           unawaited(
-            showFormModal<void>(
-              context,
-              builder: (context) => const OctoPasswordForm(),
-            ),
+            ServiceSheet.show(context, const OctoPasswordForm()),
           );
         }
       });

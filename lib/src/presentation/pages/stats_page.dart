@@ -19,8 +19,8 @@ import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
-import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/listenbrainz_connect_form.dart';
+import 'package:jplayer/src/presentation/widgets/service_sheet.dart';
 import 'package:jplayer/src/presentation/widgets/scrollable_page_scaffold.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
@@ -53,10 +53,7 @@ class _StatsPageState extends ConsumerState<StatsPage> {
   }
 
   void _connect() => unawaited(
-    showFormModal<void>(
-      context,
-      builder: (context) => const ListenBrainzConnectForm(),
-    ),
+    ServiceSheet.show(context, const ListenBrainzSheet()),
   );
 
   Uri? _siteUrl(ListenBrainzAccount account, StatsRange range) {

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/audio/quality_extras.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/position_labels.dart';
@@ -74,7 +75,7 @@ class PlayerSeek extends StatelessWidget {
 }
 
 /// The codec and bitrate being heard, in plain muted text.
-class HeardQuality extends StatelessWidget {
+class HeardQuality extends ConsumerWidget {
   const HeardQuality(this.extras, {this.onTap, super.key});
 
   final Map<String, dynamic>? extras;
@@ -89,8 +90,10 @@ class HeardQuality extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final label = labelOf(extras);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final label = ref.watch(settingProvider(AppSetting.playerQuality))
+        ? labelOf(extras)
+        : '';
     if (label.isEmpty) return const SizedBox.shrink();
     return InkWell(
       onTap: onTap,

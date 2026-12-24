@@ -322,12 +322,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             Expanded(
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: LibrarySelectorButton(
-                  size: _device.isMobile ? 32 : 40,
-                  showName: true,
-                  asTitle: true,
-                  maxNameWidth: 280,
-                ),
+                child: LibrarySelectorButton(),
               ),
             ),
             if (ref.watch(listenBrainzAccountProvider).isConnected)

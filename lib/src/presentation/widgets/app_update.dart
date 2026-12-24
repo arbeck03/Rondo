@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/update/app_update.dart';
 import 'package:jplayer/src/core/update/update_platform.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
@@ -74,12 +75,13 @@ class _AppUpdateHostState extends ConsumerState<AppUpdateHost> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// "Rondo 1.3.0 is available", above the pages until closed or updated.
+/// "Rondo 1.3.0 is ready", above the pages until closed or updated.
 class AppUpdateBanner extends ConsumerWidget {
   const AppUpdateBanner({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
     final update = ref.watch(appUpdateProvider);
     final release = update.release;
     if (release == null) return const SizedBox.shrink();
@@ -89,18 +91,18 @@ class AppUpdateBanner extends ConsumerWidget {
       child: NoticeBanner(
         icon: RondoIcons.download,
         title: update.phase == UpdatePhase.downloading
-            ? 'Downloading Rondo ${release.version}'
-            : 'Rondo ${release.version} is ready',
+            ? s.downloadingVersion(release.version)
+            : s.versionReady(release.version),
         actions: [
           if (!update.busy)
             (
-              label: 'Later',
+              label: s.later,
               onTap: () => unawaited(
                 ref.read(appUpdateProvider.notifier).dismiss(),
               ),
             ),
           (
-            label: update.busy ? 'Show' : 'Update',
+            label: update.busy ? s.showIt : s.updateIt,
             onTap: () => unawaited(showAppUpdateSheet(context, ref)),
           ),
         ],
@@ -109,12 +111,14 @@ class AppUpdateBanner extends ConsumerWidget {
   }
 }
 
-/// What's new in the announced version, and the button that installs it.
+/// `Update`: what's new in the announced version, and the button that
+/// installs it.
 class AppUpdateSheet extends ConsumerWidget {
   const AppUpdateSheet({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
     final p = AppPalette.from(context);
     final update = ref.watch(appUpdateProvider);
     final updates = ref.read(appUpdateProvider.notifier);
@@ -128,51 +132,66 @@ class AppUpdateSheet extends ConsumerWidget {
         children: [
           const SheetHandle(),
           SheetTitle(
-            release == null
-                ? 'Rondo is up to date'
-                : 'Rondo ${release.version} is ready',
+            release == null ? s.newestVersion : s.versionReady(release.version),
           ),
-          if (release != null && release.notes.isNotEmpty)
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-                child: Text(
-                  release.notes.map((note) => '• $note').join('\n'),
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    height: 1.5,
-                    color: p.text,
-                  ),
-                ),
-              ),
-            ),
           if (release != null) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
               child: Semantics(
                 liveRegion: true,
                 child: Text(
                   update.error ??
                       switch (update.phase) {
-                        UpdatePhase.downloading =>
-                          'Downloading: $percent % of ${release.sizeLabel}',
-                        UpdatePhase.installing =>
-                          'Installing. Rondo closes to finish the update.',
-                        _ =>
-                          '${release.sizeLabel} to download. Music stops '
-                              'while the update installs.',
+                        UpdatePhase.downloading => s.downloadingUpdate(
+                          '$percent',
+                          release.sizeLabel,
+                        ),
+                        UpdatePhase.installing => s.installingUpdate,
+                        _ => s.updateText(release.sizeLabel),
                       },
-                  style: RondoText.caption.copyWith(
-                    color: update.error == null ? p.muted : p.error,
+                  style: RondoText.body.copyWith(
+                    fontSize: 15,
                     height: 1.5,
+                    color: update.error == null ? p.muted : p.error,
                   ),
                 ),
               ),
             ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                children: [
+                  for (final note in release.notes)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 14,
+                        children: [
+                          RondoIcon(
+                            RondoIcons.check,
+                            size: 21,
+                            color: p.muted,
+                          ),
+                          Expanded(
+                            child: Text(
+                              note,
+                              style: RondoText.body.copyWith(
+                                height: 1.4,
+                                color: p.text,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
             if (update.busy)
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                 child: ProgressLine(
                   value: update.phase == UpdatePhase.downloading
                       ? update.progress
@@ -181,84 +200,101 @@ class AppUpdateSheet extends ConsumerWidget {
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
               child: switch (update.phase) {
                 UpdatePhase.downloading => SecondaryButton(
-                  label: 'Cancel download',
+                  label: s.cancelDownload,
                   expand: true,
                   onPressed: updates.cancelDownload,
                 ),
-                UpdatePhase.installing => const PrimaryButton(
-                  label: 'Installing',
+                UpdatePhase.installing => PrimaryButton(
+                  label: s.installing,
                   busy: true,
                   onPressed: null,
                 ),
-                _ => PrimaryButton(
-                  label: update.error == null ? 'Update' : 'Try again',
-                  onPressed: () => unawaited(updates.install()),
+                _ => ButtonPair(
+                  first: SecondaryButton(
+                    label: s.later,
+                    expand: true,
+                    onPressed: () {
+                      unawaited(updates.dismiss());
+                      Navigator.of(context).pop();
+                    },
+                  ),
+                  second: PrimaryButton(
+                    label: update.error == null ? s.updateNow : s.tryAgain,
+                    onPressed: () => unawaited(updates.install()),
+                  ),
                 ),
               },
             ),
-          ] else
-            const SizedBox(height: 16),
+          ],
+          const SizedBox(height: 20),
         ],
       ),
     );
   }
 }
 
-/// The updates part of Settings › About.
+/// Whether this is the newest version, on the About page.
 class AppUpdateSettings extends ConsumerWidget {
   const AppUpdateSettings({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
     final update = ref.watch(appUpdateProvider);
-    final updates = ref.read(appUpdateProvider.notifier);
     final release = update.release;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-          child: release != null
-              ? PrimaryButton(
-                  label: update.busy
-                      ? 'Updating to Rondo ${release.version}'
-                      : 'Update to Rondo ${release.version}',
-                  onPressed: () => unawaited(showAppUpdateSheet(context, ref)),
-                )
-              : SecondaryButton(
-                  label: switch (update.phase) {
-                    UpdatePhase.checking => 'Checking for updates',
-                    UpdatePhase.upToDate => 'Rondo is up to date',
-                    _ => 'Check for updates',
-                  },
-                  expand: true,
-                  onPressed: update.phase == UpdatePhase.checking
-                      ? null
-                      : () => unawaited(updates.check()),
-                ),
-        ),
-        if (release == null && update.error != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
-            child: Text(
-              update.error!,
-              textAlign: TextAlign.center,
-              style: RondoText.caption.copyWith(
-                color: AppPalette.from(context).error,
-                height: 1.5,
-              ),
+    final checking = update.phase == UpdatePhase.checking;
+    void open() => unawaited(showAppUpdateSheet(context, ref));
+    void check() => unawaited(ref.read(appUpdateProvider.notifier).check());
+    return SheetRow(
+      icon: release != null ? RondoIcons.download : RondoIcons.check,
+      label: release != null
+          ? update.busy
+                ? s.updatingTo(release.version)
+                : s.versionReady(release.version)
+          : switch (update.phase) {
+              UpdatePhase.checking => s.lookingForVersion,
+              UpdatePhase.upToDate => s.newestVersion,
+              _ => s.lookForVersion,
+            },
+      subtitle: release == null && update.error != null
+          ? s.updateCheckFailed
+          : null,
+      onTap: release != null
+          ? open
+          : checking
+          ? null
+          : check,
+      trailing: release != null
+          ? SecondaryButton(
+              label: update.busy ? s.showIt : s.updateIt,
+              height: 48,
+              onPressed: open,
+            )
+          : SecondaryButton(
+              label: s.check,
+              height: 48,
+              onPressed: checking ? null : check,
             ),
-          ),
-        SettingsSwitch(
-          title: 'Notify about new versions',
-          subtitle: 'Rondo looks for one every 15 minutes or so',
-          value: update.notify,
-          onChanged: (value) => unawaited(updates.setNotify(notify: value)),
-        ),
-      ],
+    );
+  }
+}
+
+class AppUpdateNotifySwitch extends ConsumerWidget {
+  const AppUpdateNotifySwitch({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    return SettingsSwitch(
+      title: s.tellNewVersions,
+      subtitle: s.tellNewVersionsText,
+      value: ref.watch(appUpdateProvider.select((u) => u.notify)),
+      onChanged: (on) => unawaited(
+        ref.read(appUpdateProvider.notifier).setNotify(notify: on),
+      ),
     );
   }
 }

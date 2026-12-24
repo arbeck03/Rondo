@@ -2,25 +2,21 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/lastfm/lastfm_client.dart';
 import 'package:jplayer/src/domain/providers/lastfm_account_provider.dart';
-import 'package:jplayer/src/presentation/widgets/form_modal.dart';
-import 'package:jplayer/src/presentation/widgets/labeled_text_field.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/widgets/service_sheet.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-class LastFmConnectForm extends ConsumerStatefulWidget {
-  const LastFmConnectForm({
-    this.padding = const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
-    super.key,
-  });
-
-  final EdgeInsets padding;
+class LastFmSheet extends ConsumerStatefulWidget {
+  const LastFmSheet({super.key});
 
   @override
-  ConsumerState<LastFmConnectForm> createState() => _LastFmConnectFormState();
+  ConsumerState<LastFmSheet> createState() => _LastFmSheetState();
 }
 
-class _LastFmConnectFormState extends ConsumerState<LastFmConnectForm> {
+class _LastFmSheetState extends ConsumerState<LastFmSheet> {
   late final _apiKeyController = TextEditingController(
     text: ref.read(lastFmAccountProvider).credentials?.apiKey,
   );
@@ -29,6 +25,14 @@ class _LastFmConnectFormState extends ConsumerState<LastFmConnectForm> {
   );
   String? _error;
   var _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Filled now: a sheet may close without ever having shown its fields.
+    _apiKeyController;
+    _apiSecretController;
+  }
 
   @override
   void dispose() {
@@ -81,82 +85,68 @@ class _LastFmConnectFormState extends ConsumerState<LastFmConnectForm> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.7);
-    final authorizing = ref.watch(
-      lastFmAccountProvider.select((account) => account.isAuthorizing),
-    );
-    return SafeArea(
-      top: false,
-      minimum: widget.padding,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final s = S.of(context);
+    final account = ref.watch(lastFmAccountProvider);
+    if (account.isConnected) {
+      return ServiceSheet(
+        title: 'Last.fm',
         children: [
-          const ModalFormHeader('Connect Last.fm'),
-          const SizedBox(height: 8),
-          Text(
-            authorizing
-                ? 'Allow Rondo on the Last.fm page that opened, then come back and press Done.'
-                : 'Enter the API key and shared secret of your Last.fm API account. When creating it, leave the callback URL and application homepage empty. JellyBox then opens last.fm so you can allow it to scrobble.',
-            style: TextStyle(fontSize: 14, color: muted),
-          ),
-          if (!authorizing) ...[
-            const SizedBox(height: 16),
-            LabeledTextField(
-              controller: _apiKeyController,
-              label: 'API key',
-              placeholder: 'API key',
-              autofocus: true,
-              textInputAction: TextInputAction.next,
-            ),
-            const SizedBox(height: 12),
-            LabeledTextField(
-              controller: _apiSecretController,
-              label: 'Shared secret',
-              placeholder: 'Shared secret',
-              obscureText: true,
-              textInputAction: TextInputAction.done,
-            ),
-          ],
-          if (_error case final error?)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                error,
-                style: TextStyle(fontSize: 13, color: theme.colorScheme.error),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: authorizing
-                    ? (_busy ? null : () => unawaited(_open()))
-                    : () => unawaited(
-                        launchUrl(
-                          LastFmClient.apiAccountUri,
-                          mode: LaunchMode.externalApplication,
-                        ),
-                      ),
-                style: ModalFormActions.buttonStyle(context),
-                child: Text(
-                  authorizing
-                      ? 'Open last.fm again'
-                      : 'Create an API account on last.fm',
+          ServiceFields(
+            children: [
+              ServiceOutcome(s.connectedAs(account.userName ?? '')),
+              SecondaryButton(
+                label: s.disconnect,
+                expand: true,
+                onPressed: () => unawaited(
+                  ref.read(lastFmAccountProvider.notifier).disconnect(),
                 ),
               ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          ModalFormActions(
-            submitLabel: authorizing ? 'Done' : 'Open last.fm',
-            onSubmit: () => unawaited(authorizing ? _done() : _open()),
-            busy: _busy,
+            ],
           ),
         ],
-      ),
+      );
+    }
+    final waiting = account.isAuthorizing;
+    final error = _error ?? account.error;
+    return ServiceSheet(
+      title: s.connectService('Last.fm'),
+      text: waiting ? s.lastFmAllow : s.lastFmText,
+      children: [
+        ServiceFields(
+          children: [
+            if (!waiting) ...[
+              RondoTextField(
+                label: s.apiKey,
+                controller: _apiKeyController,
+                textInputAction: TextInputAction.next,
+              ),
+              RondoPasswordField(
+                label: s.sharedSecret,
+                controller: _apiSecretController,
+                onSubmitted: (_) => unawaited(_open()),
+              ),
+              ServiceLink(
+                label: s.makeLastFmKey,
+                uri: LastFmClient.apiAccountUri,
+              ),
+            ] else
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextAction(
+                  label: s.openLastFmAgain,
+                  padding: 0,
+                  onPressed: _busy ? null : () => unawaited(_open()),
+                ),
+              ),
+            if (error != null) ServiceOutcome(error, isError: true),
+            PrimaryButton(
+              label: waiting ? s.done : s.openLastFm,
+              busy: _busy,
+              onPressed: () => unawaited(waiting ? _done() : _open()),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

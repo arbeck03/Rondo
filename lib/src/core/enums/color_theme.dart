@@ -21,24 +21,24 @@ enum ColorTheme {
 
   static const ColorTheme fallback = ColorTheme.blackIce;
 
-  /// The order of the scheme picker: Black & Ice, the other true-black
-  /// (OLED) schemes, then the rest.
+  /// The order of the picker: the nine of the design, then the other
+  /// true-black ones.
   static const List<ColorTheme> pickerOrder = [
     blackIce,
+    graphiteAmber,
+    paperCobalt,
+    deepSeaCoral,
+    inkLilac,
+    mistPlum,
+    oliveChartreuse,
+    inkVolt,
+    cloudGrape,
     blackAmber,
     blackLilac,
     blackJade,
     blackRose,
     blackVolt,
     blackBone,
-    graphiteAmber,
-    inkLilac,
-    deepSeaCoral,
-    oliveChartreuse,
-    inkVolt,
-    paperCobalt,
-    mistPlum,
-    cloudGrape,
   ];
 
   /// The upstream colour themes and the palette closest to each.

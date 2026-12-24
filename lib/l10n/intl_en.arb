@@ -4323,5 +4323,1212 @@
   "tryTheDemo": "Try the demo",
   "@tryTheDemo": {
     "description": "Try the demo"
+  },
+  "searchSettings": "Search settings",
+  "@searchSettings": {
+    "description": "Search settings"
+  },
+  "servers": "Servers",
+  "@servers": {
+    "description": "Servers"
+  },
+  "sound": "Sound",
+  "@sound": {
+    "description": "Sound"
+  },
+  "qualityAndData": "Quality and data",
+  "@qualityAndData": {
+    "description": "Quality and data"
+  },
+  "storage": "Storage",
+  "@storage": {
+    "description": "Storage"
+  },
+  "look": "Look",
+  "@look": {
+    "description": "Look"
+  },
+  "homeSection": "Home",
+  "@homeSection": {
+    "description": "Home"
+  },
+  "connections": "Connections",
+  "@connections": {
+    "description": "Connections"
+  },
+  "privacy": "Privacy",
+  "@privacy": {
+    "description": "Privacy"
+  },
+  "about": "About",
+  "@about": {
+    "description": "About"
+  },
+  "nothingInSettings": "Nothing in Settings is called “{query}”.",
+  "@nothingInSettings": {
+    "description": "Settings search found nothing.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "soundSummary": "Loudness, infinite playback, lyrics",
+  "@soundSummary": {
+    "description": "Loudness, infinite playback, lyrics"
+  },
+  "qualitySame": "{quality} everywhere",
+  "@qualitySame": {
+    "description": "A streaming quality used on Wi-Fi and mobile data.",
+    "placeholders": {
+      "quality": {
+        "type": "String"
+      }
+    }
+  },
+  "qualityHomeAway": "{wifi} on Wi-Fi, {mobile} outside",
+  "@qualityHomeAway": {
+    "description": "Two streaming qualities.",
+    "placeholders": {
+      "wifi": {
+        "type": "String"
+      },
+      "mobile": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSummary": "What shows up on Home",
+  "@homeSummary": {
+    "description": "What shows up on Home"
+  },
+  "connectionsSummary": "Octo, Lidarr, ListenBrainz and more",
+  "@connectionsSummary": {
+    "description": "Octo, Lidarr, ListenBrainz and more"
+  },
+  "privacySummary": "Every address Rondo talks to",
+  "@privacySummary": {
+    "description": "Every address Rondo talks to"
+  },
+  "versionNumber": "Version {version}",
+  "@versionNumber": {
+    "description": "Version {version}",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "atHomeAnswers": "At home, answers in {number} ms",
+  "@atHomeAnswers": {
+    "description": "At home, answers in {number} ms",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "awayAnswers": "Away from home, answers in {number} ms",
+  "@awayAnswers": {
+    "description": "Away from home, answers in {number} ms",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "atHome": "At home",
+  "@atHome": {
+    "description": "At home"
+  },
+  "awayFromHome": "Away from home",
+  "@awayFromHome": {
+    "description": "Away from home"
+  },
+  "throughTunnel": "Through the app’s own tunnel",
+  "@throughTunnel": {
+    "description": "Through the app’s own tunnel"
+  },
+  "noAnswerNow": "No answer right now",
+  "@noAnswerNow": {
+    "description": "No answer right now"
+  },
+  "evenOutVolume": "Even out the volume",
+  "@evenOutVolume": {
+    "description": "Even out the volume"
+  },
+  "off": "Off",
+  "@off": {
+    "description": "Off"
+  },
+  "evenOutNote": "Per album keeps quiet songs quiet inside an album. Uses ReplayGain from your files, on this phone only, not when casting.",
+  "@evenOutNote": {
+    "description": "Per album keeps quiet songs quiet inside an album. Uses ReplayGain from your files, on this phone only, not when casting."
+  },
+  "infinitePlaybackText": "Songs that fit, when the queue runs out",
+  "@infinitePlaybackText": {
+    "description": "Songs that fit, when the queue runs out"
+  },
+  "learnFromListening": "Learn from my listening",
+  "@learnFromListening": {
+    "description": "Learn from my listening"
+  },
+  "learnFromListeningText": "Infinite playback and the mixes follow what you play, like and skip. Worked out on this phone.",
+  "@learnFromListeningText": {
+    "description": "Infinite playback and the mixes follow what you play, like and skip. Worked out on this phone."
+  },
+  "yourTaste": "Your taste",
+  "@yourTaste": {
+    "description": "Your taste"
+  },
+  "keepScreenOn": "Keep the screen on",
+  "@keepScreenOn": {
+    "description": "Keep the screen on"
+  },
+  "never": "Never",
+  "@never": {
+    "description": "Never"
+  },
+  "whileCharging": "While charging",
+  "@whileCharging": {
+    "description": "While charging"
+  },
+  "always": "Always",
+  "@always": {
+    "description": "Always"
+  },
+  "landscapeMotion": "Motion of the landscape player",
+  "@landscapeMotion": {
+    "description": "Motion of the landscape player"
+  },
+  "motionNone": "None",
+  "@motionNone": {
+    "description": "None"
+  },
+  "motionSlow": "Slow",
+  "@motionSlow": {
+    "description": "Slow"
+  },
+  "motionMedium": "Medium",
+  "@motionMedium": {
+    "description": "Medium"
+  },
+  "motionFast": "Fast",
+  "@motionFast": {
+    "description": "Fast"
+  },
+  "lyricsSettings": "Lyrics",
+  "@lyricsSettings": {
+    "description": "Lyrics"
+  },
+  "lyricsSide": "Side",
+  "@lyricsSide": {
+    "description": "Side"
+  },
+  "sideLeft": "Left",
+  "@sideLeft": {
+    "description": "Left"
+  },
+  "sideMiddle": "Middle",
+  "@sideMiddle": {
+    "description": "Middle"
+  },
+  "sideRight": "Right",
+  "@sideRight": {
+    "description": "Right"
+  },
+  "lyricsSize": "Size",
+  "@lyricsSize": {
+    "description": "Size"
+  },
+  "lyricsOtherLines": "Blur of the other lines",
+  "@lyricsOtherLines": {
+    "description": "Blur of the other lines"
+  },
+  "blurOff": "None",
+  "@blurOff": {
+    "description": "None"
+  },
+  "blurMedium": "Medium",
+  "@blurMedium": {
+    "description": "Medium"
+  },
+  "blurHard": "Strong",
+  "@blurHard": {
+    "description": "Strong"
+  },
+  "findMissingLyrics": "Find missing lyrics",
+  "@findMissingLyrics": {
+    "description": "Find missing lyrics"
+  },
+  "asksLrclib": "Asks LRCLIB",
+  "@asksLrclib": {
+    "description": "Asks LRCLIB"
+  },
+  "wifi": "Wi-Fi",
+  "@wifi": {
+    "description": "Wi-Fi"
+  },
+  "mobileData": "Mobile data",
+  "@mobileData": {
+    "description": "Mobile data"
+  },
+  "savedSongs": "Saved songs",
+  "@savedSongs": {
+    "description": "Saved songs"
+  },
+  "qualityOriginal": "Original",
+  "@qualityOriginal": {
+    "description": "Original"
+  },
+  "qualityOriginalText": "The file as it is. FLAC takes about 400 MB an hour",
+  "@qualityOriginalText": {
+    "description": "The file as it is. FLAC takes about 400 MB an hour"
+  },
+  "qualityExcellent": "Excellent",
+  "@qualityExcellent": {
+    "description": "Excellent"
+  },
+  "qualityGreat": "Great",
+  "@qualityGreat": {
+    "description": "Great"
+  },
+  "qualityVeryGood": "Very good",
+  "@qualityVeryGood": {
+    "description": "Very good"
+  },
+  "qualityGood": "Good",
+  "@qualityGood": {
+    "description": "Good"
+  },
+  "qualityFair": "Fair",
+  "@qualityFair": {
+    "description": "Fair"
+  },
+  "qualityTight": "Tight",
+  "@qualityTight": {
+    "description": "Tight"
+  },
+  "qualityRate": "{rate} kbps, about {size} MB an hour",
+  "@qualityRate": {
+    "description": "A bit rate and what it uses.",
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "convertsOnTheFly": "Your server converts on the fly. The files themselves never change. Counts from the next song.",
+  "@convertsOnTheFly": {
+    "description": "Your server converts on the fly. The files themselves never change. Counts from the next song."
+  },
+  "convertsBeforeSaving": "Your server converts before saving. Counts for what you save from now on.",
+  "@convertsBeforeSaving": {
+    "description": "Your server converts before saving. Counts for what you save from now on."
+  },
+  "nextSongsReady": "Get the next songs ready",
+  "@nextSongsReady": {
+    "description": "Get the next songs ready"
+  },
+  "nextSongsReadyText": "{number} minutes ahead, so gaps in signal don’t matter",
+  "@nextSongsReadyText": {
+    "description": "{number} minutes ahead, so gaps in signal don’t matter",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "howFarAhead": "How far ahead",
+  "@howFarAhead": {
+    "description": "How far ahead"
+  },
+  "minutesLong": "{number} minutes",
+  "@minutesLong": {
+    "description": "{number} minutes",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "showQualityOnPlayer": "Show the quality on the player",
+  "@showQualityOnPlayer": {
+    "description": "Show the quality on the player"
+  },
+  "savedPlaylistsOnMobile": "Keep saved playlists up to date on mobile data",
+  "@savedPlaylistsOnMobile": {
+    "description": "Keep saved playlists up to date on mobile data"
+  },
+  "savedPlaylistsOnMobileText": "Otherwise only on Wi-Fi",
+  "@savedPlaylistsOnMobileText": {
+    "description": "Otherwise only on Wi-Fi"
+  },
+  "offlineSwitchOnHome": "Offline switch on Home",
+  "@offlineSwitchOnHome": {
+    "description": "Offline switch on Home"
+  },
+  "offlineSwitchOnHomeText": "Plays only what’s on this phone while it is on",
+  "@offlineSwitchOnHomeText": {
+    "description": "Plays only what’s on this phone while it is on"
+  },
+  "lookForNewMusic": "Look for new music",
+  "@lookForNewMusic": {
+    "description": "Look for new music"
+  },
+  "everyMinute": "Every minute",
+  "@everyMinute": {
+    "description": "Every minute"
+  },
+  "everyMinutes": "Every {number} minutes",
+  "@everyMinutes": {
+    "description": "Every {number} minutes",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "refreshNow": "Refresh now",
+  "@refreshNow": {
+    "description": "Refresh now"
+  },
+  "homeRefreshed": "Home is up to date",
+  "@homeRefreshed": {
+    "description": "Home is up to date"
+  },
+  "savedByYou": "Saved by you",
+  "@savedByYou": {
+    "description": "Saved by you"
+  },
+  "recentListening": "Recent listening",
+  "@recentListening": {
+    "description": "Recent listening"
+  },
+  "covers": "Covers",
+  "@covers": {
+    "description": "Covers"
+  },
+  "keepNothing": "Keep nothing",
+  "@keepNothing": {
+    "description": "Keep nothing"
+  },
+  "upToSize": "Up to {size}",
+  "@upToSize": {
+    "description": "Up to {size}",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clearRecentListening": "Clear recent listening",
+  "@clearRecentListening": {
+    "description": "Clear recent listening"
+  },
+  "savedAlbumsStay": "Saved albums stay",
+  "@savedAlbumsStay": {
+    "description": "Saved albums stay"
+  },
+  "clearRecentQuestion": "Clear recent listening?",
+  "@clearRecentQuestion": {
+    "description": "Clear recent listening?"
+  },
+  "clearRecentTextNone": "Frees {size}.",
+  "@clearRecentTextNone": {
+    "description": "Frees {size}.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "clearCovers": "Clear covers",
+  "@clearCovers": {
+    "description": "Clear covers"
+  },
+  "coversLoadAgain": "They load again as you browse",
+  "@coversLoadAgain": {
+    "description": "They load again as you browse"
+  },
+  "clearCoversQuestion": "Clear the covers?",
+  "@clearCoversQuestion": {
+    "description": "Clear the covers?"
+  },
+  "recentCleared": "Recent listening is cleared",
+  "@recentCleared": {
+    "description": "Recent listening is cleared"
+  },
+  "coversCleared": "The covers are cleared",
+  "@coversCleared": {
+    "description": "The covers are cleared"
+  },
+  "whatIsKept": "What is kept",
+  "@whatIsKept": {
+    "description": "What is kept"
+  },
+  "letters": "Letters",
+  "@letters": {
+    "description": "Letters"
+  },
+  "launcherIcon": "Launcher icon",
+  "@launcherIcon": {
+    "description": "Launcher icon"
+  },
+  "likeTheColours": "Like the colours",
+  "@likeTheColours": {
+    "description": "Like the colours"
+  },
+  "launcherIconNote": "Changes after you leave the app.",
+  "@launcherIconNote": {
+    "description": "Changes after you leave the app."
+  },
+  "letCoversMove": "Let covers move",
+  "@letCoversMove": {
+    "description": "Let covers move"
+  },
+  "onWifiOnly": "On Wi-Fi only",
+  "@onWifiOnly": {
+    "description": "On Wi-Fi only"
+  },
+  "startOn": "Start on",
+  "@startOn": {
+    "description": "Start on"
+  },
+  "libraryOpensOn": "Library opens on",
+  "@libraryOpensOn": {
+    "description": "Library opens on"
+  },
+  "lettersBesideLists": "Letters beside sorted lists",
+  "@lettersBesideLists": {
+    "description": "Letters beside sorted lists"
+  },
+  "coloursFromCover": "Colours from the cover of what plays",
+  "@coloursFromCover": {
+    "description": "Colours from the cover of what plays"
+  },
+  "glowAroundPlaying": "Glow around what plays",
+  "@glowAroundPlaying": {
+    "description": "Glow around what plays"
+  },
+  "showMyRatings": "Show my star ratings",
+  "@showMyRatings": {
+    "description": "Show my star ratings"
+  },
+  "tintAlbums": "Tint album pages with their cover",
+  "@tintAlbums": {
+    "description": "Tint album pages with their cover"
+  },
+  "serversNote": "Rondo tries the home address first and switches by itself when you go out.",
+  "@serversNote": {
+    "description": "Rondo tries the home address first and switches by itself when you go out."
+  },
+  "inUseNow": "{where}, in use now",
+  "@inUseNow": {
+    "description": "{where}, in use now",
+    "placeholders": {
+      "where": {
+        "type": "String"
+      }
+    }
+  },
+  "changeHomeAddress": "Change the home address",
+  "@changeHomeAddress": {
+    "description": "Change the home address"
+  },
+  "changeAwayAddress": "Change the away address",
+  "@changeAwayAddress": {
+    "description": "Change the away address"
+  },
+  "addAwayAddress": "Add an address for away",
+  "@addAwayAddress": {
+    "description": "Add an address for away"
+  },
+  "wantsPassword": "It wants your password again",
+  "@wantsPassword": {
+    "description": "It wants your password again"
+  },
+  "addAServer": "Add a server",
+  "@addAServer": {
+    "description": "Add a server"
+  },
+  "logOutEverywhere": "Log out of every server",
+  "@logOutEverywhere": {
+    "description": "Log out of every server"
+  },
+  "optionsForServer": "Options for {name}",
+  "@optionsForServer": {
+    "description": "Options for {name}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "switchToServer": "Switch to it",
+  "@switchToServer": {
+    "description": "Switch to it"
+  },
+  "logOutOf": "Log out of {name}?",
+  "@logOutOf": {
+    "description": "Log out of {name}?",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingOnServerChanges": "Nothing on the server changes.",
+  "@nothingOnServerChanges": {
+    "description": "Nothing on the server changes."
+  },
+  "homeAddress": "Home address",
+  "@homeAddress": {
+    "description": "Home address"
+  },
+  "homeAddressText": "The main address of this server. Change it when the server moved; you stay signed in.",
+  "@homeAddressText": {
+    "description": "The main address of this server. Change it when the server moved; you stay signed in."
+  },
+  "awayText": "A second way to the same server: Tailscale, WireGuard or a public address.",
+  "@awayText": {
+    "description": "A second way to the same server: Tailscale, WireGuard or a public address."
+  },
+  "addressSilent": "That address did not answer.",
+  "@addressSilent": {
+    "description": "That address did not answer."
+  },
+  "addressEmpty": "Type the address of the server.",
+  "@addressEmpty": {
+    "description": "Type the address of the server."
+  },
+  "addressOther": "That address answers as a different server.",
+  "@addressOther": {
+    "description": "That address answers as a different server."
+  },
+  "reachedIt": "Reached it. Same library, {number} ms.",
+  "@reachedIt": {
+    "description": "Reached it. Same library, {number} ms.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "loudPerSong": "Per song",
+  "@loudPerSong": {
+    "description": "Loudness mode in Settings."
+  },
+  "loudPerAlbum": "Per album",
+  "@loudPerAlbum": {
+    "description": "Loudness mode in Settings."
+  },
+  "logOutKeepSongs": "Log out, but keep saved songs",
+  "@logOutKeepSongs": {
+    "description": "Log out, but keep saved songs"
+  },
+  "logOutEverywhereQuestion": "Log out of every server?",
+  "@logOutEverywhereQuestion": {
+    "description": "Log out of every server?"
+  },
+  "logOutQuestion": "Log out?",
+  "@logOutQuestion": {
+    "description": "Log out?"
+  },
+  "logOutEverywhereText": "Your settings go back to how they came. Saved songs stay on this phone for when you sign in again. Nothing on the server changes.",
+  "@logOutEverywhereText": {
+    "description": "Your settings go back to how they came. Saved songs stay on this phone for when you sign in again. Nothing on the server changes."
+  },
+  "clearRecentText": "Frees {size}. The {count, plural, =1{song} other{{count} songs}} you saved stay where they are.",
+  "@clearRecentText": {
+    "description": "Frees {size}. The {count, plural, =1{song} other{{count} songs}} you saved stay where they are.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "leavesThisPhone": "{count, plural, =1{1 song saved from it ({size}) leaves this phone.} other{{count} songs saved from it ({size}) leave this phone.}} Nothing on the server changes.",
+  "@leavesThisPhone": {
+    "description": "{count, plural, =1{1 song saved from it ({size}) leaves this phone.} other{{count} songs saved from it ({size}) leave this phone.}} Nothing on the server changes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "onThisPhoneSize": "{size} on this phone",
+  "@onThisPhoneSize": {
+    "description": "What Rondo keeps on the phone.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSettingsBrowse": "Library",
+  "@homeSettingsBrowse": {
+    "description": "Library"
+  },
+  "lookSummary": "{colours}, {font}",
+  "@lookSummary": {
+    "description": "The chosen colours and font.",
+    "placeholders": {
+      "colours": {
+        "type": "String"
+      },
+      "font": {
+        "type": "String"
+      }
+    }
+  },
+  "clearSearch": "Clear search",
+  "@clearSearch": {
+    "description": "Clear search"
+  },
+  "serverDetails": "{user}, {type}",
+  "@serverDetails": {
+    "description": "Who is signed in, and what the server is.",
+    "placeholders": {
+      "user": {
+        "type": "String"
+      },
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "connectionsNote": "All optional. Rondo works fully without any of them.",
+  "@connectionsNote": {
+    "description": "All optional. Rondo works fully without any of them."
+  },
+  "connect": "Connect",
+  "@connect": {
+    "description": "Connect"
+  },
+  "manage": "Manage",
+  "@manage": {
+    "description": "Manage"
+  },
+  "disconnect": "Disconnect",
+  "@disconnect": {
+    "description": "Disconnect"
+  },
+  "connectService": "Connect {name}",
+  "@connectService": {
+    "description": "Connect {name}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "connectedAs": "Connected as {name}",
+  "@connectedAs": {
+    "description": "Connected as {name}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "connected": "Connected",
+  "@connected": {
+    "description": "Connected"
+  },
+  "connectedOnTheWay": "Connected, {count} on the way",
+  "@connectedOnTheWay": {
+    "description": "Lidarr is connected and getting albums.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playsWhatYouDontOwn": "Plays what you don’t own",
+  "@playsWhatYouDontOwn": {
+    "description": "Plays what you don’t own"
+  },
+  "countsWhatYouPlay": "Counts what you play",
+  "@countsWhatYouPlay": {
+    "description": "Counts what you play"
+  },
+  "findsAlbumsYouWant": "Finds albums you ask for",
+  "@findsAlbumsYouWant": {
+    "description": "Finds albums you ask for"
+  },
+  "picturesOfArtists": "Pictures of artists",
+  "@picturesOfArtists": {
+    "description": "Pictures of artists"
+  },
+  "yourOwnKey": "Uses your own key",
+  "@yourOwnKey": {
+    "description": "Uses your own key"
+  },
+  "needsAttention": "Needs you to sign in again",
+  "@needsAttention": {
+    "description": "Needs you to sign in again"
+  },
+  "lookBeyond": "Look beyond my library",
+  "@lookBeyond": {
+    "description": "Look beyond my library"
+  },
+  "lookBeyondText": "Searches Deezer for music you don’t own",
+  "@lookBeyondText": {
+    "description": "Searches Deezer for music you don’t own"
+  },
+  "playPreviews": "Play 30-second previews",
+  "@playPreviews": {
+    "description": "Play 30-second previews"
+  },
+  "streamsFromDeezer": "Streams from Deezer",
+  "@streamsFromDeezer": {
+    "description": "Streams from Deezer"
+  },
+  "octoText": "Streams songs that aren’t in your library. Favourite one and Octo saves it to your server.",
+  "@octoText": {
+    "description": "Streams songs that aren’t in your library. Favourite one and Octo saves it to your server."
+  },
+  "useOcto": "Use Octo",
+  "@useOcto": {
+    "description": "Use Octo"
+  },
+  "saveAndTest": "Save and test",
+  "@saveAndTest": {
+    "description": "Save and test"
+  },
+  "lidarrText": "Lidarr finds albums you ask for and puts them on your server. Sign in like you do on its own page.",
+  "@lidarrText": {
+    "description": "Lidarr finds albums you ask for and puts them on your server. Sign in like you do on its own page."
+  },
+  "lidarrKeyText": "The API key is under Settings, General in Lidarr.",
+  "@lidarrKeyText": {
+    "description": "The API key is under Settings, General in Lidarr."
+  },
+  "nameAndPassword": "Name and password",
+  "@nameAndPassword": {
+    "description": "Name and password"
+  },
+  "apiKey": "API key",
+  "@apiKey": {
+    "description": "API key"
+  },
+  "lidarrKeepsKey": "Rondo keeps only the API key, never your password.",
+  "@lidarrKeepsKey": {
+    "description": "Rondo keeps only the API key, never your password."
+  },
+  "lidarrFolder": "Folder",
+  "@lidarrFolder": {
+    "description": "Folder"
+  },
+  "lidarrQuality": "Quality profile",
+  "@lidarrQuality": {
+    "description": "Quality profile"
+  },
+  "lidarrMetadata": "Metadata profile",
+  "@lidarrMetadata": {
+    "description": "Metadata profile"
+  },
+  "lidarrSearchNow": "Look for new requests right away",
+  "@lidarrSearchNow": {
+    "description": "Look for new requests right away"
+  },
+  "lidarrShowGet": "Show “Get this album”",
+  "@lidarrShowGet": {
+    "description": "Show “Get this album”"
+  },
+  "lidarrReading": "Reading Lidarr’s settings",
+  "@lidarrReading": {
+    "description": "Reading Lidarr’s settings"
+  },
+  "lidarrReadFailed": "Lidarr’s settings can’t be read right now.",
+  "@lidarrReadFailed": {
+    "description": "Lidarr’s settings can’t be read right now."
+  },
+  "listenBrainzText": "Counts what you play and picks music for you. Paste the user token from your ListenBrainz settings.",
+  "@listenBrainzText": {
+    "description": "Counts what you play and picks music for you. Paste the user token from your ListenBrainz settings."
+  },
+  "userToken": "User token",
+  "@userToken": {
+    "description": "User token"
+  },
+  "apiAddress": "API address",
+  "@apiAddress": {
+    "description": "API address"
+  },
+  "getToken": "Get your token on listenbrainz.org",
+  "@getToken": {
+    "description": "Get your token on listenbrainz.org"
+  },
+  "listeningStats": "Listening stats",
+  "@listeningStats": {
+    "description": "Listening stats"
+  },
+  "listeningStatsText": "Top artists, albums and songs",
+  "@listeningStatsText": {
+    "description": "Top artists, albums and songs"
+  },
+  "lastFmText": "Needs an API key and shared secret of your own. Leave the callback address and homepage empty when you make them. Rondo then opens last.fm so you can allow it to count what you play.",
+  "@lastFmText": {
+    "description": "Needs an API key and shared secret of your own. Leave the callback address and homepage empty when you make them. Rondo then opens last.fm so you can allow it to count what you play."
+  },
+  "lastFmAllow": "Allow Rondo on the page that opened, then come back and tap Done.",
+  "@lastFmAllow": {
+    "description": "Allow Rondo on the page that opened, then come back and tap Done."
+  },
+  "sharedSecret": "Shared secret",
+  "@sharedSecret": {
+    "description": "Shared secret"
+  },
+  "openLastFm": "Open last.fm",
+  "@openLastFm": {
+    "description": "Open last.fm"
+  },
+  "openLastFmAgain": "Open last.fm again",
+  "@openLastFmAgain": {
+    "description": "Open last.fm again"
+  },
+  "makeLastFmKey": "Make an API key on last.fm",
+  "@makeLastFmKey": {
+    "description": "Make an API key on last.fm"
+  },
+  "fanartText": "Shows a picture behind artists. Needs your own project key from fanart.tv. A personal key is optional and shows new pictures sooner.",
+  "@fanartText": {
+    "description": "Shows a picture behind artists. Needs your own project key from fanart.tv. A personal key is optional and shows new pictures sooner."
+  },
+  "showArtistPictures": "Show pictures behind artists",
+  "@showArtistPictures": {
+    "description": "Show pictures behind artists"
+  },
+  "projectKey": "Project API key",
+  "@projectKey": {
+    "description": "Project API key"
+  },
+  "personalKey": "Personal key",
+  "@personalKey": {
+    "description": "Personal key"
+  },
+  "getFanartKeys": "Get keys on fanart.tv",
+  "@getFanartKeys": {
+    "description": "Get keys on fanart.tv"
+  },
+  "removeKeys": "Remove keys",
+  "@removeKeys": {
+    "description": "Remove keys"
+  },
+  "whoRondoTalksTo": "Who Rondo talks to",
+  "@whoRondoTalksTo": {
+    "description": "Who Rondo talks to"
+  },
+  "fullListNote": "No analytics, no crash reports, no account. This is the full list.",
+  "@fullListNote": {
+    "description": "No analytics, no crash reports, no account. This is the full list."
+  },
+  "yourServer": "Your server",
+  "@yourServer": {
+    "description": "Your server"
+  },
+  "yourOcto": "Your Octo",
+  "@yourOcto": {
+    "description": "Your Octo"
+  },
+  "yourLidarr": "Your Lidarr",
+  "@yourLidarr": {
+    "description": "Your Lidarr"
+  },
+  "rondoDownloads": "Rondo downloads",
+  "@rondoDownloads": {
+    "description": "Rondo downloads"
+  },
+  "talkPlays": "What you play",
+  "@talkPlays": {
+    "description": "What you play"
+  },
+  "talkSearch": "What you search for",
+  "@talkSearch": {
+    "description": "What you search for"
+  },
+  "talkLyrics": "Title and artist, for lyrics",
+  "@talkLyrics": {
+    "description": "Title and artist, for lyrics"
+  },
+  "talkOcto": "Songs you play but don’t own",
+  "@talkOcto": {
+    "description": "Songs you play but don’t own"
+  },
+  "talkLidarr": "Albums you ask for",
+  "@talkLidarr": {
+    "description": "Albums you ask for"
+  },
+  "talkMatches": "Matches albums for Lidarr",
+  "@talkMatches": {
+    "description": "Matches albums for Lidarr"
+  },
+  "talkCovers": "Covers of music you don’t own",
+  "@talkCovers": {
+    "description": "Covers of music you don’t own"
+  },
+  "talkPreviews": "30-second previews",
+  "@talkPreviews": {
+    "description": "30-second previews"
+  },
+  "talkMoving": "Moving covers",
+  "@talkMoving": {
+    "description": "Moving covers"
+  },
+  "talkPictures": "Pictures of artists",
+  "@talkPictures": {
+    "description": "Pictures of artists"
+  },
+  "talkVersion": "Looks for a new version",
+  "@talkVersion": {
+    "description": "Looks for a new version"
+  },
+  "talkOff": "{what}, off",
+  "@talkOff": {
+    "description": "A service that is switched off.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "talkNotConnected": "{what}, not connected",
+  "@talkNotConnected": {
+    "description": "A service without an account.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "neverTalked": "never",
+  "@neverTalked": {
+    "description": "Rondo never spoke to this address."
+  },
+  "privacyNearby": "Speakers and TVs on your own network are asked for their name while you look for them, and get the address of the song while you play on them. The demo server (demo.navidrome.org) only hears from you when you try it. Links open in your browser, such as www.navidrome.org and musicbrainz.org.",
+  "@privacyNearby": {
+    "description": "Speakers and TVs on your own network are asked for their name while you look for them, and get the address of the song while you play on them. The demo server (demo.navidrome.org) only hears from you when you try it. Links open in your browser, such as www.navidrome.org and musicbrainz.org."
+  },
+  "privacyOnPhone": "The times are kept on this phone only.",
+  "@privacyOnPhone": {
+    "description": "The times are kept on this phone only."
+  },
+  "cutEverything": "Cut everything but my server",
+  "@cutEverything": {
+    "description": "Cut everything but my server"
+  },
+  "cutQuestion": "Cut everything but your server?",
+  "@cutQuestion": {
+    "description": "Cut everything but your server?"
+  },
+  "cutText": "Search beyond your library, previews, lyrics from LRCLIB, Octo, Lidarr, counting on ListenBrainz and Last.fm, artist pictures, moving covers and looking for new versions all stop. Nothing you connected is forgotten.",
+  "@cutText": {
+    "description": "Search beyond your library, previews, lyrics from LRCLIB, Octo, Lidarr, counting on ListenBrainz and Last.fm, artist pictures, moving covers and looking for new versions all stop. Nothing you connected is forgotten."
+  },
+  "cutConfirm": "Cut it",
+  "@cutConfirm": {
+    "description": "Cut it"
+  },
+  "everythingCut": "Only your server hears from Rondo",
+  "@everythingCut": {
+    "description": "Only your server hears from Rondo"
+  },
+  "switchBackOn": "Switch it back on",
+  "@switchBackOn": {
+    "description": "Switch it back on"
+  },
+  "yourMusic": "Your music",
+  "@yourMusic": {
+    "description": "Your music"
+  },
+  "librariesOnServer": "Libraries on this server",
+  "@librariesOnServer": {
+    "description": "Libraries on this server"
+  },
+  "offline": "Offline",
+  "@offline": {
+    "description": "Offline"
+  },
+  "playOnlySaved": "Play only what’s on this phone",
+  "@playOnlySaved": {
+    "description": "Play only what’s on this phone"
+  },
+  "signInAgain": "Sign in again",
+  "@signInAgain": {
+    "description": "Sign in again"
+  },
+  "serverAnswers": "{type}, {address}, answers in {number} ms",
+  "@serverAnswers": {
+    "description": "A server in the switcher.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "address": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "serverAt": "{type}, {address}",
+  "@serverAt": {
+    "description": "A server in the switcher.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "newestVersion": "You have the newest version",
+  "@newestVersion": {
+    "description": "You have the newest version"
+  },
+  "lookingForVersion": "Looking for a new version",
+  "@lookingForVersion": {
+    "description": "Looking for a new version"
+  },
+  "lookForVersion": "Look for a new version",
+  "@lookForVersion": {
+    "description": "Look for a new version"
+  },
+  "check": "Check",
+  "@check": {
+    "description": "Check"
+  },
+  "versionReady": "Rondo {version} is ready",
+  "@versionReady": {
+    "description": "Rondo {version} is ready",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updatingTo": "Updating to Rondo {version}",
+  "@updatingTo": {
+    "description": "Updating to Rondo {version}",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "whatChanged": "What changed in each version",
+  "@whatChanged": {
+    "description": "What changed in each version"
+  },
+  "sourceCode": "Source code",
+  "@sourceCode": {
+    "description": "Source code"
+  },
+  "forkOf": "A fork of JellyBox Player, AGPL-3.0",
+  "@forkOf": {
+    "description": "A fork of JellyBox Player, AGPL-3.0"
+  },
+  "licences": "Licences",
+  "@licences": {
+    "description": "Licences"
+  },
+  "tellNewVersions": "Tell me about new versions",
+  "@tellNewVersions": {
+    "description": "Tell me about new versions"
+  },
+  "tellNewVersionsText": "Looks for one every 15 minutes or so",
+  "@tellNewVersionsText": {
+    "description": "Looks for one every 15 minutes or so"
+  },
+  "versionBuild": "{version}, build {build}",
+  "@versionBuild": {
+    "description": "{version}, build {build}",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      }
+    }
+  },
+  "updateText": "{size}. Installs over this version and keeps your downloads, servers and queue. The music stops while it installs.",
+  "@updateText": {
+    "description": "{size}. Installs over this version and keeps your downloads, servers and queue. The music stops while it installs.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadingUpdate": "Downloading, {percent} % of {size}",
+  "@downloadingUpdate": {
+    "description": "Downloading, {percent} % of {size}",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "installingUpdate": "Installing. Rondo closes to finish the update.",
+  "@installingUpdate": {
+    "description": "Installing. Rondo closes to finish the update."
+  },
+  "updateNow": "Update now",
+  "@updateNow": {
+    "description": "Update now"
+  },
+  "later": "Later",
+  "@later": {
+    "description": "Later"
+  },
+  "cancelDownload": "Cancel the download",
+  "@cancelDownload": {
+    "description": "Cancel the download"
+  },
+  "installing": "Installing",
+  "@installing": {
+    "description": "Installing"
+  },
+  "showIt": "Show",
+  "@showIt": {
+    "description": "Show"
+  },
+  "updateIt": "Update",
+  "@updateIt": {
+    "description": "Update"
+  },
+  "downloadingVersion": "Downloading Rondo {version}",
+  "@downloadingVersion": {
+    "description": "Downloading Rondo {version}",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "gotIt": "Got it",
+  "@gotIt": {
+    "description": "Got it"
+  },
+  "updateCheckFailed": "Could not look for a new version. Try again later.",
+  "@updateCheckFailed": {
+    "description": "Could not look for a new version. Try again later."
   }
 }

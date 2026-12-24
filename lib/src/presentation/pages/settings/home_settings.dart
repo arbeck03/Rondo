@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
 
 class HomeSettings extends ConsumerWidget {
@@ -31,10 +32,10 @@ class HomeSettings extends ConsumerWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: 4,
     children: [
-      const SettingsGroupHeader('Show on Home'),
+      const GroupLabel('Show on Home'),
       for (final (setting, label) in _rows)
         SettingCheckbox(setting: setting, label: label, inverted: true),
-      const SettingsGroupHeader('Recent releases'),
+      const GroupLabel('Recent releases'),
       const SettingNote(
         'Albums ordered by release year, so new music stays visible '
         'when older albums are added to the library.',
@@ -43,7 +44,7 @@ class HomeSettings extends ConsumerWidget {
         setting: AppSetting.recentReleasesTinted,
         label: 'Colour cards from cover art',
       ),
-      const SettingsGroupHeader('Pins'),
+      const GroupLabel('Pins'),
       const SettingCheckbox(
         setting: AppSetting.pinsEnabled,
         label: 'Enable pins',

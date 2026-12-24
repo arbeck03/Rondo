@@ -1,89 +1,14 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/presentation/design/design.dart';
-import 'package:jplayer/src/config/routes.dart';
-import 'package:jplayer/src/data/backend/server_type.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/services/server_data_cleaner.dart';
 import 'package:jplayer/src/data/storages/account_store.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/queue_cache_page.dart';
-import 'package:jplayer/src/presentation/utils/server_logo.dart';
-import 'package:jplayer/src/presentation/widgets/form_modal.dart';
-import 'package:jplayer/src/providers/accounts_provider.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
-import 'package:jplayer/src/providers/current_server_id_provider.dart';
-
-Future<void> showServerSwitcher(BuildContext context) => showFormModal<void>(
-  context,
-  builder: (context) =>
-      const ServerAccountList(removable: false, inSheet: true),
-);
-
-class ServerAccountList extends ConsumerWidget {
-  const ServerAccountList({
-    this.removable = true,
-    this.inSheet = false,
-    this.showAdd = true,
-    this.onSelect,
-    super.key,
-  });
-
-  final bool removable;
-  final bool inSheet;
-  final bool showAdd;
-  final ValueChanged<ServerAccount>? onSelect;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final accounts = ref.watch(accountsProvider);
-    final activeId = ref.watch(currentServerIdProvider);
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 2,
-      children: [
-        for (final account in accounts)
-          _AccountRow(
-            account: account,
-            active: account.serverId == activeId,
-            onSelect: () => _select(context, ref, account),
-            onRemove: removable
-                ? () => confirmRemoveAccount(context, ref, account)
-                : null,
-          ),
-        if (showAdd)
-          TextButton.icon(
-            onPressed: () => _add(context),
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-            icon: const Icon(Icons.add),
-            label: const Text('Add server'),
-          ),
-      ],
-    );
-  }
-
-  void _add(BuildContext context) {
-    final router = GoRouter.of(context);
-    if (inSheet) Navigator.of(context).pop();
-    unawaited(router.push(Routes.addServer.path));
-  }
-
-  void _select(BuildContext context, WidgetRef ref, ServerAccount account) {
-    final select = onSelect;
-    if (select != null) return select(account);
-    final auth = ref.read(authProvider.notifier);
-    if (inSheet) Navigator.of(context).pop();
-    unawaited(auth.switchTo(account.serverId));
-  }
-}
+import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/providers/server_addresses_provider.dart';
 
 Future<void> confirmRemoveAccount(
   BuildContext context,
@@ -93,112 +18,103 @@ Future<void> confirmRemoveAccount(
   final auth = ref.read(authProvider.notifier);
   final summary = await ServerDataCleaner(account.serverId).downloads();
   if (!context.mounted) return;
+  final s = S.of(context);
   final confirmed = await showConfirmDialog(
     context,
-    title: 'Log out of ${account.displayName}?',
+    title: s.logOutOf(account.displayName),
     message: summary.songs == 0
-        ? 'Nothing on the server changes.'
-        : '${summary.songs} ${summary.songs == 1 ? 'song' : 'songs'} saved '
-              'from it (${QueueCachePage.formatBytes(summary.bytes)}) '
-              '${summary.songs == 1 ? 'leaves' : 'leave'} this phone. '
-              'Nothing on the server changes.',
-    cancelLabel: 'Stay',
-    confirmLabel: 'Log out',
+        ? s.nothingOnServerChanges
+        : s.leavesThisPhone(
+            summary.songs,
+            QueueCachePage.formatBytes(summary.bytes),
+          ),
+    cancelLabel: s.stay,
+    confirmLabel: s.logout,
     destructive: true,
   );
   if (confirmed) await auth.removeAccount(account.serverId);
 }
 
-class _AccountRow extends StatelessWidget {
-  const _AccountRow({
+/// A server you are signed in to: which one, what it is, and how it answers
+/// when it is the one in use.
+class ServerAccountRow extends ConsumerWidget {
+  const ServerAccountRow({
     required this.account,
     required this.active,
-    required this.onSelect,
-    this.onRemove,
+    required this.onTap,
+    this.horizontalPadding = 20,
+    super.key,
   });
 
   final ServerAccount account;
   final bool active;
-  final VoidCallback onSelect;
-  final VoidCallback? onRemove;
+  final VoidCallback onTap;
+  final double horizontalPadding;
+
+  String _details(S s, WidgetRef ref) {
+    final type = account.productName ?? account.serverType.label;
+    if (account.needsReauth) return s.signInAgain;
+    if (!active) return type;
+    final addresses = ref.watch(serverAddressesProvider);
+    final connection = ref.watch(serverConnectionProvider);
+    if (connection == ServerConnection.offline) {
+      return '$type, ${s.noAnswerNow}';
+    }
+    final url = connection == ServerConnection.remote
+        ? addresses?.remote
+        : addresses?.home;
+    final host = Uri.tryParse(url ?? '')?.host ?? '';
+    if (host.isEmpty) return type;
+    final took = ref.watch(serverAnswerTimeProvider)?.inMilliseconds;
+    return took == null
+        ? s.serverAt(type, host)
+        : s.serverAnswers(type, host, took);
+  }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurface.withValues(alpha: 0.7);
-    final details = [
-      ?account.userName,
-      account.serverType.label,
-    ].join(' · ');
-
-    return InkWell(
-      mouseCursor: WidgetStateMouseCursor.clickable,
-      onTap: active ? null : onSelect,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Row(
-          spacing: 12,
-          children: [
-            ServerLogo(account: account, size: 20),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    account.displayName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: active ? FontWeight.w600 : null,
-                    ),
-                  ),
-                  Text(
-                    account.needsReauth ? 'Sign in again' : details,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: account.needsReauth
-                          ? theme.colorScheme.error
-                          : muted,
-                    ),
-                  ),
-                ],
-              ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = AppPalette.from(context);
+    final asks = account.needsReauth;
+    return Semantics(
+      selected: active,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 70),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: horizontalPadding,
+              vertical: 8,
             ),
-            if (active) const Icon(Icons.check, size: 16),
-            if (onRemove case final remove?)
-              IconButton(
-                onPressed: remove,
-                tooltip: 'Log out of this server',
-                visualDensity: VisualDensity.compact,
-                iconSize: 18,
-                icon: Icon(Icons.logout, color: muted),
-              ),
-          ],
+            child: Row(
+              spacing: 14,
+              children: [
+                SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Center(
+                    child: RondoIcon(
+                      asks ? RondoIcons.warning : RondoIcons.server,
+                      size: 21,
+                      color: asks ? p.error : p.text,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: TitleLines(
+                    title: account.displayName,
+                    subtitle: _details(S.of(context), ref),
+                    titleLines: 2,
+                    subtitleLines: 2,
+                  ),
+                ),
+                if (active)
+                  RondoIcon(RondoIcons.check, size: 22, color: p.accent),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
-}
-
-class ServerLogo extends StatelessWidget {
-  const ServerLogo({required this.account, this.size = 18, super.key});
-
-  final ServerAccount account;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => ServerLogoPicture(
-    asset: serverLogoAsset(
-      account.serverType,
-      productName:
-          account.productName ??
-          (account.serverType == ServerType.subsonic
-              ? account.serverName
-              : null),
-    ),
-    size: size,
-  );
 }

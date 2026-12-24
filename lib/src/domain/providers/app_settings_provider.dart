@@ -114,7 +114,16 @@ enum AppSetting {
   listenBrainzUser('listenbrainz_user', defaultValue: ''),
   listenBrainzApiUrl('listenbrainz_api_url', defaultValue: ''),
   lastFmUser('lastfm_user', defaultValue: ''),
-  linkSync('link_sync', defaultValue: true);
+  linkSync('link_sync', defaultValue: true),
+
+  /// The codec and bit rate under the player's line.
+  playerQuality('player_quality', defaultValue: true),
+
+  /// "Cut everything but my server": what was switched on comes back with it.
+  onlyMyServer('only_my_server'),
+
+  /// The launcher icon of a colour theme; empty follows the chosen colours.
+  launcherIcon('launcher_icon', defaultValue: '');
 
   const AppSetting(this.key, {this.defaultValue = false, this.syncs = false});
 
@@ -133,8 +142,36 @@ final appSettingsProvider =
 final ProviderFamily<bool, AppSetting> settingProvider =
     Provider.family<bool, AppSetting>(
       (ref, setting) =>
+          !(outsideSettings.contains(setting) &&
+              ref.watch(onlyMyServerProvider)) &&
           _asBool(ref.watch(appSettingsProvider)[setting], setting),
     );
+
+/// Only the music server is spoken to; the services below stay as they were
+/// set, but count as off.
+final onlyMyServerProvider = Provider<bool>(
+  (ref) => _asBool(
+    ref.watch(appSettingsProvider)[AppSetting.onlyMyServer],
+    AppSetting.onlyMyServer,
+  ),
+);
+
+/// Switches for things that need an outside service.
+const outsideSettings = {
+  AppSetting.lrclibLyrics,
+  AppSetting.fanartArtistBackgrounds,
+  AppSetting.catalogDiscovery,
+  AppSetting.catalogPreviews,
+};
+
+/// The theme whose launcher icon is used.
+final launcherIconProvider = Provider<ColorTheme>((ref) {
+  final chosen = _asString(
+    ref.watch(appSettingsProvider)[AppSetting.launcherIcon],
+    AppSetting.launcherIcon,
+  );
+  return ColorTheme.values.asNameMap()[chosen] ?? ref.watch(colorThemeProvider);
+});
 
 final manualOfflineProvider = Provider<bool>(
   (ref) =>
@@ -269,6 +306,7 @@ final pinLongevityProvider = Provider<PinLongevity>(
 );
 
 final animatedCoversProvider = Provider<AnimatedCovers>((ref) {
+  if (ref.watch(onlyMyServerProvider)) return AnimatedCovers.never;
   final raw = ref.watch(appSettingsProvider)[AppSetting.animatedCovers];
   if (raw is bool) return raw ? AnimatedCovers.wifi : AnimatedCovers.never;
   return AnimatedCovers.values.asNameMap()[_asString(

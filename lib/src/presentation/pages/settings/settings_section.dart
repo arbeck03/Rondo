@@ -1,27 +1,46 @@
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/presentation/design/icons/rondo_icons.dart';
 
 enum SettingsSection {
-  servers('Servers', RondoIcons.server),
-  connection('Connection', RondoIcons.wifi),
-  home('Home', RondoIcons.home),
-  interface('Interface', RondoIcons.eye),
-  player('Player', RondoIcons.volume),
-  integrations('Integrations', RondoIcons.plug),
-  about('About', RondoIcons.info);
+  servers(RondoIcons.server),
+  sound(RondoIcons.volume),
+  quality(RondoIcons.wifi),
+  storage(RondoIcons.download),
+  look(RondoIcons.eye),
+  home(RondoIcons.homeOutline),
+  connections(RondoIcons.plug),
+  privacy(RondoIcons.lock),
+  about(RondoIcons.info);
 
-  const SettingsSection(this.title, this.icon);
+  const SettingsSection(this.icon);
 
-  final String title;
   final RondoIcons icon;
 
-  String summary({required bool mobile}) => switch (this) {
-    servers => 'Accounts and addresses',
-    connection => 'Streaming quality, cache, downloads',
-    home => 'Rows and pins on the home page',
-    interface => 'Start page, browse lists, colours',
-    player => 'Landscape player and lyrics',
-    integrations => 'Scrobbling and artwork',
-    about => 'App log, version',
+  String title(S s) => switch (this) {
+    servers => s.servers,
+    sound => s.sound,
+    quality => s.qualityAndData,
+    storage => s.storage,
+    look => s.look,
+    home => s.homeSection,
+    connections => s.connections,
+    privacy => s.privacy,
+    about => s.about,
+  };
+
+  /// The large title of the page itself.
+  /// About has the app's name for one.
+  String? pageTitle(S s) => switch (this) {
+    privacy => s.whoRondoTalksTo,
+    about => null,
+    _ => title(s),
+  };
+
+  /// What the page says under its title.
+  String? note(S s) => switch (this) {
+    connections => s.connectionsNote,
+    privacy => s.fullListNote,
+    _ => null,
   };
 
   static SettingsSection? byName(String? name) =>

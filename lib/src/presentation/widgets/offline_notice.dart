@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
-import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/server_address_settings.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/server_addresses_provider.dart';
@@ -42,10 +41,7 @@ class OfflineNotice extends ConsumerWidget {
       if (isOffline && addresses != null)
         TextButton(
           style: buttonStyle,
-          onPressed: () => showFormModal<void>(
-            context,
-            builder: (context) => const RemoteAddressForm(),
-          ),
+          onPressed: () => showAddressSheet(context, away: true),
           child: Text(
             addresses.remote == null
                 ? 'Add remote address'

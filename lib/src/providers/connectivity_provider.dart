@@ -180,8 +180,16 @@ class ConnectivityNotifier extends StateNotifier<bool> {
     _keepBeating(addresses.fallbacks.isNotEmpty);
 
     final client = _prober ??= _buildProber();
+    final took = <String, Duration>{};
+    Future<bool> timed(String url) async {
+      final watch = Stopwatch()..start();
+      final answered = await _answers(client, url, type);
+      took[url] = watch.elapsed;
+      return answered;
+    }
+
     final answers = await Future.wait([
-      for (final url in candidates) _answers(client, url, type),
+      for (final url in candidates) timed(url),
     ]);
     if (!mounted) return false;
     _down = {
@@ -193,6 +201,7 @@ class ConnectivityNotifier extends StateNotifier<bool> {
         : !_down.contains(relay);
 
     final up = candidates.firstWhereOrNull((url) => !_down.contains(url));
+    _ref.read(serverAnswerTimeProvider.notifier).state = took[up];
     String verdict(String url) {
       final host = Uri.tryParse(url)?.host ?? url;
       return '$host ${_down.contains(url) ? 'down' : 'up'}';
@@ -440,6 +449,9 @@ final isOfflineProvider = Provider<bool>(
 );
 
 final relayReachableProvider = StateProvider<bool?>((ref) => null);
+
+/// How long the address in use took to answer the last time it was asked.
+final serverAnswerTimeProvider = StateProvider<Duration?>((ref) => null);
 
 enum ServerConnection { direct, remote, tunnel, offline }
 

@@ -32,14 +32,14 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Rondo'), findsOneWidget);
-    expect(find.text('Version 1.0.0 (1)'), findsOneWidget);
-    expect(find.text('Changelog'), findsOneWidget);
+    expect(find.text('1.0.0, build 1'), findsOneWidget);
+    expect(find.text('What changed in each version'), findsOneWidget);
     expect(find.text('Palette settings'), findsNothing);
-    expect(find.text('Queue cache'), findsOneWidget);
     expect(find.text('Send the app log'), findsNothing);
     expect(find.textContaining('analytics'), findsNothing);
-    expect(find.text('A fork of JellyBox Player · AGPL-3.0'), findsOneWidget);
+    expect(find.text('A fork of JellyBox Player, AGPL-3.0'), findsOneWidget);
     expect(find.text('Source code'), findsOneWidget);
+    expect(find.text('Licences'), findsOneWidget);
     await expectLater(
       find.byType(SettingsSectionPage),
       matchesGoldenFile('goldens/about_settings.png'),
@@ -58,7 +58,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('Changelog'));
+    await tester.tap(find.text('What changed in each version'));
     await tester.pumpAndSettle();
     expect(find.text('Rondo ${changelog.first.version}'), findsOneWidget);
     expect(

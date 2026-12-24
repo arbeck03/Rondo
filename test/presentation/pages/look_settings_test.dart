@@ -18,30 +18,35 @@ void main() {
     );
   });
 
-  testWidgets('Interface matches ice-T-Interface', (tester) async {
+  testWidgets('Look lists every setting of how Rondo looks', (tester) async {
     stubScreenPlugins();
-    useWindow(tester, 390, 1180);
+    useWindow(tester, 390, 1700);
     await tester.pumpWidget(
       createTestApp(
         providerContainer: createProviderContainer(),
-        home: const SettingsSectionPage(section: SettingsSection.interface),
+        home: const SettingsSectionPage(section: SettingsSection.look),
       ),
     );
     await tester.pump(const Duration(milliseconds: 300));
     for (final label in [
-      'Navigation',
-      'Default start page',
-      'Default browse tab',
+      'Start on',
+      'Library opens on',
+      'Letters beside sorted lists',
       'Look',
-      'Color scheme',
-      'App font',
-      'Animated album covers',
+      'Black & Ice',
+      'Letters',
+      'Launcher icon',
+      'Let covers move',
+      'Colours from the cover of what plays',
+      'Glow around what plays',
+      'Show my star ratings',
+      'Tint album pages with their cover',
     ]) {
       expect(find.text(label), findsOneWidget);
     }
     await expectLater(
       find.byType(SettingsSectionPage),
-      matchesGoldenFile('goldens/interface_settings.png'),
+      matchesGoldenFile('goldens/look_settings.png'),
     );
   });
 }

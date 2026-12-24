@@ -152,7 +152,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
                 child: TextAction(
                   label: s.switchServer,
                   color: p.text,
-                  onPressed: () => unawaited(showServerSwitcher(context)),
+                  onPressed: () => unawaited(showMusicSwitcher(context)),
                 ),
               ),
             Flexible(

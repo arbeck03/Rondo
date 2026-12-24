@@ -14,6 +14,7 @@ import 'package:jplayer/src/data/backend/subsonic/subsonic_credentials.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/storages/keychain_access.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
@@ -115,7 +116,9 @@ class OctoNotifier extends StateNotifier<OctoState> {
     String? userId,
     String? accountToken,
     bool supported = false,
-  }) : _serverId = serverId,
+    bool cut = false,
+  }) : _cut = cut,
+       _serverId = serverId,
        _userId = userId,
        _accountToken = accountToken,
        super(OctoState(supported: supported)) {
@@ -157,6 +160,9 @@ class OctoNotifier extends StateNotifier<OctoState> {
   final String? _userId;
   final String? _accountToken;
 
+  /// Outside services are cut off: what is saved stays as it is, unused.
+  final bool _cut;
+
   /// Completes once the saved settings have been read and, when the account
   /// changed, checked again.
   late final Future<void> ready;
@@ -181,7 +187,8 @@ class OctoNotifier extends StateNotifier<OctoState> {
     try {
       final prefs = await _ref.read(sharedPreferencesProvider.future);
       final url = prefs.getString(urlKey(serverId, userId)) ?? _defaultOctoUrl;
-      final enabled = prefs.getBool(enabledKey(serverId, userId)) ?? false;
+      final enabled =
+          !_cut && (prefs.getBool(enabledKey(serverId, userId)) ?? false);
       final saved = enabled ? await _readSecret(serverId, userId) : null;
       if (!mounted || attempt != _attempt) return;
       if (!enabled) {
@@ -489,5 +496,6 @@ final octoProvider = StateNotifierProvider<OctoNotifier, OctoState>((ref) {
     userId: user?.userId,
     accountToken: user?.token,
     supported: ref.watch(currentServerTypeProvider) == ServerType.subsonic,
+    cut: ref.watch(onlyMyServerProvider),
   );
 });

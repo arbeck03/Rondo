@@ -70,7 +70,7 @@ class _OnTheWayPageState extends ConsumerState<OnTheWayPage> {
                     context.pushNamed(
                       Routes.settingsSection.name,
                       pathParameters: {
-                        'section': SettingsSection.integrations.name,
+                        'section': SettingsSection.connections.name,
                       },
                     ),
                   ),

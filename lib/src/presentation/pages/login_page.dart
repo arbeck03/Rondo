@@ -14,6 +14,7 @@ import 'package:jplayer/src/presentation/pages/setup/no_server_page.dart';
 import 'package:jplayer/src/presentation/pages/setup/setup_parts.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
+import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
 
@@ -492,11 +493,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             style: RondoText.rowTitle.copyWith(color: p.text),
           ),
           const SizedBox(height: 4),
-          ServerAccountList(
-            removable: false,
-            showAdd: false,
-            onSelect: _useSaved,
-          ),
+          for (final account in saved)
+            ServerAccountRow(
+              account: account,
+              active: account.serverId == ref.watch(currentServerIdProvider),
+              horizontalPadding: 0,
+              onTap: () => _useSaved(account),
+            ),
         ],
       ],
     );

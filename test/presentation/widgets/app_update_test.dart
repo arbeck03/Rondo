@@ -83,7 +83,7 @@ void main() {
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/app_update_sheet.png'),
     );
-    await tester.tap(find.text('Update').last);
+    await tester.tap(find.text('Update now'));
     expect(updates.installs, 1);
   });
 
@@ -100,7 +100,7 @@ void main() {
       const AppUpdateSheet(),
     );
     expect(find.textContaining('40 %'), findsOneWidget);
-    expect(find.text('Cancel download'), findsOneWidget);
+    expect(find.text('Cancel the download'), findsOneWidget);
     updates.state = available.copyWith(error: () => 'No space');
     await tester.pump();
     expect(find.text('No space'), findsOneWidget);
@@ -111,9 +111,11 @@ void main() {
     await pump(
       tester,
       const AppUpdateState(enabled: true, phase: UpdatePhase.upToDate),
-      const AppUpdateSettings(),
+      const Column(
+        children: [AppUpdateSettings(), AppUpdateNotifySwitch()],
+      ),
     );
-    expect(find.text('Rondo is up to date'), findsOneWidget);
-    expect(find.text('Notify about new versions'), findsOneWidget);
+    expect(find.text('You have the newest version'), findsOneWidget);
+    expect(find.text('Tell me about new versions'), findsOneWidget);
   });
 }

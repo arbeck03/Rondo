@@ -279,7 +279,7 @@ final lidarrAccountProvider =
 
 final lidarrClientProvider = Provider<LidarrClient?>((ref) {
   final account = ref.watch(lidarrAccountProvider);
-  if (!account.isConnected) return null;
+  if (!account.isConnected || ref.watch(onlyMyServerProvider)) return null;
   return LidarrClient(
     baseUrl: account.url,
     apiKey: account.apiKey,

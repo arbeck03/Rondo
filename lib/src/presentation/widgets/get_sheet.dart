@@ -501,7 +501,7 @@ class _GetSheetState extends ConsumerState<GetSheet> {
       ? [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: LidarrConnectForm.embedded(
+            child: LidarrConnectForm(
               onConnected: () => unawaited(_load()),
             ),
           ),

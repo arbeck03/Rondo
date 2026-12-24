@@ -62,7 +62,7 @@ void main() {
   testWidgets('shows the fingerprint and certificate details', (tester) async {
     await showDialogFor(tester, certificate());
 
-    expect(find.text('Untrusted certificate'), findsOneWidget);
+    expect(find.text('Is this your server?'), findsOneWidget);
     expect(find.text('A1:B2:C3'), findsOneWidget);
     expect(find.text('Expires'), findsOneWidget);
     expect(find.text(shortDate(notExpired)), findsOneWidget);
@@ -85,14 +85,14 @@ void main() {
 
   testWidgets('returns true only when Trust is tapped', (tester) async {
     await showDialogFor(tester, certificate());
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.text('No, stop'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Trust'));
+    await tester.tap(find.text('Yes, it’s mine'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Untrusted certificate'), findsNothing);
+    expect(find.text('Is this your server?'), findsNothing);
   });
 }

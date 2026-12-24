@@ -2,25 +2,22 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/fanart/fanart_client.dart';
 import 'package:jplayer/src/domain/providers/fanart_provider.dart';
-import 'package:jplayer/src/presentation/widgets/form_modal.dart';
-import 'package:jplayer/src/presentation/widgets/labeled_text_field.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
+import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/widgets/service_sheet.dart';
 
-class FanartKeysForm extends ConsumerStatefulWidget {
-  const FanartKeysForm({
-    this.padding = const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
-    super.key,
-  });
-
-  final EdgeInsets padding;
+class FanartSheet extends ConsumerStatefulWidget {
+  const FanartSheet({super.key});
 
   @override
-  ConsumerState<FanartKeysForm> createState() => _FanartKeysFormState();
+  ConsumerState<FanartSheet> createState() => _FanartSheetState();
 }
 
-class _FanartKeysFormState extends ConsumerState<FanartKeysForm> {
+class _FanartSheetState extends ConsumerState<FanartSheet> {
   late final _apiKeyController = TextEditingController(
     text: ref.read(fanartAccountProvider).credentials.apiKey,
   );
@@ -62,75 +59,56 @@ class _FanartKeysFormState extends ConsumerState<FanartKeysForm> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return SafeArea(
-      top: false,
-      minimum: widget.padding,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const ModalFormHeader('Your fanart.tv keys'),
-          const SizedBox(height: 8),
-          Text(
-            'Rondo asks fanart.tv for artist backgrounds only with your '
-            'own project API key. A personal key from your fanart.tv '
-            'profile is optional and shows new images sooner. Leave both '
-            'empty to stop using fanart.tv.',
-            style: TextStyle(
-              fontSize: 14,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
+    final s = S.of(context);
+    final account = ref.watch(fanartAccountProvider);
+    final error = _error ?? account.error;
+    return ServiceSheet(
+      title: 'fanart.tv',
+      text: s.fanartText,
+      children: [
+        SettingCheckbox(
+          setting: AppSetting.fanartArtistBackgrounds,
+          label: s.showArtistPictures,
+        ),
+        const SizedBox(height: 6),
+        ServiceFields(
+          children: [
+            RondoPasswordField(
+              label: s.projectKey,
+              controller: _apiKeyController,
             ),
-          ),
-          const SizedBox(height: 16),
-          LabeledTextField(
-            controller: _apiKeyController,
-            label: 'Project API key',
-            placeholder: 'Project API key',
-            autofocus: true,
-            obscureText: true,
-            textInputAction: TextInputAction.next,
-          ),
-          const SizedBox(height: 12),
-          LabeledTextField(
-            controller: _clientKeyController,
-            label: 'Personal key',
-            placeholder: 'Personal key',
-            obscureText: true,
-            textInputAction: TextInputAction.done,
-          ),
-          if (_error case final error?)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                error,
-                style: TextStyle(fontSize: 13, color: theme.colorScheme.error),
-              ),
+            RondoPasswordField(
+              label: s.personalKey,
+              controller: _clientKeyController,
+              onSubmitted: (_) => unawaited(_submit()),
             ),
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () => unawaited(
-                  launchUrl(
-                    FanartClient.apiKeyUri,
-                    mode: LaunchMode.externalApplication,
-                  ),
+            ServiceLink(label: s.getFanartKeys, uri: FanartClient.apiKeyUri),
+            if (error != null) ServiceOutcome(error, isError: true),
+            if (account.usesOwnKeys)
+              ButtonPair(
+                first: SecondaryButton(
+                  label: s.removeKeys,
+                  expand: true,
+                  onPressed: () => unawaited(_forget()),
                 ),
-                style: ModalFormActions.buttonStyle(context),
-                child: const Text('Get keys on fanart.tv'),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          ModalFormActions(
-            submitLabel: 'Save',
-            onSubmit: () => unawaited(_submit()),
-            busy: _submitting,
-          ),
-        ],
-      ),
+                second: _saveButton(s),
+              )
+            else
+              _saveButton(s),
+          ],
+        ),
+      ],
     );
+  }
+
+  Widget _saveButton(S s) => PrimaryButton(
+    label: s.save,
+    busy: _submitting,
+    onPressed: () => unawaited(_submit()),
+  );
+
+  Future<void> _forget() async {
+    await ref.read(fanartAccountProvider.notifier).forgetKeys();
+    if (mounted) Navigator.of(context).pop();
   }
 }

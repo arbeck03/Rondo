@@ -106,56 +106,14 @@ class ChangelogSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
-    final close = S.of(context).close;
     return SafeArea(
       top: false,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 24 px handle row.
-          Padding(
-            padding: const EdgeInsets.only(top: 8, bottom: 12),
-            child: Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: p.muted,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-          ),
-          SizedBox(
-            height: 52,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        'Changelog',
-                        style: RondoText.sectionTitle.copyWith(color: p.text),
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: close,
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 44,
-                      height: 44,
-                    ),
-                    icon: RondoIcon(RondoIcons.close, size: 20, color: p.muted),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          const SheetHandle(),
+          SheetTitle(S.of(context).whatChanged),
           Flexible(
             child: SingleChildScrollView(
               child: Column(
@@ -191,7 +149,7 @@ class ChangelogSheet extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
             child: PrimaryButton(
-              label: 'Got it',
+              label: S.of(context).gotIt,
               onPressed: () => Navigator.of(context).maybePop(),
             ),
           ),

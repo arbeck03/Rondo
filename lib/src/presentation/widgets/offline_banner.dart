@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
-import 'package:jplayer/src/presentation/widgets/server_accounts.dart';
+import 'package:jplayer/src/presentation/widgets/library_selector_button.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
@@ -23,7 +23,7 @@ class OfflineBanner extends ConsumerWidget {
         if (ref.watch(accountsProvider).length > 1)
           (
             label: s.switchServer,
-            onTap: () => unawaited(showServerSwitcher(context)),
+            onTap: () => unawaited(showMusicSwitcher(context)),
           ),
         (
           label: s.retry,

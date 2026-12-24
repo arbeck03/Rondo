@@ -9,6 +9,8 @@ enum NetworkType { wifi, cellular }
 
 bool get deviceHasCellular => Platform.isAndroid || Platform.isIOS;
 
+final deviceHasCellularProvider = Provider<bool>((_) => deviceHasCellular);
+
 NetworkType? networkTypeFor(List<ConnectivityResult> results) {
   if (results.contains(ConnectivityResult.wifi) ||
       results.contains(ConnectivityResult.ethernet)) {
