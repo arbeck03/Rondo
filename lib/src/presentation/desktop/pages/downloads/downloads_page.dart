@@ -18,6 +18,7 @@ import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/on_the_way.dart';
+import 'package:jplayer/src/presentation/desktop/pages/downloads/pack_dialog.dart';
 import 'package:jplayer/src/presentation/desktop/pages/downloads/storage_bar.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
@@ -56,9 +57,9 @@ enum DownloadsView { albums, playlists, songs }
 /// How the list is ordered.
 enum DownloadsOrder { saved, name, artist, size }
 
-/// Who keeps an album here: it was saved as a whole or by its songs, or it
-/// only came along with a playlist.
-enum KeptBy { you, playlist }
+/// Who keeps an album here: it was saved as a whole or by its songs, it only
+/// came along with a playlist, or it was packed for a trip.
+enum KeptBy { you, playlist, trip }
 
 /// One line of the list, whatever it is.
 @immutable
@@ -160,6 +161,9 @@ class _DeskDownloadsPageState extends ConsumerState<DeskDownloadsPage> {
       (sum, song) => sum + song.item.duration,
     );
 
+    final trip = ref.watch(tripProvider);
+    final packed = {...?trip?.albums.keys};
+
     final lists = {
       DownloadsView.albums: [
         for (final album in albums)
@@ -168,9 +172,10 @@ class _DeskDownloadsPageState extends ConsumerState<DeskDownloadsPage> {
             bytes: album.sizeInBytes,
             saved: album.downloadDate,
             songs: songsOf[album.item.id]?.length ?? 0,
-            keptBy:
-                whole.contains(album.item.id) ||
-                    (songsOf[album.item.id] ?? const []).any(keptByYou)
+            keptBy: packed.contains(album.item.id)
+                ? KeptBy.trip
+                : whole.contains(album.item.id) ||
+                      (songsOf[album.item.id] ?? const []).any(keptByYou)
                 ? KeptBy.you
                 : KeptBy.playlist,
           ),
@@ -240,6 +245,12 @@ class _DeskDownloadsPageState extends ConsumerState<DeskDownloadsPage> {
                     _shuffle([for (final song in all) song.item]),
                   ),
                 ),
+              PillButton(
+                label: s.packForTrip,
+                icon: DeskIcons.bag,
+                height: 40,
+                onPressed: () => unawaited(showPackDialog(context)),
+              ),
             ],
           ),
           const SizedBox(height: 22),
@@ -267,6 +278,10 @@ class _DeskDownloadsPageState extends ConsumerState<DeskDownloadsPage> {
               );
             },
           ),
+          if (trip != null) ...[
+            const SizedBox(height: 16),
+            _TripCard(trip: trip),
+          ],
           const SizedBox(height: 24),
           if (view == null)
             Padding(
@@ -275,6 +290,9 @@ class _DeskDownloadsPageState extends ConsumerState<DeskDownloadsPage> {
                 icon: DeskIcons.download,
                 title: s.noDownloadsYet,
                 message: s.noDownloadsMessage,
+                actionLabel: s.packForTrip,
+                actionIcon: DeskIcons.bag,
+                onAction: () => unawaited(showPackDialog(context)),
               ),
             )
           else ...[
@@ -547,6 +565,7 @@ class _SavedRow extends ConsumerWidget {
               keptBy: cell(switch (saved.keptBy) {
                 KeptBy.you => s.keptByYou,
                 KeptBy.playlist => s.keptByPlaylist,
+                KeptBy.trip => s.forTrip,
               }),
               size: cell(downloadSize(saved.bytes), end: true),
             ),
@@ -587,6 +606,72 @@ class _Card extends StatelessWidget {
 
 /// The card of what is downloading now: the first album or playlist with
 /// its songs, or the single songs.
+/// What was packed for a trip, and the two ways to end it.
+class _TripCard extends ConsumerWidget {
+  const _TripCard({required this.trip});
+
+  final Trip trip;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    final palette = AppPalette.from(context);
+    final waiting = trip.waiting.length;
+    final packer = ref.read(tripProvider.notifier);
+    return _Card(
+      child: Row(
+        spacing: 16,
+        children: [
+          DeskIcon(DeskIcons.bag, size: 22, color: palette.text),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 2,
+              children: [
+                Text(
+                  waiting == 0
+                      ? s.packedForTrip
+                      : s.packingForTrip(
+                          trip.albums.length - waiting,
+                          trip.albums.length,
+                        ),
+                  style: DeskText.playing.copyWith(color: palette.text),
+                ),
+                Text(
+                  '${s.albumCount(trip.albums.length)}, '
+                  '${trip.removeWhenHome ? s.tripGoes : s.tripStays}',
+                  style: DeskText.caption.copyWith(color: palette.muted),
+                ),
+              ],
+            ),
+          ),
+          PillButton(
+            label: s.keepTrip,
+            onPressed: trip.over ? null : () => unawaited(packer.keep()),
+          ),
+          PillButton(
+            label: s.removeTrip,
+            onPressed: trip.over
+                ? null
+                : () async {
+                    final remove = await confirmDesk(
+                      context,
+                      title: s.removeTripTitle,
+                      message: s.removeTripMessage(
+                        s.albumCount(trip.albums.length),
+                      ),
+                      confirmLabel: s.remove,
+                      cancelLabel: s.keepIt,
+                    );
+                    if (remove) await packer.unpack();
+                  },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ActiveCard extends ConsumerStatefulWidget {
   const _ActiveCard();
 
@@ -606,7 +691,16 @@ class _ActiveCardState extends ConsumerState<_ActiveCard> {
     final manager = ref.read(downloadManagerProvider);
     final job = activity.jobs.values.firstOrNull;
     final tasks = activity.songs.values.toList();
-    final waiting = activity.jobs.length - 1;
+    // Albums packed for a trip are saved one after the other.
+    final waiting =
+        activity.jobs.length -
+        1 +
+        (ref
+                .watch(tripProvider)
+                ?.waiting
+                .where((packed) => !activity.jobs.containsKey(packed.album.id))
+                .length ??
+            0);
 
     final rows = <Widget>[];
     final String title;
@@ -709,7 +803,10 @@ class _ActiveCardState extends ConsumerState<_ActiveCard> {
                 icon: DeskIcons.close,
                 label: s.cancel,
                 size: 44,
-                onPressed: () => unawaited(manager.cancelAll()),
+                onPressed: () {
+                  unawaited(ref.read(tripProvider.notifier).stop());
+                  unawaited(manager.cancelAll());
+                },
               ),
             ],
           ),

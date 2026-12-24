@@ -2573,5 +2573,79 @@
     }
   },
   "heatmapLabel": "Listening by hour and weekday",
-  "connectListenBrainz": "Connect ListenBrainz"
+  "connectListenBrainz": "Connect ListenBrainz",
+  "packForTrip": "Pack for a trip",
+  "hoursAwayLabel": "{count, plural, =1{hour away} other{hours away}}",
+  "@hoursAwayLabel": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "hoursAwaySlider": "Hours away",
+  "tripTrain": "Train",
+  "tripFlight": "Flight",
+  "tripWeekend": "Weekend",
+  "tripLonger": "Longer",
+  "packMiddle": "Albums I’m in the middle of",
+  "packDue": "Things that are due back",
+  "packNew": "Something I’ve never played",
+  "packRemove": "Remove it all when I’m home",
+  "packRemoveHint": "Only what the trip brought, once this computer is back at your server",
+  "packIt": "Pack it",
+  "packReading": "Choosing…",
+  "packNothing": "Nothing to pack",
+  "packNothingText": "Everything that fits is already here. Switch on more above.",
+  "packNothingChosen": "No library to choose from yet.",
+  "packSize": "{size}, {free} free on this disk",
+  "@packSize": {
+    "placeholders": {
+      "size": {},
+      "free": {}
+    }
+  },
+  "packNoRoom": "{size} needed, only {free} free on this disk",
+  "@packNoRoom": {
+    "placeholders": {
+      "size": {},
+      "free": {}
+    }
+  },
+  "packShort": "Lasts {time}",
+  "@packShort": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "packedForTrip": "Packed for your trip",
+  "packingForTrip": "Packing for your trip, {done} of {total}",
+  "@packingForTrip": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
+  "tripGoes": "they go when you’re home again",
+  "tripStays": "they stay until you remove them",
+  "keepTrip": "Keep it all",
+  "removeTrip": "Remove it all",
+  "removeTripTitle": "Remove what you packed?",
+  "removeTripMessage": "{albums} go from this computer. What was here before the trip stays.",
+  "@removeTripMessage": {
+    "placeholders": {
+      "albums": {}
+    }
+  },
+  "homeAgain": "Welcome home. {albums} from your trip removed",
+  "@homeAgain": {
+    "placeholders": {
+      "albums": {}
+    }
+  },
+  "forTrip": "Your trip",
+  "andMore": "and {count} more",
+  "@andMore": {
+    "placeholders": {
+      "count": {}
+    }
+  }
 }

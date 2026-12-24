@@ -167,6 +167,12 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
     ..listen(forwardCacheProvider, (_, _) {})
     ..listen(infinitePlayProvider, (_, _) {})
     ..listen(driftProvider, (_, _) {})
+    ..listen(tripProvider, (_, _) {})
+    ..listen(homeAgainProvider, (_, count) {
+      if (count == null || count == 0) return;
+      ref.read(homeAgainProvider.notifier).state = null;
+      _notice(S.current.homeAgain(S.current.albumCount(count)));
+    })
     ..listen(soundUpdatesProvider, (_, _) {})
     ..listen(skipRecorderProvider, (_, _) {})
     ..listen(recommenderProvider, (_, _) {})

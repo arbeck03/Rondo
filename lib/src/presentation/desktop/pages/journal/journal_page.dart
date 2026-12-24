@@ -335,11 +335,11 @@ class _SpanView extends ConsumerWidget {
   List<Widget> _sittings(WidgetRef ref, S s, ListeningJournal journal) {
     final playing = ref.watch(
       playbackProvider.select(
-        (state) => state.status.isPlaying
-            ? state.songs
-                  .elementAtOrNull(state.currentMediaIndex ?? -1)
-                  ?.albumId
-            : null,
+        (state) => switch (state.currentMediaIndex) {
+          final index? when state.status.isPlaying =>
+            state.songs.elementAtOrNull(index)?.albumId,
+          _ => null,
+        },
       ),
     );
     final now = ref.watch(clockProvider)();

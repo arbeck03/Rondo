@@ -231,6 +231,18 @@ class DownloadManager {
     _revision.bump();
   });
 
+  /// Lets go of an album Rondo saved by itself. [songIds] are the songs it
+  /// brought: those that weren't here before.
+  Future<void> releaseAlbum(String albumId, Iterable<String> songIds) =>
+      _attempt('releaseAlbum', () async {
+        await _cancelCollection(albumId);
+        await _database.releaseAlbum(albumId, songIds);
+        final left = await _database.getDownloadedSongs(albumId);
+        if (left.isEmpty) await DownloadPaths.deleteAlbumDirectory(albumId);
+        _activity.pruneSettled();
+        _revision.bump();
+      });
+
   Future<void> deletePlaylist(String playlistId) =>
       _attempt('deletePlaylist', () async {
         await _cancelCollection(playlistId);

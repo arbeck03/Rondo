@@ -9445,6 +9445,278 @@ class S {
       args: [],
     );
   }
+
+  /// `Pack for a trip`
+  String get packForTrip {
+    return Intl.message(
+      'Pack for a trip',
+      name: 'packForTrip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{hour away} other{hours away}}`
+  String hoursAwayLabel(num count) {
+    return Intl.plural(
+      count,
+      one: 'hour away',
+      other: 'hours away',
+      name: 'hoursAwayLabel',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Hours away`
+  String get hoursAwaySlider {
+    return Intl.message(
+      'Hours away',
+      name: 'hoursAwaySlider',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Train`
+  String get tripTrain {
+    return Intl.message('Train', name: 'tripTrain', desc: '', args: []);
+  }
+
+  /// `Flight`
+  String get tripFlight {
+    return Intl.message('Flight', name: 'tripFlight', desc: '', args: []);
+  }
+
+  /// `Weekend`
+  String get tripWeekend {
+    return Intl.message('Weekend', name: 'tripWeekend', desc: '', args: []);
+  }
+
+  /// `Longer`
+  String get tripLonger {
+    return Intl.message('Longer', name: 'tripLonger', desc: '', args: []);
+  }
+
+  /// `Albums I’m in the middle of`
+  String get packMiddle {
+    return Intl.message(
+      'Albums I’m in the middle of',
+      name: 'packMiddle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Things that are due back`
+  String get packDue {
+    return Intl.message(
+      'Things that are due back',
+      name: 'packDue',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Something I’ve never played`
+  String get packNew {
+    return Intl.message(
+      'Something I’ve never played',
+      name: 'packNew',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove it all when I’m home`
+  String get packRemove {
+    return Intl.message(
+      'Remove it all when I’m home',
+      name: 'packRemove',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Only what the trip brought, once this computer is back at your server`
+  String get packRemoveHint {
+    return Intl.message(
+      'Only what the trip brought, once this computer is back at your server',
+      name: 'packRemoveHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pack it`
+  String get packIt {
+    return Intl.message('Pack it', name: 'packIt', desc: '', args: []);
+  }
+
+  /// `Choosing…`
+  String get packReading {
+    return Intl.message('Choosing…', name: 'packReading', desc: '', args: []);
+  }
+
+  /// `Nothing to pack`
+  String get packNothing {
+    return Intl.message(
+      'Nothing to pack',
+      name: 'packNothing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Everything that fits is already here. Switch on more above.`
+  String get packNothingText {
+    return Intl.message(
+      'Everything that fits is already here. Switch on more above.',
+      name: 'packNothingText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No library to choose from yet.`
+  String get packNothingChosen {
+    return Intl.message(
+      'No library to choose from yet.',
+      name: 'packNothingChosen',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{size}, {free} free on this disk`
+  String packSize(Object size, Object free) {
+    return Intl.message(
+      '$size, $free free on this disk',
+      name: 'packSize',
+      desc: '',
+      args: [size, free],
+    );
+  }
+
+  /// `{size} needed, only {free} free on this disk`
+  String packNoRoom(Object size, Object free) {
+    return Intl.message(
+      '$size needed, only $free free on this disk',
+      name: 'packNoRoom',
+      desc: '',
+      args: [size, free],
+    );
+  }
+
+  /// `Lasts {time}`
+  String packShort(Object time) {
+    return Intl.message(
+      'Lasts $time',
+      name: 'packShort',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `Packed for your trip`
+  String get packedForTrip {
+    return Intl.message(
+      'Packed for your trip',
+      name: 'packedForTrip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Packing for your trip, {done} of {total}`
+  String packingForTrip(Object done, Object total) {
+    return Intl.message(
+      'Packing for your trip, $done of $total',
+      name: 'packingForTrip',
+      desc: '',
+      args: [done, total],
+    );
+  }
+
+  /// `they go when you’re home again`
+  String get tripGoes {
+    return Intl.message(
+      'they go when you’re home again',
+      name: 'tripGoes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `they stay until you remove them`
+  String get tripStays {
+    return Intl.message(
+      'they stay until you remove them',
+      name: 'tripStays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keep it all`
+  String get keepTrip {
+    return Intl.message('Keep it all', name: 'keepTrip', desc: '', args: []);
+  }
+
+  /// `Remove it all`
+  String get removeTrip {
+    return Intl.message(
+      'Remove it all',
+      name: 'removeTrip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove what you packed?`
+  String get removeTripTitle {
+    return Intl.message(
+      'Remove what you packed?',
+      name: 'removeTripTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{albums} go from this computer. What was here before the trip stays.`
+  String removeTripMessage(Object albums) {
+    return Intl.message(
+      '$albums go from this computer. What was here before the trip stays.',
+      name: 'removeTripMessage',
+      desc: '',
+      args: [albums],
+    );
+  }
+
+  /// `Welcome home. {albums} from your trip removed`
+  String homeAgain(Object albums) {
+    return Intl.message(
+      'Welcome home. $albums from your trip removed',
+      name: 'homeAgain',
+      desc: '',
+      args: [albums],
+    );
+  }
+
+  /// `Your trip`
+  String get forTrip {
+    return Intl.message('Your trip', name: 'forTrip', desc: '', args: []);
+  }
+
+  /// `and {count} more`
+  String andMore(Object count) {
+    return Intl.message(
+      'and $count more',
+      name: 'andMore',
+      desc: '',
+      args: [count],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

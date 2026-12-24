@@ -980,3 +980,28 @@ both sources. Hidden without an account, apart from the way to connect one.
 
 Shared code: `core/history` and `listening_history_provider` (from the v2
 copy, extended), `albumName` of a listen, `coverColorProvider`.
+
+Checks: analyzer 666 notes / 42 warnings / 0 errors; 2986 tests, failing only
+the date-dependent phone screenshot and, once, a resume point test that
+depends on timing under load (five green runs alone). Android debug APK and
+Linux build fine.
+
+### Phase 6c, Pack for a trip, done 2026-12-24
+
+Data that exists: resume points (albums in the middle), the listening history
+(what is due back, by the rules of the v2 copy, `core/history/comes_back`),
+play counts (never played), the download service, bit rates. New, without a
+plugin or network address: free disk space from the system's own `df`, on
+Windows PowerShell; when neither answers the line leaves it out. Missing:
+exact file sizes, so the size is worked out from length and bit rate.
+
+- `trip_provider.dart`: saves one album after the other, goes on after a
+  restart, remembers which songs it brought and deletes only those. Something
+  already here, or saved by hand meanwhile, stays.
+- *Home* is the server at its own address again after being away as long as
+  such a trip takes (a flight: 9 hours). A computer that is switched off during
+  the trip can't notice being away: the card on *On this computer* ends the
+  trip by hand, *Keep it all* or *Remove it all*.
+- 500 MB of the disk always stay free.
+- Windows and macOS free space are written from the systems' documentation
+  and could not be tried here.
