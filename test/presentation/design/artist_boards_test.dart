@@ -212,15 +212,16 @@ void main() {
       overrides: artistOverrides,
     );
     expect(find.text('3 albums in your library'), findsOneWidget);
-    expect(find.text('2025, never played'), findsOneWidget);
-    expect(find.text('2024, playing now'), findsOneWidget);
-    expect(find.text('Missing 2'), findsOneWidget);
+    expect(find.text('About'), findsOneWidget);
+    expect(find.text('Latest release'), findsOneWidget);
     await boardGolden(tester, 'artist');
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -700));
     await settleBoard(tester);
+    // Owned and missing in one line.
+    expect(find.text('Low Tide Signals'), findsWidgets);
+    expect(find.text('Salt Year'), findsOneWidget);
     expect(find.text('You play these most'), findsOneWidget);
     expect(find.text('Breakwater'), findsNothing);
-    expect(find.text('Similar, in your library'), findsOneWidget);
     await boardGolden(tester, 'artist_below');
   });
 

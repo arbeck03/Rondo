@@ -352,6 +352,8 @@ Ticked when built and compared with its board.
 - **Lyrics:** every line has one size (28); only colour and blur change, so no word jumps to another row. This leaves
   the boards' larger current line (30 against 25). Sideways, the middle line keeps one size and place for the whole
   song. The scroll takes 500 ms, and nothing moves with reduced motion.
-- **Artist:** two merged lists were tried and turned down; the artist pages are exactly those of the first v2 build
-  (6483ebf) again, with "Missing N" and the Latest release card.
+- **Artist:** the order asked for: about, latest release, popular tracks, albums (then singles and EPs, other
+  releases), the songs played most, appears on, similar. Releases are sideways lines of covers as in Rondo 1.2.6, the
+  library's and the missing ones together without source marks. The latest release shows for owned music too. The
+  discography keeps its "Missing" filter. Two versions with merged lists of rows were turned down before.
 - **Pack:** the bar's height was counted twice under the button, which left the black strip.

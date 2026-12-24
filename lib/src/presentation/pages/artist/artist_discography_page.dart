@@ -325,8 +325,8 @@ class _ArtistDiscographyPageState extends ConsumerState<ArtistDiscographyPage> {
                                 return CatalogReleaseTile(
                                   album: album,
                                   size: size,
-                                  showSource: catalog == null,
-                                  menu: catalog != null,
+                                  showSource: false,
+                                  menu: true,
                                 );
                               }
                               final album = release.owned!;

@@ -246,21 +246,28 @@ void main() {
     }
     expect(find.text('First release here in 2019'), findsOneWidget);
     expect(find.text('Read more'), findsOneWidget);
+    var above = 0.0;
     for (final title in [
-      'Popular tracks',
-      'Latest release',
-      'Albums',
-      'You play these most',
       'About',
+      'Latest release',
+      'Popular tracks',
+      'Albums',
+      'Singles and EPs',
+      'You play these most',
       'Appears on',
     ]) {
       expect(find.text(title), findsOneWidget, reason: title);
+      final top = tester.getTopLeft(find.text(title)).dy;
+      expect(top, greaterThan(above), reason: title);
+      above = top;
     }
-    // Six of the seven, then a link to all; what the library lacks is a tap
-    // away.
+    // The covers of a kind stand in one line, the missing ones among them.
+    expect(
+      tester.getTopLeft(find.text('2026 · Single')).dy,
+      tester.getTopLeft(find.text('2025 · Single')).dy,
+    );
     expect(find.text('Glass Harbor'), findsWidgets);
-    expect(find.text('All 7 releases'), findsOneWidget);
-    expect(find.text('Missing 2'), findsOneWidget);
+    expect(find.textContaining('Missing'), findsNothing);
     expect(find.text('Not in your library'), findsNothing);
     final day = '${_newest.day} ${_months[_newest.month - 1]} ${_newest.year}';
     expect(find.text('NEW · $day'), findsOneWidget);
@@ -284,8 +291,8 @@ void main() {
 
     expect(find.byType(ArtistTopBar), findsNothing);
     expect(find.text('Marlow Vance'), findsWidgets);
-    expect(find.text('You play these most'), findsOneWidget);
-    expect(find.text('All 7 releases'), findsOneWidget);
+    expect(find.text('Latest release'), findsOneWidget);
+    expect(find.text('Albums'), findsOneWidget);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/artist_tablet_1280.png'),

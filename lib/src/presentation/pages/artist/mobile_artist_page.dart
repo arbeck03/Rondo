@@ -13,23 +13,21 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/fanart_provider.dart';
-import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
-import 'package:jplayer/src/presentation/pages/artist/artist_discography_page.dart';
 import 'package:jplayer/src/presentation/pages/artist/artist_header.dart';
 import 'package:jplayer/src/presentation/pages/artist/artist_parts.dart';
 import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/utils/when_label.dart';
 import 'package:jplayer/src/presentation/widgets/cover_row.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
 /// An artist of the library (board `Artist`): a photo with the name over it,
-/// Play the lot and Mix, the albums you own, the songs you play most, then
-/// what is new, popular tracks, about, and similar artists.
+/// Play the lot and Mix, about, the latest release, popular tracks, lines of
+/// releases with the missing ones among them, the songs you play most, and
+/// similar artists.
 class MobileArtistPage extends ConsumerStatefulWidget {
   const MobileArtistPage({required this.artist, super.key});
 
@@ -160,16 +158,13 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
     ),
   );
 
-  /// [filter] is a [ReleaseGroup] name or [missingFilter]; everything when
-  /// null.
-  void _openDiscography([String? filter]) => unawaited(
+  void _openDiscography(ReleaseGroup group) => unawaited(
     context.pushNamed(
       branchAwareName(context, Routes.artistDiscography),
-      extra: {'artist': widget.artist, 'filter': ?filter},
+      extra: {'artist': widget.artist, 'filter': group.name},
     ),
   );
 
-  static const _albumsShown = 6;
   static const _songsShown = 5;
 
   @override
@@ -200,36 +195,35 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
       for (final artist in similar.valueOrNull ?? const <SimilarArtist>[])
         if (artist.owned == null) artist,
     ];
-    final newest = deezer.valueOrNull?.firstOrNull;
+    final latest = _latest(
+      deezer,
+      albums,
+      albumsLoading: loaded.isLoading && !loaded.hasValue,
+      songs: songs,
+    );
 
     final content = <Widget>[
-      if (loaded.isLoading && albums.isEmpty)
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.only(top: 18),
-            child: SongRowsShimmer(
-              device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
-              count: 4,
-              edgePadding: 20,
-            ),
-          ),
-        ),
-      if (albums.isNotEmpty || missing.isNotEmpty)
-        ..._albumRows(albums, missing.length),
-      ..._mostPlayed(songs ?? const []),
-      // One that is in the library already heads the albums above.
-      if (newest != null &&
-          loaded.hasValue &&
-          libraryCopyOf(newest, albums) == null)
-        SliverToBoxAdapter(child: CatalogLatestReleaseCard(album: newest)),
+      if (!TabletLayout.of(context))
+        SliverToBoxAdapter(child: _about(p, albums)),
+      if (latest != null) SliverToBoxAdapter(child: latest),
       ...popularTrackSlivers(
         context,
         popular: ref.watch(artistPopularProvider(_key)),
         artist: widget.artist,
         onOpen: _openPopular,
       ),
-      if (!TabletLayout.of(context))
-        SliverToBoxAdapter(child: _about(p, albums)),
+      if (loaded.isLoading && albums.isEmpty)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+            child: SectionsShimmer(
+              device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
+              cardRows: 1,
+            ),
+          ),
+        ),
+      ..._releaseLines(albums, missing),
+      ..._mostPlayed(songs ?? const []),
       if (appearsOn.isNotEmpty)
         SliverToBoxAdapter(
           child: CoverRow(
@@ -526,82 +520,127 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
 
   // ---- albums --------------------------------------------------------------
 
-  List<Widget> _albumRows(List<LibraryItem> albums, int missing) {
-    final s = S.of(context);
+  /// The library's releases and the ones it lacks, by kind, each a line of
+  /// covers that scrolls sideways.
+  List<Widget> _releaseLines(
+    List<LibraryItem> albums,
+    List<CatalogAlbum> missing,
+  ) {
     final covers = ref.watch(artistReleaseCoversProvider(_key));
-    final playing = ref.watch(barSongProvider.select((song) => song?.albumId));
-    final shown = albums.take(_albumsShown).toList();
     return [
-      SliverToBoxAdapter(
-        child: SectionHeader(
-          s.albums,
-          actionLabel: missing > 0 ? s.missingCount(missing) : s.seeAll,
-          onAction: () => _openDiscography(missing > 0 ? missingFilter : null),
-        ),
-      ),
-      SliverList.builder(
-        itemCount: shown.length,
-        itemBuilder: (context, index) {
-          final album = shown[index];
-          final image = releaseImage(ref, album, covers[album.id]);
-          return ListRow(
-            title: album.name,
-            subtitle: _albumLine(s, album, playing: playing == album.id),
-            leading: CoverArt(size: 64, radius: 10, image: image),
-            minHeight: 84,
-            onTap: () => openArtistAlbum(
-              context,
-              album,
-              artist: widget.artist,
-            ),
-            onLongPress: () => unawaited(
-              showLongPressContextMenuSheet(
-                context,
-                actions: contextMenuActions(
-                  context,
-                  ref,
-                  album,
-                  scope: ContextMenuScope.browse,
-                  onLike: _onAlbumLike,
-                ),
-                header: ContextMenuHeader(
-                  title: album.name,
-                  subtitle: releaseMeta(album),
-                  image: image,
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-      if (albums.length > shown.length)
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextAction(
-                label: s.allReleases(albums.length),
-                onPressed: _openDiscography,
-              ),
-            ),
+      for (final group in [
+        ReleaseGroup.albums,
+        ReleaseGroup.singles,
+        ReleaseGroup.other,
+      ])
+        if (mergedReleases(
+              albums.where((album) => ReleaseGroup.of(album) == group),
+              missing.where((album) => ReleaseGroup.ofCatalog(album) == group),
+            )
+            case final list when list.isNotEmpty)
+          ...releaseRowSlivers(
+            title: group.label,
+            onOpen: () => _openDiscography(group),
+            releases: list,
+            size: 150,
+            artist: widget.artist,
+            onLike: _onAlbumLike,
+            covers: covers,
+            showSource: false,
+            catalogMenu: true,
           ),
-        ),
     ];
   }
 
-  /// "2019, last played in May", "2025, EP, never played".
-  String _albumLine(S s, LibraryItem album, {required bool playing}) {
-    final data = album.userData;
-    return [
-      releaseMeta(album).replaceAll(' · ', ', '),
-      if (playing)
-        s.playingNowRow
-      else if (data.lastPlayed case final date?)
-        s.lastPlayedWhen(whenLabel(s, date))
-      else if (data.playCount == 0)
-        s.neverPlayedRow,
-    ].where((part) => part.isNotEmpty).join(', ');
+  /// The newest release Deezer lists, with its day; the library's newest
+  /// when Deezer has nothing as new.
+  Widget? _latest(
+    AsyncValue<List<CatalogAlbum>> deezer,
+    List<LibraryItem> albums, {
+    required bool albumsLoading,
+    required List<LibraryItem>? songs,
+  }) {
+    if (deezer.isLoading || albumsLoading) {
+      return const LatestReleaseFrame(child: SizedBox(height: 88));
+    }
+    final newest = deezer.valueOrNull?.firstOrNull;
+    final album = mergedReleases(albums, const []).firstOrNull?.owned;
+    // Deezer may not know the library's newest.
+    final later =
+        album != null &&
+        (releaseYear(album) ?? 0) > (newest?.releaseDate?.year ?? 0);
+    if (newest != null && !later) {
+      final owned = libraryCopyOf(newest, albums);
+      return owned == null
+          ? CatalogLatestReleaseCard(album: newest, showSource: false)
+          : _ownedLatestCard(owned, songs, newest: newest);
+    }
+    return album == null ? null : _ownedLatestCard(album, songs);
+  }
+
+  /// The latest release card of a library release; [newest] is Deezer's
+  /// record of it, which knows the day it came out.
+  Widget _ownedLatestCard(
+    LibraryItem album,
+    List<LibraryItem>? songs, {
+    CatalogAlbum? newest,
+  }) {
+    final s = S.of(context);
+    final date = newest?.releaseDate ?? album.originalReleaseDate;
+    final year = releaseYear(album);
+    final tracks = [
+      for (final song in songs ?? const <LibraryItem>[])
+        if (song.albumId == album.id) song,
+    ];
+    return LatestReleaseFrame(
+      onTap: () => openArtistAlbum(context, album, artist: widget.artist),
+      child: LatestReleaseRow(
+        cover: CoverArt(
+          size: 88,
+          image: releaseImage(
+            ref,
+            album,
+            ref.watch(artistReleaseCoversProvider(_key))[album.id],
+          ),
+        ),
+        label: date != null
+            ? '${releaseNewness(date)} · ${releaseDay(date)}'
+            : ['Latest', ?year?.toString()].join(' · '),
+        title: newest?.title ?? album.name,
+        meta: [
+          if (newest != null)
+            catalogReleaseKind(newest)
+          else if (album.releaseTypes.any((t) => t.toLowerCase() == 'ep'))
+            'EP'
+          else if (ReleaseGroup.of(album) == ReleaseGroup.singles)
+            'Single'
+          else
+            'Album',
+          if (tracks.isNotEmpty) ...[
+            s.songCount(tracks.length),
+            totalTime(
+              tracks.fold(Duration.zero, (sum, song) => sum + song.duration),
+            ),
+          ],
+        ].join(' · '),
+        play: ref.watch(setPlaybackProvider) == album.id
+            ? const SizedBox.square(
+                dimension: 48,
+                child: Center(child: WaitingRing(size: 22)),
+              )
+            : RondoIconButton(
+                icon: RondoIcons.play,
+                label: s.playNamed(album.name),
+                color: AppPalette.from(context).text,
+                onPressed: () => unawaited(
+                  _playSet(
+                    () =>
+                        ref.read(setPlaybackProvider.notifier).playAlbum(album),
+                  ),
+                ),
+              ),
+      ),
+    );
   }
 
   List<Widget> _mostPlayed(List<LibraryItem> songs) {
