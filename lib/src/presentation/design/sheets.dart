@@ -218,6 +218,7 @@ class SheetRow extends StatelessWidget {
     required this.onTap,
     this.color,
     this.subtitle,
+    this.subtitleLines = 1,
     this.trailing,
     this.horizontalPadding = 20,
     super.key,
@@ -226,6 +227,7 @@ class SheetRow extends StatelessWidget {
   final RondoIcons icon;
   final String label;
   final String? subtitle;
+  final int subtitleLines;
   final Color? color;
   final Widget? trailing;
   final double horizontalPadding;
@@ -251,6 +253,7 @@ class SheetRow extends StatelessWidget {
                 child: TitleLines(
                   title: label,
                   subtitle: subtitle,
+                  subtitleLines: subtitleLines,
                   titleStyle: RondoText.menuRow,
                   titleColor: color ?? p.text,
                   titleLines: 2,

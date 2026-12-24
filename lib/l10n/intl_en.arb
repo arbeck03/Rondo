@@ -5551,7 +5551,7 @@
   "@pageDidntLoad": {
     "description": "That page didn’t load"
   },
-  "pageDidntLoadText": "Your server answered, but not with something Rondo could read.",
+  "pageDidntLoadText": "Your server answered, but not with something Rondo could read. If it keeps happening, the app log says why.",
   "@pageDidntLoadText": {
     "description": "Your server answered, but not with something Rondo could read."
   },
@@ -7091,5 +7091,25 @@
   "nothingToDownload": "Nothing to save here",
   "@nothingToDownload": {
     "description": "Nothing to save here"
+  },
+  "sendAppLog": "Send the app log",
+  "@sendAppLog": {
+    "description": "Send the app log"
+  },
+  "sendAppLogText": "You choose where it goes. It contains song titles and server addresses.",
+  "@sendAppLogText": {
+    "description": "You choose where it goes. It contains song titles and server addresses."
+  },
+  "seeLog": "See the log",
+  "@seeLog": {
+    "description": "See the log"
+  },
+  "appLog": "The app log",
+  "@appLog": {
+    "description": "The app log"
+  },
+  "logEmpty": "There is nothing in the log yet",
+  "@logEmpty": {
+    "description": "There is nothing in the log yet"
   }
 }

@@ -814,6 +814,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "anyOf": MessageLookupByLibrary.simpleMessage("any"),
     "apiAddress": MessageLookupByLibrary.simpleMessage("API address"),
     "apiKey": MessageLookupByLibrary.simpleMessage("API key"),
+    "appLog": MessageLookupByLibrary.simpleMessage("The app log"),
     "appearsOn": MessageLookupByLibrary.simpleMessage("Appears on"),
     "artistAdded": m18,
     "artistCount": m19,
@@ -1504,6 +1505,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "The server didn’t answer. Try again.",
     ),
     "loading": MessageLookupByLibrary.simpleMessage("Loading…"),
+    "logEmpty": MessageLookupByLibrary.simpleMessage(
+      "There is nothing in the log yet",
+    ),
     "logOutEverywhere": MessageLookupByLibrary.simpleMessage(
       "Log out of every server",
     ),
@@ -2061,7 +2065,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "That page didn’t load",
     ),
     "pageDidntLoadText": MessageLookupByLibrary.simpleMessage(
-      "Your server answered, but not with something Rondo could read.",
+      "Your server answered, but not with something Rondo could read. If it keeps happening, the app log says why.",
     ),
     "password": MessageLookupByLibrary.simpleMessage("Password"),
     "passwordForgotten": MessageLookupByLibrary.simpleMessage(
@@ -2467,7 +2471,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "searchSongs": MessageLookupByLibrary.simpleMessage("Search songs"),
     "searchWordsInstead": m252,
     "seeAll": MessageLookupByLibrary.simpleMessage("See all"),
+    "seeLog": MessageLookupByLibrary.simpleMessage("See the log"),
     "selectLibrary": MessageLookupByLibrary.simpleMessage("Select Library"),
+    "sendAppLog": MessageLookupByLibrary.simpleMessage("Send the app log"),
+    "sendAppLogText": MessageLookupByLibrary.simpleMessage(
+      "You choose where it goes. It contains song titles and server addresses.",
+    ),
     "sendList": MessageLookupByLibrary.simpleMessage(
       "Send the list to my computer",
     ),

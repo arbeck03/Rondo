@@ -10427,10 +10427,10 @@ class S {
     );
   }
 
-  /// `Your server answered, but not with something Rondo could read.`
+  /// `Your server answered, but not with something Rondo could read. If it keeps happening, the app log says why.`
   String get pageDidntLoadText {
     return Intl.message(
-      'Your server answered, but not with something Rondo could read.',
+      'Your server answered, but not with something Rondo could read. If it keeps happening, the app log says why.',
       name: 'pageDidntLoadText',
       desc: 'Your server answered, but not with something Rondo could read.',
       args: [],
@@ -13020,6 +13020,57 @@ class S {
       'Nothing to save here',
       name: 'nothingToDownload',
       desc: 'Nothing to save here',
+      args: [],
+    );
+  }
+
+  /// `Send the app log`
+  String get sendAppLog {
+    return Intl.message(
+      'Send the app log',
+      name: 'sendAppLog',
+      desc: 'Send the app log',
+      args: [],
+    );
+  }
+
+  /// `You choose where it goes. It contains song titles and server addresses.`
+  String get sendAppLogText {
+    return Intl.message(
+      'You choose where it goes. It contains song titles and server addresses.',
+      name: 'sendAppLogText',
+      desc:
+          'You choose where it goes. It contains song titles and server addresses.',
+      args: [],
+    );
+  }
+
+  /// `See the log`
+  String get seeLog {
+    return Intl.message(
+      'See the log',
+      name: 'seeLog',
+      desc: 'See the log',
+      args: [],
+    );
+  }
+
+  /// `The app log`
+  String get appLog {
+    return Intl.message(
+      'The app log',
+      name: 'appLog',
+      desc: 'The app log',
+      args: [],
+    );
+  }
+
+  /// `There is nothing in the log yet`
+  String get logEmpty {
+    return Intl.message(
+      'There is nothing in the log yet',
+      name: 'logEmpty',
+      desc: 'There is nothing in the log yet',
       args: [],
     );
   }

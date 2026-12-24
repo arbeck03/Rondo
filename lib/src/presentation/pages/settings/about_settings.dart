@@ -9,6 +9,7 @@ import 'package:jplayer/src/core/update/app_update.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/settings/changelog_sheet.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/app_log.dart';
 import 'package:jplayer/src/presentation/widgets/app_update.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -78,6 +79,13 @@ class AboutSettings extends ConsumerWidget {
             applicationVersion: version,
             useRootNavigator: true,
           ),
+        ),
+        SheetRow(
+          icon: RondoIcons.share,
+          label: s.sendAppLog,
+          subtitle: s.sendAppLogText,
+          subtitleLines: 3,
+          onTap: () => unawaited(sendAppLog(context)),
         ),
         if (updates) ...[const SheetDivider(), const AppUpdateNotifySwitch()],
       ],

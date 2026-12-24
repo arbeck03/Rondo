@@ -226,7 +226,7 @@ Every entry of `ContextMenuEntry` stays. Drawn rows come first, the others below
 - Journal, where something was played ("Kitchen speaker", "Bus"): the history doesn't record it.
 - Mix, "Same key as the last song": the server sends no keys.
 - Crossfade, and choosing whether headphones that come out stop the music (they always do).
-- Skip buttons, mobile data used this month, choosing where files go, a limit for all saved music, "Send the app log": none of it exists, and the app keeps no log.
+- Skip buttons, mobile data used this month, choosing where files go: none of it exists.
 - Larger covers in lists: "Show albums as" does this.
 
 - NewList, "Start from a mix": there is no saved mix to start from.

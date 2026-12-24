@@ -7,6 +7,7 @@ import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/widgets/app_log.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/server_addresses_provider.dart';
 
@@ -37,6 +38,10 @@ class LoadTrouble extends ConsumerWidget {
               expand: false,
               onPressed: retry,
             ),
+          SecondaryButton(
+            label: s.seeLog,
+            onPressed: () => unawaited(showAppLog(context)),
+          ),
         ],
       );
     }

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
@@ -11,6 +13,7 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/queue_cache_report_provider.dart';
 import 'package:jplayer/src/domain/providers/save_later_provider.dart';
+import 'package:jplayer/src/core/diagnostics/device_log.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/pages.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
@@ -144,6 +147,32 @@ void main() {
     await boardGolden(tester, 'broken');
     await tester.tap(find.text('Try again'));
     expect(asked, 1);
+  });
+
+  testWidgets('the app log shows its last lines, newest first', (tester) async {
+    final folder = Directory.systemTemp.createTempSync('app_log');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    await tester.runAsync(() async {
+      final log = DeviceLog(directory: () async => folder)
+        ..write('[Library] asked http://home/rest/ping?u=sam&t=secret')
+        ..write('[Library] no answer');
+      DeviceLog.configure(log);
+      await log.flush();
+    });
+    await pumpBoard(
+      tester,
+      _page(LoadTrouble(onRetry: () {})),
+      overrides: common,
+    );
+    await tester.tap(find.text('See the log'));
+    for (var i = 0; i < 6; i++) {
+      await settleBoard(tester);
+    }
+    final newest = tester.getTopLeft(find.textContaining('no answer'));
+    final older = tester.getTopLeft(find.textContaining('rest/ping'));
+    expect(newest.dy, lessThan(older.dy));
+    expect(find.textContaining('secret'), findsNothing);
+    expect(find.text('Send the app log'), findsOneWidget);
   });
 
   testWidgets('offline by choice offers the way back', (tester) async {
