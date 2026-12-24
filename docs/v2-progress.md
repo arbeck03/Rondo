@@ -375,3 +375,15 @@ Ticked when built and compared with its board.
 - **Size of everything:** Settings > Look, 80 to 130%. The binding (`core/ui_scale.dart`) gives the view another density,
   so letters, covers, buttons and touch scale together and pages lay out anew. A narrow phone grows only until its pages
   are 300 dp wide.
+
+## Edge to edge player and catalogue album (2026-12-24)
+
+- **Player on a phone held upright** (`now_playing_edge.dart`, `PlayerDeck`): board `NowEdge`. `EdgeLayout` works out the
+  cover from the space above the seek line; a title of one line always counts, so the cover is the same for every song.
+  Below 40% of the screen the next song goes first, then the cover shrinks further. Tablets and landscape are unchanged.
+- **Next song:** `barNextItemProvider`. The queue is in playing order, shuffled or not. Repeat counts on this phone only:
+  a speaker plays the queue once.
+- **Cover:** the small cached one first, the sharp one over it. The old cover stays until the new one can be drawn.
+- **Status bar icons** are light over the cover only; lyrics and queue have the page's colour behind them.
+- **Album you don't own:** `CoverHeader` is shared with the playlist page. The artist is found by name
+  (`artistPageNamed`): the library's own page, else the catalogue's. The wide layout is unchanged.

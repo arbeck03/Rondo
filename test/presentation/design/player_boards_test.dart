@@ -1,10 +1,16 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_chrome_cast/flutter_chrome_cast.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/resources/resources.dart';
+import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/core/upnp/av_transport.dart';
 import 'package:jplayer/src/core/upnp/upnp_device.dart';
 import 'package:jplayer/src/core/upnp/upnp_renderer.dart';
@@ -13,6 +19,7 @@ import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
+import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/playback/control_point_host_provider.dart';
 import 'package:jplayer/src/domain/providers/cast_devices_provider.dart';
@@ -20,9 +27,16 @@ import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/speaker_groups_provider.dart';
 import 'package:jplayer/src/domain/providers/upnp_renderers_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/about_file_sheet.dart';
+import 'package:jplayer/src/presentation/widgets/now_playing_edge.dart';
+import 'package:jplayer/src/presentation/widgets/player_controls.dart';
+import 'package:jplayer/src/presentation/widgets/position_slider.dart';
+import 'package:jplayer/src/presentation/widgets/swipeable_artwork.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/providers/image_service_provider.dart';
+import 'package:just_audio/just_audio.dart' show LoopMode;
 import 'package:mocktail/mocktail.dart';
 import 'package:optional_features/upnp_quirks.dart';
 
@@ -107,6 +121,85 @@ const _lyrics = Lyrics(
     LyricLine(text: 'The next line', start: Duration(seconds: 140)),
   ],
 );
+
+/// A cover painted for the test: one colour, or with [words] at the top.
+class _Cover {
+  _Cover(this.color, {this.words});
+
+  final Color color;
+  final String? words;
+  late ui.Image image;
+
+  Future<void> paint() async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)
+      ..drawRect(const Rect.fromLTWH(0, 0, 420, 420), Paint()..color = color)
+      ..drawCircle(
+        const Offset(210, 230),
+        90,
+        Paint()..color = Color.lerp(color, const Color(0xFF808890), 0.5)!,
+      );
+    if (words case final words?) {
+      (TextPainter(
+        text: TextSpan(
+          text: words,
+          style: const TextStyle(
+            fontFamily: 'Onest',
+            fontSize: 40,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF1A1206),
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout()).paint(canvas, const Offset(16, 26));
+    }
+    image = await recorder.endRecording().toImage(420, 420);
+  }
+}
+
+class _CoverImage extends ImageProvider<_CoverImage> {
+  const _CoverImage(this.image, this.uri);
+
+  final ui.Image image;
+  final Uri? uri;
+
+  @override
+  Future<_CoverImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
+
+  @override
+  ImageStreamCompleter loadImage(_CoverImage key, ImageDecoderCallback _) =>
+      OneFrameImageStreamCompleter(
+        SynchronousFuture(ImageInfo(image: image.clone())),
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is _CoverImage && other.image == image && other.uri == uri;
+
+  @override
+  int get hashCode => Object.hash(image, uri);
+}
+
+class _Covers extends ImageService {
+  _Covers(MediaServerClient client, this.cover) : super(client: () => client);
+
+  final _Cover cover;
+
+  @override
+  Uri? itemUri(
+    LibraryItem item, {
+    ImageKind kind = ImageKind.primary,
+    int? size,
+  }) => Uri.parse('cover:${item.images.primary ?? 'album'}');
+
+  @override
+  ImageProvider artworkImage(
+    Uri? uri, {
+    int? size,
+    String fallback = Images.album,
+  }) => _CoverImage(cover.image, uri);
+}
 
 class _FakeInfinitePlay extends StateNotifier<Set<String>>
     with Mock
@@ -218,6 +311,7 @@ void main() {
   setUp(() => allowTinyGoldenDifference('player_boards_test.dart'));
 
   late ProviderContainer container;
+  late _FakePlayback playback;
 
   Future<void> open(
     WidgetTester tester, {
@@ -227,30 +321,49 @@ void main() {
     ActiveDevice? device,
     Map<String, Object> prefs = const {},
     Widget? page,
+    List<LibraryItem>? songs,
+    int index = 1,
+    bool shuffle = false,
+    LoopMode repeat = LoopMode.off,
+    _Cover? cover,
+    ColorTheme theme = ColorTheme.blackIce,
+    bool still = false,
+    double top = 36,
   }) async {
     useWindow(tester, size.width, size.height);
     if (size.height > size.width) {
       tester.view
-        ..padding = const FakeViewPadding(top: 36)
-        ..viewPadding = const FakeViewPadding(top: 36);
+        ..padding = FakeViewPadding(top: top)
+        ..viewPadding = FakeViewPadding(top: top);
     }
     stubScreenPlugins(prefs);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        FakeAccessibilityFeatures(disableAnimations: still);
+    addTearDown(
+      tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+    );
     final client = _MockClient();
     when(() => client.capabilities).thenReturn(const MediaServerCapabilities());
-    final playback = _FakePlayback(
+    final queue = songs ?? _songs;
+    if (cover != null) await tester.runAsync(cover.paint);
+    playback = _FakePlayback(
       PlaybackState(
         album: null,
-        songs: _songs,
+        songs: queue,
+        shuffleEnabled: shuffle,
         status: PlaybackStatus.playing,
         position: const Duration(seconds: 94),
         totalDuration: const Duration(minutes: 4, seconds: 8),
         cacheProgress: const Duration(seconds: 94),
-        currentMediaIndex: 1,
+        currentMediaIndex: index,
       ),
     );
     container = createProviderContainer(
       overrides: [
         playbackProvider.overrideWith((_) => playback),
+        barRepeatProvider.overrideWithValue(repeat),
+        if (cover != null)
+          imageServiceProvider.overrideWithValue(_Covers(client, cover)),
         infinitePlayProvider.overrideWith(
           (_) => _FakeInfinitePlay({'song-8', 'song-9', 'song-10'}),
         ),
@@ -281,12 +394,13 @@ void main() {
                 children: [BottomPlayer()],
               ),
           textScale: textScale,
+          theme: theme,
         ),
       ),
     );
     await tester.pump(const Duration(milliseconds: 500));
     if (page == null) {
-      await tester.tap(find.text('Harbour Lights').first);
+      await tester.tap(find.byType(MiniPlayer));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
     }
@@ -310,10 +424,300 @@ void main() {
     matchesGoldenFile('goldens/v2_$name.png'),
   );
 
-  testWidgets('Now', (tester) async {
+  Rect coverRect(WidgetTester tester) => tester.getRect(find.byType(EdgeCover));
+  Finder next(String title) =>
+      find.descendant(of: find.byType(NextSongRow), matching: find.text(title));
+  LibraryItem titled(String title) => _songs[1].copyWith(name: title);
+
+  testWidgets('NowEdge', (tester) async {
     await open(tester);
     expect(find.text('FLAC 1011 kbps'), findsOneWidget);
+    expect(find.text('Playing from album'), findsNothing);
+    expect(next('Next: Undertow'), findsOneWidget);
     await golden(tester, 'now');
+  });
+
+  testWidgets('NowEdge: the measures of the board', (tester) async {
+    await open(tester);
+    final cover = coverRect(tester);
+    expect(cover.topLeft, Offset.zero);
+    expect(cover.width, 411);
+    expect(cover.height, closeTo(455, 3));
+    final title = tester.getRect(find.byKey(const ValueKey('player-title')));
+    expect(title.top - cover.bottom, closeTo(12, 1));
+    expect(title.left, 28);
+    final row = tester.getRect(find.byType(NextSongRow));
+    expect(row.height, 48);
+    expect(tester.getTopLeft(find.byType(PlayerDeck)).dy + 10 - row.bottom, 26);
+    final bar = tester.getRect(
+      find
+          .ancestor(of: find.text('Queue'), matching: find.byType(Material))
+          .first,
+    );
+    expect(bar.height, 60);
+    expect(854 - bar.bottom, 22);
+    expect(bar.top - tester.getBottomLeft(find.byType(PlayerDeck)).dy, 14);
+    for (final (name, size) in [
+      ('Pause', 64.0),
+      ('Next track', 56.0),
+      ('Shuffle', 48.0),
+      ('Repeat', 48.0),
+      ('Close player', 48.0),
+      ('Song options', 48.0),
+      ('Remove from favourites', 48.0),
+    ]) {
+      expect(tester.getSize(find.byTooltip(name).last), Size.square(size));
+    }
+    expect(tester.getSize(find.byType(PositionSlider)).height, 48);
+  });
+
+  for (final (name, cover) in [
+    ('dark', _Cover(const Color(0xFF14202B))),
+    ('white', _Cover(const Color(0xFFFFFFFF))),
+    ('words', _Cover(const Color(0xFFE8C547), words: 'LOW TIDE SIGNALS')),
+  ]) {
+    testWidgets('NowEdge over a $name cover', (tester) async {
+      await open(tester, cover: cover);
+      await golden(tester, 'now_$name');
+    });
+  }
+
+  testWidgets('NowEdge: a long title goes up over the fade', (tester) async {
+    await open(
+      tester,
+      cover: _Cover(const Color(0xFFFFFFFF)),
+      songs: [
+        _songs[0],
+        titled('Everything the Harbour Left').copyWith(
+          artists: const [
+            ArtistRef(id: '1', name: 'Marlow Vance'),
+            ArtistRef(id: '2', name: 'Sela North'),
+            ArtistRef(id: '3', name: 'Juno Pale'),
+          ],
+        ),
+        _songs[2],
+      ],
+    );
+    expect(coverRect(tester).height, closeTo(455, 3));
+    expect(find.text('Marlow Vance, Sela North, Juno Pale'), findsNWidgets(2));
+    final title = find.descendant(
+      of: find.byKey(const ValueKey('player-title')),
+      matching: find.byType(Text),
+    );
+    expect(tester.widget<Text>(title).style!.fontSize, 36);
+    expect(tester.getSize(title).height, greaterThan(60));
+    await golden(tester, 'now_long');
+  });
+
+  testWidgets('NowEdge: a longer title is smaller, then cut off', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      songs: [
+        titled(
+          'Everything the Harbour Left Behind When the Last of the Boats '
+          'Went Out Again',
+        ),
+      ],
+      index: 0,
+    );
+    final title = find.descendant(
+      of: find.byKey(const ValueKey('player-title')),
+      matching: find.byType(Text),
+    );
+    expect(tester.widget<Text>(title).style!.fontSize, 28);
+    expect(tester.widget<Text>(title).maxLines, 2);
+    await golden(tester, 'now_longer');
+  });
+
+  testWidgets('NowEdge: after the last song nothing is next', (tester) async {
+    await open(tester);
+    final before = coverRect(tester);
+    playback.state = playback.state.copyWith(currentMediaIndex: 9);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(NextSongRow), findsNothing);
+    expect(coverRect(tester), before);
+    // Endless play adds a song.
+    playback.state = playback.state.copyWith(
+      songs: [..._songs, titled('Found for You')],
+    );
+    await tester.pump();
+    expect(next('Next: Found for You'), findsOneWidget);
+  });
+
+  for (final (repeat, title) in [
+    (LoopMode.all, 'Next: Breakwater'),
+    (LoopMode.one, 'Next: Fern Line'),
+  ]) {
+    testWidgets('NowEdge: next with $repeat', (tester) async {
+      await open(tester, index: 9, repeat: repeat);
+      expect(next(title), findsOneWidget);
+    });
+  }
+
+  testWidgets('NowEdge: a speaker does not repeat', (tester) async {
+    await open(
+      tester,
+      index: 9,
+      repeat: LoopMode.all,
+      device: (name: 'Kitchen speaker', icon: Icons.speaker),
+    );
+    expect(find.byType(NextSongRow), findsNothing);
+  });
+
+  testWidgets('NowEdge: shuffled, the next one is that of the new order', (
+    tester,
+  ) async {
+    await open(tester);
+    playback.state = playback.state.copyWith(
+      songs: [_songs[1], _songs[6], ..._songs.skip(2).take(4), _songs[0]],
+      currentMediaIndex: 0,
+      shuffleEnabled: true,
+    );
+    await tester.pump();
+    expect(next('Next: Lamplighter'), findsOneWidget);
+  });
+
+  testWidgets('NowEdge: the next song opens the queue', (tester) async {
+    await open(tester);
+    await tap(tester, find.byType(NextSongRow));
+    expect(find.byType(NowPlayingQueueView), findsOneWidget);
+  });
+
+  testWidgets('NowEdge: a swipe on the cover skips', (tester) async {
+    await open(tester);
+    when(
+      () => playback.skipTo(any(), autoPlay: any(named: 'autoPlay')),
+    ).thenAnswer((_) async {});
+    await tester.fling(find.byType(EdgeCover), const Offset(-200, 0), 900);
+    verify(() => playback.skipTo(2, autoPlay: false)).called(1);
+    await tester.fling(find.byType(EdgeCover), const Offset(200, 0), 900);
+    verify(() => playback.skipTo(0, autoPlay: false)).called(1);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  for (final still in [false, true]) {
+    testWidgets('NowEdge: covers ${still ? 'switch' : 'cross-fade'}', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        cover: _Cover(const Color(0xFF14202B)),
+        still: still,
+      );
+      playback.state = playback.state.copyWith(
+        songs: [
+          for (final song in _songs)
+            song.copyWith(images: ImageRefs(primary: song.id)),
+        ],
+        currentMediaIndex: 2,
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      final pictures = find.descendant(
+        of: find.byType(EdgeCover),
+        matching: find.byType(FadeTransition),
+      );
+      expect(pictures, findsNWidgets(still ? 1 : 2));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
+      expect(pictures, findsOneWidget);
+    });
+  }
+
+  testWidgets('NowEdge: the lyrics move nothing below them', (tester) async {
+    await open(tester);
+    final deck = tester.getRect(find.byType(PlayerDeck));
+    final element = tester.element(find.byType(PlayerDeck));
+    await tap(tester, find.text('Lyrics'));
+    expect(tester.getRect(find.byType(PlayerDeck)), deck);
+    expect(tester.element(find.byType(PlayerDeck)), element);
+    expect(
+      tester
+          .widget<AnimatedOpacity>(
+            find.ancestor(
+              of: find.byType(EdgeCover),
+              matching: find.byType(AnimatedOpacity),
+            ),
+          )
+          .opacity,
+      0,
+    );
+  });
+
+  testWidgets('NowEdge: light icons over the cover only', (tester) async {
+    await open(tester, theme: ColorTheme.paperCobalt);
+    SystemUiOverlayStyle style() => tester
+        .widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+          find.byType(AnnotatedRegion<SystemUiOverlayStyle>).last,
+        )
+        .value;
+    expect(style().statusBarIconBrightness, Brightness.light);
+    await tap(tester, find.text('Lyrics'));
+    expect(style().statusBarIconBrightness, Brightness.dark);
+  });
+
+  for (final (name, size, scale, casting) in [
+    ('small', const Size(360, 640), 1.0, false),
+    ('small_130', const Size(360, 640), 1.3, false),
+    ('130', const Size(411, 854), 1.3, false),
+    ('small_casting', const Size(360, 640), 1.3, true),
+    ('tall', const Size(411, 960), 1.0, false),
+  ]) {
+    testWidgets('NowEdge: $name', (tester) async {
+      await open(
+        tester,
+        size: size,
+        textScale: scale,
+        top: 24,
+        cover: _Cover(const Color(0xFFFFFFFF)),
+        songs: [_songs[0], titled('Everything the Harbour Left'), _songs[2]],
+        device: casting ? (name: 'Kitchen speaker', icon: Icons.speaker) : null,
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byTooltip('Pause').last),
+        const Size.square(64),
+      );
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('player-title'))).dy,
+        greaterThan(tester.getBottomLeft(find.byTooltip('Close player')).dy),
+      );
+      expect(
+        find.byType(NextSongRow),
+        size.height > 640 ? findsOneWidget : findsNothing,
+      );
+      await golden(tester, 'now_$name');
+    });
+  }
+
+  for (final theme in ColorTheme.values) {
+    testWidgets('NowEdge in ${theme.name}', (tester) async {
+      await open(
+        tester,
+        theme: theme,
+        cover: _Cover(const Color(0xFF6C8CA8)),
+      );
+      final p = AppPalette.of(theme);
+      final fade = tester.widget<DecoratedBox>(
+        find.byKey(const ValueKey('cover-fade')),
+      );
+      final colors =
+          ((fade.decoration as BoxDecoration).gradient! as LinearGradient)
+              .colors;
+      expect(colors.last, p.background);
+      await golden(tester, 'now_theme_${theme.name}');
+    });
+  }
+
+  testWidgets('a tablet held upright keeps its player', (tester) async {
+    await open(tester, size: const Size(800, 1100));
+    expect(find.byType(EdgeCover), findsNothing);
+    expect(find.byType(SwipeableArtwork), findsOneWidget);
+    expect(find.text('Playing from album'), findsOneWidget);
   });
 
   testWidgets('Now at 200% text', (tester) async {

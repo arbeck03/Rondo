@@ -52,12 +52,21 @@ class PositionLabels extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // The times keep their full width; what is between them gives way.
-          Text(formatPlaybackTime(position), maxLines: 1, style: style),
+          // Not in the way of the seek line's touch area.
+          IgnorePointer(
+            child: Text(
+              formatPlaybackTime(position),
+              maxLines: 1,
+              style: style,
+            ),
+          ),
           Expanded(child: Center(child: middle)),
-          Text(
-            '−${formatPlaybackTime(remaining)}',
-            maxLines: 1,
-            style: style,
+          IgnorePointer(
+            child: Text(
+              '−${formatPlaybackTime(remaining)}',
+              maxLines: 1,
+              style: style,
+            ),
           ),
         ],
       ),

@@ -11,9 +11,12 @@ import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/smooth_position.dart';
 
 class PositionSlider extends ConsumerStatefulWidget {
-  const PositionSlider({super.key}) : _followsBar = false;
+  const PositionSlider({this.trackHeight = 5, super.key}) : _followsBar = false;
 
-  const PositionSlider.bar({super.key}) : _followsBar = true;
+  const PositionSlider.bar({this.trackHeight = 5, super.key})
+    : _followsBar = true;
+
+  final double trackHeight;
 
   final bool _followsBar;
 
@@ -37,6 +40,7 @@ class _PositionSliderState extends ConsumerState<PositionSlider> {
           position: progress.position,
           bufferedPosition: progress.buffered,
           playing: ref.watch(barPlayingProvider),
+          trackHeight: widget.trackHeight,
           onChangeEnd: ref.read(barControlsProvider).seek,
         ),
       );
@@ -55,6 +59,7 @@ class _PositionSliderState extends ConsumerState<PositionSlider> {
             : Duration.zero,
         bufferedPosition: playbackState.cacheProgress,
         playing: playbackState.status == PlaybackStatus.playing,
+        trackHeight: widget.trackHeight,
         onChangeEnd: (value) => ref.read(playbackProvider.notifier).seek(value),
       ),
     );
@@ -105,6 +110,7 @@ class SeekBar extends StatefulWidget {
     required this.bufferedPosition,
     super.key,
     this.playing = false,
+    this.trackHeight = 5,
     this.onChanged,
     this.onChangeEnd,
   });
@@ -112,6 +118,7 @@ class SeekBar extends StatefulWidget {
   final Duration position;
   final Duration bufferedPosition;
   final bool playing;
+  final double trackHeight;
   final ValueChanged<Duration>? onChanged;
   final ValueChanged<Duration>? onChangeEnd;
 
@@ -134,7 +141,7 @@ class SeekBarState extends State<SeekBar> {
 
     final palette = AppPalette.from(context);
     _sliderThemeData = SliderTheme.of(context).copyWith(
-      trackHeight: 5,
+      trackHeight: widget.trackHeight,
       activeTrackColor: palette.text,
       thumbColor: palette.text,
       overlayShape: SliderComponentShape.noOverlay,

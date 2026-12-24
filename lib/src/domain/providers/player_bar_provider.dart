@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/octo/octo_client.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/presentation/widgets/playback_target_picker.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
@@ -144,6 +145,21 @@ final barRepeatProvider = Provider<LoopMode>((ref) {
   }
   return ref.watch(_localLoopModeProvider).valueOrNull ??
       ref.read(playerProvider).loopMode;
+});
+
+/// What plays when the current song ends; null when nothing does. The queue
+/// is in playing order, shuffled or not, and endless play adds to its end.
+final barNextItemProvider = Provider<MediaItem?>((ref) {
+  final index = ref.watch(barQueueIndexProvider);
+  final queue = ref.watch(barMediaQueueProvider);
+  if (index == null || index < 0 || index >= queue.length) return null;
+  // A speaker plays the queue once, whatever repeat says.
+  final repeat = ref.watch(activeDeviceProvider) == null
+      ? ref.watch(barRepeatProvider)
+      : LoopMode.off;
+  if (repeat == LoopMode.one) return queue[index];
+  if (index + 1 < queue.length) return queue[index + 1];
+  return repeat == LoopMode.all ? queue.first : null;
 });
 
 /// Ratings given in a menu, by song ID: the page behind it still holds the

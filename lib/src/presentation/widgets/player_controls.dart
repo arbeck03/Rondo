@@ -74,12 +74,89 @@ class PlayerSeek extends StatelessWidget {
   );
 }
 
+/// The seek line, the times and the buttons of the player on a phone, the
+/// same under the cover and the lyrics (`NowEdge`, `Lyrics`).
+class PlayerDeck extends StatelessWidget {
+  const PlayerDeck({
+    required this.playing,
+    required this.extras,
+    this.onQuality,
+    super.key,
+  });
+
+  final ValueListenable<bool> playing;
+  final Map<String, dynamic>? extras;
+  final VoidCallback? onQuality;
+
+  /// The touch area of the line reaches this far above and below its 28.
+  static const reach = 10.0;
+  static const _line = 28.0;
+  static const _side = 28.0;
+  static const _buttons = 64.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final times = MediaQuery.textScalerOf(
+      context,
+    ).scale(12 * RondoText.caption.height!).ceilToDouble();
+    return SizedBox(
+      height: reach + _line + times + 10 + _buttons,
+      child: Stack(
+        children: [
+          const Positioned(
+            top: 0,
+            left: _side,
+            right: _side,
+            height: _line + 2 * reach,
+            child: PositionSlider.bar(trackHeight: 4),
+          ),
+          // The words' touch area is higher than they are; the buttons,
+          // drawn later, take what is theirs.
+          Positioned(
+            top: reach + _line,
+            left: _side,
+            right: _side,
+            child: PositionLabels.bar(
+              fontSize: 12,
+              middle: HeardQuality(extras, onTap: onQuality, fontSize: 12),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: _buttons,
+            child: LayoutBuilder(
+              builder: (context, constraints) => Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: ((constraints.maxWidth - 272) / 2).clamp(0, 16),
+                ),
+                child: PlayerTransport(
+                  playing: playing,
+                  playIcon: 44,
+                  skipIcon: 32,
+                  modeIcon: 20,
+                  playBox: _buttons,
+                  skipBox: 56,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The codec and bitrate being heard, in plain muted text.
 class HeardQuality extends ConsumerWidget {
-  const HeardQuality(this.extras, {this.onTap, super.key});
+  const HeardQuality(this.extras, {this.onTap, this.fontSize, super.key});
 
   final Map<String, dynamic>? extras;
   final VoidCallback? onTap;
+
+  /// That of a caption when null.
+  final double? fontSize;
 
   static String labelOf(Map<String, dynamic>? extras) {
     final heard = QualityExtras.heard(extras);
@@ -108,6 +185,7 @@ class HeardQuality extends ConsumerWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: RondoText.caption.copyWith(
+            fontSize: fontSize,
             color: AppPalette.from(context).muted,
           ),
         ),
@@ -123,6 +201,9 @@ class PlayerTransport extends ConsumerWidget {
     required this.playing,
     this.playIcon = 58,
     this.skipIcon = 44,
+    this.modeIcon = 23,
+    this.playBox = 76,
+    this.skipBox = 64,
     super.key,
   });
 
@@ -134,7 +215,14 @@ class PlayerTransport extends ConsumerWidget {
   /// The size of the skip shapes: 44 on the player, 34 under the lyrics.
   final double skipIcon;
 
-  static const double _width = 300;
+  /// The size of the shuffle and repeat shapes.
+  final double modeIcon;
+
+  /// The touch areas of play and of the skips.
+  final double playBox;
+  final double skipBox;
+
+  double get _width => 2 * 48 + 2 * skipBox + playBox;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -152,7 +240,7 @@ class PlayerTransport extends ConsumerWidget {
           child: PlayerIconButton(
             icon: RondoIcons.shuffle,
             tooltip: s.shuffle,
-            size: 23,
+            size: modeIcon,
             color: shuffle ? palette.accent : palette.text,
             onTap: () => controls.setShuffle(enabled: !shuffle),
           ),
@@ -160,16 +248,16 @@ class PlayerTransport extends ConsumerWidget {
         PlayerIconButton(
           icon: RondoIcons.previous,
           size: skipIcon,
-          box: 64,
+          box: skipBox,
           tooltip: s.previousTrack,
           color: palette.text,
           onTap: controls.previous,
         ),
-        PlayPauseShape(playing: playing, size: playIcon),
+        PlayPauseShape(playing: playing, size: playIcon, box: playBox),
         PlayerIconButton(
           icon: RondoIcons.next,
           size: skipIcon,
-          box: 64,
+          box: skipBox,
           tooltip: s.nextTrack,
           color: palette.text,
           onTap: controls.next,
@@ -181,7 +269,7 @@ class PlayerTransport extends ConsumerWidget {
                 ? RondoIcons.repeatOne
                 : RondoIcons.repeat,
             tooltip: s.repeat,
-            size: 23,
+            size: modeIcon,
             color: repeat == LoopMode.off ? palette.text : palette.accent,
             onTap: () => controls.setRepeat(switch (repeat) {
               LoopMode.off => LoopMode.all,
@@ -192,7 +280,7 @@ class PlayerTransport extends ConsumerWidget {
         ),
       ],
     );
-    // The five need 300; on a narrower page they shrink together.
+    // On a page too narrow for the five they shrink together.
     return LayoutBuilder(
       builder: (context, constraints) => constraints.maxWidth >= _width
           ? buttons

@@ -13,6 +13,7 @@ import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/now_playing_edge.dart';
 import 'package:jplayer/src/presentation/widgets/player_controls.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -124,7 +125,8 @@ void main() {
     testWidgets('now playing at $width px', (tester) async {
       await openPlayer(tester, width);
       expect(find.byTooltip('Close player'), findsOneWidget);
-      expect(find.text('Playing from album'), findsOneWidget);
+      expect(find.byType(EdgeCover), findsOneWidget);
+      expect(find.text('Playing from album'), findsNothing);
       await expectLater(
         find.byType(MaterialApp),
         matchesGoldenFile('goldens/now_playing_${width.toInt()}.png'),
