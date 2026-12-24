@@ -13,6 +13,23 @@ Read this first after losing context. The brief is `docs/v2-brief.md`; the board
 - [x] 7 Home
 - [x] 8 On this phone and library check-up
 
+## Fixes after the first build (2026-12-24)
+
+Boards read again: canvas version `1798112686-8c08`.
+
+- Artist page, "You play these most" (`ArtistSongs`): rows of 52 (`SongRowView.compact`, only used there) and a heading of 44. The second line names every artist of the song. Saved and kept marks sit on the right.
+- Genres (`Genres`): rows of 50 without lines. `genreCoversOf` chooses the covers from the songs the phone already has, going from the genre with the most albums down, so the choice doesn't change with the sort order and asks the server nothing.
+- Home (`HomeV1`, `HomeV1Full`): the rows of version 1 in its order, with its settings, stored values and defaults.
+  - Off until switched on in Settings, Home: Where you left off, Comes back, On the way, Kept on Home, Genres.
+  - The order is stored under a new name (`home_rows`), so an order chosen in the first v2 build is forgotten.
+  - `pinsEnabled` shows the pin button, `offlineModeToggle` the offline button; both are switches in Settings, Home.
+  - Recent releases have no box, so "Colour cards from cover art" (`recentReleasesTinted`) is gone. The date shows only when the server sends a day and a month, and it isn't in the future.
+  - The line under a mix (`mixReason`) comes from its rule. Daily Mix has none.
+  - Offline there is only the notice, as in version 1, with a way to the address for away.
+  - `HomeNew` still greets someone who has played nothing yet.
+  - Drift is not built.
+- Other rows, measured on every board test at 411 wide: only the chosen order in the sort sheet was too tall (60, now 50), because its button stood inside the padding of `RadioRow`. A numbered album song is 56 where `CatAlbum` has 54, within the 2 allowed.
+
 ## Baseline (commit 34ea431, before any change)
 
 - `flutter analyze`: 681 issues: 640 info, 41 warnings, 0 errors.
@@ -73,7 +90,7 @@ Every entry of `ContextMenuEntry` stays. Drawn rows come first, the others below
 | keepScreenOn, animationSpeed | Look, Landscape player |
 | colorTheme, appFont, artworkAccent, nowPlayingHalo, ratingsHidden, albumArtTint, animatedCovers, desktopAnimatedCovers | Look |
 | defaultStartPage, defaultBrowseTab, letterRuler | Look, Navigation |
-| recentlyAddedHidden, recentReleasesHidden, generatedPlaylistsDisabled, recentlyPlayedHidden, favouritesHidden, homePlaylistsHidden, frequentlyPlayedHidden, recentReleasesTinted, pinsEnabled, pinLongevity | Arrange Home |
+| recentlyAddedHidden, recentReleasesHidden, generatedPlaylistsDisabled, recentlyPlayedHidden, favouritesHidden, homePlaylistsHidden, frequentlyPlayedHidden, pinsEnabled, pinLongevity, offlineModeToggle | Arrange Home |
 | homePlaylistSort, homePlaylistSortDescending | the playlists row on Home, as today |
 | browseLayout, browseSort, artistBrowseScope | "Show albums as" sheet; Artists chip |
 | fanartArtistBackgrounds, catalogDiscovery, catalogPreviews, lidarr*, listenBrainz*, lastFmUser | Connections |
@@ -190,9 +207,7 @@ Every entry of `ContextMenuEntry` stays. Drawn rows come first, the others below
 
 - Comes back: made once a day and then kept; up to two albums that go with today's listening join when there is something to go by. A single (under 4 songs) never comes back. A replaced file gets a new id, so its old plays are matched by artist and title. "A year ago today" is only said on the day itself, else "A year ago this week". "Bought, never finished" became "Never finished": Rondo doesn't know what was bought. Seasons turn around in southern countries, by the phone's region.
 - "In winter" also needs three of four plays to be in that season.
-- Rows of Home: the drawn ones are on. Playlists, Recently played, Favourites, Frequently played and Recent releases, which used to be on, are now off until switched on in Settings, Home, because the board has them off or doesn't draw them. Anyone who changed such a switch keeps their choice.
-- The library name, pins and offline buttons left the top of Home: the server name opens the switcher (library, offline), pins are the row "Kept on Home".
-- Offline, Home shows what was left off, what is saved, and Comes back, each only with whole saved albums.
+- Rows of Home, the button beside its title and what it shows offline: see "Fixes after the first build".
 - Mixes: "Evening hours" and the like from what plays at that time of day, the genre skipped least, and "Never played" with the real number. The board's names "Quiet hours" and "Loud ones" would claim something the app doesn't know. Daily Mix, Rediscover and the ListenBrainz ones come after them; "Discover" is the same as "Never played" and gave way to it.
 - Mix: Calm to Loud needs ReplayGain in most files and is hidden without it. "Never played" has no Known to Forgotten. Songs show the largest part of their score as the reason.
 - Journal: hours are the added lengths of the played songs. Week and Month use the ring of Your year. The ListenBrainz page opens from the bottom of it. Pick a day uses the calendar of the system.
@@ -217,7 +232,7 @@ Every entry of `ContextMenuEntry` stays. Drawn rows come first, the others below
 ### Polish
 
 - The last circle behind a play button (newest release of an artist I don't own) is gone.
-- Removed as unused: `PinnedItemsButton`, `OfflineModeButton`, `LibrarySelectorButton`, `RoundIconButton`, `AccentPlayButton`. What they did is on Home, in the switcher and in the menus.
+- Removed as unused: `LibrarySelectorButton`, `RoundIconButton`, `AccentPlayButton`. What they did is on Home, in the switcher and in the menus.
 - `test/app_routes_test.dart` starts the whole app with its own router and walks through the pages.
 - "Send the app log" is back in About, and "See the log" is on the page that didn't load, as the boards draw them. An earlier version had taken the row out. Passwords and keys in addresses are blanked before anything is written.
 - Not done: older texts in stats, search filters, the taste page and a few menus are still written in the code, not in `intl_en.arb`. New texts are all in the file.
@@ -260,12 +275,12 @@ Ticked when built and compared with its board.
 - [x] `FileInfo` (new): About this file
 - [x] `Land` (look): Landscape
 - [x] `LandLyrics` (look): Landscape lyrics
-- [x] `Home` (look): Home
+- [x] `HomeV1`, `HomeV1Full` (look): Home; they replace `Home`
 - [x] `ComesBack` (new): Comes back
 - [x] `Journal` (new): Journal
 - [x] `Year` (new): Your year
 - [x] `Switcher` (look): Server and library
-- [x] `HomeOffline` (look): Home with no server
+- [x] `HomeOffline` (look): Home with no server; replaced by the notice of version 1
 - [x] `HomeNew` (new): Home on day one
 - [x] `Mix` (new): A mix that explains itself
 - [x] `Update` (look): New version
