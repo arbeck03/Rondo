@@ -244,7 +244,10 @@ class NoticeBanner extends StatelessWidget {
                           children: [
                             const SizedBox(height: 4),
                             lines,
-                            Wrap(alignment: WrapAlignment.end, children: buttons),
+                            Wrap(
+                              alignment: WrapAlignment.end,
+                              children: buttons,
+                            ),
                           ],
                         )
                       : lines,

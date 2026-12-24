@@ -22,8 +22,21 @@ String subsonicAlbumListType(ItemSort sort) => switch (sort) {
   ItemSort.releaseDate ||
   ItemSort.dateLiked ||
   ItemSort.dateLastContentAdded ||
+  ItemSort.albumCount ||
   ItemSort.albumOrder => 'alphabeticalByName',
 };
+
+/// Whether `getAlbumList2` itself gives every album in this order. The recent
+/// and frequent lists leave out what was never played, and nothing can be
+/// turned around.
+bool subsonicListsAllAlbums(ItemSort sort, SortDirection direction) =>
+    switch (sort) {
+      ItemSort.name ||
+      ItemSort.albumArtist => direction == SortDirection.ascending,
+      ItemSort.dateCreated => direction == SortDirection.descending,
+      ItemSort.random => true,
+      _ => false,
+    };
 
 LibraryPage subsonicPageOf(
   List<LibraryItem> all, {
@@ -166,7 +179,9 @@ Comparator<SubsonicAlbumDTO>? subsonicAlbumComparator(ItemSort sort) =>
       ItemSort.rating => (a, b) => (a.userRating ?? 0).compareTo(
         b.userRating ?? 0,
       ),
-      ItemSort.name || ItemSort.albumOrder => (a, b) => subsonicCompareNames(
+      ItemSort.name ||
+      ItemSort.albumCount ||
+      ItemSort.albumOrder => (a, b) => subsonicCompareNames(
         a.sortName ?? a.name,
         b.sortName ?? b.name,
       ),
@@ -180,6 +195,7 @@ DateTime? _albumReleaseDate(SubsonicAlbumDTO album) {
 Comparator<SubsonicArtistDTO>? subsonicArtistComparator(ItemSort sort) =>
     switch (sort) {
       ItemSort.random => null,
+      ItemSort.albumCount => (a, b) => a.albumCount.compareTo(b.albumCount),
       _ => (a, b) => subsonicCompareNames(
         a.sortName ?? a.name,
         b.sortName ?? b.name,
@@ -190,6 +206,7 @@ Comparator<SubsonicGenreDTO>? subsonicGenreComparator(ItemSort sort) =>
     switch (sort) {
       ItemSort.random => null,
       ItemSort.playCount => (a, b) => a.songCount.compareTo(b.songCount),
+      ItemSort.albumCount => (a, b) => a.albumCount.compareTo(b.albumCount),
       _ => (a, b) => subsonicCompareNames(a.value, b.value),
     };
 
@@ -226,5 +243,7 @@ Comparator<SubsonicChildDTO>? subsonicSongComparator(ItemSort sort) =>
       ItemSort.rating => (a, b) => (a.userRating ?? 0).compareTo(
         b.userRating ?? 0,
       ),
-      ItemSort.dateLastContentAdded || ItemSort.albumOrder => null,
+      ItemSort.dateLastContentAdded ||
+      ItemSort.albumCount ||
+      ItemSort.albumOrder => null,
     };

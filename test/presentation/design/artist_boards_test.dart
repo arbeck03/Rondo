@@ -1,0 +1,303 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/data/providers/download_database_provider.dart';
+import 'package:jplayer/src/data/storages/download_database.dart';
+import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
+import 'package:jplayer/src/domain/providers/catalog_provider.dart';
+import 'package:jplayer/src/domain/providers/fanart_provider.dart';
+import 'package:jplayer/src/domain/providers/favourites_provider.dart';
+import 'package:jplayer/src/domain/providers/genre_albums_provider.dart';
+import 'package:jplayer/src/domain/providers/more_from_artist_provider.dart';
+import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
+import 'package:jplayer/src/domain/providers/similar_albums_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/pages/album/album_page.dart';
+import 'package:jplayer/src/presentation/pages/artist/mobile_artist_page.dart';
+import 'package:jplayer/src/presentation/pages/favourites_page.dart';
+import 'package:jplayer/src/presentation/pages/genre_albums_page.dart';
+import 'package:mocktail/mocktail.dart';
+
+import 'board_library.dart';
+import 'design_harness.dart';
+
+/// `Favourites`, `Genre`, `Artist` and `ArtistMenu` next to their boards in
+/// `design/v2`, and the album page, which has none.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(loadDesignFonts);
+
+  final now = DateTime.now();
+  LibraryItem played(LibraryItem album, int plays, {int daysAgo = 200}) =>
+      album.copyWith(
+        userData: PlaybackUserData(
+          playCount: plays,
+          played: plays > 0,
+          lastPlayed: plays > 0 ? now.subtract(Duration(days: daysAgo)) : null,
+        ),
+      );
+  LibraryItem album(String name) =>
+      boardAlbums.firstWhere((album) => album.name == name);
+
+  final marlow = boardArtists.firstWhere(
+    (artist) => artist.name == 'Marlow Vance',
+  );
+  final artist = marlow.copyWith(
+    overview:
+        'Quiet, coastal songs built from field recordings, baritone guitar '
+        'and tape loops. The first album appeared in 2019.',
+  );
+  final artistAlbums = [
+    played(boardAlbum('Undersea EP', 'Marlow Vance', 2025), 0),
+    played(album('Low Tide Signals'), 12),
+    played(album('Glass Harbor'), 40, daysAgo: 3),
+  ];
+  final artistSongs = [
+    boardSong('Harbour Lights', 'Marlow Vance', plays: 74, loved: true),
+    boardSong('Undersea', 'Marlow Vance', plays: 30),
+    boardSong('Cold Quay', 'Marlow Vance', plays: 21, loved: true),
+    boardSong('Breakwater', 'Marlow Vance'),
+  ];
+  CatalogArtist similar(String name) =>
+      CatalogArtist(source: 'musicbrainz', id: name, name: name);
+  final artistOverrides = <Override>[
+    fanartArtistBackgroundsProvider.overrideWithValue(false),
+    catalogSourcesProvider.overrideWithValue([DeezerCatalogSource()]),
+    deezerReleasesProvider.overrideWith(
+      (_, _) async => [
+        for (final (id, name, year) in [
+          ('1', 'Salt Year', 2021),
+          ('2', 'Kelp', 2018),
+        ])
+          CatalogAlbum(
+            source: 'deezer',
+            id: id,
+            title: name,
+            releaseType: CatalogReleaseType.album,
+            releaseDate: DateTime(year),
+            artistName: 'Marlow Vance',
+          ),
+      ],
+    ),
+    artistPopularProvider.overrideWith(
+      (_, _) async => (
+        tracks: const <PopularTrack>[],
+        source: PopularSource.server,
+      ),
+    ),
+    similarArtistsProvider.overrideWith(
+      (_, _) async => [
+        for (final artist in boardArtists.take(4))
+          (artist: similar(artist.name), owned: artist),
+      ],
+    ),
+    barSongProvider.overrideWithValue(artistSongs.first),
+  ];
+  BoardClient artistClient() => BoardClient()
+    ..item = artist
+    ..artistAlbums = artistAlbums
+    ..songsOfSet = artistSongs;
+
+  testWidgets('Favourites', (tester) async {
+    final songs = [
+      boardSong(
+        'Slow Orbit',
+        'The Quiet Arcade',
+        loved: true,
+        lovedAt: now,
+      ),
+      boardSong(
+        'Half Light',
+        'Vesper Unit',
+        loved: true,
+        lovedAt: now.subtract(const Duration(days: 1)),
+      ),
+      boardSong(
+        'Fern Line',
+        'Ilse Harrow',
+        loved: true,
+        lovedAt: DateTime(2021, 10, 3),
+      ),
+    ];
+    await pumpBoard(
+      tester,
+      const FavouritesPage(),
+      overrides: [
+        favouriteSongsProvider.overrideWith(
+          (_) async => LibraryPage(items: songs, totalRecordCount: 214),
+        ),
+      ],
+    );
+    expect(find.text('214 songs, 4 albums, 3 artists'), findsOneWidget);
+    await boardGolden(tester, 'favourites');
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+    await settleBoard(tester);
+    expect(find.text('Vesper Unit, loved yesterday'), findsOneWidget);
+    expect(find.text('Ilse Harrow, loved in 2021'), findsOneWidget);
+  });
+
+  testWidgets('no favourites', (tester) async {
+    await pumpBoard(
+      tester,
+      const FavouritesPage(),
+      overrides: [
+        favouriteSongsProvider.overrideWith((_) async => const LibraryPage()),
+        favouriteAlbumsProvider.overrideWith((_) async => const []),
+        favouriteArtistsProvider.overrideWith((_) async => const []),
+        favouritePlaylistsProvider.overrideWith((_) async => const []),
+      ],
+    );
+    expect(find.text('Nothing loved yet'), findsOneWidget);
+    expect(find.byType(PrimaryButton), findsNothing);
+  });
+
+  final genreAlbums = [
+    for (final (i, album) in boardAlbums.indexed)
+      played(album, const [0, 0, 40, 0, 0, 3, 11, 0, 5, 0, 2, 21, 30, 0][i]),
+  ];
+
+  test('- a genre knows what is played, unplayed and by whom', () {
+    expect(mostPlayedAlbums(genreAlbums).map((album) => album.name).take(4), [
+      'Low Tide Signals',
+      'Glass Harbor',
+      'Paper Suns',
+      'Amber Rooms',
+    ]);
+    expect(unplayedAlbums(genreAlbums), hasLength(7));
+    expect(unplayedAlbums(genreAlbums).first.productionYear, 2026);
+    expect(artistsOfAlbums(genreAlbums).map((artist) => artist.name).take(3), [
+      'Marlow Vance',
+      'The Quiet Arcade',
+      'Sela North',
+    ]);
+  });
+
+  testWidgets('Genre', (tester) async {
+    final overrides = [
+      genreAlbumsProvider.overrideWith(() => _GenreAlbums(genreAlbums)),
+    ];
+    await pumpBoard(
+      tester,
+      GenreAlbumsPage(genre: boardGenres.first),
+      overrides: overrides,
+    );
+    expect(find.text('14 albums, 1,604 songs'), findsOneWidget);
+    await boardGolden(tester, 'genre');
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -560));
+    await settleBoard(tester);
+    expect(
+      find.text('7 albums you own and haven’t heard.'),
+      findsOneWidget,
+    );
+    expect(find.text('All albums'), findsOneWidget);
+  });
+
+  testWidgets('Artist', (tester) async {
+    await pumpBoard(
+      tester,
+      MobileArtistPage(artist: artist),
+      client: artistClient(),
+      overrides: artistOverrides,
+    );
+    expect(find.text('3 albums in your library'), findsOneWidget);
+    expect(find.text('2025, never played'), findsOneWidget);
+    expect(find.text('2024, playing now'), findsOneWidget);
+    expect(find.text('Missing 2'), findsOneWidget);
+    await boardGolden(tester, 'artist');
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -700));
+    await settleBoard(tester);
+    expect(find.text('You play these most'), findsOneWidget);
+    expect(find.text('Breakwater'), findsNothing);
+    expect(find.text('Similar, in your library'), findsOneWidget);
+    await boardGolden(tester, 'artist_below');
+  });
+
+  testWidgets('Artist at 200% text, light', (tester) async {
+    await pumpBoard(
+      tester,
+      MobileArtistPage(artist: artist),
+      client: artistClient(),
+      overrides: artistOverrides,
+      textScale: 2,
+      theme: ColorTheme.paperCobalt,
+    );
+    await boardGolden(tester, 'artist_200');
+  });
+
+  testWidgets('ArtistMenu', (tester) async {
+    await pumpBoard(
+      tester,
+      MobileArtistPage(artist: artist),
+      client: artistClient(),
+      overrides: artistOverrides,
+    );
+    await tester.tap(find.byTooltip('Options for Marlow Vance').first);
+    await settleBoard(tester);
+    expect(find.text('3 albums, 4 songs'), findsOneWidget);
+    for (final row in [
+      'Shuffle everything',
+      'Mix from this artist',
+      'Play after this song',
+      'Save all 3 albums',
+      'Add to favourites',
+      'Keep on Home',
+    ]) {
+      expect(find.text(row), findsOneWidget, reason: row);
+    }
+    await boardGolden(tester, 'artist_menu');
+  });
+
+  testWidgets('an own album, as the shared parts draw it', (tester) async {
+    await pumpBoard(
+      tester,
+      AlbumPage(
+        album: played(
+          album('Low Tide Signals'),
+          12,
+        ).copyWith(genres: ['Indie', 'Ambient']),
+      ),
+      client: BoardClient()
+        ..songsOfSet = [
+          for (final (i, song) in artistSongs.indexed)
+            song.copyWith(indexNumber: i + 1),
+        ],
+      overrides: [
+        downloadDatabaseProvider.overrideWithValue(_Downloads()),
+        barSongProvider.overrideWithValue(artistSongs[1]),
+        moreFromArtistProvider.overrideWith((_, _) async => artistAlbums),
+        similarAlbumsProvider.overrideWith((_, _) async => boardAlbums),
+      ],
+    );
+    expect(find.text('4 songs, 17 min, 2024'), findsOneWidget);
+    await boardGolden(tester, 'album');
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -500),
+    );
+    await settleBoard(tester);
+    await boardGolden(tester, 'album_below');
+  });
+}
+
+class _Downloads extends Mock implements DownloadDatabase {
+  @override
+  Future<List<DownloadedSong>> getDownloadedSongs([String? albumId]) async =>
+      const [];
+
+  @override
+  Future<bool> isAlbumDownloaded(String albumId) async => false;
+
+  @override
+  Future<void> updateDownloadedAlbum(LibraryItem album) async {}
+}
+
+class _GenreAlbums extends GenreAlbumsNotifier {
+  _GenreAlbums(this.albums);
+
+  final List<LibraryItem> albums;
+
+  @override
+  List<LibraryItem> build(String arg) => albums;
+}

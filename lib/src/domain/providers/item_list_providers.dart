@@ -12,11 +12,13 @@ import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/artist_scope_provider.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/items_filter_provider.dart';
+import 'package:jplayer/src/domain/providers/library_filter_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 class ItemListNotifier
     extends AutoDisposeFamilyAsyncNotifier<PagedItems, ItemList> {
   static const pageSize = 100;
+  static const _filterPageSize = 500;
   static const retainedPages = 30;
   static const pageRequestDelay = Duration(milliseconds: 120);
 
@@ -57,12 +59,45 @@ class ItemListNotifier
     _filterState = ref.watch(filterProvider);
     _artistScope = ref.watch(effectiveArtistScopeProvider);
     _libraryId = ref.watch(currentLibraryProvider).valueOrNull?.id;
+    final filter = ref.watch(libraryFilterProvider(arg));
+    if (filter.active) return _filtered(filter);
     final first = await _fetch(_queryAt(0));
     return _applyPage(
       const PagedItems(pageSize: pageSize),
       page: 0,
       response: first,
     );
+  }
+
+  /// What [filter] leaves of the whole list, in the chosen order.
+  Future<PagedItems> _filtered(LibraryFilter filter) async {
+    final onPhone = filter.onPhone
+        ? await ref.watch(savedItemIdsProvider(arg).future)
+        : null;
+    final heard = filter.unfinished && arg == ItemList.albums
+        ? await ref.watch(playedSongsPerAlbumProvider.future)
+        : null;
+    final kept = <LibraryItem>[];
+    final generation = _generation;
+    for (var start = 0; generation == _generation; start += _filterPageSize) {
+      final page = await _fetch(
+        _queryAt(start).copyWith(limit: _filterPageSize),
+      );
+      kept.addAll(
+        page.items.where(
+          (item) =>
+              (onPhone == null || onPhone.contains(item.id)) &&
+              (heard == null || !_finished(item, heard)),
+        ),
+      );
+      if (page.items.length < _filterPageSize) break;
+    }
+    return PagedItems.of(kept);
+  }
+
+  static bool _finished(LibraryItem album, Map<String, int> heard) {
+    final songs = album.songCount;
+    return songs != null && songs > 0 && (heard[album.id] ?? 0) >= songs;
   }
 
   LibraryQuery _queryAt(int startIndex) => switch (arg) {
@@ -72,6 +107,7 @@ class ItemListNotifier
       direction: _direction,
       startIndex: startIndex,
       limit: pageSize,
+      wholeLibrary: true,
     ),
     ItemList.artists => LibraryQuery(
       libraryId: _libraryId,
@@ -79,6 +115,7 @@ class ItemListNotifier
       direction: _direction,
       startIndex: startIndex,
       limit: pageSize,
+      wholeLibrary: true,
       artistScope: _artistScope,
     ),
     ItemList.playlists => LibraryQuery(
@@ -86,6 +123,7 @@ class ItemListNotifier
       direction: _direction,
       startIndex: startIndex,
       limit: pageSize,
+      wholeLibrary: true,
     ),
   };
 
@@ -158,12 +196,52 @@ class ItemListNotifier
   }
 
   Future<LetterOffset?> _letterOffset(String letter) {
-    if (_filterState.orderBy != EntityFilter.sortName) return Future.value();
+    if (_filterState.orderBy != EntityFilter.sortName ||
+        ref.read(libraryFilterProvider(arg)).active) {
+      return Future.value();
+    }
     return _letterOffsets[letter] ??= _api.letterOffset(
       _kind,
       _queryAt(0),
       letter,
     );
+  }
+
+  /// How many items the whole list has, or null when that isn't known yet.
+  Future<int?> totalCount() async {
+    final current = state.valueOrNull;
+    if (current == null) return null;
+    if (current.totalCount case final total?) return total;
+    if (current.nextPage == null) return current.length;
+    final byName = _queryAt(0).copyWith(
+      sort: ItemSort.name,
+      direction: SortDirection.ascending,
+    );
+    return (await _api.letterOffset(_kind, byName, letterIndexDigits))?.total;
+  }
+
+  /// The letters something starts with, or null when finding out would take
+  /// a request per letter.
+  Future<Set<String>?> usedLetters() async {
+    if (!_api.capabilities.quickLetterIndex) return null;
+    final generation = _generation;
+    final offsets = <int>[];
+    int? total;
+    final letters = _filterState.desc
+        ? letterIndexLetters.reversed.toList()
+        : letterIndexLetters;
+    for (final letter in letters) {
+      final offset = await _letterOffset(letter);
+      if (offset == null || generation != _generation) return null;
+      offsets.add(offset.index);
+      total = offset.total ?? total;
+    }
+    final end = total ?? state.valueOrNull?.length ?? offsets.last;
+    return {
+      for (var i = 0; i < letters.length; i++)
+        if ((i + 1 < offsets.length ? offsets[i + 1] : end) > offsets[i])
+          letters[i],
+    };
   }
 
   Future<bool> supportsLetterIndex() async =>
@@ -245,3 +323,20 @@ letterIndexAvailableProvider = FutureProvider.autoDispose
       await ref.watch(itemListProvider(list).future);
       return ref.read(itemListProvider(list).notifier).supportsLetterIndex();
     });
+
+/// The number beside the order ("412 albums"); null while unknown.
+final AutoDisposeFutureProviderFamily<int?, ItemList> itemCountProvider =
+    FutureProvider.autoDispose.family<int?, ItemList>((ref, list) async {
+      await ref.watch(itemListProvider(list).future);
+      return ref.read(itemListProvider(list).notifier).totalCount();
+    });
+
+final AutoDisposeFutureProviderFamily<Set<String>?, ItemList>
+usedLettersProvider = FutureProvider.autoDispose.family<Set<String>?, ItemList>(
+  (ref, list) async {
+    if (!await ref.watch(letterIndexAvailableProvider(list).future)) {
+      return null;
+    }
+    return ref.read(itemListProvider(list).notifier).usedLetters();
+  },
+);

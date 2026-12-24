@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
-import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
-import 'package:responsive_builder/responsive_builder.dart';
 
 enum MissingTrackStatus { idle, loading, playing }
 
@@ -33,67 +31,54 @@ class MissingTrackRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final p = AppPalette.from(context);
-    final isMobile =
-        getDeviceType(MediaQuery.sizeOf(context)) == DeviceScreenType.mobile;
-    final isTablet =
-        getDeviceType(MediaQuery.sizeOf(context)) == DeviceScreenType.tablet;
-    // Styled as a library song row (SongRowView), so the album reads as one
-    // list whatever the library holds.
-    final secondary = theme.colorScheme.onSurface.withValues(alpha: 0.6);
     final artist = track.artistName ?? '';
-    final duration = track.duration > Duration.zero
+    final time = track.duration > Duration.zero
         ? _duration(track.duration)
         : '';
-    const titleStyle = TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.w600,
-      height: 1.2,
-    );
-    return SimpleListTile(
-      onTap: onTap,
-      hoverColor: theme.colorScheme.onSurface.withValues(alpha: 0.06),
-      padding: EdgeInsets.fromLTRB(edgePadding, 8, 4, 8),
-      leading: Padding(
-        padding: const EdgeInsets.only(right: 10),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 18),
-          child: Text('$position', textAlign: TextAlign.end),
+    // Laid out as a library song row (SongRowView), so the album reads as
+    // one list whatever the library holds.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: SongRowView.numberedHeight),
+      child: SimpleListTile(
+        onTap: onTap,
+        hoverColor: p.text.withValues(alpha: 0.06),
+        padding: EdgeInsets.fromLTRB(edgePadding, 4, edgePadding - 12, 4),
+        leading: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 22),
+          child: Text(
+            '$position',
+            style: RondoText.body.copyWith(fontSize: 15, color: p.muted),
+          ),
         ),
-      ),
-      leadingToTitle: isMobile ? 12 : 16,
-      title: isMobile
-          ? MarqueeText(track.title, bounce: true, style: titleStyle)
-          : Text(
-              track.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: titleStyle.copyWith(fontSize: isTablet ? 18 : 14),
+        leadingToTitle: 14,
+        title: Text(
+          track.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: RondoText.menuRow.copyWith(color: p.text),
+        ),
+        subtitle: artist.isEmpty
+            ? null
+            : Text(
+                artist,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: RondoText.caption.copyWith(color: p.muted),
+              ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              time,
+              style: RondoText.label.copyWith(
+                fontWeight: FontWeight.w400,
+                color: p.muted,
+              ),
             ),
-      subtitle: Text(
-        artist,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: isTablet ? 16 : 12,
-          height: 1.2,
-          color: secondary,
+            SizedBox.square(dimension: 48, child: Center(child: _icon(p))),
+          ],
         ),
-      ),
-      trailing: Wrap(
-        spacing: 4,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text(
-            duration,
-            style: TextStyle(fontSize: isTablet ? 14 : 12, color: secondary),
-          ),
-          SizedBox.square(
-            dimension: 44,
-            child: Center(child: _icon(p)),
-          ),
-        ],
       ),
     );
   }
@@ -101,10 +86,7 @@ class MissingTrackRow extends StatelessWidget {
   /// Only while a song is being fetched or a preview plays; a song row has
   /// nothing there either.
   Widget? _icon(AppPalette p) => switch (status) {
-    MissingTrackStatus.loading => SizedBox.square(
-      dimension: 16,
-      child: CircularProgressIndicator(strokeWidth: 2, color: p.accent),
-    ),
+    MissingTrackStatus.loading => const WaitingRing(size: 16),
     MissingTrackStatus.playing when !fullPlayback => RondoIcon(
       RondoIcons.pause,
       size: 20,
@@ -114,10 +96,9 @@ class MissingTrackRow extends StatelessWidget {
   };
 
   static String _duration(Duration value) {
-    String twoDigits(int n) => n.toString().padLeft(2, '0');
-    final minutes = twoDigits(value.inMinutes.remainder(60));
-    final seconds = twoDigits(value.inSeconds.remainder(60));
-    final hours = value.inHours > 0 ? '${twoDigits(value.inHours)}:' : '';
-    return '$hours$minutes:$seconds';
+    final seconds = '${value.inSeconds.remainder(60)}'.padLeft(2, '0');
+    final minutes = value.inMinutes.remainder(60);
+    if (value.inHours == 0) return '$minutes:$seconds';
+    return '${value.inHours}:${'$minutes'.padLeft(2, '0')}:$seconds';
   }
 }

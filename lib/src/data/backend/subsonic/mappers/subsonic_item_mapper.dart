@@ -103,6 +103,7 @@ PlaybackUserData _userData({
   isFavorite: _presence(starred) != null,
   rating: (userRating ?? 0).clamp(0, 5),
   lastPlayed: _date(played),
+  likedAt: _date(starred),
 );
 
 DateTime? _date(String? value) {
@@ -195,6 +196,8 @@ extension SubsonicAlbumMapping on SubsonicAlbumDTO {
       duration: Duration(seconds: duration ?? 0),
       productionYear: year,
       originalReleaseDate: originalReleaseDate,
+      dateAdded: created,
+      songCount: songCount > 0 ? songCount : null,
       releaseTypes: releaseTypes,
       albumId: id,
       albumName: name,
@@ -211,6 +214,7 @@ extension SubsonicAlbumMapping on SubsonicAlbumDTO {
         playCount: playCount,
         starred: starred,
         userRating: userRating,
+        played: played,
       ),
       externalIds: _externalIds(
         ExternalIdProvider.musicBrainzAlbum,
@@ -225,6 +229,7 @@ extension SubsonicArtistMapping on SubsonicArtistDTO {
     id: id,
     name: name,
     kind: ItemKind.artist,
+    albumCount: albumCount > 0 ? albumCount : null,
     images: ImageRefs(
       primary:
           _presence(coverArt) ??
@@ -252,12 +257,21 @@ extension SubsonicPlaylistMapping on SubsonicPlaylistDTO {
           subsonicArtIdFor(id, prefix: subsonicPlaylistArtPrefix),
     ),
     readOnly: readonly,
+    songCount: songCount,
+    owner: _presence(owner),
+    isPublic: public,
+    dateAdded: created,
   );
 }
 
 extension SubsonicGenreMapping on SubsonicGenreDTO {
-  LibraryItem toLibraryItem() =>
-      LibraryItem(id: value, name: value, kind: ItemKind.genre);
+  LibraryItem toLibraryItem() => LibraryItem(
+    id: value,
+    name: value,
+    kind: ItemKind.genre,
+    songCount: songCount > 0 ? songCount : null,
+    albumCount: albumCount > 0 ? albumCount : null,
+  );
 }
 
 extension SubsonicMusicFolderMapping on SubsonicMusicFolderDTO {

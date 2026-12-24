@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/on_repeat_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_filter.dart';
 import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/utils/length_label.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/collection_download_button.dart';
-import 'package:jplayer/src/presentation/widgets/mix_page_scaffold.dart';
+import 'package:jplayer/src/presentation/widgets/song_list_page.dart';
 import 'package:jplayer/src/presentation/widgets/resume_set_button.dart';
 import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 import 'package:jplayer/src/presentation/widgets/song_list_sliver.dart';
@@ -20,7 +23,8 @@ class OnRepeatPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
-    final edgePadding = device.isMobile ? 16.0 : 30.0;
+    const edgePadding = 20.0;
+    final s = S.of(context);
     final isOffline = ref.watch(isOfflineProvider);
     final onRepeat = ref.watch(onRepeatPlaylistProvider);
     final songs = ref.watch(onRepeatSongsProvider);
@@ -31,14 +35,24 @@ class OnRepeatPage extends ConsumerWidget {
     final shown = filterSongsByQuery(items, query);
     final imageService = ref.read(imageServiceProvider);
 
-    return MixPageScaffold(
+    return SongListPage(
       name: UserPlaylist.onRepeat.name,
-      subtitle: 'Most played in the last 30 days',
-      songs: items,
-      coverImages: [if (onRepeat != null) imageService.itemImage(onRepeat)],
+      lines: [
+        [
+          if (items.isNotEmpty) s.songCount(items.length),
+          ?lengthLabel(
+            s,
+            items.fold(Duration.zero, (sum, song) => sum + song.duration),
+          ),
+        ].join(', '),
+        s.mostPlayedLately,
+      ],
+      covers: [if (onRepeat != null) imageService.itemImage(onRepeat)],
       isPlayLoading:
           onRepeat != null && ref.watch(setPlaybackProvider) == onRepeat.id,
-      resume: onRepeat == null ? null : ResumeSetButton(item: onRepeat),
+      belowButtons: [
+        if (onRepeat != null) ResumeSetButton(item: onRepeat),
+      ],
       onPlay: () {
         if (onRepeat == null || items.isEmpty) return;
         ref
@@ -62,36 +76,39 @@ class OnRepeatPage extends ConsumerWidget {
                   )
                   .state =
               next,
-      actions: [
-        if (onRepeat != null)
-          CollectionDownloadButton(
-            item: onRepeat,
-            songs: () =>
-                ref.read(playlistSongsSourceProvider).songsOf(onRepeat.id),
-          ),
-      ],
+      saved: onRepeat == null
+          ? null
+          : CollectionDownloadButton(
+              item: onRepeat,
+              songs: () =>
+                  ref.read(playlistSongsSourceProvider).songsOf(onRepeat.id),
+            ),
       slivers: [
         ...songs.when(
           data: (list) => [
             if (list.isEmpty)
-              const SliverFillRemaining(
+              SliverFillRemaining(
                 hasScrollBody: false,
-                child: Center(
-                  child: Text('Nothing played in the last 30 days.'),
+                child: StateMessage(
+                  icon: RondoIcons.clock,
+                  title: s.nothingPlayedLately,
+                  message: s.playSomeMusic,
                 ),
               )
             else if (shown.isEmpty)
-              const SliverFillRemaining(
+              SliverFillRemaining(
                 hasScrollBody: false,
-                child: Center(child: Text('No songs match.')),
+                child: StateMessage(
+                  icon: RondoIcons.search,
+                  title: s.noSongsMatchTitle,
+                  message: s.tryAnotherWord,
+                ),
               )
             else
               SongListSliver(
                 songs: shown,
                 queue: list,
                 set: isOffline ? onRepeat : null,
-                showPosition: true,
-                showAlbum: true,
                 showCover: true,
                 edgePadding: edgePadding,
                 onItemUpdated: ref
@@ -100,10 +117,14 @@ class OnRepeatPage extends ConsumerWidget {
               ),
           ],
           error: (error, stackTrace) => [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Center(child: Text(error.toString())),
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: StateMessage(
+                icon: RondoIcons.warning,
+                title: s.couldNotLoadSongs,
+                isError: true,
+                actionLabel: s.tryAgain,
+                onAction: () => ref.invalidate(onRepeatSongsProvider),
               ),
             ),
           ],

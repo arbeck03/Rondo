@@ -88,7 +88,13 @@ class PlaylistCoversNotifier extends StateNotifier<Map<String, PlaylistCover>> {
     return loaded;
   }
 
-  Future<void> save(String playlistId, PlaylistCoverDesign design) async {
+  /// Keeps [design] as the cover of [playlistId]. [png] is the finished
+  /// picture when it has album covers in it, which only the caller has.
+  Future<void> save(
+    String playlistId,
+    PlaylistCoverDesign design, {
+    Uint8List? png,
+  }) async {
     final userId = _database.userId;
     if (userId == null) throw StateError('no signed-in user');
     if (!canCustomize(playlistId)) {
@@ -96,7 +102,7 @@ class PlaylistCoversNotifier extends StateNotifier<Map<String, PlaylistCover>> {
     }
     final updatedAt = _now();
     final file = await _fileFor(userId, playlistId, updatedAt);
-    await _files.write(file, await _render(design));
+    await _files.write(file, png ?? await _render(design));
     await _database.save((
       playlistId: playlistId,
       design: design,

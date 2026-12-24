@@ -24,7 +24,9 @@ abstract final class FileFacts {
 
   static String size(int bytes) {
     if (bytes < 1024 * 1024) return '${(bytes / 1024).ceil()} KB';
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    final mega = bytes / (1024 * 1024);
+    if (mega >= 1000) return '${(mega / 1024).toStringAsFixed(1)} GB';
+    return '${mega.toStringAsFixed(1)} MB';
   }
 
   /// "14 March 2024".

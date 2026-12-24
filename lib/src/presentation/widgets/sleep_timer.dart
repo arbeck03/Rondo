@@ -13,7 +13,6 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/file_facts.dart';
 import 'package:jplayer/src/presentation/widgets/line_slider.dart';
 
-
 Future<void> showSleepTimerModal(BuildContext context) =>
     showRondoSheet<void>(context, builder: (_) => const SleepTimerForm());
 
@@ -152,8 +151,8 @@ class _SleepTimerFormState extends ConsumerState<SleepTimerForm> {
     }
   }
 
-  String _clock(TimeOfDay time) => MaterialLocalizations.of(context)
-      .formatTimeOfDay(
+  String _clock(TimeOfDay time) =>
+      MaterialLocalizations.of(context).formatTimeOfDay(
         time,
         alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
       );
@@ -244,21 +243,23 @@ class _SleepTimerFormState extends ConsumerState<SleepTimerForm> {
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
-                            big,
-                            maxLines: 1,
-                            textScaler: MediaQuery.textScalerOf(
-                              context,
-                            ).clamp(maxScaleFactor: 1.15),
-                            style: RondoText.heroTitle.copyWith(
-                              fontSize: _mode == SleepTimerMode.time ? 54 : 64,
-                              letterSpacing: -3,
-                              height: 1,
-                              color: p.text,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
+                              big,
+                              maxLines: 1,
+                              textScaler: MediaQuery.textScalerOf(
+                                context,
+                              ).clamp(maxScaleFactor: 1.15),
+                              style: RondoText.heroTitle.copyWith(
+                                fontSize: _mode == SleepTimerMode.time
+                                    ? 54
+                                    : 64,
+                                letterSpacing: -3,
+                                height: 1,
+                                color: p.text,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
-                          ),
                           ),
                           const SizedBox(height: 4),
                           Text(

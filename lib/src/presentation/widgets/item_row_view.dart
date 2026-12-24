@@ -1,12 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/resources/resources.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
-import 'package:jplayer/src/presentation/design/genre_art.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
-import 'package:responsive_builder/responsive_builder.dart';
 
 class ItemRowView extends ConsumerStatefulWidget {
   const ItemRowView({
@@ -15,6 +17,10 @@ class ItemRowView extends ConsumerStatefulWidget {
     this.onPlayPressed,
     this.optionsBuilder,
     this.edgePadding,
+    this.subtitle,
+    this.trailing,
+    this.coverSize = 56,
+    this.artwork,
     super.key,
   });
 
@@ -23,6 +29,16 @@ class ItemRowView extends ConsumerStatefulWidget {
   final Future<void> Function(LibraryItem)? onPlayPressed;
   final List<ContextMenuAction> Function(BuildContext)? optionsBuilder;
   final double? edgePadding;
+
+  /// Replaces the album's artist under the name.
+  final String? subtitle;
+
+  /// Replaces the ⋯ button; the menu then opens by holding the row.
+  final Widget? trailing;
+  final double coverSize;
+
+  /// Drawn instead of the cover.
+  final Widget? artwork;
 
   @override
   ConsumerState<ItemRowView> createState() => _ItemRowViewState();
@@ -51,76 +67,77 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
       item.kind == ItemKind.genre ? GenreArt(name: item.name) : null;
 
   String? get _subtitle =>
-      item.kind == ItemKind.album ? item.albumArtist : null;
+      widget.subtitle ??
+      (item.kind == ItemKind.album ? item.albumArtist : null);
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final deviceType = getDeviceType(MediaQuery.sizeOf(context));
-    final isMobile = deviceType == DeviceScreenType.mobile;
-    final isTablet = deviceType == DeviceScreenType.tablet;
-    final imageSize = isMobile ? 46.0 : 56.0;
+    final p = AppPalette.from(context);
+    final size = widget.coverSize;
     final horizontal = widget.edgePadding ?? 0;
-    final subtitle = _subtitle;
-    final isRound = item.kind == ItemKind.artist;
+    final subtitle = _subtitle ?? '';
+    final radius = item.kind == ItemKind.artist
+        ? size / 2
+        : size > 50
+        ? 10.0
+        : 8.0;
+    final builder = widget.optionsBuilder;
+    ContextMenuHeader header() => ContextMenuHeader(
+      title: item.name,
+      subtitle: _subtitle,
+      image: ref.read(imageServiceProvider).itemImage(item),
+      artwork: widget.artwork ?? _genreArtwork,
+    );
+    final playing = switch (ref.watch(queueSourceStatus(item.id))) {
+      PlaybackStatus.playing || PlaybackStatus.buffering => true,
+      _ => false,
+    };
 
     return GestureDetector(
-      onLongPress: (widget.optionsBuilder != null)
+      onLongPress: builder != null
           ? () => showLongPressContextMenuSheet(
               context,
-              actions: widget.optionsBuilder!(context),
-              header: ContextMenuHeader(
-                title: item.name,
-                subtitle: _subtitle,
-                image: ref.read(imageServiceProvider).itemImage(item),
-                artwork: _genreArtwork,
-              ),
+              actions: builder(context),
+              header: header(),
             )
           : null,
-      onSecondaryTapUp: widget.optionsBuilder != null
+      onSecondaryTapUp: builder != null
           ? (details) => showContextMenu(
               context,
               position: details.globalPosition,
-              actions: widget.optionsBuilder!(context),
+              actions: builder(context),
             )
           : null,
       child: SimpleListTile(
         onTap: widget.onTap != null ? () => widget.onTap!(item) : null,
-        hoverColor: theme.colorScheme.onSurface.withValues(alpha: 0.06),
+        hoverColor: p.text.withValues(alpha: 0.06),
         padding: EdgeInsets.fromLTRB(
           horizontal,
-          8,
-          widget.optionsBuilder != null ? 4 : horizontal,
-          8,
+          4,
+          builder != null && widget.trailing == null
+              ? (horizontal - 12).clamp(0, double.infinity)
+              : horizontal,
+          4,
         ),
         leading: Stack(
           children: [
             NowPlayingGlow(
               item: item,
-              borderRadius: BorderRadius.circular(isRound ? imageSize / 2 : 6),
+              borderRadius: BorderRadius.circular(radius),
               blurRadius: 14,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(
-                  isRound ? imageSize / 2 : 6,
-                ),
-                child: item.kind == ItemKind.genre
-                    ? SizedBox.square(
-                        dimension: imageSize,
-                        child: GenreArt(name: item.name),
-                      )
-                    : Image(
+                borderRadius: BorderRadius.circular(radius),
+                child: SizedBox.square(
+                  dimension: size,
+                  child:
+                      widget.artwork ??
+                      _genreArtwork ??
+                      CoverArt(
+                        size: size,
+                        radius: radius,
                         image: ref.watch(imageServiceProvider).itemImage(item),
-                        width: imageSize,
-                        height: imageSize,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) =>
-                            Image.asset(
-                              Images.album,
-                              width: imageSize,
-                              height: imageSize,
-                              fit: BoxFit.cover,
-                            ),
                       ),
+                ),
               ),
             ),
             Positioned(
@@ -130,56 +147,50 @@ class _ItemRowViewState extends ConsumerState<ItemRowView> {
             ),
           ],
         ),
-        leadingToTitle: isMobile ? 12 : 16,
+        leadingToTitle: 14,
         title: Text(
           item.name,
-          style: TextStyle(
-            fontSize: isTablet ? 18 : 14,
-            fontWeight: FontWeight.w600,
-            height: 1.2,
-            overflow: TextOverflow.ellipsis,
-          ),
           maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: RondoText.rowTitle.copyWith(
+            color: playing ? p.accent : p.text,
+          ),
         ),
-        subtitle: (subtitle != null && subtitle.isNotEmpty)
-            ? Text(
+        subtitle: subtitle.isEmpty
+            ? null
+            : Text(
                 subtitle,
                 maxLines: 1,
-                style: TextStyle(
-                  fontSize: isTablet ? 16 : 12,
-                  fontWeight: FontWeight.w400,
-                  height: 1.2,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              )
-            : null,
-        trailing: Wrap(
-          spacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (widget.onPlayPressed != null)
-              CirclePlayButton(
-                size: isMobile ? 36 : 40,
-                isLoading: _isPlayLoading,
-                isPlaying: switch (ref.watch(queueSourceStatus(item.id))) {
-                  PlaybackStatus.playing || PlaybackStatus.buffering => true,
-                  _ => false,
-                },
-                onPressed: _onPlayPressed,
+                overflow: TextOverflow.ellipsis,
+                style: RondoText.caption.copyWith(color: p.muted),
               ),
-            if (widget.optionsBuilder case final builder?)
-              ContextMenuButton(
-                actionsBuilder: builder,
-                header: ContextMenuHeader(
-                  title: item.name,
-                  subtitle: _subtitle,
-                  image: ref.watch(imageServiceProvider).itemImage(item),
-                  artwork: _genreArtwork,
-                ),
-              ),
-          ],
-        ),
+        trailing:
+            widget.trailing ??
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_isPlayLoading)
+                  SizedBox.square(
+                    dimension: 48,
+                    child: Center(child: WaitingRing(size: 20, color: p.text)),
+                  )
+                else if (widget.onPlayPressed != null)
+                  PlayerIconButton(
+                    icon: playing ? RondoIcons.pause : RondoIcons.play,
+                    size: 20,
+                    tooltip: playing
+                        ? S.of(context).pause
+                        : S.of(context).playNamed(item.name),
+                    color: p.text,
+                    onTap: () => unawaited(_onPlayPressed()),
+                  ),
+                if (builder != null)
+                  ContextMenuButton(
+                    actionsBuilder: builder,
+                    header: header(),
+                  ),
+              ],
+            ),
       ),
     );
   }

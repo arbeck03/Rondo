@@ -503,7 +503,9 @@ void main() {
         await widgetTester.pumpAndSettle();
         expect(find.byType(MissingTrackRow), findsNothing);
 
-        await widgetTester.tap(find.byTooltip('Album options'));
+        await widgetTester.tap(
+          find.byTooltip('Options for ${mockAlbum.name}').first,
+        );
         await widgetTester.pumpAndSettle();
         await widgetTester.tap(find.text('Show full album'));
         await widgetTester.pumpAndSettle();
@@ -521,7 +523,9 @@ void main() {
           }
         }
 
-        await widgetTester.tap(find.byTooltip('Album options'));
+        await widgetTester.tap(
+          find.byTooltip('Options for ${mockAlbum.name}').first,
+        );
         await frames();
         await widgetTester.tap(find.text('Show only my songs'));
         await frames();

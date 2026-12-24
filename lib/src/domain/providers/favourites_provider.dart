@@ -16,7 +16,11 @@ import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const favouritesLimit = 100;
+/// The most favourite albums, artists and playlists that are read.
+const favouritesLimit = 500;
+
+/// How many favourite songs the Favourites page and Home ask for.
+const favouriteSongsPreview = 100;
 
 LibraryItem likedSongsPlaylistFor(String userId) =>
     UserPlaylist.likedSongs.itemFor(userId);
@@ -169,7 +173,13 @@ final AutoDisposeFutureProvider<LibraryPage> favouriteSongsProvider =
         LibraryQuery(
           libraryId: ref.watch(currentLibraryProvider).valueOrNull?.id,
           filters: _favouriteFilter,
-          limit: favouritesLimit,
+          limit: favouriteSongsPreview,
+          sort: ref.watch(serverCapabilitiesProvider).likedTimestamp
+              ? ItemSort.dateLiked
+              : ItemSort.name,
+          direction: ref.watch(serverCapabilitiesProvider).likedTimestamp
+              ? SortDirection.descending
+              : SortDirection.ascending,
         ),
       );
     });

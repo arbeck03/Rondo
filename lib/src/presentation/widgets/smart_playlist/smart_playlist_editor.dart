@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/playlist_cover/playlist_cover_design.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_evaluator.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_presets.dart';
@@ -10,58 +11,40 @@ import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
+import 'package:jplayer/src/domain/providers/download_badge_provider.dart';
+import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/providers/user_playlists_provider.dart';
 import 'package:jplayer/src/domain/smart_playlists/smart_playlists_notifier.dart';
-import 'package:jplayer/src/presentation/themes/app_colors.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/length_label.dart';
 import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart';
 import 'package:jplayer/src/presentation/utils/smart_rule_labels.dart';
-import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
-import 'package:jplayer/src/presentation/widgets/app_chip.dart';
-import 'package:jplayer/src/presentation/widgets/app_text_input.dart';
-import 'package:jplayer/src/presentation/widgets/choice_chips.dart';
-import 'package:jplayer/src/presentation/widgets/form_modal.dart';
-import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_modal_theme.dart';
-import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_ref_picker.dart';
+import 'package:jplayer/src/presentation/widgets/playlist_editor.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_rule_rows.dart';
+import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_rule_sheets.dart';
+import 'package:jplayer/src/presentation/widgets/song_row_view.dart';
 
+/// Opens the page with the rules of [existing], or of a new playlist. The
+/// saved playlist, or null when nothing was saved.
 Future<SmartPlaylist?> showSmartPlaylistEditor(
   BuildContext context, {
   SmartPlaylist? existing,
-}) {
-  return showModalBottomSheet<SmartPlaylist>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    backgroundColor: AppColors.from(context).sheet,
-    clipBehavior: Clip.antiAlias,
-    constraints: const BoxConstraints(maxWidth: 640),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
-    ),
-    builder: (context) => dismissOnEscape(
-      context,
-      SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.95,
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: SmartPlaylistEditor(existing: existing, inSheet: true),
-        ),
-      ),
-    ),
-  );
-}
+}) => Navigator.of(context, rootNavigator: true).push<SmartPlaylist>(
+  MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (_) => SmartPlaylistEditor(existing: existing),
+  ),
+);
 
+/// The rules of a playlist that fills itself (board `SmartEdit`).
 class SmartPlaylistEditor extends ConsumerStatefulWidget {
-  const SmartPlaylistEditor({this.existing, this.inSheet = false, super.key});
+  const SmartPlaylistEditor({this.existing, super.key});
 
   final SmartPlaylist? existing;
-  final bool inSheet;
 
   @override
   ConsumerState<SmartPlaylistEditor> createState() =>
@@ -92,13 +75,8 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
         maxSongs: 100,
       );
   late SmartRefresh _refresh = widget.existing?.refresh ?? SmartRefresh.daily;
-  late _Limit _limit = _rules.maxMinutes != null
-      ? _Limit.minutes
-      : _rules.maxSongs != null
-      ? _Limit.songs
-      : _Limit.none;
-  late bool _perArtist = _rules.maxPerArtist != null;
-  var _focusLimit = false;
+  late bool _wasSaved;
+  late bool _saveNew;
 
   SmartResult? _preview;
   int? _scanned;
@@ -115,27 +93,18 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
 
   bool get _hasRules => _rules.root.allRules.isNotEmpty;
 
-  bool get _limitMissing => switch (_limit) {
-    _Limit.none => false,
-    _Limit.songs => _unset(_rules.maxSongs),
-    _Limit.minutes => _unset(_rules.maxMinutes),
-  };
-
-  bool get _perArtistMissing => _perArtist && _unset(_rules.maxPerArtist);
-
-  bool _unset(int? value) => value == null || value < 1;
-
   bool get _canSave =>
-      !_busy &&
-      _name.text.trim().isNotEmpty &&
-      _hasRules &&
-      _rules.isValid &&
-      !_limitMissing &&
-      !_perArtistMissing;
+      !_busy && _name.text.trim().isNotEmpty && _hasRules && _rules.isValid;
 
   @override
   void initState() {
     super.initState();
+    final existing = widget.existing;
+    _wasSaved =
+        existing != null &&
+        ref.read(downloadBadgeProvider((ItemKind.playlist, existing.id))) !=
+            null;
+    _saveNew = _wasSaved;
     _schedulePreview(immediately: true);
   }
 
@@ -320,13 +289,30 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
             )
             .catchError((Object _) {});
       }
+      unawaited(_applySaving(saved));
       if (mounted) Navigator.of(context).pop(saved);
     } on SmartPlaylistCycle {
-      _fail('A playlist in these rules already uses this one.');
+      _fail(S.current.ruleCycle);
     } on InvalidSmartRules {
-      _fail('Some rules are incomplete.');
+      _fail(S.current.rulesIncomplete);
+    } on Object {
+      _fail(S.current.couldNotSaveRules);
+    }
+  }
+
+  /// Keeps the songs on this phone, or takes them off it again. New matches
+  /// follow by themselves once the playlist is saved here.
+  Future<void> _applySaving(SmartPlaylist playlist) async {
+    if (!playlist.downloadable || _saveNew == _wasSaved) return;
+    final downloads = ref.read(downloadManagerProvider);
+    final refresher = ref.read(smartPlaylistRefresherProvider);
+    try {
+      if (!_saveNew) return await downloads.deletePlaylist(playlist.id);
+      final songs = (await refresher.contents(playlist.id))?.songs;
+      if (songs == null || songs.isEmpty) return;
+      await downloads.downloadPlaylist(playlist.item, songs);
     } on Object catch (error) {
-      _fail("Couldn't save: $error");
+      debugPrint('[SmartPlaylists] saving the songs failed: $error');
     }
   }
 
@@ -348,169 +334,172 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final sections = [
-      if (_creating) ..._presets(),
-      _label('Name'),
-      AppTextInput(
-        controller: _name,
-        fontSize: 16,
-        autofocus: _creating && !widget.inSheet,
-        onChanged: (_) => setState(() {}),
-      ),
-      const SizedBox(height: 16),
-      ..._ruleSection(),
-      const SizedBox(height: 12),
-      ..._shapeSection(),
-      const SizedBox(height: 12),
-      _label('Refresh'),
-      ChoiceChips<SmartRefresh>(
-        values: SmartRefresh.values,
-        selected: _refresh,
-        label: (refresh) => Text(smartRefreshLabel(refresh)),
-        onSelected: (refresh) => setState(() => _refresh = refresh),
-        layout: (chips) => SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(spacing: 6, children: chips),
+    final s = S.of(context);
+    final p = AppPalette.from(context);
+    return Scaffold(
+      backgroundColor: p.background,
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Column(
+              children: [
+                EditHeader(
+                  onCancel: _busy ? null : () => Navigator.of(context).pop(),
+                  doneLabel: s.save,
+                  busy: _busy,
+                  onDone: _canSave ? () => unawaited(_save()) : null,
+                ),
+                Expanded(
+                  child: ListView(
+                    padding: EdgeInsets.only(
+                      bottom: 40 + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    children: [
+                      if (_error case final error?)
+                        NoticeBanner(
+                          icon: RondoIcons.warning,
+                          title: error,
+                          isError: true,
+                        ),
+                      _nameField(s, p),
+                      if (_creating) _presets(s, p),
+                      ..._ruleSection(s),
+                      ..._shapeSection(s),
+                      const SizedBox(height: 6),
+                      _previewSection(s, p),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
-      const SizedBox(height: 16),
-      _previewSection(),
-    ];
-    final title = _creating ? 'New smart playlist' : 'Edit smart playlist';
-    if (!widget.inSheet) {
-      return SmartModalTheme(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
+    );
+  }
+
+  Widget _nameField(S s, AppPalette p) {
+    final style = RondoText.screenTitle.copyWith(color: p.text);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+      child: TextField(
+        controller: _name,
+        onChanged: (_) => setState(() {}),
+        style: style,
+        maxLines: null,
+        keyboardType: TextInputType.text,
+        textInputAction: TextInputAction.done,
+        textCapitalization: TextCapitalization.sentences,
+        cursorColor: p.accent,
+        decoration: InputDecoration(
+          isCollapsed: true,
+          filled: false,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(vertical: 6),
+          hintText: s.nameLabel,
+          hintStyle: style.copyWith(color: p.placeholder),
+        ),
+      ),
+    );
+  }
+
+  Widget _presets(S s, AppPalette p) => Padding(
+    padding: const EdgeInsets.only(bottom: 18),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Text(
+            s.startFrom,
+            style: RondoText.body.copyWith(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: p.muted,
+            ),
+          ),
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Row(
+            spacing: 8,
             children: [
-              ModalFormHeader(title),
-              const SizedBox(height: 12),
-              ...sections,
-              const SizedBox(height: 20),
-              _actions(),
+              for (final preset in smartPresets)
+                if (!preset.needsRatings || _ratings)
+                  RondoChip(
+                    label: preset.name,
+                    onTap: () => _applyPreset(preset),
+                  ),
             ],
           ),
         ),
-      );
-    }
-    return SmartModalTheme(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: ModalFormHeader(title),
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              children: sections,
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: _actions(),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+      ],
+    ),
+  );
 
-  Widget _label(String text, {List<Widget> trailing = const []}) {
-    final style = TextStyle(
-      fontSize: 12,
-      color: AppColors.from(context).secondaryText,
-    );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: DefaultTextStyle.merge(
-        style: style,
-        child: Row(
-          children: [
-            Text(text, style: style),
-            ...trailing,
-          ],
-        ),
-      ),
-    );
-  }
-
-  List<Widget> _presets() {
-    final ratings = _ratings;
-    return [
-      _label('Start from'),
-      Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          for (final preset in smartPresets)
-            if (!preset.needsRatings || ratings)
-              AppChip(
-                label: Text(preset.name),
-                onPressed: () => _applyPreset(preset),
-              ),
-        ],
-      ),
-      const SizedBox(height: 16),
-    ];
-  }
-
-  List<Widget> _ruleSection() {
+  List<Widget> _ruleSection(S s) {
     final children = _rules.root.children;
     if (_nodeKeys.length != children.length) {
       _nodeKeys = [for (final _ in children) _nextKey++];
     }
-    final fields = _fields;
+    void add(RuleNode node) =>
+        _setRoot([...children, node], [..._nodeKeys, _nextKey++]);
     return [
-      SmartMatchLine(
-        match: _rules.root.match,
-        onChanged: (match) => _setRules(
-          _rules.copyWith(root: _rules.root.copyWith(match: match)),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+        child: SmartMatchLine(
+          match: _rules.root.match,
+          onChanged: (match) => _setRules(
+            _rules.copyWith(root: _rules.root.copyWith(match: match)),
+          ),
         ),
       ),
-      const SizedBox(height: 8),
       for (final (index, node) in children.indexed)
-        _node(index, node, children, fields),
-      Wrap(
-        spacing: 8,
-        children: [
-          SmartAddButton(
-            label: 'Rule',
-            onPressed: () => _setRoot(
-              [...children, SmartRule.initial(SmartField.genre)],
-              [..._nodeKeys, _nextKey++],
+        _node(index, node, children),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
+        child: Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            SecondaryButton(
+              label: s.rule,
+              icon: RondoIcons.plus,
+              height: 44,
+              onPressed: () => unawaited(() async {
+                final field = await showRuleFieldSheet(context, _fields);
+                if (field != null) add(SmartRule.initial(field));
+              }()),
             ),
-          ),
-          SmartAddButton(
-            label: 'Group',
-            onPressed: () => _setRoot(
-              [
-                ...children,
-                RuleGroup(
-                  match: _rules.root.match == RuleMatch.all
-                      ? RuleMatch.any
-                      : RuleMatch.all,
-                  children: [SmartRule.initial(SmartField.genre)],
-                ),
-              ],
-              [..._nodeKeys, _nextKey++],
+            SecondaryButton(
+              label: s.groupOfRules,
+              icon: RondoIcons.plus,
+              height: 44,
+              onPressed: () => unawaited(() async {
+                final field = await showRuleFieldSheet(context, _fields);
+                if (field == null) return;
+                add(
+                  RuleGroup(
+                    match: _rules.root.match == RuleMatch.all
+                        ? RuleMatch.any
+                        : RuleMatch.all,
+                    children: [SmartRule.initial(field)],
+                  ),
+                );
+              }()),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     ];
   }
 
-  Widget _node(
-    int index,
-    RuleNode node,
-    List<RuleNode> children,
-    List<SmartField> fields,
-  ) {
+  Widget _node(int index, RuleNode node, List<RuleNode> children) {
     final key = _nodeKeys[index];
     void change(RuleNode next) =>
         _setRoot([...children]..[index] = next, _nodeKeys);
@@ -521,18 +510,16 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     return switch (node) {
       SmartRule() => SmartRuleRow(
         key: ValueKey('rule-$key'),
-        keyPrefix: 'rule-$key',
         rule: node,
-        fields: fields,
+        fields: _fields,
         searchFor: _searchFor,
         onChanged: change,
         onRemove: remove,
       ),
       RuleGroup() => SmartGroupBox(
         key: ValueKey('group-$key'),
-        keyPrefix: 'group-$key',
         group: node,
-        fields: fields,
+        fields: _fields,
         searchFor: _searchFor,
         onChanged: change,
         onRemove: remove,
@@ -540,252 +527,208 @@ class _SmartPlaylistEditorState extends ConsumerState<SmartPlaylistEditor> {
     };
   }
 
-  List<Widget> _shapeSection() {
-    final sort = _rules.sort;
-    final limit = _limit;
-    final linked = ref.watch(linkSignedInProvider);
-    return [
-      _label('Order'),
-      Wrap(
-        spacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          SmartSelect<SmartSortField>(
-            value: sort.field,
-            values: [
-              for (final field in SmartSortField.values)
-                if (field != SmartSortField.rating ||
-                    field == sort.field ||
-                    _ratings)
-                  field,
-            ],
-            label: (field) => smartSortLabel(field, linked: linked),
-            onChanged: (field) => _setRules(
-              _rules.copyWith(
-                sort: SmartSort(
-                  field,
-                  descending:
-                      field != SmartSortField.title &&
-                      field != SmartSortField.artist &&
-                      field != SmartSortField.album,
-                ),
-              ),
-            ),
+  /// Every order with both of its directions, as one list.
+  List<SmartSort> get _sorts => [
+    SmartSort.random,
+    for (final field in SmartSortField.values)
+      if (field != SmartSortField.random &&
+          (field != SmartSortField.rating || _ratings))
+        for (final descending in _byName(field) ? [false, true] : [true, false])
+          SmartSort(
+            field,
+            descending: descending,
+            window: field == _rules.sort.field ? _rules.sort.window : null,
           ),
-          if (sort.field != SmartSortField.random)
-            SmartSelect<bool>(
-              value: sort.descending,
-              values: const [true, false],
-              label: (descending) =>
-                  descending ? 'Highest first' : 'Lowest first',
-              onChanged: (descending) => _setRules(
-                _rules.copyWith(
-                  sort: SmartSort(
-                    sort.field,
-                    descending: descending,
-                    window: sort.window,
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-      const SizedBox(height: 8),
-      _label('Limit'),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          spacing: 6,
-          children: [
-            for (final option in _Limit.values)
-              SmartChoiceChip(
-                label: switch (option) {
-                  _Limit.none => 'No limit',
-                  _Limit.songs => 'Songs',
-                  _Limit.minutes => 'Minutes',
-                },
-                selected: option == limit,
-                onSelected: () {
-                  _limit = option;
-                  _focusLimit = true;
-                  _setRules(
-                    _rules.copyWith(
-                      maxSongs: () => option == _Limit.songs ? 100 : null,
-                      maxMinutes: () => option == _Limit.minutes ? 120 : null,
-                    ),
-                  );
-                },
-                field: option == _Limit.none
-                    ? null
-                    : SmartChipField(
-                        key: ValueKey('limit-${option.name}'),
-                        autofocus: _focusLimit,
-                        invalid: _limitMissing,
-                        initial:
-                            '${(option == _Limit.songs ? _rules.maxSongs : _rules.maxMinutes) ?? ''}',
-                        onChanged: (text) {
-                          final value = int.tryParse(text);
-                          _setRules(
-                            option == _Limit.songs
-                                ? _rules.copyWith(maxSongs: () => value)
-                                : _rules.copyWith(maxMinutes: () => value),
-                          );
-                        },
-                      ),
-              ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          AppCheckbox(
-            value: _perArtist,
-            label: const Text('At most'),
-            onChanged: (on) {
-              _perArtist = on;
-              _setRules(
-                _rules.copyWith(maxPerArtist: () => _perArtist ? 3 : null),
-              );
-            },
-          ),
-          if (_perArtist)
-            SmartTextField(
-              numeric: true,
-              whole: true,
-              invalid: _perArtistMissing,
-              initial: '${_rules.maxPerArtist ?? ''}',
-              onChanged: (text) => _setRules(
-                _rules.copyWith(maxPerArtist: () => int.tryParse(text)),
-              ),
-            ),
-          const Text('songs per artist'),
-        ],
-      ),
-    ];
+  ];
+
+  static bool _byName(SmartSortField field) =>
+      field == SmartSortField.title ||
+      field == SmartSortField.artist ||
+      field == SmartSortField.album;
+
+  Future<void> _pickOrder(S s) async {
+    final sorts = _sorts;
+    final now = sorts.indexWhere(
+      (sort) =>
+          sort.field == _rules.sort.field &&
+          (sort.field == SmartSortField.random ||
+              sort.descending == _rules.sort.descending),
+    );
+    final chosen = await showPickerSheet<int>(
+      context,
+      title: s.order,
+      options: [
+        for (final (index, sort) in sorts.indexed)
+          PickerOption(index, smartSortLabel(s, sort)),
+      ],
+      selected: now,
+    );
+    if (chosen != null) _setRules(_rules.copyWith(sort: sorts[chosen]));
   }
 
-  Widget _previewSection() {
-    final colors = AppColors.from(context);
-    final secondary = TextStyle(fontSize: 13, color: colors.secondaryText);
-    if (!_hasRules) {
-      return Text('Add a rule to see which songs match.', style: secondary);
-    }
-    if (!_rules.isValid) {
-      return Text(
-        'Finish the highlighted rules to see a preview.',
-        style: secondary,
-      );
-    }
-    final preview = _preview;
-    final scanned = _scanned;
-    final children = <Widget>[];
-    if (!_previewRunning && _previewError != null) {
-      children.add(
-        Text("Couldn't check the library. Try again later.", style: secondary),
-      );
-    }
-    if (preview != null) {
-      final count = preview.truncated
-          ? 'At least ${preview.matched} songs match'
-          : '${preview.matched} songs match';
-      final kept = preview.songs.length == preview.matched
-          ? ''
-          : ', ${preview.songs.length} kept';
-      children.addAll([
-        const SizedBox(height: 4),
-        Text(
-          '$count$kept',
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        if (preview.truncated)
-          Text(
-            'These rules cover a large part of the library, so only part '
-            'of it was checked. Add a genre, artist or date rule to narrow it.',
-            style: secondary,
-          ),
-        for (final song in preview.songs.take(_previewRows))
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              '${song.name} · ${song.artistLabel}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: secondary,
-            ),
-          ),
-      ]);
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _label(
-          'Preview',
-          trailing: [
-            if (_previewRunning) ...[
-              const SizedBox(width: 10),
-              const SizedBox.square(
-                dimension: 10,
-                child: CircularProgressIndicator(strokeWidth: 1.5),
-              ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  scanned == null
-                      ? 'Checking your library…'
-                      : 'Checked $scanned songs…',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ],
-        ),
-        ...children,
-      ],
+  String _limitLabel(S s) => switch (_rules) {
+    SmartRules(maxSongs: final max?) => s.songCount(max),
+    SmartRules(maxMinutes: final max?) => s.minutesOnly(max),
+    _ => s.noLimit,
+  };
+
+  Future<void> _pickLimit(S s) async {
+    final chosen = await showSmartLimitSheet(
+      context,
+      songs: _rules.maxSongs,
+      minutes: _rules.maxMinutes,
+    );
+    if (chosen == null) return;
+    _setRules(
+      _rules.copyWith(
+        maxSongs: () => chosen.songs,
+        maxMinutes: () => chosen.minutes,
+      ),
     );
   }
 
-  Widget _actions() => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (_error case final error?)
+  Future<void> _pickPerArtist(S s) async {
+    final chosen = await showPickerSheet<int>(
+      context,
+      title: s.songsPerArtist,
+      options: [
+        PickerOption(0, s.noLimit),
+        for (final max in {1, 2, 3, 5, 10, ?_rules.maxPerArtist})
+          PickerOption(max, s.songCount(max)),
+      ],
+      selected: _rules.maxPerArtist ?? 0,
+    );
+    if (chosen == null) return;
+    _setRules(
+      _rules.copyWith(maxPerArtist: () => chosen == 0 ? null : chosen),
+    );
+  }
+
+  Future<void> _pickRefresh(S s) async {
+    final chosen = await showPickerSheet<SmartRefresh>(
+      context,
+      title: s.howOftenChanges,
+      options: [
+        for (final refresh in SmartRefresh.values)
+          PickerOption(refresh, smartRefreshLabel(s, refresh)),
+      ],
+      selected: _refresh,
+    );
+    if (chosen != null) setState(() => _refresh = chosen);
+  }
+
+  List<Widget> _shapeSection(S s) => [
+    SettingsTile(
+      title: s.order,
+      value: smartSortLabel(s, _rules.sort),
+      onTap: () => unawaited(_pickOrder(s)),
+    ),
+    SettingsTile(
+      title: s.atMost,
+      value: _limitLabel(s),
+      onTap: () => unawaited(_pickLimit(s)),
+    ),
+    SettingsTile(
+      title: s.songsPerArtist,
+      value: switch (_rules.maxPerArtist) {
+        null => s.noLimit,
+        final max => s.songCount(max),
+      },
+      onTap: () => unawaited(_pickPerArtist(s)),
+    ),
+    SettingsTile(
+      title: s.changesLabel,
+      value: smartRefreshLabel(s, _refresh),
+      onTap: () => unawaited(_pickRefresh(s)),
+    ),
+    if (_refresh != SmartRefresh.live)
+      SettingsSwitch(
+        title: s.saveNewMatches,
+        value: _saveNew,
+        onChanged: (on) => setState(() => _saveNew = on),
+      ),
+  ];
+
+  Widget _previewSection(S s, AppPalette p) {
+    final note = RondoText.body.copyWith(color: p.muted, height: 1.4);
+    final preview = _preview;
+    final scanned = _scanned;
+    final String title;
+    if (!_hasRules) {
+      title = s.addRuleFirst;
+    } else if (!_rules.isValid) {
+      title = s.finishRules;
+    } else if (!_previewRunning && _previewError != null) {
+      title = s.couldNotCheckLibrary;
+    } else if (preview != null && !_previewRunning) {
+      title = preview.truncated
+          ? s.atLeastMatchNow(preview.matched)
+          : s.matchNow(preview.matched);
+    } else {
+      title = scanned == null ? s.checking : s.checkedSongs(scanned);
+    }
+    final shown = _hasRules && _rules.isValid && !_previewRunning
+        ? preview
+        : null;
+    final length = shown == null
+        ? null
+        : lengthLabel(
+            s,
+            shown.songs.fold(Duration.zero, (sum, song) => sum + song.duration),
+          );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Divider(
+          height: 1,
+          thickness: 1,
+          indent: 20,
+          endIndent: 20,
+          color: p.divider,
+        ),
         Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            error,
-            style: TextStyle(
-              fontSize: 13,
-              color: Theme.of(context).colorScheme.error,
-            ),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    title,
+                    style: RondoText.itemTitle.copyWith(
+                      fontSize: 17,
+                      color: p.text,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              if (_previewRunning)
+                WaitingRing(size: 20, color: p.text)
+              else if (length != null)
+                Text(length, style: note),
+            ],
           ),
         ),
-      Row(
-        children: [
-          const Spacer(),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            style: ModalFormActions.buttonStyle(context),
-            child: const Text('Cancel'),
+        if (shown != null && shown.songs.length < shown.matched)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+            child: Text(s.keptOf(shown.songs.length), style: note),
           ),
-          const SizedBox(width: 8),
-          TextButton(
-            onPressed: _canSave ? _save : null,
-            style: ModalFormActions.buttonStyle(context, primary: true),
-            child: _busy
-                ? const SizedBox.square(
-                    dimension: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(_creating ? 'Create' : 'Save'),
+        if (shown != null && shown.truncated)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+            child: Text(s.rulesTruncated, style: note),
           ),
-        ],
-      ),
-    ],
-  );
+        if (shown != null)
+          for (final song in shown.songs.take(_previewRows))
+            SongRowView(
+              song: song,
+              isPlaying: false,
+              showCover: true,
+              edgePadding: 20,
+            ),
+      ],
+    );
+  }
 }
-
-enum _Limit { none, songs, minutes }

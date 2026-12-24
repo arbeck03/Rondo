@@ -43,7 +43,7 @@ void main() {
     expect(container.read(browseSortProvider(ItemList.albums)), byArtist);
     expect(
       container.read(browseSortProvider(ItemList.songs)),
-      const Filter(orderBy: EntityFilter.sortName, desc: true),
+      const Filter(orderBy: EntityFilter.playCount, desc: true),
     );
 
     final stored = (await SharedPreferences.getInstance()).getString(
@@ -82,5 +82,37 @@ void main() {
     });
 
     expect(container.read(browseSortProvider(ItemList.albums)), albumsDefault);
+  });
+
+  test('- remembers the view per tab, and keeps an old choice', () async {
+    final old = await containerFor({
+      'app_settings': '{"browse_layout":"rows"}',
+    });
+    expect(
+      old.read(browseLayoutOfProvider(ItemList.albums)),
+      BrowseLayout.rows,
+    );
+
+    final container = await containerFor({});
+    BrowseLayout layoutOf(ItemList list) =>
+        container.read(browseLayoutOfProvider(list));
+    expect(layoutOf(ItemList.albums), BrowseLayout.cards);
+    expect(layoutOf(ItemList.artists), BrowseLayout.rows);
+
+    container
+        .read(appSettingsProvider.notifier)
+        .setBrowseLayout(ItemList.albums, BrowseLayout.wall);
+    await Future<void>.delayed(Duration.zero);
+    expect(layoutOf(ItemList.albums), BrowseLayout.wall);
+    expect(layoutOf(ItemList.playlists), BrowseLayout.rows);
+
+    final stored = (await SharedPreferences.getInstance()).getString(
+      'app_settings',
+    );
+    final restarted = await containerFor({'app_settings': stored!});
+    expect(
+      restarted.read(browseLayoutOfProvider(ItemList.albums)),
+      BrowseLayout.wall,
+    );
   });
 }

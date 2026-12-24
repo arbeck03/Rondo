@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/data/params/params.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -10,11 +13,6 @@ import 'package:jplayer/src/domain/providers/home_sections_provider.dart';
 import 'package:jplayer/src/domain/providers/item_list_providers.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
-import 'package:jplayer/src/presentation/themes/app_colors.dart';
-import 'package:jplayer/src/presentation/widgets/app_checkbox.dart';
-import 'package:jplayer/src/presentation/widgets/app_text_input.dart';
-import 'package:jplayer/src/presentation/widgets/form_modal.dart';
-import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_modal_theme.dart';
 
 class SaveAsPlaylistForm extends ConsumerStatefulWidget {
   const SaveAsPlaylistForm({required this.playlist, super.key});
@@ -107,60 +105,55 @@ class _SaveAsPlaylistFormState extends ConsumerState<SaveAsPlaylistForm> {
 
   @override
   Widget build(BuildContext context) {
-    final secondary = TextStyle(
-      fontSize: 13,
-      color: AppColors.from(context).secondaryText,
-    );
-    return SmartModalTheme(
-      child: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
+    final s = S.of(context);
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 34),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const ModalFormHeader('Save as playlist'),
-            const SizedBox(height: 8),
-            Text(
-              'Saves the current songs as a normal playlist on your server. '
-              'It does not change when this smart playlist updates.',
-              style: secondary,
-            ),
-            const SizedBox(height: 12),
-            AppTextInput(
-              controller: _name,
-              fontSize: 16,
-              autofocus: true,
-              hint: 'Playlist name',
-              onChanged: (_) => setState(() {}),
-            ),
-            if (_error case final error?)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  error,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
+            const SheetHandle(),
+            SheetTitle(s.saveAsPlaylist),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+              child: Text(
+                s.saveAsPlaylistNote,
+                style: RondoText.body.copyWith(
+                  height: 1.45,
+                  color: AppPalette.from(context).muted,
                 ),
               ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: AppCheckbox(
-                value: _isPublic,
-                label: const Text('Is public'),
-                onChanged: (value) => setState(() => _isPublic = value),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: RondoTextField(
+                label: s.nameLabel,
+                controller: _name,
+                autofocus: true,
+                error: _error,
+                onChanged: (_) => setState(() {}),
               ),
             ),
-            const SizedBox(height: 16),
-            ModalFormActions(
-              submitLabel: 'Save',
-              onSubmit: _name.text.trim().isEmpty
-                  ? null
-                  : () => unawaited(_submit()),
-              busy: _busy,
+            SettingsSwitch(
+              title: s.othersCanSee,
+              value: _isPublic,
+              onChanged: (value) => setState(() => _isPublic = value),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+              child: PrimaryButton(
+                label: s.save,
+                large: true,
+                busy: _busy,
+                onPressed: _name.text.trim().isEmpty
+                    ? null
+                    : () => unawaited(_submit()),
+              ),
             ),
           ],
         ),

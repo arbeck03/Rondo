@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
@@ -12,6 +13,8 @@ import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/artist/artist_parts.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
 // The parts both phone artist pages share: the library artist's and the
@@ -22,212 +25,141 @@ const _popularRows = 3;
 const _popularColumns = 4;
 const _popularColumnGap = 12.0;
 
-/// How tall the photo at the top of a phone artist page is.
+/// Where the name starts on a phone artist page, under the clearest part of
+/// the photo.
 double artistHeroHeight(BuildContext context) =>
-    316 + MediaQuery.paddingOf(context).top;
+    224 + MediaQuery.paddingOf(context).top;
 
-/// The photo at the top, fading into the page, with the name over it.
+/// The photo at the top (board `Artist`), fading into the page, with the
+/// name, a line about the artist and [buttons] over its foot.
 class ArtistHero extends StatelessWidget {
   const ArtistHero({
     required this.name,
     this.image,
     this.stats = '',
     this.badge,
+    this.buttons,
     super.key,
   });
 
   final String name;
   final ImageProvider? image;
 
-  /// The line under the name: releases, songs, fans.
+  /// The line under the name: "5 albums in your library".
   final String stats;
 
   /// Drawn under [stats].
   final Widget? badge;
+  final Widget? buttons;
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
     final image = this.image;
-    return SizedBox(
-      height: artistHeroHeight(context),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ColoredBox(color: p.surface),
-          if (image != null)
-            Image(
-              image: image,
-              fit: BoxFit.cover,
-              alignment: const Alignment(0, -0.4),
-              gaplessPlayback: true,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-            ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 190,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: const [0, 0.88],
-                  colors: [p.background.withValues(alpha: 0), p.background],
+    final top = artistHeroHeight(context);
+    Color veil(double alpha) => p.background.withValues(alpha: alpha);
+    return Stack(
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: top + 136,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ColoredBox(color: p.surface),
+              if (image != null)
+                Image(
+                  image: image,
+                  fit: BoxFit.cover,
+                  alignment: const Alignment(0, -0.4),
+                  gaplessPlayback: true,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0, 0.3, 0.475, 0.825],
+                    colors: [veil(0.6), veil(0.15), veil(0.25), veil(1)],
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
-          Positioned(
-            left: 20,
-            right: 20,
-            bottom: 14,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'ARTIST',
-                  style: RondoText.label.copyWith(
-                    fontSize: 11,
-                    letterSpacing: 1.3,
-                    color: p.accent,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(20, top, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
                   name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: RondoText.screenTitle.copyWith(
-                    fontSize: 34,
-                    letterSpacing: -0.7,
-                    height: 1.1,
-                    color: p.text,
-                  ),
+                  textScaler: MediaQuery.textScalerOf(
+                    context,
+                  ).clamp(maxScaleFactor: 1.3),
+                  style: RondoText.artistName.copyWith(color: p.text),
                 ),
-                if (stats.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    stats,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: RondoText.body.copyWith(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: p.muted,
-                    ),
-                  ),
-                ],
-                if (badge case final badge?) ...[
-                  const SizedBox(height: 8),
-                  badge,
-                ],
+              ),
+              if (stats.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  stats,
+                  style: RondoText.body.copyWith(fontSize: 15, color: p.text),
+                ),
               ],
-            ),
+              if (badge case final badge?) ...[
+                const SizedBox(height: 8),
+                Align(alignment: Alignment.centerLeft, child: badge),
+              ],
+              if (buttons case final buttons?) ...[
+                const SizedBox(height: 18),
+                buttons,
+              ],
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-/// Back and options over the photo; a bar with the name fades in once the
-/// photo has scrolled away. Without [onMenu] there is no options button.
+/// Back, the heart and options over the photo; a bar with the name fades in
+/// once the photo has scrolled away.
 class ArtistTopBar extends StatelessWidget {
   const ArtistTopBar({
     required this.scroll,
     required this.name,
-    this.onMenu,
+    this.actions = const [],
     super.key,
   });
 
   final ScrollController scroll;
   final String name;
-  final VoidCallback? onMenu;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
-    final top = MediaQuery.paddingOf(context).top;
     final heroHeight = artistHeroHeight(context);
     return ListenableBuilder(
       listenable: scroll,
       builder: (context, _) {
         final offset = scroll.hasClients ? scroll.offset : 0.0;
-        final fade = ((offset - (heroHeight - 140)) / 60).clamp(0.0, 1.0);
-        Widget round(Widget child) => DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Color.lerp(
-              Colors.black.withValues(alpha: 0.55),
-              Colors.transparent,
-              fade,
-            ),
-          ),
-          child: child,
-        );
+        final fade = ((offset - (heroHeight - 80)) / 60).clamp(0.0, 1.0);
         return ColoredBox(
           color: p.background.withValues(alpha: fade),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(8, top, 8, 4),
-            child: SizedBox(
-              height: 48,
-              child: Row(
-                children: [
-                  round(
-                    IconButton(
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).backButtonTooltip,
-                      onPressed: () => context.pop(),
-                      constraints: const BoxConstraints.tightFor(
-                        width: 44,
-                        height: 44,
-                      ),
-                      padding: EdgeInsets.zero,
-                      icon: RondoIcon(
-                        RondoIcons.back,
-                        size: 24,
-                        color: Color.lerp(Colors.white, p.text, fade),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Opacity(
-                      opacity: fade,
-                      child: Text(
-                        name,
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: RondoText.rowTitle.copyWith(
-                          color: p.text,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (onMenu case final onMenu?)
-                    round(
-                      IconButton(
-                        tooltip: 'Artist options',
-                        onPressed: onMenu,
-                        constraints: const BoxConstraints.tightFor(
-                          width: 44,
-                          height: 44,
-                        ),
-                        padding: EdgeInsets.zero,
-                        icon: RondoIcon(
-                          RondoIcons.more,
-                          size: 22,
-                          color: Color.lerp(Colors.white, p.text, fade),
-                        ),
-                      ),
-                    )
-                  else
-                    const SizedBox(width: 44),
-                ],
-              ),
+          child: SafeArea(
+            bottom: false,
+            child: BackHeader(
+              title: name,
+              titleOpacity: fade,
+              onBack: () => context.pop(),
+              actions: actions,
             ),
           ),
         );
@@ -244,23 +176,17 @@ List<Widget> popularTrackSlivers(
   required LibraryItem artist,
   required VoidCallback onOpen,
 }) {
-  final p = AppPalette.from(context);
   final tracks = popular.valueOrNull?.tracks ?? const <PopularTrack>[];
   if (popular.isLoading && tracks.isEmpty) {
     return [
-      const SliverToBoxAdapter(child: ArtistSectionTitle('Popular tracks')),
       SliverToBoxAdapter(
-        child: SizedBox(
-          height: 60.0 * _popularRows,
-          child: Center(
-            child: SizedBox.square(
-              dimension: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: p.muted,
-              ),
-            ),
-          ),
+        child: ArtistSectionTitle(S.of(context).popularTracks),
+      ),
+      SliverToBoxAdapter(
+        child: SongRowsShimmer(
+          device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
+          count: _popularRows,
+          edgePadding: 20,
         ),
       ),
     ];
@@ -270,7 +196,7 @@ List<Widget> popularTrackSlivers(
   final columns = (shown.length / _popularRows).ceil();
   return [
     SliverToBoxAdapter(
-      child: ArtistSectionTitle('Popular tracks', onOpen: onOpen),
+      child: ArtistSectionTitle(S.of(context).popularTracks, onOpen: onOpen),
     ),
     SliverToBoxAdapter(
       child: LayoutBuilder(
@@ -279,7 +205,12 @@ List<Widget> popularTrackSlivers(
               ? constraints.maxWidth - 40
               : constraints.maxWidth - 74;
           return SizedBox(
-            height: 60.0 * min(_popularRows, shown.length),
+            height:
+                max(
+                  62.0,
+                  MediaQuery.textScalerOf(context).scale(29) * 1.35 + 9.0,
+                ) *
+                min(_popularRows, shown.length),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               physics: SnapScrollPhysics(extent: width + _popularColumnGap),
@@ -327,22 +258,24 @@ List<Widget> releaseRowSlivers({
 }) => [
   SliverToBoxAdapter(child: ArtistSectionTitle(title, onOpen: onOpen)),
   SliverToBoxAdapter(
-    child: SizedBox(
-      height: size + 62,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        itemCount: releases.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 14),
-        itemBuilder: (context, index) => ArtistReleaseTile(
-          release: releases[index],
-          size: size,
-          artist: artist,
-          withArtist: withArtist,
-          onLike: onLike,
-          cover: withArtist ? null : covers[releases[index].owned?.id],
-          showSource: showSource,
-          catalogMenu: catalogMenu,
+    child: Builder(
+      builder: (context) => SizedBox(
+        height: size + 14 + MediaQuery.textScalerOf(context).scale(44),
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          itemCount: releases.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 14),
+          itemBuilder: (context, index) => ArtistReleaseTile(
+            release: releases[index],
+            size: size,
+            artist: artist,
+            withArtist: withArtist,
+            onLike: onLike,
+            cover: withArtist ? null : covers[releases[index].owned?.id],
+            showSource: showSource,
+            catalogMenu: catalogMenu,
+          ),
         ),
       ),
     ),
@@ -390,7 +323,7 @@ class LatestReleaseFrame extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const ArtistSectionTitle('Latest release'),
+        ArtistSectionTitle(S.of(context).latestRelease),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Material(

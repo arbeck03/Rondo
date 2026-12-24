@@ -49,6 +49,17 @@ final smartPlaylistItemsProvider = Provider<List<LibraryItem>>(
   ],
 );
 
+/// How many songs a playlist of rules held when it was last filled; null
+/// before that.
+final AutoDisposeFutureProviderFamily<int?, String> smartSongCountProvider =
+    FutureProvider.autoDispose.family<int?, String>((ref, id) async {
+      ref.watch(smartPlaylistProvider(id));
+      final snapshot = await ref
+          .watch(smartPlaylistDatabaseProvider)
+          .snapshot(id);
+      return snapshot?.songs.length;
+    });
+
 final smartPlaylistRefresherProvider = Provider<SmartPlaylistRefresher>((ref) {
   final notifier = ref.watch(smartPlaylistsProvider.notifier);
   final client = ref.watch(mediaServerClientProvider);

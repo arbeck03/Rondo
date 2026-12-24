@@ -1,3 +1,4 @@
+import 'package:jplayer/src/core/enums/browse_layout.dart';
 import 'package:jplayer/src/core/enums/entities.dart';
 
 enum ItemList {
@@ -10,15 +11,15 @@ enum ItemList {
     defaultSortDescending: false,
   ),
   genres(
-    defaultSortField: EntityFilter.sortName,
-    defaultSortDescending: false,
+    defaultSortField: EntityFilter.albumCount,
+    defaultSortDescending: true,
   ),
   playlists(
-    defaultSortField: EntityFilter.sortName,
+    defaultSortField: EntityFilter.dateLastContentAdded,
     defaultSortDescending: true,
   ),
   songs(
-    defaultSortField: EntityFilter.sortName,
+    defaultSortField: EntityFilter.playCount,
     defaultSortDescending: true,
   );
 
@@ -31,30 +32,51 @@ enum ItemList {
 
   final bool defaultSortDescending;
 
-  List<EntityFilter> sortOptions({bool albumRatingSort = false}) =>
-      switch (this) {
-        ItemList.albums => [
-          EntityFilter.sortName,
-          EntityFilter.albumArtist,
-          EntityFilter.dateCreated,
-          if (albumRatingSort) EntityFilter.rating,
-          EntityFilter.random,
-        ],
-        ItemList.artists => const [
-          EntityFilter.sortName,
-          EntityFilter.dateCreated,
-        ],
-        ItemList.genres => const [EntityFilter.sortName],
-        ItemList.playlists => const [
-          EntityFilter.dateLastContentAdded,
-          EntityFilter.sortName,
-          EntityFilter.dateCreated,
-        ],
-        ItemList.songs => const [
-          EntityFilter.sortName,
-          EntityFilter.dateCreated,
-          EntityFilter.albumArtist,
-          EntityFilter.random,
-        ],
-      };
+  /// The ways this list can be shown. A genre has no cover of its own and a
+  /// song no page, so they stay rows.
+  Set<BrowseLayout> get layouts => switch (this) {
+    ItemList.albums ||
+    ItemList.artists ||
+    ItemList.playlists => const {...BrowseLayout.values},
+    ItemList.genres => const {BrowseLayout.cards, BrowseLayout.rows},
+    ItemList.songs => const {BrowseLayout.rows},
+  };
+
+  List<EntityFilter> sortOptions({
+    bool albumRatingSort = false,
+    bool albumCountSort = false,
+  }) => switch (this) {
+    ItemList.albums => [
+      EntityFilter.dateCreated,
+      EntityFilter.sortName,
+      EntityFilter.albumArtist,
+      EntityFilter.releaseYear,
+      EntityFilter.longestSincePlayed,
+      EntityFilter.playCount,
+      if (albumRatingSort) EntityFilter.rating,
+      EntityFilter.random,
+    ],
+    ItemList.artists => [
+      EntityFilter.sortName,
+      if (albumCountSort) EntityFilter.albumCount else EntityFilter.dateCreated,
+    ],
+    ItemList.genres => [
+      if (albumCountSort) EntityFilter.albumCount,
+      EntityFilter.sortName,
+    ],
+    ItemList.playlists => const [
+      EntityFilter.dateLastContentAdded,
+      EntityFilter.sortName,
+      EntityFilter.dateCreated,
+    ],
+    ItemList.songs => const [
+      EntityFilter.playCount,
+      EntityFilter.sortName,
+      EntityFilter.albumArtist,
+      EntityFilter.dateCreated,
+      EntityFilter.releaseYear,
+      EntityFilter.longestSincePlayed,
+      EntityFilter.random,
+    ],
+  };
 }

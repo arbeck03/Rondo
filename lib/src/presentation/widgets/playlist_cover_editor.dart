@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/resources/resources.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/app_font.dart';
 import 'package:jplayer/src/core/playlist_cover/cover_icons.dart';
 import 'package:jplayer/src/core/playlist_cover/playlist_cover_design.dart';
@@ -12,61 +14,40 @@ import 'package:jplayer/src/core/playlist_cover/playlist_cover_painter.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
-import 'package:jplayer/src/presentation/themes/app_colors.dart';
-import 'package:jplayer/src/presentation/widgets/choice_chips.dart';
-import 'package:jplayer/src/presentation/widgets/form_modal.dart';
-import 'package:jplayer/src/presentation/widgets/labeled_text_field.dart';
 import 'package:jplayer/src/providers/diagnostics_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:palette_generator/palette_generator.dart';
+import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 
+/// Opens the page that makes a cover for [playlist]. [songs] saves asking the
+/// server for them.
 Future<void> showPlaylistCoverEditor(
   BuildContext context,
-  LibraryItem playlist,
-) {
-  return showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    backgroundColor: AppColors.from(context).sheet,
-    clipBehavior: Clip.antiAlias,
-    constraints: const BoxConstraints(maxWidth: 640),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(10)),
-    ),
-    builder: (context) => dismissOnEscape(
-      context,
-      SizedBox(
-        height: MediaQuery.sizeOf(context).height * _sheetHeight,
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: PlaylistCoverEditor._inSheet(playlist: playlist),
-        ),
-      ),
-    ),
-  );
-}
+  LibraryItem playlist, {
+  List<LibraryItem>? songs,
+}) => Navigator.of(context, rootNavigator: true).push<void>(
+  MaterialPageRoute(
+    fullscreenDialog: true,
+    builder: (_) => PlaylistCoverEditor(playlist: playlist, songs: songs),
+  ),
+);
 
-const _sheetHeight = 0.95;
-
+/// Board `CoverEdit`: the cover on top, then what is on it, its words and
+/// its colours.
 class PlaylistCoverEditor extends ConsumerStatefulWidget {
-  const PlaylistCoverEditor({required this.playlist, super.key})
-    : inSheet = false;
-
-  const PlaylistCoverEditor._inSheet({required this.playlist}) : inSheet = true;
+  const PlaylistCoverEditor({required this.playlist, this.songs, super.key});
 
   final LibraryItem playlist;
-  final bool inSheet;
+  final List<LibraryItem>? songs;
 
   @override
   ConsumerState<PlaylistCoverEditor> createState() =>
       _PlaylistCoverEditorState();
 }
 
-const _wideLayoutWidth = 640.0;
-const _widePreviewSize = 300.0;
+enum _Part { picture, words, colour }
 
 class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
   late PlaylistCoverDesign _design;
@@ -75,7 +56,15 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
   CoverPalette? _artworkPalette;
   bool _touched = false;
   bool _busy = false;
-  String? _error;
+  bool _failed = false;
+  var _part = _Part.picture;
+
+  /// One song per album, for the covers to choose from.
+  List<LibraryItem> _albums = const [];
+
+  /// The decoded covers of `_design.pictures`.
+  List<ui.Image> _pictures = const [];
+  var _generation = 0;
 
   @override
   void initState() {
@@ -92,12 +81,89 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
         );
     _title = TextEditingController(text: _design.title);
     unawaited(_loadArtworkPalette());
+    unawaited(_loadAlbums());
   }
 
   @override
   void dispose() {
     _title.dispose();
+    for (final picture in _pictures) {
+      picture.dispose();
+    }
     super.dispose();
+  }
+
+  Future<void> _loadAlbums() async {
+    final List<LibraryItem> songs;
+    try {
+      songs =
+          widget.songs ??
+          await ref
+              .read(playlistSongsSourceProvider)
+              .songsOf(widget.playlist.id);
+    } on Object {
+      return;
+    }
+    if (!mounted) return;
+    final seen = <String>{};
+    setState(() {
+      _albums = [
+        for (final song in songs)
+          if (song.images.hasCover && seen.add(_pictureId(song))) song,
+      ];
+    });
+    if (_design.pictures.isNotEmpty) await _usePictures(_design.pictures);
+  }
+
+  static String _pictureId(LibraryItem song) => song.albumId ?? song.id;
+
+  /// Decodes the covers and puts them on the cover, all or none.
+  Future<void> _usePictures(List<String> ids) async {
+    final generation = ++_generation;
+    final decoded = <ui.Image>[];
+    for (final id in ids) {
+      final song = _albums.where((song) => _pictureId(song) == id).firstOrNull;
+      final image = song == null
+          ? null
+          : await _decode(ref.read(imageServiceProvider).itemImage(song));
+      if (image != null) decoded.add(image);
+      if (!mounted) break;
+    }
+    if (!mounted || generation != _generation || decoded.length < ids.length) {
+      for (final image in decoded) {
+        image.dispose();
+      }
+      return;
+    }
+    final before = _pictures;
+    setState(() => _pictures = decoded);
+    for (final picture in before) {
+      picture.dispose();
+    }
+  }
+
+  Future<ui.Image?> _decode(ImageProvider provider) {
+    final done = Completer<ui.Image?>();
+    final stream = provider.resolve(createLocalImageConfiguration(context));
+    late final ImageStreamListener listener;
+    listener = ImageStreamListener(
+      (info, _) {
+        if (!done.isCompleted) done.complete(info.image.clone());
+        info.dispose();
+        stream.removeListener(listener);
+      },
+      onError: (_, _) {
+        if (!done.isCompleted) done.complete(null);
+        stream.removeListener(listener);
+      },
+    );
+    stream.addListener(listener);
+    return done.future;
+  }
+
+  void _choosePictures(List<String> ids) {
+    _update(_design.copyWith(pictures: ids));
+    unawaited(_usePictures(ids));
   }
 
   Future<void> _loadArtworkPalette() async {
@@ -158,15 +224,21 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
     _design = design;
   });
 
+  bool get _picturesReady =>
+      _design.pictures.isEmpty || _pictures.length == _design.pictures.length;
+
   Future<void> _save() async {
     setState(() {
       _busy = true;
-      _error = null;
+      _failed = false;
     });
     try {
+      final png = _design.pictures.isEmpty
+          ? null
+          : await renderPlaylistCover(_design, pictures: _pictures);
       await ref
           .read(playlistCoversProvider.notifier)
-          .save(widget.playlist.id, _design);
+          .save(widget.playlist.id, _design, png: png);
       if (mounted) Navigator.of(context).pop();
     } on Object catch (error, stackTrace) {
       unawaited(
@@ -181,7 +253,7 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'Could not save the cover: $error';
+        _failed = true;
       });
     }
   }
@@ -196,379 +268,351 @@ class _PlaylistCoverEditorState extends ConsumerState<PlaylistCoverEditor> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      widget.inSheet ? _sheetLayout(context) : _modal(context);
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final p = AppPalette.from(context);
+    return Scaffold(
+      backgroundColor: p.background,
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Column(
+              children: [
+                BackHeader(
+                  title: s.coverTitle,
+                  actions: [
+                    if (_busy)
+                      SizedBox.square(
+                        dimension: 48,
+                        child: Center(
+                          child: WaitingRing(size: 20, color: p.text),
+                        ),
+                      )
+                    else
+                      RondoIconButton(
+                        icon: RondoIcons.check,
+                        label: s.saveCover,
+                        onPressed: _picturesReady
+                            ? () => unawaited(_save())
+                            : null,
+                      ),
+                  ],
+                ),
+                Expanded(
+                  child: ListView(
+                    padding: EdgeInsets.only(
+                      bottom: 30 + MediaQuery.paddingOf(context).bottom,
+                    ),
+                    children: [
+                      if (_failed)
+                        NoticeBanner(
+                          icon: RondoIcons.warning,
+                          title: s.couldNotSaveCover,
+                          isError: true,
+                        ),
+                      _preview(context),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+                        child: Row(
+                          spacing: 8,
+                          children: [
+                            for (final part in _Part.values)
+                              Expanded(
+                                child: RondoChip(
+                                  label: switch (part) {
+                                    _Part.picture => s.pictureTab,
+                                    _Part.words => s.wordsTab,
+                                    _Part.colour => s.colourTab,
+                                  },
+                                  selected: part == _part,
+                                  expand: true,
+                                  onTap: () => setState(() => _part = part),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      ...switch (_part) {
+                        _Part.picture => _picturePart(s, p),
+                        _Part.words => _wordsPart(s, p),
+                        _Part.colour => _colourPart(s),
+                      },
+                      if (_hasCustom) ...[
+                        const SizedBox(height: 14),
+                        SheetRow(
+                          icon: RondoIcons.refresh,
+                          label: s.useOriginal,
+                          onTap: _busy ? null : () => unawaited(_reset()),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
-  Widget _sheetLayout(BuildContext context) => Column(
-    children: [
-      const _GrabHandle(),
-      LayoutBuilder(
-        builder: (context, constraints) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-          child: Center(
-            child: _preview(
-              min(
-                constraints.maxWidth - 32,
-                MediaQuery.sizeOf(context).height * _sheetHeight * 0.38,
+  Widget _preview(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: max(200, MediaQuery.sizeOf(context).height * 0.46),
+        ),
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: PlaylistCoverPainter(
+                  _design,
+                  pictures: _design.pictures.isEmpty ? const [] : _pictures,
+                ),
               ),
             ),
           ),
         ),
       ),
-      Expanded(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          children: [
-            ..._shapeSections(),
-            ..._textSections(),
-            ..._iconSection(),
-          ],
-        ),
-      ),
-      SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: _actions(),
-        ),
-      ),
-    ],
-  );
-
-  Widget _modal(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16),
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= _wideLayoutWidth;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const ModalFormHeader('Playlist cover'),
-            const SizedBox(height: 12),
-            if (wide)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: _widePreviewSize,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _preview(_widePreviewSize),
-                        ..._shapeSections(grid: true),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 28),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ..._textSections(first: true),
-                        ..._iconSection(),
-                      ],
-                    ),
-                  ),
-                ],
-              )
-            else ...[
-              Center(child: _preview(260)),
-              ..._shapeSections(),
-              ..._textSections(),
-              ..._iconSection(),
-            ],
-            const SizedBox(height: 20),
-            _actions(),
-          ],
-        );
-      },
     ),
   );
 
-  List<Widget> _shapeSections({bool grid = false}) {
-    final palettes = [?_artworkPalette, ...coverPalettes];
-    Widget group(List<Widget> children, {int? perRow}) => grid
-        ? _SwatchGrid(perRow: perRow, children: children)
-        : _Strip(children: children);
+  Widget _heading(String text) => SectionHeader(text);
+
+  List<Widget> _picturePart(S s, AppPalette p) {
+    final images = ref.watch(imageServiceProvider);
+    final four = [for (final song in _albums.take(4)) _pictureId(song)];
+    final drawn = _design.pictures.isEmpty;
     return [
-      const _Label('Shape'),
-      group(
-        [
-          for (final shape in CoverShape.values)
-            _Swatch(
-              selected: _design.shape == shape,
-              onTap: () => _update(_design.copyWith(shape: shape)),
-              design: _design.copyWith(shape: shape),
+      if (_albums.isNotEmpty) ...[
+        _heading(s.fromSongsHere),
+        _Strip(
+          height: 92,
+          gap: 12,
+          children: [
+            for (final song in _albums.take(40))
+              _Choice(
+                size: 84,
+                label: s.useCoverOf(song.albumName ?? song.name),
+                selected:
+                    _design.pictures.length == 1 &&
+                    _design.pictures.single == _pictureId(song),
+                onTap: () => _choosePictures([_pictureId(song)]),
+                child: CoverArt(
+                  size: 84,
+                  radius: 14,
+                  image: images.itemImage(song),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        if (four.length == 4)
+          SheetRow(
+            icon: RondoIcons.grid,
+            label: s.fourCovers,
+            color: _design.pictures.length == 4 ? p.accent : null,
+            onTap: () => _choosePictures(four),
+          ),
+      ],
+      _heading(s.drawnPicture),
+      _Strip(
+        height: 92,
+        gap: 12,
+        children: [
+          for (final (index, shape) in CoverShape.values.indexed)
+            _Choice(
+              size: 84,
+              label: s.shapeNumber(index + 1),
+              selected: drawn && _design.shape == shape,
+              onTap: () =>
+                  _update(_design.copyWith(shape: shape, pictures: const [])),
+              child: _drawing(_design.copyWith(shape: shape)),
             ),
         ],
       ),
-      const _Label('Colours'),
-      group(
-        [
-          for (final palette in palettes)
-            _Swatch(
-              selected: _design.palette == palette,
-              onTap: () => _update(_design.copyWith(palette: palette)),
-              design: _design.copyWith(palette: palette),
-            ),
-        ],
-        perRow: 6,
+      if (drawn) ...[
+        const SizedBox(height: 14),
+        SheetRow(
+          icon: RondoIcons.shuffle,
+          label: s.shuffleShapes,
+          onTap: () =>
+              _update(_design.copyWith(seed: Random().nextInt(1 << 31))),
+        ),
+      ],
+      _heading(s.iconOnIt),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: Wrap(
+          children: [
+            _icon(null, RondoIcon(RondoIcons.close, color: p.text), s.noIcon),
+            for (final entry in coverIcons.entries)
+              _icon(
+                entry.key,
+                Icon(entry.value, size: 24, color: p.text),
+                entry.key,
+              ),
+          ],
+        ),
       ),
     ];
   }
 
-  Widget Function(List<Widget> chips)? get _chipLayout => widget.inSheet
-      ? (chips) => _Strip(height: 40, gap: 6, children: chips)
-      : null;
+  Widget _drawing(PlaylistCoverDesign design) => ClipRRect(
+    borderRadius: BorderRadius.circular(14),
+    child: CustomPaint(
+      size: const Size.square(84),
+      painter: PlaylistCoverPainter(design, decorations: false),
+    ),
+  );
 
-  List<Widget> _textSections({bool first = false}) => [
-    _Label('Title', first: first),
-    LabeledTextField(
-      controller: _title,
-      maxLength: 60,
-      onChanged: (value) => _update(_design.copyWith(title: value)),
-    ),
-    const _Label('Position'),
-    ChoiceChips<CoverTitlePlacement>(
-      layout: _chipLayout,
-      values: CoverTitlePlacement.values,
-      selected: _design.placement,
-      label: (placement) => Text(switch (placement) {
-        CoverTitlePlacement.none => 'Hidden',
-        CoverTitlePlacement.top => 'Top',
-        CoverTitlePlacement.center => 'Centre',
-        CoverTitlePlacement.bottom => 'Bottom',
-      }),
-      onSelected: (placement) =>
-          _update(_design.copyWith(placement: placement)),
-    ),
-    const _Label('Font size'),
-    _sizeSlider(),
-    const _Label('Font'),
-    ChoiceChips<AppFont>(
-      layout: _chipLayout,
-      values: AppFont.values,
-      selected: _design.font,
-      label: (font) => Text(
-        _fontName(font),
-        style: TextStyle(fontFamily: _fontFamily(font)),
-      ),
-      onSelected: (font) => _update(_design.copyWith(font: font)),
-    ),
-  ];
+  Widget _icon(String? key, Widget icon, String label) => _Choice(
+    size: 48,
+    radius: 12,
+    label: label,
+    selected: _design.icon == key,
+    onTap: () => _update(_design.copyWith(icon: () => key)),
+    child: Center(child: icon),
+  );
 
-  Widget _sizeSlider() {
-    final theme = Theme.of(context);
+  List<Widget> _wordsPart(S s, AppPalette p) {
     final scale = _design.titleScale.clamp(
       coverTitleScaleMin,
       coverTitleScaleMax,
     );
-    return Row(
-      children: [
-        Expanded(
-          child: SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 3,
-              overlayShape: SliderComponentShape.noOverlay,
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
-            ),
-            child: Slider(
-              value: scale,
-              min: coverTitleScaleMin,
-              max: coverTitleScaleMax,
-              divisions: ((coverTitleScaleMax - coverTitleScaleMin) * 10)
-                  .round(),
-              onChanged: _design.showsTitle
-                  ? (value) => _update(
-                      _design.copyWith(
-                        titleScale: ((value * 10).round() / 10).clamp(
-                          coverTitleScaleMin,
-                          coverTitleScaleMax,
-                        ),
-                      ),
-                    )
-                  : null,
-            ),
-          ),
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+        child: RondoTextField(
+          label: s.wordsOnIt,
+          controller: _title,
+          inputFormatters: [LengthLimitingTextInputFormatter(60)],
+          onChanged: (value) => _update(_design.copyWith(title: value)),
         ),
-        const SizedBox(width: 10),
-        SizedBox(
-          width: 44,
-          child: Text(
-            '${(scale * 100).round()}%',
-            style: TextStyle(
-              fontSize: 13,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-            ),
-          ),
+      ),
+      _heading(s.wordsWhere),
+      SegmentedTabs<CoverTitlePlacement>(
+        values: CoverTitlePlacement.values,
+        selected: _design.placement,
+        labelOf: (placement) => switch (placement) {
+          CoverTitlePlacement.none => s.wordsHidden,
+          CoverTitlePlacement.top => s.wordsTop,
+          CoverTitlePlacement.center => s.wordsCentre,
+          CoverTitlePlacement.bottom => s.wordsBottom,
+        },
+        onSelected: (placement) =>
+            _update(_design.copyWith(placement: placement)),
+      ),
+      _heading(s.wordsSize),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Slider(
+          value: scale,
+          min: coverTitleScaleMin,
+          max: coverTitleScaleMax,
+          divisions: ((coverTitleScaleMax - coverTitleScaleMin) * 10).round(),
+          semanticFormatterCallback: (value) =>
+              '${s.wordsSize} ${(value * 100).round()}%',
+          onChanged: _design.showsTitle
+              ? (value) => _update(
+                  _design.copyWith(
+                    titleScale: ((value * 10).round() / 10).clamp(
+                      coverTitleScaleMin,
+                      coverTitleScaleMax,
+                    ),
+                  ),
+                )
+              : null,
         ),
-      ],
-    );
+      ),
+      _heading(s.wordsFont),
+      SegmentedTabs<AppFont>(
+        values: AppFont.values,
+        selected: _design.font,
+        labelOf: (font) => switch (font) {
+          AppFont.manrope => 'Manrope',
+          AppFont.inter => 'Inter',
+          AppFont.onest => 'Onest',
+        },
+        onSelected: (font) => _update(_design.copyWith(font: font)),
+      ),
+    ];
   }
 
-  List<Widget> _iconSection() => [const _Label('Icon'), _icons()];
-
-  Widget _preview(double size) => ConstrainedBox(
-    constraints: BoxConstraints(maxWidth: size),
-    child: AspectRatio(
-      aspectRatio: 1,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: RepaintBoundary(
-              child: CustomPaint(painter: PlaylistCoverPainter(_design)),
-            ),
-          ),
-          Positioned(
-            right: 8,
-            bottom: 8,
-            child: IconButton(
-              tooltip: 'Shuffle',
-              style: IconButton.styleFrom(
-                backgroundColor: AppColors.from(context).scrim,
-                foregroundColor: AppColors.from(context).onScrim,
+  List<Widget> _colourPart(S s) {
+    final palettes = [?_artworkPalette, ...coverPalettes];
+    return [
+      _heading(s.coloursOnIt),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (index, palette) in palettes.indexed)
+              _Choice(
+                size: 84,
+                label: s.colourNumber(index + 1),
+                selected: _design.palette == palette,
+                onTap: () => _update(_design.copyWith(palette: palette)),
+                child: _drawing(_design.copyWith(palette: palette)),
               ),
-              icon: const Icon(Icons.shuffle),
-              onPressed: () => _update(
-                _design.copyWith(seed: Random().nextInt(1 << 31)),
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-
-  Widget _icons() {
-    final colors = AppColors.from(context);
-    final primary = Theme.of(context).colorScheme.primary;
-    Widget option(String? key, IconData icon) {
-      final selected = _design.icon == key;
-      return InkWell(
-        mouseCursor: WidgetStateMouseCursor.clickable,
-        borderRadius: BorderRadius.circular(8),
-        onTap: () => _update(_design.copyWith(icon: () => key)),
-        child: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: selected ? primary.withValues(alpha: 0.18) : null,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: selected ? primary : Colors.transparent,
-              width: 1.5,
-            ),
-          ),
-          child: Icon(icon, size: 22, color: selected ? primary : colors.text),
+          ],
         ),
-      );
-    }
-
-    return Wrap(
-      spacing: 4,
-      runSpacing: 4,
-      children: [
-        option(null, Icons.block),
-        for (final entry in coverIcons.entries) option(entry.key, entry.value),
-      ],
-    );
+      ),
+    ];
   }
+}
 
-  Widget _actions() => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (_error case final error?)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            error,
-            style: TextStyle(
-              fontSize: 13,
-              color: Theme.of(context).colorScheme.error,
-            ),
-          ),
-        ),
-      _actionButtons(),
-    ],
-  );
+/// Something to choose, with a ring around the chosen one.
+class _Choice extends StatelessWidget {
+  const _Choice({
+    required this.size,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    required this.child,
+    this.radius = 14,
+  });
 
-  Widget _actionButtons() => Row(
-    children: [
-      if (_hasCustom)
-        TextButton(
-          onPressed: _busy ? null : _reset,
-          style: ModalFormActions.buttonStyle(context),
-          child: const Text('Use original'),
-        ),
-      const Spacer(),
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        style: ModalFormActions.buttonStyle(context),
-        child: const Text('Cancel'),
-      ),
-      const SizedBox(width: 8),
-      TextButton(
-        onPressed: _busy ? null : _save,
-        style: ModalFormActions.buttonStyle(context, primary: true),
-        child: _busy
-            ? const SizedBox.square(
-                dimension: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
+  final double size;
+  final double radius;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    label: label,
+    onTap: onTap,
+    excludeSemantics: true,
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        width: size,
+        height: size,
+        margin: const EdgeInsets.all(4),
+        foregroundDecoration: selected
+            ? BoxDecoration(
+                borderRadius: BorderRadius.circular(radius + 3),
+                border: Border.all(
+                  color: AppPalette.from(context).text,
+                  width: 3,
+                  strokeAlign: BorderSide.strokeAlignOutside,
+                ),
               )
-            : const Text('Save'),
-      ),
-    ],
-  );
-
-  static String _fontName(AppFont font) => switch (font) {
-    AppFont.manrope => 'Manrope',
-    AppFont.inter => 'Inter',
-    AppFont.onest => 'Onest',
-  };
-
-  static String _fontFamily(AppFont font) => switch (font) {
-    AppFont.manrope => FontFamily.manrope,
-    AppFont.inter => FontFamily.inter,
-    AppFont.onest => FontFamily.onest,
-  };
-}
-
-class _GrabHandle extends StatelessWidget {
-  const _GrabHandle();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 10),
-    child: Container(
-      width: 36,
-      height: 4,
-      decoration: BoxDecoration(
-        color: AppColors.from(context).muted.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(2),
-      ),
-    ),
-  );
-}
-
-class _Label extends StatelessWidget {
-  const _Label(this.text, {this.first = false});
-
-  final String text;
-  final bool first;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(top: first ? 0 : 16, bottom: 8),
-    child: Text(
-      text,
-      style: TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
-        color: AppColors.from(context).muted,
+            : null,
+        child: child,
       ),
     ),
   );
@@ -624,80 +668,10 @@ class _StripState extends State<_Strip> {
         child: ListView.separated(
           controller: _controller,
           scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           itemCount: widget.children.length,
           separatorBuilder: (_, _) => SizedBox(width: widget.gap),
           itemBuilder: (_, index) => Center(child: widget.children[index]),
-        ),
-      ),
-    ),
-  );
-}
-
-class _SwatchGrid extends StatelessWidget {
-  const _SwatchGrid({required this.children, this.perRow});
-
-  static const _rows = 2;
-  static const _gap = 6.0;
-  static const _maxSize = 64.0;
-
-  final List<Widget> children;
-  final int? perRow;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final perRow = this.perRow ?? (children.length / _rows).ceil();
-      final size = min(
-        _maxSize,
-        (constraints.maxWidth - (perRow - 1) * _gap) / perRow,
-      );
-      return Wrap(
-        spacing: _gap,
-        runSpacing: _gap,
-        children: [
-          for (final swatch in children)
-            SizedBox.square(dimension: size, child: swatch),
-        ],
-      );
-    },
-  );
-}
-
-class _Swatch extends StatelessWidget {
-  const _Swatch({
-    required this.design,
-    required this.selected,
-    required this.onTap,
-  });
-
-  static const size = 56.0;
-
-  final PlaylistCoverDesign design;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: Container(
-        constraints: BoxConstraints.tight(const Size.square(size)),
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: selected
-                ? Theme.of(context).colorScheme.primary
-                : Colors.transparent,
-            width: 2,
-          ),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(5),
-          child: CustomPaint(
-            painter: PlaylistCoverPainter(design, decorations: false),
-          ),
         ),
       ),
     ),

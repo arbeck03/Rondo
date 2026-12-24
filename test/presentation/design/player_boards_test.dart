@@ -438,12 +438,20 @@ void main() {
   });
 
   testWidgets('Land', (tester) async {
-    await open(tester, size: const Size(854, 411), page: const LandscapePlayer());
+    await open(
+      tester,
+      size: const Size(854, 411),
+      page: const LandscapePlayer(),
+    );
     await golden(tester, 'land');
   });
 
   testWidgets('LandLyrics', (tester) async {
-    await open(tester, size: const Size(854, 411), page: const LandscapePlayer());
+    await open(
+      tester,
+      size: const Size(854, 411),
+      page: const LandscapePlayer(),
+    );
     await tap(tester, find.byTooltip('Lyrics'));
     await golden(tester, 'land_lyrics');
   });

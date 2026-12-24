@@ -1,207 +1,204 @@
-import 'package:flutter/cupertino.dart';
+import 'dart:async';
+
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/config/routes.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
-import 'package:jplayer/src/presentation/design/genre_art.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/length_label.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/widgets.dart';
+import 'package:jplayer/src/presentation/widgets/context_menu.dart';
+import 'package:jplayer/src/presentation/widgets/cover_row.dart';
+import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
-class GenreAlbumsPage extends ConsumerStatefulWidget {
+/// One genre (board `Genre`): shuffle or mix it, the albums played most, its
+/// artists, what was never played, and every album.
+class GenreAlbumsPage extends ConsumerWidget {
   const GenreAlbumsPage({required this.genre, super.key});
 
   final LibraryItem genre;
 
-  @override
-  ConsumerState<GenreAlbumsPage> createState() => _GenreAlbumsPageState();
-}
+  /// Below this the rows would only repeat the grid under them.
+  static const _enoughForRows = 5;
 
-class _GenreAlbumsPageState extends ConsumerState<GenreAlbumsPage> {
-  late ThemeData _theme;
-  late DeviceType _device;
-
-  SliverGridDelegate get _gridDelegate =>
-      SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 200,
-        mainAxisSpacing: _device.isMobile ? 15 : 24,
-        crossAxisSpacing: _device.isMobile ? 8 : 28,
-        childAspectRatio: 175 / 215.7,
-      );
-
-  Future<void> _onAlbumLikePressed(LibraryItem album) async {
-    final updated = await toggleFavourite(ref, album);
-    ref.read(genreAlbumsProvider(widget.genre.id).notifier).updateItem(updated);
-  }
-
-  void _onAlbumTap(LibraryItem album) {
-    context.pushNamed(
-      branchAwareName(context, Routes.album),
-      extra: {'album': album},
-    );
-  }
-
-  Future<void> _onPlayPressed() async {
-    final name = widget.genre.name;
+  Future<void> _shuffle(BuildContext context, WidgetRef ref) async {
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    void say(String text) =>
+        messenger.showSnackBar(SnackBar(content: Text(text)));
     try {
       final result = await ref
           .read(setPlaybackProvider.notifier)
-          .playGenre(widget.genre);
-      if (result == SetPlaybackResult.empty && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Nothing to play in "$name"')),
-        );
-      }
-    } on Object catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not start playing "$name"')),
-        );
-      }
+          .playGenre(genre);
+      if (result == SetPlaybackResult.empty) say(s.nothingToPlayIn(genre.name));
+    } on Object {
+      say(s.couldNotPlay(genre.name));
     }
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _theme = Theme.of(context);
-    _device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
-  }
+  List<ContextMenuAction> _actions(BuildContext context, WidgetRef ref) =>
+      contextMenuActions(context, ref, genre, scope: ContextMenuScope.browse);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    final p = AppPalette.from(context);
+    final albums = ref.watch(genreAlbumsProvider(genre.id));
+    final list = albums.valueOrNull ?? const <LibraryItem>[];
+    final count = list.isNotEmpty ? list.length : genre.albumCount ?? 0;
+    final songs = genre.songCount ?? 0;
+    final device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
+
+    Future<void> like(LibraryItem album) async {
+      final updated = await toggleFavourite(ref, album);
+      ref.read(genreAlbumsProvider(genre.id).notifier).updateItem(updated);
+    }
+
     return Scaffold(
-      body: ScrollablePageScaffold(
-        useGradientBackground: true,
-        navigationBar: PageNavigationBar(
-          height: _device.isMobile ? 60 : 100,
-          horizontalPadding: _device.isMobile ? 16 : 30,
-          child: Row(
-            children: [
-              CupertinoNavigationBarBackButton(
-                color: _theme.colorScheme.onSurface,
-                previousPageTitle: 'Genres',
-                onPressed: () => context.pop(),
-              ),
-              SizedBox(width: _device.isMobile ? 12 : 20),
-              Expanded(
-                child: Text(
-                  widget.genre.name,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: _device.isMobile ? 18 : 24,
-                    fontWeight: FontWeight.w600,
-                    color: _theme.colorScheme.onSurface,
-                  ),
-                ),
-              ),
-              HoverPlayButton(
-                isLoading: ref.watch(setPlaybackProvider) == widget.genre.id,
-                onPressed: _onPlayPressed,
-              ),
-            ],
-          ),
-        ),
-        loadMoreData: () =>
-            ref.read(genreAlbumsProvider(widget.genre.id).notifier).loadMore(),
-        contentPadding: EdgeInsets.only(
-          left: _device.isMobile ? 16 : 30,
-          right: _device.isMobile ? 16 : 30,
-          bottom: 30,
-        ),
-        slivers: [
-          SliverToBoxAdapter(child: _GenreBanner(name: widget.genre.name)),
-          Consumer(
-            builder: (context, ref, child) {
-              final provider = ref.watch(genreAlbumsProvider(widget.genre.id));
-              return provider.when(
-                data: (list) => SliverGrid.builder(
-                  gridDelegate: _gridDelegate,
-                  itemBuilder: (context, index) {
-                    final item = list.items[index];
-                    return AlbumView(
-                      album: item,
-                      onTap: _onAlbumTap,
-                      optionsBuilder: (context) => contextMenuActions(
-                        context,
-                        ref,
-                        item,
-                        scope: ContextMenuScope.browse,
-                        onLike: _onAlbumLikePressed,
-                      ),
-                    );
-                  },
-                  itemCount: list.items.length,
-                ),
-                error: (error, stackTrace) => SliverToBoxAdapter(
-                  child: ref.watch(isOfflineProvider)
-                      ? OfflineNotice(
-                          message:
-                              "You're offline. This genre needs a connection.",
-                          showDownloadsLink: true,
-                        )
-                      : Text(error.toString()),
-                ),
-                loading: () => AlbumCardsGridShimmer(
-                  device: _device,
-                  gridDelegate: _gridDelegate,
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The genre's drawn cover across the top of its page, with its name.
-class _GenreBanner extends StatelessWidget {
-  const _GenreBanner({required this.name});
-
-  final String name;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 4, bottom: 20),
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(12),
-      child: SizedBox(
-        height: 140,
-        child: Stack(
-          fit: StackFit.expand,
+      backgroundColor: p.background,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
           children: [
-            ExcludeSemantics(child: GenreArt(name: name)),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0x00000000), Color(0x8C000000)],
+            BackHeader(
+              actions: [
+                ContextMenuButton(
+                  color: p.text,
+                  header: ContextMenuHeader(
+                    title: genre.name,
+                    artwork: GenreArt(name: genre.name),
+                  ),
+                  actionsBuilder: (context) => _actions(context, ref),
                 ),
-              ),
+              ],
             ),
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 14,
-              child: Text(
-                name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                  height: 1.2,
-                  color: Color(0xFFF3F6F8),
-                ),
+            Expanded(
+              child: CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: PageTitle(
+                      genre.name,
+                      large: true,
+                      subtitle: [
+                        if (count > 0) withThousands(s.albumCount(count)),
+                        if (songs > 0) withThousands(s.songCount(songs)),
+                      ].join(', '),
+                    ),
+                  ),
+                  ...albums.when(
+                    data: (list) => _content(context, ref, list, like),
+                    loading: () => [
+                      SliverPadding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        sliver: SliverToBoxAdapter(
+                          child: SectionsShimmer(device: device, cardRows: 2),
+                        ),
+                      ),
+                    ],
+                    error: (_, _) => [
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: ref.watch(isOfflineProvider)
+                            ? StateMessage(
+                                icon: RondoIcons.cloudOff,
+                                title: genre.name,
+                                message: s.offlineGenre,
+                              )
+                            : StateMessage(
+                                icon: RondoIcons.warning,
+                                title: s.couldNotLoadList,
+                                isError: true,
+                                actionLabel: s.tryAgain,
+                                onAction: () => ref.invalidate(
+                                  genreAlbumsProvider(genre.id),
+                                ),
+                              ),
+                      ),
+                    ],
+                  ),
+                  const SliverBarInset(),
+                ],
               ),
             ),
           ],
         ),
       ),
-    ),
-  );
+    );
+  }
+
+  List<Widget> _content(
+    BuildContext context,
+    WidgetRef ref,
+    List<LibraryItem> albums,
+    Future<void> Function(LibraryItem) like,
+  ) {
+    final s = S.of(context);
+    if (albums.isEmpty) {
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: StateMessage(
+            icon: RondoIcons.disc,
+            title: s.genreEmpty(genre.name),
+            message: s.genreEmptyNote,
+          ),
+        ),
+      ];
+    }
+    final rows = albums.length >= _enoughForRows;
+    final played = mostPlayedAlbums(albums);
+    final unplayed = unplayedAlbums(albums);
+    return [
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        sliver: SliverToBoxAdapter(
+          child: ButtonPair(
+            first: PrimaryButton(
+              label: s.shuffleAll,
+              icon: RondoIcons.shuffle,
+              busy: ref.watch(setPlaybackProvider) == genre.id,
+              onPressed: () => unawaited(_shuffle(context, ref)),
+            ),
+            second: SecondaryButton(
+              label: s.makeAMix,
+              icon: RondoIcons.mix,
+              expand: true,
+              onPressed: () => unawaited(
+                _actions(context, ref)
+                    .firstWhereOrNull(
+                      (action) => action.entry == ContextMenuEntry.genreMix,
+                    )
+                    ?.run
+                    ?.call(),
+              ),
+            ),
+          ),
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (rows)
+              CoverRow(title: s.youPlayTheseMost, items: played, onLike: like),
+            ArtistRow(title: s.artists, artists: artistsOfAlbums(albums)),
+            // With nothing played at all the row would be the whole genre.
+            if (rows && played.isNotEmpty)
+              CoverRow(
+                title: s.unplayedAlbums,
+                note: s.unplayedAlbumsNote(unplayed.length),
+                items: unplayed,
+                onLike: like,
+              ),
+            SectionHeader(s.allAlbums),
+          ],
+        ),
+      ),
+      CoverGridSliver(items: albums, onLike: like),
+    ];
+  }
 }

@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PlaybackUserData {
 
-@DurationMillisConverter() Duration get position; int get playCount; bool get isFavorite; bool get played; int get rating; DateTime? get lastPlayed;
+@DurationMillisConverter() Duration get position; int get playCount; bool get isFavorite; bool get played; int get rating; DateTime? get lastPlayed;/// When it was marked as favourite, if the server says.
+ DateTime? get likedAt;
 /// Create a copy of PlaybackUserData
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +29,16 @@ $PlaybackUserDataCopyWith<PlaybackUserData> get copyWith => _$PlaybackUserDataCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlaybackUserData&&(identical(other.position, position) || other.position == position)&&(identical(other.playCount, playCount) || other.playCount == playCount)&&(identical(other.isFavorite, isFavorite) || other.isFavorite == isFavorite)&&(identical(other.played, played) || other.played == played)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.lastPlayed, lastPlayed) || other.lastPlayed == lastPlayed));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlaybackUserData&&(identical(other.position, position) || other.position == position)&&(identical(other.playCount, playCount) || other.playCount == playCount)&&(identical(other.isFavorite, isFavorite) || other.isFavorite == isFavorite)&&(identical(other.played, played) || other.played == played)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.lastPlayed, lastPlayed) || other.lastPlayed == lastPlayed)&&(identical(other.likedAt, likedAt) || other.likedAt == likedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,position,playCount,isFavorite,played,rating,lastPlayed);
+int get hashCode => Object.hash(runtimeType,position,playCount,isFavorite,played,rating,lastPlayed,likedAt);
 
 @override
 String toString() {
-  return 'PlaybackUserData(position: $position, playCount: $playCount, isFavorite: $isFavorite, played: $played, rating: $rating, lastPlayed: $lastPlayed)';
+  return 'PlaybackUserData(position: $position, playCount: $playCount, isFavorite: $isFavorite, played: $played, rating: $rating, lastPlayed: $lastPlayed, likedAt: $likedAt)';
 }
 
 
@@ -48,7 +49,7 @@ abstract mixin class $PlaybackUserDataCopyWith<$Res>  {
   factory $PlaybackUserDataCopyWith(PlaybackUserData value, $Res Function(PlaybackUserData) _then) = _$PlaybackUserDataCopyWithImpl;
 @useResult
 $Res call({
-@DurationMillisConverter() Duration position, int playCount, bool isFavorite, bool played, int rating, DateTime? lastPlayed
+@DurationMillisConverter() Duration position, int playCount, bool isFavorite, bool played, int rating, DateTime? lastPlayed, DateTime? likedAt
 });
 
 
@@ -65,7 +66,7 @@ class _$PlaybackUserDataCopyWithImpl<$Res>
 
 /// Create a copy of PlaybackUserData
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? position = null,Object? playCount = null,Object? isFavorite = null,Object? played = null,Object? rating = null,Object? lastPlayed = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? position = null,Object? playCount = null,Object? isFavorite = null,Object? played = null,Object? rating = null,Object? lastPlayed = freezed,Object? likedAt = freezed,}) {
   return _then(_self.copyWith(
 position: null == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
 as Duration,playCount: null == playCount ? _self.playCount : playCount // ignore: cast_nullable_to_non_nullable
@@ -73,6 +74,7 @@ as int,isFavorite: null == isFavorite ? _self.isFavorite : isFavorite // ignore:
 as bool,played: null == played ? _self.played : played // ignore: cast_nullable_to_non_nullable
 as bool,rating: null == rating ? _self.rating : rating // ignore: cast_nullable_to_non_nullable
 as int,lastPlayed: freezed == lastPlayed ? _self.lastPlayed : lastPlayed // ignore: cast_nullable_to_non_nullable
+as DateTime?,likedAt: freezed == likedAt ? _self.likedAt : likedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
 }
@@ -158,10 +160,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@DurationMillisConverter()  Duration position,  int playCount,  bool isFavorite,  bool played,  int rating,  DateTime? lastPlayed)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@DurationMillisConverter()  Duration position,  int playCount,  bool isFavorite,  bool played,  int rating,  DateTime? lastPlayed,  DateTime? likedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PlaybackUserData() when $default != null:
-return $default(_that.position,_that.playCount,_that.isFavorite,_that.played,_that.rating,_that.lastPlayed);case _:
+return $default(_that.position,_that.playCount,_that.isFavorite,_that.played,_that.rating,_that.lastPlayed,_that.likedAt);case _:
   return orElse();
 
 }
@@ -179,10 +181,10 @@ return $default(_that.position,_that.playCount,_that.isFavorite,_that.played,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@DurationMillisConverter()  Duration position,  int playCount,  bool isFavorite,  bool played,  int rating,  DateTime? lastPlayed)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@DurationMillisConverter()  Duration position,  int playCount,  bool isFavorite,  bool played,  int rating,  DateTime? lastPlayed,  DateTime? likedAt)  $default,) {final _that = this;
 switch (_that) {
 case _PlaybackUserData():
-return $default(_that.position,_that.playCount,_that.isFavorite,_that.played,_that.rating,_that.lastPlayed);case _:
+return $default(_that.position,_that.playCount,_that.isFavorite,_that.played,_that.rating,_that.lastPlayed,_that.likedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -199,10 +201,10 @@ return $default(_that.position,_that.playCount,_that.isFavorite,_that.played,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@DurationMillisConverter()  Duration position,  int playCount,  bool isFavorite,  bool played,  int rating,  DateTime? lastPlayed)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@DurationMillisConverter()  Duration position,  int playCount,  bool isFavorite,  bool played,  int rating,  DateTime? lastPlayed,  DateTime? likedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _PlaybackUserData() when $default != null:
-return $default(_that.position,_that.playCount,_that.isFavorite,_that.played,_that.rating,_that.lastPlayed);case _:
+return $default(_that.position,_that.playCount,_that.isFavorite,_that.played,_that.rating,_that.lastPlayed,_that.likedAt);case _:
   return null;
 
 }
@@ -214,7 +216,7 @@ return $default(_that.position,_that.playCount,_that.isFavorite,_that.played,_th
 @JsonSerializable()
 
 class _PlaybackUserData implements PlaybackUserData {
-  const _PlaybackUserData({@DurationMillisConverter() this.position = Duration.zero, this.playCount = 0, this.isFavorite = false, this.played = false, this.rating = 0, this.lastPlayed});
+  const _PlaybackUserData({@DurationMillisConverter() this.position = Duration.zero, this.playCount = 0, this.isFavorite = false, this.played = false, this.rating = 0, this.lastPlayed, this.likedAt});
   factory _PlaybackUserData.fromJson(Map<String, dynamic> json) => _$PlaybackUserDataFromJson(json);
 
 @override@JsonKey()@DurationMillisConverter() final  Duration position;
@@ -223,6 +225,8 @@ class _PlaybackUserData implements PlaybackUserData {
 @override@JsonKey() final  bool played;
 @override@JsonKey() final  int rating;
 @override final  DateTime? lastPlayed;
+/// When it was marked as favourite, if the server says.
+@override final  DateTime? likedAt;
 
 /// Create a copy of PlaybackUserData
 /// with the given fields replaced by the non-null parameter values.
@@ -237,16 +241,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlaybackUserData&&(identical(other.position, position) || other.position == position)&&(identical(other.playCount, playCount) || other.playCount == playCount)&&(identical(other.isFavorite, isFavorite) || other.isFavorite == isFavorite)&&(identical(other.played, played) || other.played == played)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.lastPlayed, lastPlayed) || other.lastPlayed == lastPlayed));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlaybackUserData&&(identical(other.position, position) || other.position == position)&&(identical(other.playCount, playCount) || other.playCount == playCount)&&(identical(other.isFavorite, isFavorite) || other.isFavorite == isFavorite)&&(identical(other.played, played) || other.played == played)&&(identical(other.rating, rating) || other.rating == rating)&&(identical(other.lastPlayed, lastPlayed) || other.lastPlayed == lastPlayed)&&(identical(other.likedAt, likedAt) || other.likedAt == likedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,position,playCount,isFavorite,played,rating,lastPlayed);
+int get hashCode => Object.hash(runtimeType,position,playCount,isFavorite,played,rating,lastPlayed,likedAt);
 
 @override
 String toString() {
-  return 'PlaybackUserData(position: $position, playCount: $playCount, isFavorite: $isFavorite, played: $played, rating: $rating, lastPlayed: $lastPlayed)';
+  return 'PlaybackUserData(position: $position, playCount: $playCount, isFavorite: $isFavorite, played: $played, rating: $rating, lastPlayed: $lastPlayed, likedAt: $likedAt)';
 }
 
 
@@ -257,7 +261,7 @@ abstract mixin class _$PlaybackUserDataCopyWith<$Res> implements $PlaybackUserDa
   factory _$PlaybackUserDataCopyWith(_PlaybackUserData value, $Res Function(_PlaybackUserData) _then) = __$PlaybackUserDataCopyWithImpl;
 @override @useResult
 $Res call({
-@DurationMillisConverter() Duration position, int playCount, bool isFavorite, bool played, int rating, DateTime? lastPlayed
+@DurationMillisConverter() Duration position, int playCount, bool isFavorite, bool played, int rating, DateTime? lastPlayed, DateTime? likedAt
 });
 
 
@@ -274,7 +278,7 @@ class __$PlaybackUserDataCopyWithImpl<$Res>
 
 /// Create a copy of PlaybackUserData
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? position = null,Object? playCount = null,Object? isFavorite = null,Object? played = null,Object? rating = null,Object? lastPlayed = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? position = null,Object? playCount = null,Object? isFavorite = null,Object? played = null,Object? rating = null,Object? lastPlayed = freezed,Object? likedAt = freezed,}) {
   return _then(_PlaybackUserData(
 position: null == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
 as Duration,playCount: null == playCount ? _self.playCount : playCount // ignore: cast_nullable_to_non_nullable
@@ -282,6 +286,7 @@ as int,isFavorite: null == isFavorite ? _self.isFavorite : isFavorite // ignore:
 as bool,played: null == played ? _self.played : played // ignore: cast_nullable_to_non_nullable
 as bool,rating: null == rating ? _self.rating : rating // ignore: cast_nullable_to_non_nullable
 as int,lastPlayed: freezed == lastPlayed ? _self.lastPlayed : lastPlayed // ignore: cast_nullable_to_non_nullable
+as DateTime?,likedAt: freezed == likedAt ? _self.likedAt : likedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
 }

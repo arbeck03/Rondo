@@ -20,6 +20,9 @@ _PlaybackUserData _$PlaybackUserDataFromJson(Map<String, dynamic> json) =>
       lastPlayed: json['lastPlayed'] == null
           ? null
           : DateTime.parse(json['lastPlayed'] as String),
+      likedAt: json['likedAt'] == null
+          ? null
+          : DateTime.parse(json['likedAt'] as String),
     );
 
 Map<String, dynamic> _$PlaybackUserDataToJson(_PlaybackUserData instance) =>
@@ -30,4 +33,5 @@ Map<String, dynamic> _$PlaybackUserDataToJson(_PlaybackUserData instance) =>
       'played': instance.played,
       'rating': instance.rating,
       'lastPlayed': instance.lastPlayed?.toIso8601String(),
+      'likedAt': instance.likedAt?.toIso8601String(),
     };

@@ -1,56 +1,61 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/genre_cover_provider.dart';
+import 'package:jplayer/src/domain/providers/library_filter_provider.dart';
+import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_editor.dart';
+import 'package:jplayer/src/presentation/widgets/new_playlist_sheets.dart';
+import 'package:jplayer/src/presentation/widgets/sort_view_sheet.dart';
+import 'package:jplayer/src/presentation/widgets/wall_cover.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
+import 'package:jplayer/src/providers/image_service_provider.dart';
 
+/// The Library tab: albums, artists, playlists, songs and genres.
 class BrowsePage extends ConsumerStatefulWidget {
   const BrowsePage({super.key});
+
+  /// The tabs, in the order of the design.
+  static const tabs = [
+    ItemList.albums,
+    ItemList.artists,
+    ItemList.playlists,
+    ItemList.songs,
+    ItemList.genres,
+  ];
 
   @override
   ConsumerState<BrowsePage> createState() => _BrowsePageState();
 }
 
-class _BrowsePageState extends ConsumerState<BrowsePage>
-{
-  static const _iconRowHeight = 48.0;
-  static const _chipsRowHeight = 52.0;
-  static const _sortRowHeight = 44.0;
+class _BrowsePageState extends ConsumerState<BrowsePage> {
+  static const _shuffleLimit = 500;
+  static const _playAllLimit = 1000;
 
   late final ValueNotifier<ItemList> _currentView;
-  late final Map<EntityFilter, bool> _availableFilters;
-  late final ValueNotifier<Filter> _appliedFilter;
-  final _scaffoldKey = GlobalKey<ScaffoldState>();
-  final _artistScope = AnchoredDropdownController();
   final _scrollController = ScrollController();
   final GlobalKey _listKey = GlobalKey();
   Timer? _letterDebounce;
   int _jumpSequence = 0;
+  String? _startingSongs;
 
-  late ThemeData _theme;
   late DeviceType _device;
-
-  Map<ItemList, String> get _viewLabels => {
-    ItemList.albums: 'Albums',
-    ItemList.artists: 'Artists',
-    ItemList.genres: 'Genres',
-    ItemList.playlists: 'Playlists',
-    ItemList.songs: 'Songs',
-  };
 
   void _onAlbumTap(LibraryItem album) {
     context.pushNamed(
@@ -89,13 +94,13 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
       };
       if (result == SetPlaybackResult.empty && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Nothing to play in "${item.name}"')),
+          SnackBar(content: Text(S.of(context).nothingToPlay(item.name))),
         );
       }
     } on Object catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not start playing "${item.name}"')),
+          SnackBar(content: Text(S.of(context).couldNotPlay(item.name))),
         );
       }
     }
@@ -136,30 +141,68 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         );
   }
 
-  void _onCreateNewPlaylist() => unawaited(
-    showFormModal<void>(
-      context,
-      builder: (context) => CreatePlaylistForm(
-        onCreated: () => ref.invalidate(playlistsProvider),
-      ),
-    ),
-  );
+  Future<void> _playSongs({required bool shuffle}) async {
+    if (_startingSongs != null) return;
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _startingSongs = shuffle ? 'shuffle' : 'play');
+    try {
+      final narrowed = ref.read(libraryFilterProvider(ItemList.songs)).active;
+      final list = ref.read(itemListProvider(ItemList.songs)).valueOrNull;
+      final sort = ref.read(filterProvider);
+      final songs = narrowed
+          ? [...?list?.items]
+          : (await ref
+                    .read(mediaServerClientProvider)
+                    .getAllSongs(
+                      LibraryQuery(
+                        libraryId: ref
+                            .read(currentLibraryProvider)
+                            .valueOrNull
+                            ?.id,
+                        sort: shuffle ? ItemSort.random : sort.orderBy.itemSort,
+                        direction: sortDirectionOf(descending: sort.desc),
+                        limit: shuffle ? _shuffleLimit : _playAllLimit,
+                        wholeLibrary: !shuffle,
+                      ),
+                    ))
+                .items;
+      if (shuffle) songs.shuffle();
+      if (songs.isEmpty) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(s.nothingToPlay(s.songs))),
+        );
+        return;
+      }
+      if (mounted) _onSongTap(songs.first, songs);
+    } on Object catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(s.couldNotPlay(s.songs))));
+    } finally {
+      if (mounted) setState(() => _startingSongs = null);
+    }
+  }
 
-  double get _navigationBarHeight => _device.isMobile
-      ? _iconRowHeight + _chipsRowHeight + _sortRowHeight
-      : 100;
-
-  double get _barHeight => _navigationBarHeight;
-
-  /// Space between the screen's edge and the content: 40 px on a tablet
-  /// held sideways (`design/tablet/Browse.dc.html`).
+  /// Space between the screen's edge and the content.
   double get _edge => _device.isMobile
-      ? 16
+      ? 20
       : _device.isTabletLandscape
       ? 40
       : 30;
 
-  double get _rowExtent => (_device.isMobile ? 46.0 : 56.0) + 16;
+  double _rowExtent(ItemList view) {
+    final scaler = MediaQuery.textScalerOf(context);
+    double lines(double title, [double subtitle = 0]) =>
+        scaler.scale(title * 1.35) + scaler.scale(subtitle * 1.35) + 10;
+    return switch (view) {
+      ItemList.genres => max(76.0, lines(26)),
+      ItemList.artists || ItemList.playlists => max(72.0, lines(16, 13)),
+      ItemList.albums => max(60.0, lines(16, 13)),
+      ItemList.songs => max(62.0, lines(16, 13)),
+    };
+  }
+
+  /// The height of the tabs, which stay at the top.
+  double get _chipsExtent => 52;
 
   void _onLetterSelected(String letter) {
     _letterDebounce?.cancel();
@@ -203,7 +246,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     } else {
       return;
     }
-    final target = constraints.precedingScrollExtent + offset - _barHeight;
+    final target = constraints.precedingScrollExtent + offset - _chipsExtent;
     _scrollController.jumpTo(
       target.clamp(0.0, _scrollController.position.maxScrollExtent),
     );
@@ -214,6 +257,20 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
     return list.itemAt(index);
   }
 
+  void _loadMoreNearEnd() {
+    final position = _scrollController.position;
+    if (position.maxScrollExtent - position.pixels > 300) return;
+    unawaited(
+      ref.read(itemListProvider(_currentView.value).notifier).loadMore(),
+    );
+  }
+
+  void _select(ItemList view) {
+    if (_currentView.value == view) return;
+    _currentView.value = view;
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -222,386 +279,34 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         ref.read(defaultBrowseTabProvider);
     _currentView = ValueNotifier(initialView)
       ..addListener(() => _restoreSort(_currentView.value));
+    _scrollController.addListener(_loadMoreNearEnd);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ref.read(browseViewRequestProvider.notifier).state = null;
       if (ref.read(filterProvider) == _savedSort(initialView)) return;
       _restoreSort(initialView);
     });
-    _availableFilters = {
-      for (final value in EntityFilter.values) value: false,
-    };
-    _appliedFilter = ValueNotifier(Filter(orderBy: EntityFilter.values.first))
-      ..addListener(
-        () => ref
-            .read(filterProvider.notifier)
-            .filter(
-              field: _appliedFilter.value.orderBy,
-              desc: _appliedFilter.value.desc,
-            ),
-      );
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _theme = Theme.of(context);
     _device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
   }
 
   @override
-  Widget build(BuildContext context) {
-    ref.listen(
-      defaultBrowseTabProvider,
-      (previous, next) => _currentView.value = next,
-    );
-    ref.listen(browseViewRequestProvider, (previous, next) {
-      if (next == null) return;
-      _currentView.value = next;
-      ref.read(browseViewRequestProvider.notifier).state = null;
-    });
-    return Scaffold(
-      key: _scaffoldKey,
-      body: ValueListenableBuilder(
-        valueListenable: _currentView,
-        builder: (context, view, child) => Consumer(
-          builder: (context, ref, child) {
-            final rulerVisible =
-                ref.watch(letterIndexAvailableProvider(view)).valueOrNull ??
-                false;
-            final reversed = ref.watch(
-              filterProvider.select((filter) => filter.desc),
-            );
-            return Stack(
-              children: [
-                _pageScaffold(rulerVisible: rulerVisible),
-                if (rulerVisible)
-                  Positioned(
-                    right: _device.isMobile ? 0 : 4,
-                    top: MediaQuery.paddingOf(context).top + _barHeight + 8,
-                    bottom: 8 + MediaQuery.paddingOf(context).bottom,
-                    child: LetterRuler(
-                      reversed: reversed,
-                      haptics: _device.isMobile,
-                      onLetterSelected: _onLetterSelected,
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _pageScaffold({
-    required bool rulerVisible,
-  }) => ScrollablePageScaffold(
-      controller: _scrollController,
-      useGradientBackground: true,
-      showScrollbar: !rulerVisible,
-      navigationBar: PageNavigationBar(
-        height: _barHeight,
-        horizontalPadding: _edge,
-        child: _navigationBarContent(),
-      ),
-      loadMoreData: () =>
-          ref.read(itemListProvider(_currentView.value).notifier).loadMore(),
-      contentPadding: EdgeInsets.only(
-        left: _edge,
-        right: _device.isMobile
-            ? (rulerVisible ? 16 + LetterRuler.defaultWidth : 16)
-            : (rulerVisible ? _edge + 8 : _edge),
-        bottom: 30,
-      ),
-      slivers: [
-        _smartPlaylists(),
-        _libraryList(),
-      ],
-  );
-
-  Widget _smartPlaylists() => ValueListenableBuilder(
-    valueListenable: _currentView,
-    builder: (context, view, child) => Consumer(
-      builder: (context, ref, child) {
-        final smart = ref.watch(smartPlaylistItemsProvider);
-        if (view != ItemList.playlists || smart.isEmpty) {
-          return const SliverToBoxAdapter(child: SizedBox.shrink());
-        }
-        return SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: ItemCarousel(
-              title: 'Smart playlists',
-              items: AsyncValue.data(smart),
-              device: _device,
-              onItemTap: _onPlaylistTap,
-              onPlayPressed: (item) =>
-                  _onPlaySetPressed(item, ItemList.playlists),
-              optionsBuilder: (context, item) => contextMenuActions(
-                context,
-                ref,
-                item,
-                scope: ContextMenuScope.browse,
-              ),
-            ),
-          ),
-        );
-      },
-    ),
-  );
-
-  Future<void> _onCreateSmartPlaylist() async {
-    final created = await showSmartPlaylistEditor(context);
-    if (created == null || !mounted) return;
-    _onPlaylistTap(created.item);
-  }
-
-  Widget _libraryList() => ValueListenableBuilder(
-    valueListenable: _currentView,
-    builder: (context, value, child) => Consumer(
-      builder: (context, ref, child) {
-        final provider = ref.watch(itemListProvider(value));
-        return provider.when(
-          data: (list) {
-            if (value == ItemList.songs) {
-              final currentSongId = ref.watch(
-                barSongProvider.select((song) => song?.id),
-              );
-              return SliverFixedExtentList.builder(
-                key: _listKey,
-                itemExtent: _rowExtent,
-                itemBuilder: (context, index) {
-                  final song = _itemAt(value, list, index);
-                  if (song == null) return SongRowShimmer(device: _device);
-                  return SongRowView(
-                    song: song,
-                    isPlaying: currentSongId == song.id,
-                    onTap: (song) => _onSongTap(song, list.items),
-                    onLikePressed: _onLikePressed,
-                    onRatingChanged: _onSongRated,
-                    optionsBuilder: (context) => contextMenuActions(
-                      context,
-                      ref,
-                      song,
-                      scope: ContextMenuScope.browse,
-                      onLike: _onLikePressed,
-                    ),
-                  );
-                },
-                itemCount: list.length,
-              );
-            }
-            void onItemTap(LibraryItem item) => switch (value) {
-              ItemList.albums => _onAlbumTap(item),
-              ItemList.artists => _onArtistTap(item),
-              ItemList.genres => _onGenreTap(item),
-              ItemList.playlists => _onPlaylistTap(item),
-              ItemList.songs => null,
-            };
-            List<ContextMenuAction> optionsFor(
-              BuildContext context,
-              LibraryItem item,
-            ) => [
-              ...contextMenuActions(
-                context,
-                ref,
-                item,
-                scope: ContextMenuScope.browse,
-                onLike: (item) => _onItemLikePressed(item, value),
-              ),
-            ];
-
-            if (ref.watch(browseLayoutProvider) == BrowseLayout.rows) {
-              return SliverFixedExtentList.builder(
-                key: _listKey,
-                itemExtent: _rowExtent,
-                itemBuilder: (context, index) {
-                  final item = _itemAt(value, list, index);
-                  if (item == null) return SongRowShimmer(device: _device);
-                  return ItemRowView(
-                    item: item,
-                    onTap: onItemTap,
-                    onPlayPressed: (item) => _onPlaySetPressed(item, value),
-                    optionsBuilder: (context) => optionsFor(context, item),
-                  );
-                },
-                itemCount: list.length,
-              );
-            }
-
-            return SliverGrid.builder(
-              key: _listKey,
-              gridDelegate: AlbumCardMetrics.gridDelegate(_device),
-              itemBuilder: (context, index) {
-                final item = _itemAt(value, list, index);
-                if (item == null) {
-                  return AlbumCardShimmer(
-                    width: AlbumCardMetrics.width(_device),
-                    device: _device,
-                  );
-                }
-                return AlbumView(
-                  album: item,
-                  onTap: (item) => switch (value) {
-                    ItemList.albums => _onAlbumTap(item),
-                    ItemList.artists => _onArtistTap(item),
-                    ItemList.genres => _onGenreTap(item),
-                    ItemList.playlists => _onPlaylistTap(item),
-                    ItemList.songs => null,
-                  },
-                  onPlayPressed: (value == ItemList.songs)
-                      ? null
-                      : (item) => _onPlaySetPressed(item, value),
-                  optionsBuilder: (context) => optionsFor(context, item),
-                );
-              },
-              itemCount: list.length,
-            );
-          },
-          error: (error, stackTrace) => SliverToBoxAdapter(
-            child: ref.watch(isOfflineProvider)
-                ? OfflineNotice(
-                    message:
-                        "You're offline. Your library will be back "
-                        'once the server is reachable.',
-                    showDownloadsLink: true,
-                  )
-                : Text(error.toString()),
-          ),
-          loading: () =>
-              (value == ItemList.songs ||
-                  ref.watch(browseLayoutProvider) == BrowseLayout.rows)
-              ? SliverToBoxAdapter(
-                  child: SongRowsShimmer(device: _device, count: 8),
-                )
-              : AlbumCardsGridShimmer(device: _device),
-        );
-      },
-    ),
-  );
-
-  @override
   void dispose() {
     _currentView.dispose();
-    _appliedFilter.dispose();
     _letterDebounce?.cancel();
     _scrollController.dispose();
     super.dispose();
   }
 
-  Widget _pageViewToggle() => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    child: Row(
-      spacing: 6,
-      children: [
-        for (final value in ItemList.values)
-          ValueListenableBuilder(
-            valueListenable: _currentView,
-            builder: (context, currentView, child) => value == ItemList.artists
-                ? _artistsChip(isSelected: value == currentView)
-                : _viewChip(
-                    label: _viewLabels[value] ?? '???',
-                    isSelected: value == currentView,
-                    onPressed: () => _currentView.value = value,
-                  ),
-          ),
-      ],
-    ),
-  );
-
-  Widget _viewChip({
-    required String label,
-    required bool isSelected,
-    required VoidCallback onPressed,
-  }) => RondoChip(label: label, selected: isSelected, onTap: onPressed);
-
-  Widget _artistsChip({required bool isSelected}) => Consumer(
-    builder: (context, ref, child) {
-      final supported = ref.watch(serverCapabilitiesProvider).artistScopes;
-      if (supported.length < 2) {
-        return _viewChip(
-          label: _viewLabels[ItemList.artists] ?? '???',
-          isSelected: isSelected,
-          onPressed: () => _currentView.value = ItemList.artists,
-        );
-      }
-      final scope = ref.watch(effectiveArtistScopeProvider);
-      return AnchoredDropdown(
-        controller: _artistScope,
-        alignment: DropAlignment.anchorCenter,
-        menuBuilder: (context) => _artistScopeMenu(supported, scope),
-        child: RondoChip(
-          label: _artistScopeLabel(scope),
-          selected: isSelected,
-          onTap: () => _currentView.value = ItemList.artists,
-          onMenu: _artistScope.toggle,
-        ),
-      );
-    },
-  );
-
-  Widget _artistScopeMenu(Set<ArtistScope> supported, ArtistScope selected) =>
-      Consumer(
-        builder: (context, ref, child) => Material(
-          key: const Key('artist-scope-menu'),
-          color: _theme.canvasColor,
-          elevation: 8,
-          borderRadius: BorderRadius.circular(6),
-          clipBehavior: Clip.antiAlias,
-          child: SizedBox(
-            width: 200,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 8),
-                for (final scope in ArtistScope.values)
-                  if (supported.contains(scope))
-                    InkWell(
-                      mouseCursor: WidgetStateMouseCursor.clickable,
-                      onTap: () {
-                        ref
-                            .read(appSettingsProvider.notifier)
-                            .setValue(AppSetting.artistBrowseScope, scope.name);
-                        _currentView.value = ItemList.artists;
-                        _artistScope.close();
-                      },
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 10,
-                        ),
-                        child: Text(
-                          _artistScopeLabel(scope),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14,
-                            height: 1.2,
-                            color: scope == selected
-                                ? _theme.colorScheme.primary
-                                : _theme.colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                    ),
-                const SizedBox(height: 8),
-              ],
-            ),
-          ),
-        ),
-      );
-
-  String _artistScopeLabel(ArtistScope scope) => switch (scope) {
-    ArtistScope.albumArtists => 'Album Artists',
-    ArtistScope.allArtists => 'Artists',
-  };
-
   Filter _savedSort(ItemList view) {
     final saved = ref.read(browseSortProvider(view));
     final offered = view.sortOptions(
       albumRatingSort: ref.read(serverCapabilitiesProvider).albumRatingSort,
+      albumCountSort: ref.read(serverCapabilitiesProvider).albumCountSort,
     );
     if (offered.contains(saved.orderBy)) return saved;
     return Filter(
@@ -617,9 +322,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         .filter(field: sort.orderBy, desc: sort.desc);
   }
 
-  void _applyProviderFilter(EntityFilter? value) {
-    if (value == null) return;
-    final next = ref.read(filterProvider).select(value);
+  void _applySort(Filter next) {
     ref
         .read(filterProvider.notifier)
         .filter(field: next.orderBy, desc: next.desc);
@@ -630,208 +333,630 @@ class _BrowsePageState extends ConsumerState<BrowsePage>
         .setBrowseSort(serverId, _currentView.value, next);
   }
 
-  Widget _filterButton() => ValueListenableBuilder(
-    valueListenable: _currentView,
-    builder: (context, view, child) => Consumer(
-      builder: (context, ref, child) {
-        final filter = ref.watch(filterProvider);
-        final albumRatingSort = ref.watch(
-          serverCapabilitiesProvider.select((c) => c.albumRatingSort),
-        );
-        return AppDropdown<EntityFilter>(
-          icon: Icons.sort,
-          value: filter.orderBy,
-          onChanged: _applyProviderFilter,
-          entries: [
-            for (final value in view.sortOptions(
-              albumRatingSort: albumRatingSort,
-            ))
-              AppDropdownEntry(
-                value: value,
-                label: value.label,
-                trailingBuilder: (color) => Icon(
-                  filter.desc ? Icons.arrow_upward : Icons.arrow_downward,
-                  color: color,
+  @override
+  Widget build(BuildContext context) {
+    ref
+      ..listen(defaultBrowseTabProvider, (previous, next) => _select(next))
+      ..listen(browseViewRequestProvider, (previous, next) {
+        if (next == null) return;
+        _select(next);
+        ref.read(browseViewRequestProvider.notifier).state = null;
+      });
+    final padding = MediaQuery.paddingOf(context);
+    return Scaffold(
+      body: ValueListenableBuilder(
+        valueListenable: _currentView,
+        builder: (context, view, child) => Consumer(
+          builder: (context, ref, child) {
+            final ruler =
+                view.layouts.contains(BrowseLayout.rows) &&
+                (ref.watch(letterIndexAvailableProvider(view)).valueOrNull ??
+                    false);
+            return Stack(
+              children: [
+                Padding(
+                  padding: EdgeInsets.only(top: padding.top),
+                  child: CustomScrollbar(
+                    controller: _scrollController,
+                    enabled: !ruler,
+                    child: CustomScrollView(
+                      controller: _scrollController,
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      slivers: [
+                        SliverToBoxAdapter(child: _title(view)),
+                        SliverPersistentHeader(
+                          pinned: true,
+                          delegate: _TabsHeader(
+                            extent: _chipsExtent,
+                            child: _tabs(view),
+                          ),
+                        ),
+                        SliverToBoxAdapter(child: _sortRow(view)),
+                        if (view == ItemList.songs)
+                          SliverToBoxAdapter(child: _songButtons()),
+                        ..._items(view, ruler: ruler),
+                        const SliverBarInset(),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-          ],
+                if (ruler) _ruler(view, padding),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _ruler(ItemList view, EdgeInsets padding) => Positioned(
+    right: _device.isMobile ? 2 : 8,
+    top: padding.top + _chipsExtent + 8,
+    bottom: barInset(context, gap: 8),
+    child: ListenableBuilder(
+      listenable: _scrollController,
+      builder: (context, child) {
+        // It starts under the order line, which scrolls away.
+        final offset = _scrollController.hasClients
+            ? _scrollController.offset
+            : 0.0;
+        return Padding(
+          padding: EdgeInsets.only(top: max(0, 128 - offset)),
+          child: child,
         );
       },
-    ),
-  );
-
-  Widget _layoutButton() => ValueListenableBuilder(
-    valueListenable: _currentView,
-    builder: (context, currentView, child) => AnimatedSwitcher(
-      duration: const Duration(milliseconds: 100),
-      transitionBuilder: (child, animation) => ScaleTransition(
-        scale: animation,
-        child: child,
+      child: LetterRuler(
+        width: 26,
+        reversed: ref.watch(filterProvider.select((filter) => filter.desc)),
+        haptics: _device.isMobile,
+        used: ref.watch(usedLettersProvider(view)).valueOrNull,
+        onLetterSelected: _onLetterSelected,
       ),
-      child: currentView == ItemList.songs
-          ? const SizedBox.shrink()
-          : _layoutDropdown(),
     ),
   );
 
-  Widget _layoutDropdown() => Consumer(
-    builder: (context, ref, child) {
-      final layout = ref.watch(browseLayoutProvider);
-      return AppDropdown<BrowseLayout>(
-        icon: _layoutIcon(layout),
-        value: layout,
-        onChanged: (value) => ref
-            .read(appSettingsProvider.notifier)
-            .setValue(AppSetting.browseLayout, value.name),
-        entries: [
-          for (final value in BrowseLayout.values)
-            AppDropdownEntry(
-              value: value,
-              label: _layoutLabel(value),
-              leadingBuilder: (color) =>
-                  Icon(_layoutIcon(value), size: 18, color: color),
+  Widget _title(ItemList view) {
+    final s = S.of(context);
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: _edge - 20),
+      child: ScreenTitle(
+        s.tabLibrary,
+        actions: [
+          if (view == ItemList.playlists)
+            RondoIconButton(
+              icon: RondoIcons.plus,
+              label: s.newPlaylist,
+              onPressed: () => unawaited(showNewPlaylistChoice(context, ref)),
             ),
+          RondoIconButton(
+            icon: RondoIcons.heart,
+            label: s.favourites,
+            onPressed: () => context.pushNamed(
+              branchAwareName(context, Routes.favourites),
+            ),
+          ),
+          RondoIconButton(
+            icon: RondoIcons.download,
+            label: s.onThisPhone,
+            onPressed: () => context.pushNamed(Routes.downloads.name),
+          ),
         ],
-      );
-    },
+      ),
+    );
+  }
+
+  Widget _tabs(ItemList view) => SegmentedTabs<ItemList>(
+    values: BrowsePage.tabs,
+    selected: view,
+    labelOf: (value) => itemListLabel(S.of(context), value),
+    onSelected: _select,
+    padding: EdgeInsets.symmetric(horizontal: _edge),
+    spacing: 6,
+    fill: _device.isMobile,
   );
 
-  IconData _layoutIcon(BrowseLayout layout) => switch (layout) {
-    BrowseLayout.cards => Icons.grid_view,
-    BrowseLayout.rows => Icons.view_list,
-  };
-
-  String _layoutLabel(BrowseLayout layout) => switch (layout) {
-    BrowseLayout.cards => 'Cards',
-    BrowseLayout.rows => 'Rows',
-  };
-
-  Widget _navigationBarContent() =>
-      _device.isMobile ? _mobileBarRows() : _desktopBarRow();
-
-  Widget _desktopBarRow() => Row(
-    children: [
-      Expanded(child: _pageViewToggle()),
-      _addButton(),
-      _layoutButton(),
-      _filterButton(),
-      const SizedBox(width: 12),
-      LibrarySelectorButton(size: _device.isMobile ? 32 : 40),
-    ],
-  );
-
-  Widget _mobileBarRows() => Column(
-    children: [
-      SizedBox(
-        height: _iconRowHeight,
-        child: Row(
-          children: [
-            const Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: LibrarySelectorButton(
-                  size: 32,
-                  showName: true,
-                  asTitle: true,
-                  maxNameWidth: 240,
+  Widget _sortRow(ItemList view) {
+    final s = S.of(context);
+    final p = AppPalette.from(context);
+    final style = RondoText.chip.copyWith(color: p.muted);
+    final narrowed = ref.watch(libraryFilterProvider(view)).active;
+    final label = currentSortLabel(s, ref.watch(filterProvider));
+    final count = ref.watch(itemCountProvider(view)).valueOrNull;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(_edge, 6, _edge, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: InkWell(
+                onTap: () => unawaited(
+                  showSortViewSheet(context, list: view, onSort: _applySort),
                 ),
-              ),
-            ),
-            _addButton(),
-                ],
-        ),
-      ),
-      SizedBox(
-        height: _chipsRowHeight,
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: _pageViewToggle(),
-        ),
-      ),
-      SizedBox(
-        height: _sortRowHeight,
-        child: Row(
-          children: [
-            _sortLabelButton(),
-            const Spacer(),
-            _layoutButton(),
-          ],
-        ),
-      ),
-    ],
-  );
-
-  /// `ice-B-Albums`: the current sort as a muted 12/700 label.
-  Widget _sortLabelButton() => ValueListenableBuilder(
-    valueListenable: _currentView,
-    builder: (context, view, child) => Consumer(
-      builder: (context, ref, child) {
-        final p = AppPalette.from(context);
-        final filter = ref.watch(filterProvider);
-        final albumRatingSort = ref.watch(
-          serverCapabilitiesProvider.select((c) => c.albumRatingSort),
-        );
-        return AppDropdown<EntityFilter>(
-          buttonBuilder: (_) => Tooltip(
-            message: 'Sort',
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  RondoIcon(RondoIcons.sort, size: 16, color: p.muted),
-                  const SizedBox(width: 6),
-                  Text(
-                    filter.orderBy.label,
-                    style: RondoText.label.copyWith(color: p.muted),
+                borderRadius: BorderRadius.circular(12),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      RondoIcon(
+                        RondoIcons.sort,
+                        size: 18,
+                        color: narrowed ? p.accent : p.muted,
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(child: Text(label, style: style)),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
-          value: filter.orderBy,
-          onChanged: _applyProviderFilter,
-          entries: [
-            for (final value in view.sortOptions(
-              albumRatingSort: albumRatingSort,
-            ))
-              AppDropdownEntry(
-                value: value,
-                label: value.label,
-                trailingBuilder: (color) => Icon(
-                  filter.desc ? Icons.arrow_upward : Icons.arrow_downward,
-                  color: color,
+          if (count != null)
+            Text(
+              switch (view) {
+                ItemList.albums => s.albumCount(count),
+                ItemList.artists => s.artistCount(count),
+                ItemList.playlists => s.playlistCount(count),
+                ItemList.songs => s.songCount(count),
+                ItemList.genres => s.genreCount(count),
+              },
+              style: style.copyWith(fontWeight: FontWeight.w400),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _songButtons() {
+    final s = S.of(context);
+    final empty =
+        ref.watch(itemListProvider(ItemList.songs)).valueOrNull?.isEmpty ??
+        true;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(_edge, 0, _edge, 8),
+      child: Row(
+        spacing: 10,
+        children: [
+          Expanded(
+            child: PrimaryButton(
+              label: s.playAll,
+              icon: RondoIcons.play,
+              busy: _startingSongs == 'play',
+              onPressed: empty
+                  ? null
+                  : () => unawaited(_playSongs(shuffle: false)),
+            ),
+          ),
+          Expanded(
+            child: SecondaryButton(
+              label: s.shuffle,
+              icon: RondoIcons.shuffle,
+              expand: true,
+              onPressed: empty
+                  ? null
+                  : () => unawaited(_playSongs(shuffle: true)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _items(ItemList view, {required bool ruler}) {
+    final layout = ref.watch(browseLayoutOfProvider(view));
+    // Rows make room for the letters; covers let them float over the edge.
+    final right = ruler && layout == BrowseLayout.rows
+        ? (_edge < 36 ? 36.0 : _edge)
+        : _edge;
+    final list = ref.watch(itemListProvider(view));
+    Widget padded(Widget sliver) => SliverPadding(
+      padding: EdgeInsets.only(left: _edge, right: right),
+      sliver: sliver,
+    );
+    return list.when(
+      skipLoadingOnReload: false,
+      data: (items) => [
+        if (items.isEmpty && !_hasSmart(view))
+          _empty(view)
+        else
+          padded(_content(view, layout, items)),
+        if (view == ItemList.playlists) ..._smartPlaylists(right),
+      ],
+      error: (error, stackTrace) => [
+        SliverToBoxAdapter(
+          child: ref.watch(isOfflineProvider)
+              ? Padding(
+                  padding: EdgeInsets.symmetric(horizontal: _edge),
+                  child: OfflineNotice(
+                    message: S.of(context).offlineLibrary,
+                    showDownloadsLink: true,
+                  ),
+                )
+              : StateMessage(
+                  icon: RondoIcons.cloudOff,
+                  title: S.of(context).loadFailed,
+                  message: S.of(context).loadFailedHint,
+                  actionLabel: S.of(context).tryAgain,
+                  onAction: () => ref.invalidate(itemListProvider(view)),
                 ),
+        ),
+      ],
+      loading: () => [
+        padded(
+          layout == BrowseLayout.rows
+              ? SliverToBoxAdapter(
+                  child: SongRowsShimmer(device: _device, count: 8),
+                )
+              : AlbumCardsGridShimmer(
+                  device: _device,
+                  count: layout == BrowseLayout.wall ? 28 : 6,
+                  gridDelegate: _gridDelegate(layout),
+                ),
+        ),
+      ],
+    );
+  }
+
+  bool _hasSmart(ItemList view) =>
+      view == ItemList.playlists &&
+      ref.watch(smartPlaylistItemsProvider).isNotEmpty;
+
+  Widget _empty(ItemList view) {
+    final s = S.of(context);
+    final narrowed = ref.watch(libraryFilterProvider(view)).active;
+    return SliverToBoxAdapter(
+      child: narrowed
+          ? StateMessage(
+              icon: RondoIcons.sort,
+              title: s.nothingHere,
+              message: s.nothingMatchesFilter,
+              actionLabel: s.changeView,
+              onAction: () => unawaited(
+                showSortViewSheet(context, list: view, onSort: _applySort),
               ),
-          ],
-        );
-      },
-    ),
+            )
+          : StateMessage(
+              icon: view == ItemList.playlists
+                  ? RondoIcons.playlist
+                  : RondoIcons.album,
+              title: switch (view) {
+                ItemList.albums => s.emptyAlbums,
+                ItemList.artists => s.emptyArtists,
+                ItemList.playlists => s.emptyPlaylists,
+                ItemList.songs => s.emptySongs,
+                ItemList.genres => s.emptyGenres,
+              },
+              message: view == ItemList.playlists
+                  ? s.emptyPlaylistsHint
+                  : s.emptyLibraryHint,
+              actionLabel: view == ItemList.playlists ? s.newPlaylist : null,
+              onAction: view == ItemList.playlists
+                  ? () => unawaited(showNewPlaylistChoice(context, ref))
+                  : null,
+            ),
+    );
+  }
+
+  void _open(LibraryItem item) => switch (item.kind) {
+    ItemKind.artist => _onArtistTap(item),
+    ItemKind.genre => _onGenreTap(item),
+    ItemKind.playlist => _onPlaylistTap(item),
+    _ => _onAlbumTap(item),
+  };
+
+  List<ContextMenuAction> _optionsFor(
+    BuildContext context,
+    LibraryItem item,
+    ItemList view,
+  ) => contextMenuActions(
+    context,
+    ref,
+    item,
+    scope: ContextMenuScope.browse,
+    onLike: (item) => _onItemLikePressed(item, view),
   );
 
-  Widget _addButton() => ValueListenableBuilder(
-    valueListenable: _currentView,
-    builder: (context, currentView, child) => AnimatedSwitcher(
-      duration: const Duration(milliseconds: 100),
-      transitionBuilder: (child, animation) => ScaleTransition(
-        scale: animation,
-        child: child,
-      ),
-      child: switch (currentView) {
-        ItemList.playlists => AppDropdown<bool>(
-          icon: Icons.add,
-          iconSize: 24,
-          value: null,
-          onChanged: (smart) => smart
-              ? unawaited(_onCreateSmartPlaylist())
-              : _onCreateNewPlaylist(),
-          entries: const [
-            AppDropdownEntry(value: false, label: 'New playlist'),
-            AppDropdownEntry(value: true, label: 'New smart playlist'),
-          ],
-        ),
-        _ => const SizedBox.shrink(),
+  Widget _content(ItemList view, BrowseLayout layout, PagedItems list) {
+    if (view == ItemList.songs) return _songs(list);
+    if (layout == BrowseLayout.rows) {
+      return SliverFixedExtentList.builder(
+        key: _listKey,
+        itemExtent: _rowExtent(view),
+        itemCount: list.length,
+        itemBuilder: (context, index) {
+          final item = _itemAt(view, list, index);
+          if (item == null) return SongRowShimmer(device: _device);
+          return _row(view, item);
+        },
+      );
+    }
+    return SliverGrid.builder(
+      key: _listKey,
+      gridDelegate: _gridDelegate(layout),
+      itemCount: list.length,
+      itemBuilder: (context, index) {
+        final item = _itemAt(view, list, index);
+        if (item == null) {
+          return layout == BrowseLayout.wall
+              ? const ShimmerBox(radius: 6)
+              : AlbumCardShimmer(width: 178, device: _device);
+        }
+        return layout == BrowseLayout.wall
+            ? WallCover(
+                item: item,
+                onTap: () => _open(item),
+                actionsBuilder: (context) => _optionsFor(context, item, view),
+              )
+            : AlbumView(
+                album: item,
+                radius: 12,
+                subtitle: _subtitleOf(item),
+                onTap: _open,
+                onPlayPressed: (item) => _onPlaySetPressed(item, view),
+                optionsBuilder: (context) => _optionsFor(context, item, view),
+              );
       },
-    ),
+    );
+  }
+
+  SliverGridDelegate _gridDelegate(BrowseLayout layout) {
+    if (layout == BrowseLayout.wall) {
+      return SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: _device.isMobile ? 100 : 128,
+        mainAxisSpacing: 11,
+        crossAxisSpacing: 11,
+      );
+    }
+    final scaler = MediaQuery.textScalerOf(context);
+    return CoverGridDelegate(
+      maxExtent: _device.isMobile ? 200 : 190,
+      mainAxisSpacing: 20,
+      crossAxisSpacing: _device.isMobile ? 15 : 24,
+      textExtent:
+          AlbumView.coverTextSpacing +
+          scaler.scale(AlbumView.titleFontSize * AlbumView.lineHeight) +
+          scaler.scale(AlbumView.subtitleFontSize * AlbumView.lineHeight) +
+          1,
+    );
+  }
+
+  String? _subtitleOf(LibraryItem item) {
+    final s = S.of(context);
+    return switch (item.kind) {
+      ItemKind.artist =>
+        item.albumCount == null ? null : s.albumCount(item.albumCount!),
+      ItemKind.genre =>
+        item.albumCount == null ? null : s.albumCount(item.albumCount!),
+      ItemKind.playlist =>
+        item.songCount == null
+            ? null
+            : _savedPlaylists.contains(item.id)
+            ? s.playlistSaved(s.songCount(item.songCount!))
+            : s.songCount(item.songCount!),
+      _ => item.albumArtist,
+    };
+  }
+
+  Set<String> get _savedPlaylists =>
+      ref.watch(savedItemIdsProvider(ItemList.playlists)).valueOrNull ??
+      const {};
+
+  Widget _row(ItemList view, LibraryItem item) {
+    final p = AppPalette.from(context);
+    if (view == ItemList.genres) {
+      return _GenreRow(genre: item, onTap: () => _onGenreTap(item));
+    }
+    final year = view == ItemList.albums ? item.productionYear : null;
+    return ItemRowView(
+      item: item,
+      coverSize: view == ItemList.albums ? 46 : 56,
+      subtitle: _subtitleOf(item),
+      onTap: _open,
+      optionsBuilder: (context) => _optionsFor(context, item, view),
+      trailing: view != ItemList.albums
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Text(
+                year == null || year <= 0 ? '' : '$year',
+                style: RondoText.label.copyWith(
+                  fontWeight: FontWeight.w400,
+                  color: p.muted,
+                ),
+              ),
+            ),
+    );
+  }
+
+  Widget _songs(PagedItems list) {
+    final p = AppPalette.from(context);
+    final playing = ref.watch(barSongProvider.select((song) => song?.id));
+    final byPlays = ref.watch(
+      filterProvider.select((f) => f.orderBy == EntityFilter.playCount),
+    );
+    return SliverFixedExtentList.builder(
+      key: _listKey,
+      itemExtent: _rowExtent(ItemList.songs),
+      itemCount: list.length,
+      itemBuilder: (context, index) {
+        final song = _itemAt(ItemList.songs, list, index);
+        if (song == null) return SongRowShimmer(device: _device);
+        return SongRowView(
+          song: song,
+          isPlaying: playing == song.id,
+          onTap: (song) => _onSongTap(song, list.items),
+          onLikePressed: _onLikePressed,
+          onRatingChanged: _onSongRated,
+          showMore: !byPlays,
+          trailing: byPlays
+              ? Padding(
+                  padding: const EdgeInsets.only(left: 8),
+                  child: Text(
+                    '${song.userData.playCount}',
+                    semanticsLabel: S
+                        .of(context)
+                        .timesPlayed(
+                          song.userData.playCount,
+                        ),
+                    style: RondoText.label.copyWith(
+                      fontWeight: FontWeight.w400,
+                      color: p.muted,
+                    ),
+                  ),
+                )
+              : null,
+          optionsBuilder: (context) => contextMenuActions(
+            context,
+            ref,
+            song,
+            scope: ContextMenuScope.browse,
+            onLike: _onLikePressed,
+          ),
+        );
+      },
+    );
+  }
+
+  /// "Keep themselves up to date": the playlists made of rules.
+  List<Widget> _smartPlaylists(double right) {
+    final s = S.of(context);
+    final p = AppPalette.from(context);
+    final smart = ref.watch(smartPlaylistItemsProvider);
+    if (smart.isEmpty) return const [];
+    return [
+      SliverToBoxAdapter(
+        child: SectionHeader(
+          s.keepUpToDate,
+          horizontalPadding: _edge,
+          actionLabel: s.new_,
+          onAction: () => unawaited(createSmartPlaylist(context, ref)),
+        ),
+      ),
+      SliverPadding(
+        padding: EdgeInsets.only(left: _edge, right: right),
+        sliver: SliverFixedExtentList.builder(
+          itemExtent: _rowExtent(ItemList.playlists),
+          itemCount: smart.length,
+          itemBuilder: (context, index) {
+            final item = smart[index];
+            final count = ref
+                .watch(smartSongCountProvider(item.id))
+                .valueOrNull;
+            return ItemRowView(
+              item: item,
+              onTap: _onPlaylistTap,
+              artwork: ref.watch(playlistCoversProvider).containsKey(item.id)
+                  ? null
+                  : ColoredBox(
+                      color: p.surface,
+                      child: Center(child: RondoMark(size: 28, color: p.text)),
+                    ),
+              subtitle: count == null ? '' : s.songCount(count),
+              optionsBuilder: (context) =>
+                  _optionsFor(context, item, ItemList.playlists),
+            );
+          },
+        ),
+      ),
+    ];
+  }
+}
+
+/// The row of tabs, which stays while the list scrolls under it.
+class _TabsHeader extends SliverPersistentHeaderDelegate {
+  const _TabsHeader({required this.extent, required this.child});
+
+  final double extent;
+  final Widget child;
+
+  @override
+  double get maxExtent => extent;
+
+  @override
+  double get minExtent => extent;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => ColoredBox(
+    color: Theme.of(context).scaffoldBackgroundColor,
+    child: Center(child: child),
   );
+
+  @override
+  bool shouldRebuild(_TabsHeader oldDelegate) =>
+      extent != oldDelegate.extent || child != oldDelegate.child;
+}
+
+/// A genre: its name large, how many albums, and the cover of one of them.
+class _GenreRow extends ConsumerWidget {
+  const _GenreRow({required this.genre, required this.onTap});
+
+  final LibraryItem genre;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = AppPalette.from(context);
+    final count = genre.albumCount;
+    final cover = ref.watch(genreCoverProvider(genre.id)).valueOrNull;
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: p.divider)),
+          ),
+          child: Row(
+            spacing: 16,
+            children: [
+              Expanded(
+                child: Text(
+                  genre.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: RondoText.heroTitle.copyWith(
+                    fontSize: 26,
+                    height: 1.2,
+                    color: p.text,
+                  ),
+                ),
+              ),
+              if (count != null)
+                Text(
+                  '$count',
+                  semanticsLabel: S.of(context).albumCount(count),
+                  style: RondoText.body.copyWith(
+                    fontSize: 15,
+                    color: p.muted,
+                  ),
+                ),
+              ExcludeSemantics(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox.square(
+                    dimension: 52,
+                    child: cover == null
+                        ? GenreArt(name: genre.name)
+                        : CoverArt(
+                            size: 52,
+                            radius: 8,
+                            image: ref
+                                .watch(imageServiceProvider)
+                                .itemImage(cover),
+                          ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

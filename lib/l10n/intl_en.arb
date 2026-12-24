@@ -36,7 +36,7 @@
   },
   "play": "Play",
   "@play": {
-    "description": "Button that starts playback."
+    "description": "Play"
   },
   "pause": "Pause",
   "@pause": {
@@ -108,7 +108,7 @@
   },
   "shuffle": "Shuffle",
   "@shuffle": {
-    "description": "Shuffle button."
+    "description": "Shuffle"
   },
   "repeat": "Repeat",
   "@repeat": {
@@ -131,8 +131,7 @@
     "description": "Number of songs, e.g. under \"Queue\" in the player header.",
     "placeholders": {
       "count": {
-        "type": "int",
-        "example": "8"
+        "type": "int"
       }
     }
   },
@@ -352,7 +351,7 @@
   },
   "searchHint": "Songs, albums, lyrics, artists",
   "@searchHint": {
-    "description": "Hint of the empty search field."
+    "description": "Songs, albums, lyrics, artists"
   },
   "clear": "Clear",
   "@clear": {
@@ -441,7 +440,7 @@
   },
   "tryAgain": "Try again",
   "@tryAgain": {
-    "description": "Button that repeats what failed."
+    "description": "Try again"
   },
   "sleepSongs": "Songs",
   "@sleepSongs": {
@@ -766,5 +765,2563 @@
   "closeLyrics": "Close lyrics",
   "@closeLyrics": {
     "description": "Button."
+  },
+  "albums": "Albums",
+  "@albums": {
+    "description": "Albums"
+  },
+  "artists": "Artists",
+  "@artists": {
+    "description": "Artists"
+  },
+  "playlists": "Playlists",
+  "@playlists": {
+    "description": "Playlists"
+  },
+  "songs": "Songs",
+  "@songs": {
+    "description": "Songs"
+  },
+  "genres": "Genres",
+  "@genres": {
+    "description": "Genres"
+  },
+  "favourite": "Favourite",
+  "@favourite": {
+    "description": "Read out for the heart of a loved song."
+  },
+  "favourites": "Favourites",
+  "@favourites": {
+    "description": "Title of the page with everything loved."
+  },
+  "albumCount": "{count, plural, =1{1 album} other{{count} albums}}",
+  "@albumCount": {
+    "description": "How many albums.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "artistCount": "{count, plural, =1{1 artist} other{{count} artists}}",
+  "@artistCount": {
+    "description": "How many artists.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playlistCount": "{count, plural, =1{1 playlist} other{{count} playlists}}",
+  "@playlistCount": {
+    "description": "How many playlists.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "genreCount": "{count, plural, =1{1 genre} other{{count} genres}}",
+  "@genreCount": {
+    "description": "How many genres.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newPlaylist": "New playlist",
+  "@newPlaylist": {
+    "description": "New playlist"
+  },
+  "playingNow": "Playing now",
+  "@playingNow": {
+    "description": "Read out for the song that plays."
+  },
+  "playNamed": "Play {name}",
+  "@playNamed": {
+    "description": "Button that plays an album, artist or playlist.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playAll": "Play all",
+  "@playAll": {
+    "description": "Play all"
+  },
+  "showAs": "Show {what} as",
+  "@showAs": {
+    "description": "Title of the sheet that sets view and order. what: albums, artists…",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "orderOf": "Order {what}",
+  "@orderOf": {
+    "description": "Title of the same sheet for songs, which have one view. what: songs.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "viewCovers": "Covers",
+  "@viewCovers": {
+    "description": "View: a grid of covers with names."
+  },
+  "viewWall": "Wall",
+  "@viewWall": {
+    "description": "View: covers side by side, no text."
+  },
+  "viewList": "List",
+  "@viewList": {
+    "description": "View: rows."
+  },
+  "order": "Order",
+  "@order": {
+    "description": "Order"
+  },
+  "sortNewest": "Newest first",
+  "@sortNewest": {
+    "description": "Newest first"
+  },
+  "sortOldest": "Oldest first",
+  "@sortOldest": {
+    "description": "Oldest first"
+  },
+  "sortName": "Name",
+  "@sortName": {
+    "description": "Name"
+  },
+  "sortArtist": "Artist",
+  "@sortArtist": {
+    "description": "Artist"
+  },
+  "sortReleaseYear": "Release year",
+  "@sortReleaseYear": {
+    "description": "Release year"
+  },
+  "sortLongestSincePlayed": "Longest since last played",
+  "@sortLongestSincePlayed": {
+    "description": "Longest since last played"
+  },
+  "sortMostPlayed": "Most played",
+  "@sortMostPlayed": {
+    "description": "Most played"
+  },
+  "sortLeastPlayed": "Least played",
+  "@sortLeastPlayed": {
+    "description": "Least played"
+  },
+  "sortMostAlbums": "Most albums",
+  "@sortMostAlbums": {
+    "description": "Most albums"
+  },
+  "sortFewestAlbums": "Fewest albums",
+  "@sortFewestAlbums": {
+    "description": "Fewest albums"
+  },
+  "sortRandom": "Random",
+  "@sortRandom": {
+    "description": "Random"
+  },
+  "sortRating": "Rating",
+  "@sortRating": {
+    "description": "Rating"
+  },
+  "sortRecentlyUpdated": "Recently updated",
+  "@sortRecentlyUpdated": {
+    "description": "Recently updated"
+  },
+  "sortLiked": "Recently loved",
+  "@sortLiked": {
+    "description": "Recently loved"
+  },
+  "sortByName": "By name",
+  "@sortByName": {
+    "description": "The order, above the list."
+  },
+  "sortByNameReversed": "By name, Z to A",
+  "@sortByNameReversed": {
+    "description": "By name, Z to A"
+  },
+  "sortByArtist": "By artist",
+  "@sortByArtist": {
+    "description": "By artist"
+  },
+  "sortByArtistReversed": "By artist, Z to A",
+  "@sortByArtistReversed": {
+    "description": "By artist, Z to A"
+  },
+  "sortByYear": "By release year",
+  "@sortByYear": {
+    "description": "By release year"
+  },
+  "sortByYearReversed": "Oldest release first",
+  "@sortByYearReversed": {
+    "description": "Oldest release first"
+  },
+  "sortByRating": "By rating",
+  "@sortByRating": {
+    "description": "By rating"
+  },
+  "sortByRatingReversed": "Lowest rating first",
+  "@sortByRatingReversed": {
+    "description": "Lowest rating first"
+  },
+  "sortRecentlyPlayed": "Last played",
+  "@sortRecentlyPlayed": {
+    "description": "Last played"
+  },
+  "sortUpdatedReversed": "Longest unchanged",
+  "@sortUpdatedReversed": {
+    "description": "Longest unchanged"
+  },
+  "sortInRandomOrder": "In random order",
+  "@sortInRandomOrder": {
+    "description": "In random order"
+  },
+  "sortLikedReversed": "Loved first",
+  "@sortLikedReversed": {
+    "description": "Loved first"
+  },
+  "reverseOrder": "Turn the order around",
+  "@reverseOrder": {
+    "description": "Button beside the chosen order."
+  },
+  "onlyOnThisPhone": "Only what’s on this phone",
+  "@onlyOnThisPhone": {
+    "description": "Only what’s on this phone"
+  },
+  "onlyUnfinishedAlbums": "Only albums I haven’t finished",
+  "@onlyUnfinishedAlbums": {
+    "description": "Only albums I haven’t finished"
+  },
+  "onlyUnfinishedAlbumsNote": "Going by what this phone has played",
+  "@onlyUnfinishedAlbumsNote": {
+    "description": "Going by what this phone has played"
+  },
+  "whichArtists": "Which artists",
+  "@whichArtists": {
+    "description": "Heading above: album artists or everyone."
+  },
+  "albumArtistsOnly": "Album artists",
+  "@albumArtistsOnly": {
+    "description": "Album artists"
+  },
+  "allArtists": "All artists",
+  "@allArtists": {
+    "description": "All artists"
+  },
+  "nothingHere": "Nothing here",
+  "@nothingHere": {
+    "description": "Nothing here"
+  },
+  "nothingMatchesFilter": "Nothing in your library fits. Change what the list shows.",
+  "@nothingMatchesFilter": {
+    "description": "Nothing in your library fits. Change what the list shows."
+  },
+  "changeView": "Change",
+  "@changeView": {
+    "description": "Button that opens the sort and view sheet."
+  },
+  "emptyAlbums": "No albums yet",
+  "@emptyAlbums": {
+    "description": "No albums yet"
+  },
+  "emptyArtists": "No artists yet",
+  "@emptyArtists": {
+    "description": "No artists yet"
+  },
+  "emptyPlaylists": "No playlists yet",
+  "@emptyPlaylists": {
+    "description": "No playlists yet"
+  },
+  "emptySongs": "No songs yet",
+  "@emptySongs": {
+    "description": "No songs yet"
+  },
+  "emptyGenres": "No genres yet",
+  "@emptyGenres": {
+    "description": "No genres yet"
+  },
+  "emptyLibraryHint": "Music you add to your server shows up here.",
+  "@emptyLibraryHint": {
+    "description": "Music you add to your server shows up here."
+  },
+  "emptyPlaylistsHint": "Make one, or let rules fill it.",
+  "@emptyPlaylistsHint": {
+    "description": "Make one, or let rules fill it."
+  },
+  "loadFailed": "Couldn’t load this",
+  "@loadFailed": {
+    "description": "A page or list that failed."
+  },
+  "loadFailedHint": "The server didn’t answer. Try again.",
+  "@loadFailedHint": {
+    "description": "The server didn’t answer. Try again."
+  },
+  "keepUpToDate": "Keep themselves up to date",
+  "@keepUpToDate": {
+    "description": "Keep themselves up to date"
+  },
+  "new_": "New",
+  "@new_": {
+    "description": "Button that makes a playlist with rules."
+  },
+  "playlistSaved": "{songs}, saved",
+  "@playlistSaved": {
+    "description": "Under a playlist that is on this phone. songs: \"42 songs\".",
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      }
+    }
+  },
+  "switchLibrary": "Switch library, now {name}",
+  "@switchLibrary": {
+    "description": "Button on the Library title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingToPlay": "Nothing to play in “{name}”",
+  "@nothingToPlay": {
+    "description": "Nothing to play in “{name}”",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotPlay": "Could not start playing “{name}”",
+  "@couldNotPlay": {
+    "description": "Could not start playing “{name}”",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineLibrary": "You’re offline. Your library is back once the server answers.",
+  "@offlineLibrary": {
+    "description": "You’re offline. Your library is back once the server answers."
+  },
+  "coverOf": "{title}, {artist}",
+  "@coverOf": {
+    "description": "Read out for a cover without text.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "artist": {
+        "type": "String"
+      }
+    }
+  },
+  "pickSongsMyself": "Pick songs myself",
+  "@pickSongsMyself": {
+    "description": "Pick songs myself"
+  },
+  "pickSongsMyselfNote": "You add, order and remove",
+  "@pickSongsMyselfNote": {
+    "description": "You add, order and remove"
+  },
+  "setRules": "Set rules",
+  "@setRules": {
+    "description": "Set rules"
+  },
+  "setRulesNote": "Fills itself and stays up to date",
+  "@setRulesNote": {
+    "description": "Fills itself and stays up to date"
+  },
+  "nameLabel": "Name",
+  "@nameLabel": {
+    "description": "Label of the field for a playlist name."
+  },
+  "playlistNameHint": "Rainy commute",
+  "@playlistNameHint": {
+    "description": "Example in an empty playlist name field."
+  },
+  "othersCanSee": "Others on this server can see it",
+  "@othersCanSee": {
+    "description": "Others on this server can see it"
+  },
+  "create": "Create",
+  "@create": {
+    "description": "Create"
+  },
+  "couldNotCreatePlaylist": "Could not create the playlist",
+  "@couldNotCreatePlaylist": {
+    "description": "Could not create the playlist"
+  },
+  "addToAPlaylist": "Add to a playlist",
+  "@addToAPlaylist": {
+    "description": "Add to a playlist"
+  },
+  "alreadyInHere": "Already in here",
+  "@alreadyInHere": {
+    "description": "Already in here"
+  },
+  "addToPlaylists": "{count, plural, =0{Add} =1{Add to 1 playlist} other{Add to {count} playlists}}",
+  "@addToPlaylists": {
+    "description": "Button. count: how many are chosen.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "copyingToLibrary": "Copying to your library…",
+  "@copyingToLibrary": {
+    "description": "Copying to your library…"
+  },
+  "addedToPlaylists": "{songs} added to {where}",
+  "@addedToPlaylists": {
+    "description": "Notice. songs: \"3 songs\". where: a playlist name or \"2 playlists\".",
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      },
+      "where": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotAdd": "Could not add “{name}”",
+  "@couldNotAdd": {
+    "description": "Could not add “{name}”",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingToAdd": "Nothing to add from “{name}”",
+  "@nothingToAdd": {
+    "description": "Nothing to add from “{name}”",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noPlaylistsToAddTo": "You have no playlists yet. Make the first one.",
+  "@noPlaylistsToAddTo": {
+    "description": "You have no playlists yet. Make the first one."
+  },
+  "couldNotAddTo": "Could not add “{name}” to {playlist}",
+  "@couldNotAddTo": {
+    "description": "Could not add “{name}” to {playlist}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "playlist": {
+        "type": "String"
+      }
+    }
+  },
+  "addedSomeToPlaylist": "{added} of {total} songs added to {playlist}",
+  "@addedSomeToPlaylist": {
+    "description": "{added} of {total} songs added to {playlist}",
+    "placeholders": {
+      "added": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "playlist": {
+        "type": "String"
+      }
+    }
+  },
+  "searchInPlaylist": "Search in this playlist",
+  "@searchInPlaylist": {
+    "description": "Search in this playlist"
+  },
+  "editThisPlaylist": "Edit this playlist",
+  "@editThisPlaylist": {
+    "description": "Edit this playlist"
+  },
+  "closeSearch": "Close search",
+  "@closeSearch": {
+    "description": "Close search"
+  },
+  "hoursMinutes": "{hours} h {minutes}",
+  "@hoursMinutes": {
+    "description": "A length: 2 h 51.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "minutesOnly": "{minutes} min",
+  "@minutesOnly": {
+    "description": "A length under an hour.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "madeByYouIn": "Made by you in {year}",
+  "@madeByYouIn": {
+    "description": "Made by you in {year}",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "madeByIn": "Made by {name} in {year}",
+  "@madeByIn": {
+    "description": "Made by {name} in {year}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "madeByYou": "Made by you",
+  "@madeByYou": {
+    "description": "Made by you"
+  },
+  "madeBy": "Made by {name}",
+  "@madeBy": {
+    "description": "Made by {name}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "orderSongs": "Order songs",
+  "@orderSongs": {
+    "description": "Order songs"
+  },
+  "playlistOrder": "Playlist order",
+  "@playlistOrder": {
+    "description": "Playlist order"
+  },
+  "mixOrder": "Mix order",
+  "@mixOrder": {
+    "description": "Mix order"
+  },
+  "titleLabel": "Title",
+  "@titleLabel": {
+    "description": "Order by song title."
+  },
+  "albumLabel": "Album",
+  "@albumLabel": {
+    "description": "Order by album."
+  },
+  "noSongsYetTitle": "No songs yet",
+  "@noSongsYetTitle": {
+    "description": "No songs yet"
+  },
+  "noSongsYetNote": "Add songs from an album or the song menu.",
+  "@noSongsYetNote": {
+    "description": "Add songs from an album or the song menu."
+  },
+  "noSongsMatchTitle": "No songs match",
+  "@noSongsMatchTitle": {
+    "description": "No songs match"
+  },
+  "tryAnotherWord": "Try another word.",
+  "@tryAnotherWord": {
+    "description": "Try another word."
+  },
+  "removeFromPlaylist": "Remove from playlist",
+  "@removeFromPlaylist": {
+    "description": "Remove from playlist"
+  },
+  "takenOut": "Taken out of the playlist",
+  "@takenOut": {
+    "description": "Taken out of the playlist"
+  },
+  "somethingWentWrong": "Something went wrong. Try again.",
+  "@somethingWentWrong": {
+    "description": "Something went wrong. Try again."
+  },
+  "couldNotCheckRules": "Could not check the rules. Showing the last result.",
+  "@couldNotCheckRules": {
+    "description": "Could not check the rules. Showing the last result."
+  },
+  "resumeAt": "Go on with {song}, {time}",
+  "@resumeAt": {
+    "description": "Button. song: a title. time: 1:32.",
+    "placeholders": {
+      "song": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "chosenCount": "{count, plural, =0{Choose songs} other{{count} chosen}}",
+  "@chosenCount": {
+    "description": "Title while editing a playlist.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "toTheTop": "To the top",
+  "@toTheTop": {
+    "description": "To the top"
+  },
+  "copyTo": "Copy to",
+  "@copyTo": {
+    "description": "Copy to"
+  },
+  "takeOut": "Take out",
+  "@takeOut": {
+    "description": "Take out"
+  },
+  "moveSong": "Move {name}",
+  "@moveSong": {
+    "description": "Spoken label of a drag handle.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editCoverOf": "Edit the cover of {name}",
+  "@editCoverOf": {
+    "description": "Edit the cover of {name}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "discardChangesTitle": "Leave without saving?",
+  "@discardChangesTitle": {
+    "description": "Leave without saving?"
+  },
+  "discardChangesNote": "Your changes to this playlist are lost.",
+  "@discardChangesNote": {
+    "description": "Your changes to this playlist are lost."
+  },
+  "leave": "Leave",
+  "@leave": {
+    "description": "Leave"
+  },
+  "stay": "Stay",
+  "@stay": {
+    "description": "Stay"
+  },
+  "couldNotSavePlaylist": "Could not save the playlist. Nothing here is lost, try again.",
+  "@couldNotSavePlaylist": {
+    "description": "Could not save the playlist. Nothing here is lost, try again."
+  },
+  "savedOnThisPhone": "Saved on this phone",
+  "@savedOnThisPhone": {
+    "description": "Saved on this phone"
+  },
+  "stopSaving": "Stop saving",
+  "@stopSaving": {
+    "description": "Stop saving"
+  },
+  "saveOnThisPhone": "Save on this phone",
+  "@saveOnThisPhone": {
+    "description": "Save on this phone"
+  },
+  "saveNewSongs": "{count, plural, =1{Save 1 new song} other{Save {count} new songs}}",
+  "@saveNewSongs": {
+    "description": "Button.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "updatedAgo": "Checked {when}, changes {how}",
+  "@updatedAgo": {
+    "description": "Under a playlist of rules. when: \"3 h ago\". how: \"every day\".",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "how": {
+        "type": "String"
+      }
+    }
+  },
+  "changesHow": "Changes {how}",
+  "@changesHow": {
+    "description": "Changes {how}",
+    "placeholders": {
+      "how": {
+        "type": "String"
+      }
+    }
+  },
+  "everyTimeYouOpen": "every time you open it",
+  "@everyTimeYouOpen": {
+    "description": "every time you open it"
+  },
+  "everyDay": "every day",
+  "@everyDay": {
+    "description": "every day"
+  },
+  "everyWeek": "every week",
+  "@everyWeek": {
+    "description": "every week"
+  },
+  "onlyWhenYouAsk": "only when you ask",
+  "@onlyWhenYouAsk": {
+    "description": "only when you ask"
+  },
+  "everyTimeYouOpenIt": "Every time you open it",
+  "@everyTimeYouOpenIt": {
+    "description": "Every time you open it"
+  },
+  "everyDayLabel": "Every day",
+  "@everyDayLabel": {
+    "description": "Every day"
+  },
+  "everyWeekLabel": "Every week",
+  "@everyWeekLabel": {
+    "description": "Every week"
+  },
+  "onlyWhenYouAskLabel": "Only when you ask",
+  "@onlyWhenYouAskLabel": {
+    "description": "Only when you ask"
+  },
+  "howOftenChanges": "How often should it change?",
+  "@howOftenChanges": {
+    "description": "How often should it change?"
+  },
+  "checkNow": "Check the rules now",
+  "@checkNow": {
+    "description": "Check the rules now"
+  },
+  "checking": "Checking your library…",
+  "@checking": {
+    "description": "Checking your library…"
+  },
+  "changeRules": "Change the rules",
+  "@changeRules": {
+    "description": "Change the rules"
+  },
+  "rulesTruncated": "These rules cover a large part of the library, so only part of it was checked. A narrower rule helps.",
+  "@rulesTruncated": {
+    "description": "These rules cover a large part of the library, so only part of it was checked. A narrower rule helps."
+  },
+  "frozenDownload": "The saved songs stay as they were on {date}, because this playlist changes every time you open it.",
+  "@frozenDownload": {
+    "description": "The saved songs stay as they were on {date}, because this playlist changes every time you open it.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "removeSaved": "Remove from this phone",
+  "@removeSaved": {
+    "description": "Remove from this phone"
+  },
+  "artistAdded": "{artist}, added {year}",
+  "@artistAdded": {
+    "description": "Under a song.",
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "justNow": "just now",
+  "@justNow": {
+    "description": "just now"
+  },
+  "minutesAgo": "{count} min ago",
+  "@minutesAgo": {
+    "description": "{count} min ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgo": "{count} h ago",
+  "@hoursAgo": {
+    "description": "{count} h ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yesterday": "yesterday",
+  "@yesterday": {
+    "description": "yesterday"
+  },
+  "daysAgo": "{count} days ago",
+  "@daysAgo": {
+    "description": "{count} days ago",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noRulesMatch": "No song fits these rules right now.",
+  "@noRulesMatch": {
+    "description": "No song fits these rules right now."
+  },
+  "ruleSongs": "Songs",
+  "@ruleSongs": {
+    "description": "Songs"
+  },
+  "ruleOr": " or ",
+  "@ruleOr": {
+    "description": " or "
+  },
+  "ruleAnd": " and ",
+  "@ruleAnd": {
+    "description": " and "
+  },
+  "ruleListOr": "{list} or {last}",
+  "@ruleListOr": {
+    "description": "{list} or {last}",
+    "placeholders": {
+      "list": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleTitleIs": "called *{value}*",
+  "@ruleTitleIs": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleTitleHas": "with *{value}* in the title",
+  "@ruleTitleHas": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleTitleHasNot": "without *{value}* in the title",
+  "@ruleTitleHasNot": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleBy": "by *{value}*",
+  "@ruleBy": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleNotBy": "not by *{value}*",
+  "@ruleNotBy": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleArtistHas": "by someone with *{value}* in the name",
+  "@ruleArtistHas": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleArtistHasNot": "not by anyone with *{value}* in the name",
+  "@ruleArtistHasNot": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleAlbumsBy": "on albums by *{value}*",
+  "@ruleAlbumsBy": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleNotAlbumsBy": "not on albums by *{value}*",
+  "@ruleNotAlbumsBy": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleAlbumsByHas": "on albums by someone with *{value}* in the name",
+  "@ruleAlbumsByHas": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleAlbumsByHasNot": "not on albums by anyone with *{value}* in the name",
+  "@ruleAlbumsByHasNot": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFrom": "from *{value}*",
+  "@ruleFrom": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleNotFrom": "not from *{value}*",
+  "@ruleNotFrom": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleAlbumHas": "from albums with *{value}* in the title",
+  "@ruleAlbumHas": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleAlbumHasNot": "not from albums with *{value}* in the title",
+  "@ruleAlbumHasNot": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleGenre": "in *{value}*",
+  "@ruleGenre": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleNotGenre": "except *{value}*",
+  "@ruleNotGenre": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleGenreHas": "in genres with *{value}* in the name",
+  "@ruleGenreHas": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleGenreHasNot": "except genres with *{value}* in the name",
+  "@ruleGenreHasNot": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleNoGenre": "*without a genre*",
+  "@ruleNoGenre": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold."
+  },
+  "ruleYearIs": "from *{value}*",
+  "@ruleYearIs": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleYearAfter": "from *after {value}*",
+  "@ruleYearAfter": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleYearBefore": "from *before {value}*",
+  "@ruleYearBefore": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleYearBetween": "from *{low} to {high}*",
+  "@ruleYearBetween": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleNoYear": "*without a year*",
+  "@ruleNoYear": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold."
+  },
+  "ruleHasYear": "*with a year*",
+  "@ruleHasYear": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold."
+  },
+  "ruleRated": "rated *{value} stars*",
+  "@ruleRated": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleRatedOver": "rated *more than {value} stars*",
+  "@ruleRatedOver": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleRatedUnder": "rated *less than {value} stars*",
+  "@ruleRatedUnder": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleRatedBetween": "rated *{low} to {high} stars*",
+  "@ruleRatedBetween": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleNotRated": "*without a rating*",
+  "@ruleNotRated": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold."
+  },
+  "ruleHasRating": "*with a rating*",
+  "@ruleHasRating": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold."
+  },
+  "ruleLasts": "that last *{value} min*",
+  "@ruleLasts": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleLonger": "*longer than {value} min*",
+  "@ruleLonger": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleShorter": "*shorter than {value} min*",
+  "@ruleShorter": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleLastsBetween": "that last *{low} to {high} min*",
+  "@ruleLastsBetween": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFormat": "saved as *{value}*",
+  "@ruleFormat": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleNotFormat": "not saved as *{value}*",
+  "@ruleNotFormat": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleFavourite": "*you marked as favourite*",
+  "@ruleFavourite": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold."
+  },
+  "ruleNotFavourite": "*not among your favourites*",
+  "@ruleNotFavourite": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold."
+  },
+  "rulePlayed": "{count, plural, =0{*played 0 times*} =1{*played once*} other{*played {count} times*}}",
+  "@rulePlayed": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rulePlayedOver": "{count, plural, =0{*played at least once*} =1{*played more than once*} other{*played more than {count} times*}}",
+  "@rulePlayedOver": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rulePlayedUnder": "{count, plural, =1{*never played*} other{*played less than {count} times*}}",
+  "@rulePlayedUnder": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rulePlayedBetween": "*played {low} to {high} times*",
+  "@rulePlayedBetween": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "rulePlayedInLast": "played *in the last {period}*",
+  "@rulePlayedInLast": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleNotPlayedInLast": "*not played in the last {period}*",
+  "@ruleNotPlayedInLast": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleNeverPlayed": "*never played*",
+  "@ruleNeverPlayed": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold."
+  },
+  "ruleEverPlayed": "*played before*",
+  "@ruleEverPlayed": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold."
+  },
+  "ruleAddedInLast": "added *in the last {period}*",
+  "@ruleAddedInLast": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleAddedBefore": "added *more than {period} ago*",
+  "@ruleAddedBefore": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleNoAddedDate": "*without a date added*",
+  "@ruleNoAddedDate": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold."
+  },
+  "ruleHasAddedDate": "*with a date added*",
+  "@ruleHasAddedDate": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold."
+  },
+  "ruleInPlaylist": "in the playlist *{value}*",
+  "@ruleInPlaylist": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleNotInPlaylist": "not in the playlist *{value}*",
+  "@ruleNotInPlaylist": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rulePlaysHere": "{plays} here in the last {period}",
+  "@rulePlaysHere": {
+    "description": "{plays} here in the last {period}",
+    "placeholders": {
+      "plays": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "periodDays": "{count, plural, =1{day} other{{count} days}}",
+  "@periodDays": {
+    "description": "{count, plural, =1{day} other{{count} days}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "periodWeeks": "{count, plural, =1{week} other{{count} weeks}}",
+  "@periodWeeks": {
+    "description": "{count, plural, =1{week} other{{count} weeks}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "periodMonths": "{count, plural, =1{month} other{{count} months}}",
+  "@periodMonths": {
+    "description": "{count, plural, =1{month} other{{count} months}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleUnfinished": "*a rule that isn’t finished*",
+  "@ruleUnfinished": {
+    "description": "Part of the sentence that says what a playlist of rules holds. Text between * and * is bold."
+  },
+  "atMostSongs": "{count, plural, =1{At most 1 song} other{At most {count} songs}}",
+  "@atMostSongs": {
+    "description": "{count, plural, =1{At most 1 song} other{At most {count} songs}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "atMostMinutes": "At most {count} min",
+  "@atMostMinutes": {
+    "description": "At most {count} min",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "perArtist": "{count, plural, =1{At most 1 song per artist} other{At most {count} songs per artist}}",
+  "@perArtist": {
+    "description": "{count, plural, =1{At most 1 song per artist} other{At most {count} songs per artist}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noLimit": "No limit",
+  "@noLimit": {
+    "description": "No limit"
+  },
+  "atMost": "At most",
+  "@atMost": {
+    "description": "At most"
+  },
+  "songsPerArtist": "Songs per artist",
+  "@songsPerArtist": {
+    "description": "Songs per artist"
+  },
+  "orderRandom": "Random order",
+  "@orderRandom": {
+    "description": "Random order"
+  },
+  "orderTitle": "Title, A to Z",
+  "@orderTitle": {
+    "description": "Title, A to Z"
+  },
+  "orderTitleDown": "Title, Z to A",
+  "@orderTitleDown": {
+    "description": "Title, Z to A"
+  },
+  "orderArtist": "Artist, A to Z",
+  "@orderArtist": {
+    "description": "Artist, A to Z"
+  },
+  "orderArtistDown": "Artist, Z to A",
+  "@orderArtistDown": {
+    "description": "Artist, Z to A"
+  },
+  "orderAlbum": "Album, A to Z",
+  "@orderAlbum": {
+    "description": "Album, A to Z"
+  },
+  "orderAlbumDown": "Album, Z to A",
+  "@orderAlbumDown": {
+    "description": "Album, Z to A"
+  },
+  "orderYearDown": "Latest year first",
+  "@orderYearDown": {
+    "description": "Latest year first"
+  },
+  "orderYear": "Earliest year first",
+  "@orderYear": {
+    "description": "Earliest year first"
+  },
+  "orderLongest": "Longest first",
+  "@orderLongest": {
+    "description": "Longest first"
+  },
+  "orderShortest": "Shortest first",
+  "@orderShortest": {
+    "description": "Shortest first"
+  },
+  "orderMostPlayed": "Most played first",
+  "@orderMostPlayed": {
+    "description": "Most played first"
+  },
+  "orderLeastPlayed": "Least played first",
+  "@orderLeastPlayed": {
+    "description": "Least played first"
+  },
+  "orderPlayedLast": "Last played first",
+  "@orderPlayedLast": {
+    "description": "Last played first"
+  },
+  "orderPlayedLongAgo": "Longest since last played first",
+  "@orderPlayedLongAgo": {
+    "description": "Longest since last played first"
+  },
+  "orderNewest": "Newest first",
+  "@orderNewest": {
+    "description": "Newest first"
+  },
+  "orderOldest": "Oldest first",
+  "@orderOldest": {
+    "description": "Oldest first"
+  },
+  "orderBest": "Best rated first",
+  "@orderBest": {
+    "description": "Best rated first"
+  },
+  "orderWorst": "Lowest rated first",
+  "@orderWorst": {
+    "description": "Lowest rated first"
+  },
+  "orderPlayedLately": "Most played lately first",
+  "@orderPlayedLately": {
+    "description": "Most played lately first"
+  },
+  "orderPlayedLatelyDown": "Least played lately first",
+  "@orderPlayedLatelyDown": {
+    "description": "Least played lately first"
+  },
+  "songsThatMatch": "Songs that match",
+  "@songsThatMatch": {
+    "description": "Songs that match"
+  },
+  "allOf": "all",
+  "@allOf": {
+    "description": "Of these rules."
+  },
+  "anyOf": "any",
+  "@anyOf": {
+    "description": "Of these rules."
+  },
+  "ofThese": "of these",
+  "@ofThese": {
+    "description": "of these"
+  },
+  "rule": "Rule",
+  "@rule": {
+    "description": "Rule"
+  },
+  "groupOfRules": "Group of rules",
+  "@groupOfRules": {
+    "description": "Group of rules"
+  },
+  "removeRule": "Remove this rule",
+  "@removeRule": {
+    "description": "Remove this rule"
+  },
+  "removeGroup": "Remove this group",
+  "@removeGroup": {
+    "description": "Remove this group"
+  },
+  "choose": "Choose",
+  "@choose": {
+    "description": "Choose"
+  },
+  "whatRule": "What should the rule look at?",
+  "@whatRule": {
+    "description": "What should the rule look at?"
+  },
+  "howYouListen": "How you listen",
+  "@howYouListen": {
+    "description": "How you listen"
+  },
+  "theSong": "The song",
+  "@theSong": {
+    "description": "The song"
+  },
+  "theFile": "The file",
+  "@theFile": {
+    "description": "The file"
+  },
+  "fieldTitle": "Title",
+  "@fieldTitle": {
+    "description": "Title"
+  },
+  "fieldArtist": "Artist",
+  "@fieldArtist": {
+    "description": "Artist"
+  },
+  "fieldAlbumArtist": "Album artist",
+  "@fieldAlbumArtist": {
+    "description": "Album artist"
+  },
+  "fieldAlbum": "Album",
+  "@fieldAlbum": {
+    "description": "Album"
+  },
+  "fieldGenre": "Genre",
+  "@fieldGenre": {
+    "description": "Genre"
+  },
+  "fieldYear": "Year",
+  "@fieldYear": {
+    "description": "Year"
+  },
+  "fieldLength": "Length",
+  "@fieldLength": {
+    "description": "Length"
+  },
+  "fieldFormat": "Format",
+  "@fieldFormat": {
+    "description": "Format"
+  },
+  "fieldFavourite": "Favourite",
+  "@fieldFavourite": {
+    "description": "Favourite"
+  },
+  "fieldRating": "Rating",
+  "@fieldRating": {
+    "description": "Rating"
+  },
+  "fieldPlays": "Plays",
+  "@fieldPlays": {
+    "description": "Plays"
+  },
+  "fieldLastPlayed": "Last played",
+  "@fieldLastPlayed": {
+    "description": "Last played"
+  },
+  "fieldAdded": "Added",
+  "@fieldAdded": {
+    "description": "Added"
+  },
+  "fieldPlaylist": "Playlist",
+  "@fieldPlaylist": {
+    "description": "Playlist"
+  },
+  "fieldPlaysHere": "Plays on this phone",
+  "@fieldPlaysHere": {
+    "description": "Plays on this phone"
+  },
+  "fieldPlaysLinked": "Plays in Rondo",
+  "@fieldPlaysLinked": {
+    "description": "Plays in Rondo"
+  },
+  "opIs": "is",
+  "@opIs": {
+    "description": "is"
+  },
+  "opIsnt": "isn’t",
+  "@opIsnt": {
+    "description": "isn’t"
+  },
+  "opContains": "contains",
+  "@opContains": {
+    "description": "contains"
+  },
+  "opContainsNot": "doesn’t contain",
+  "@opContainsNot": {
+    "description": "doesn’t contain"
+  },
+  "opMore": "more than",
+  "@opMore": {
+    "description": "more than"
+  },
+  "opLess": "less than",
+  "@opLess": {
+    "description": "less than"
+  },
+  "opBetween": "between",
+  "@opBetween": {
+    "description": "between"
+  },
+  "opInLast": "in the last",
+  "@opInLast": {
+    "description": "in the last"
+  },
+  "opNotInLast": "not in the last",
+  "@opNotInLast": {
+    "description": "not in the last"
+  },
+  "opBefore": "longer ago than",
+  "@opBefore": {
+    "description": "longer ago than"
+  },
+  "opNever": "never",
+  "@opNever": {
+    "description": "never"
+  },
+  "opEver": "ever",
+  "@opEver": {
+    "description": "ever"
+  },
+  "opIn": "is in",
+  "@opIn": {
+    "description": "is in"
+  },
+  "opNotIn": "isn’t in",
+  "@opNotIn": {
+    "description": "isn’t in"
+  },
+  "opLonger": "longer than",
+  "@opLonger": {
+    "description": "longer than"
+  },
+  "opShorter": "shorter than",
+  "@opShorter": {
+    "description": "shorter than"
+  },
+  "opMissing": "is missing",
+  "@opMissing": {
+    "description": "is missing"
+  },
+  "opKnown": "is known",
+  "@opKnown": {
+    "description": "is known"
+  },
+  "opYes": "yes",
+  "@opYes": {
+    "description": "yes"
+  },
+  "opNo": "no",
+  "@opNo": {
+    "description": "no"
+  },
+  "valueStars": "{count, plural, =1{1 star} other{{count} stars}}",
+  "@valueStars": {
+    "description": "{count, plural, =1{1 star} other{{count} stars}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "valueTimesIn": "{value} in {period}",
+  "@valueTimesIn": {
+    "description": "Plays in a period: 3 in 2 weeks.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "rangeOf": "{low} to {high}",
+  "@rangeOf": {
+    "description": "{low} to {high}",
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "saveNewMatches": "Save new matches to this phone",
+  "@saveNewMatches": {
+    "description": "Save new matches to this phone"
+  },
+  "matchNow": "{count, plural, =0{No songs match now} =1{1 song matches now} other{{count} songs match now}}",
+  "@matchNow": {
+    "description": "{count, plural, =0{No songs match now} =1{1 song matches now} other{{count} songs match now}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "atLeastMatchNow": "At least {count} songs match now",
+  "@atLeastMatchNow": {
+    "description": "At least {count} songs match now",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keptOf": "{count} of them make it into the list.",
+  "@keptOf": {
+    "description": "{count} of them make it into the list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "checkedSongs": "Checked {count} songs…",
+  "@checkedSongs": {
+    "description": "Checked {count} songs…",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addRuleFirst": "Add a rule to see which songs match.",
+  "@addRuleFirst": {
+    "description": "Add a rule to see which songs match."
+  },
+  "finishRules": "Finish the rules in red to see which songs match.",
+  "@finishRules": {
+    "description": "Finish the rules in red to see which songs match."
+  },
+  "couldNotCheckLibrary": "Could not check the library. Try again later.",
+  "@couldNotCheckLibrary": {
+    "description": "Could not check the library. Try again later."
+  },
+  "startFrom": "Start from",
+  "@startFrom": {
+    "description": "Start from"
+  },
+  "newRulesPlaylist": "New playlist",
+  "@newRulesPlaylist": {
+    "description": "New playlist"
+  },
+  "ruleCycle": "A playlist in these rules already uses this one.",
+  "@ruleCycle": {
+    "description": "A playlist in these rules already uses this one."
+  },
+  "rulesIncomplete": "Some rules aren’t finished.",
+  "@rulesIncomplete": {
+    "description": "Some rules aren’t finished."
+  },
+  "couldNotSaveRules": "Could not save. Try again.",
+  "@couldNotSaveRules": {
+    "description": "Could not save. Try again."
+  },
+  "text": "Text",
+  "@text": {
+    "description": "Label of a field."
+  },
+  "number": "Number",
+  "@number": {
+    "description": "Label of a field."
+  },
+  "fromNumber": "From",
+  "@fromNumber": {
+    "description": "Label of the lower number."
+  },
+  "toNumber": "To",
+  "@toNumber": {
+    "description": "Label of the higher number."
+  },
+  "minutesLabel": "Minutes",
+  "@minutesLabel": {
+    "description": "Minutes"
+  },
+  "songsLabel": "Songs",
+  "@songsLabel": {
+    "description": "Songs"
+  },
+  "timePeriod": "How long",
+  "@timePeriod": {
+    "description": "How long"
+  },
+  "days": "Days",
+  "@days": {
+    "description": "Days"
+  },
+  "weeks": "Weeks",
+  "@weeks": {
+    "description": "Weeks"
+  },
+  "months": "Months",
+  "@months": {
+    "description": "Months"
+  },
+  "use": "Use",
+  "@use": {
+    "description": "Button that takes what was typed."
+  },
+  "nothingFound": "Nothing found.",
+  "@nothingFound": {
+    "description": "Nothing found."
+  },
+  "couldNotLoadList": "Could not load the list.",
+  "@couldNotLoadList": {
+    "description": "Could not load the list."
+  },
+  "starsChoice": "Stars",
+  "@starsChoice": {
+    "description": "Stars"
+  },
+  "searchInList": "Search",
+  "@searchInList": {
+    "description": "Hint of the field above a list to choose from."
+  },
+  "keepDownloadTitle": "Keep the saved songs?",
+  "@keepDownloadTitle": {
+    "description": "Keep the saved songs?"
+  },
+  "keepDownloadNote": "“{name}” will change every time you open it, so its saved songs can’t follow. You can keep the ones that are on this phone now, or remove them.",
+  "@keepDownloadNote": {
+    "description": "“{name}” will change every time you open it, so its saved songs can’t follow. You can keep the ones that are on this phone now, or remove them.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "keepSaved": "Keep them",
+  "@keepSaved": {
+    "description": "Keep them"
+  },
+  "deleteNamed": "Delete {name}?",
+  "@deleteNamed": {
+    "description": "Delete {name}?",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteRulesSaved": "Its rules and its songs on this phone are deleted. The songs stay in your library.",
+  "@deleteRulesSaved": {
+    "description": "Its rules and its songs on this phone are deleted. The songs stay in your library."
+  },
+  "deleteRules": "Its rules are deleted. The songs stay in your library.",
+  "@deleteRules": {
+    "description": "Its rules are deleted. The songs stay in your library."
+  },
+  "delete": "Delete",
+  "@delete": {
+    "description": "Delete"
+  },
+  "savedToServer": "Saved “{name}” to your server",
+  "@savedToServer": {
+    "description": "Saved “{name}” to your server",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "saveAsPlaylist": "Save as a normal playlist",
+  "@saveAsPlaylist": {
+    "description": "Save as a normal playlist"
+  },
+  "saveAsPlaylistNote": "Keeps the songs of now on your server. It won’t change when the rules find others.",
+  "@saveAsPlaylistNote": {
+    "description": "Keeps the songs of now on your server. It won’t change when the rules find others."
+  },
+  "coverTitle": "Cover",
+  "@coverTitle": {
+    "description": "Title of the page that makes a playlist cover."
+  },
+  "saveCover": "Save cover",
+  "@saveCover": {
+    "description": "Save cover"
+  },
+  "pictureTab": "Picture",
+  "@pictureTab": {
+    "description": "Picture"
+  },
+  "wordsTab": "Words",
+  "@wordsTab": {
+    "description": "Words"
+  },
+  "colourTab": "Colour",
+  "@colourTab": {
+    "description": "Colour"
+  },
+  "fromSongsHere": "From songs in this playlist",
+  "@fromSongsHere": {
+    "description": "From songs in this playlist"
+  },
+  "fourCovers": "Four covers together",
+  "@fourCovers": {
+    "description": "Four covers together"
+  },
+  "drawnPicture": "Drawn by Rondo",
+  "@drawnPicture": {
+    "description": "Drawn by Rondo"
+  },
+  "shuffleShapes": "Another one",
+  "@shuffleShapes": {
+    "description": "Another one"
+  },
+  "useCoverOf": "Use {name}",
+  "@useCoverOf": {
+    "description": "Use {name}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "iconOnIt": "Icon",
+  "@iconOnIt": {
+    "description": "Icon"
+  },
+  "noIcon": "No icon",
+  "@noIcon": {
+    "description": "No icon"
+  },
+  "wordsOnIt": "Words on the cover",
+  "@wordsOnIt": {
+    "description": "Words on the cover"
+  },
+  "wordsWhere": "Where",
+  "@wordsWhere": {
+    "description": "Where"
+  },
+  "wordsHidden": "Hidden",
+  "@wordsHidden": {
+    "description": "Hidden"
+  },
+  "wordsTop": "Top",
+  "@wordsTop": {
+    "description": "Top"
+  },
+  "wordsCentre": "Centre",
+  "@wordsCentre": {
+    "description": "Centre"
+  },
+  "wordsBottom": "Bottom",
+  "@wordsBottom": {
+    "description": "Bottom"
+  },
+  "wordsSize": "Size",
+  "@wordsSize": {
+    "description": "Size"
+  },
+  "wordsFont": "Letters",
+  "@wordsFont": {
+    "description": "Letters"
+  },
+  "useOriginal": "Use the original cover",
+  "@useOriginal": {
+    "description": "Use the original cover"
+  },
+  "couldNotSaveCover": "Could not save the cover. Try again.",
+  "@couldNotSaveCover": {
+    "description": "Could not save the cover. Try again."
+  },
+  "coloursOnIt": "Colours of the cover",
+  "@coloursOnIt": {
+    "description": "Colours of the cover"
+  },
+  "colourNumber": "Colours {number}",
+  "@colourNumber": {
+    "description": "Colours {number}",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "shapeNumber": "Picture {number}",
+  "@shapeNumber": {
+    "description": "Picture {number}",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "favouriteSongs": "Favourite songs",
+  "@favouriteSongs": {
+    "description": "Favourite songs"
+  },
+  "mostPlayedLately": "Most played in the last 30 days",
+  "@mostPlayedLately": {
+    "description": "Most played in the last 30 days"
+  },
+  "basedOn": "Based on {name}",
+  "@basedOn": {
+    "description": "Based on {name}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mixGone": "This mix is no longer available",
+  "@mixGone": {
+    "description": "This mix is no longer available"
+  },
+  "mixGoneNote": "Make a new one from any song, album or artist.",
+  "@mixGoneNote": {
+    "description": "Make a new one from any song, album or artist."
+  },
+  "nothingPlayedLately": "Nothing played in the last 30 days",
+  "@nothingPlayedLately": {
+    "description": "Nothing played in the last 30 days"
+  },
+  "playSomeMusic": "Play some music and it turns up here.",
+  "@playSomeMusic": {
+    "description": "Play some music and it turns up here."
+  },
+  "noFavouriteSongs": "No favourite songs yet",
+  "@noFavouriteSongs": {
+    "description": "No favourite songs yet"
+  },
+  "noFavouriteSongsNote": "Tap the heart on a song to keep it here.",
+  "@noFavouriteSongsNote": {
+    "description": "Tap the heart on a song to keep it here."
+  },
+  "favouritesNotSaved": "Your favourite songs aren’t saved on this phone.",
+  "@favouritesNotSaved": {
+    "description": "Your favourite songs aren’t saved on this phone."
+  },
+  "listNeedsConnection": "You’re offline, and this list isn’t saved on this phone.",
+  "@listNeedsConnection": {
+    "description": "You’re offline, and this list isn’t saved on this phone."
+  },
+  "couldNotLoadSongs": "Could not load the songs",
+  "@couldNotLoadSongs": {
+    "description": "Could not load the songs"
+  },
+  "sortDateAdded": "Date added",
+  "@sortDateAdded": {
+    "description": "An order."
+  },
+  "dateFavourite": "When you marked it",
+  "@dateFavourite": {
+    "description": "An order."
+  },
+  "minutesOf": "{value} min",
+  "@minutesOf": {
+    "description": "A length that need not be whole: 2.5 min.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "agoDays": "{count, plural, =1{a day} other{{count} days}}",
+  "@agoDays": {
+    "description": "{count, plural, =1{a day} other{{count} days}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agoWeeks": "{count, plural, =1{a week} other{{count} weeks}}",
+  "@agoWeeks": {
+    "description": "{count, plural, =1{a week} other{{count} weeks}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agoMonths": "{count, plural, =1{a month} other{{count} months}}",
+  "@agoMonths": {
+    "description": "{count, plural, =1{a month} other{{count} months}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "changesLabel": "Changes",
+  "@changesLabel": {
+    "description": "Setting: how often a playlist of rules is filled again."
+  },
+  "today": "today",
+  "@today": {
+    "description": "When something was last played or loved: \"last played today\"."
+  },
+  "onWeekday": "on {day}",
+  "@onWeekday": {
+    "description": "\"loved on Sunday\"",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "inMonth": "in {month}",
+  "@inMonth": {
+    "description": "\"loved in November\"",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "inYear": "in {year}",
+  "@inYear": {
+    "description": "\"loved in 2023\"",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "lovedWhen": "loved {when}",
+  "@lovedWhen": {
+    "description": "\"loved on Sunday\"",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "lastPlayedWhen": "last played {when}",
+  "@lastPlayedWhen": {
+    "description": "\"last played in May\"",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "playingNowRow": "playing now",
+  "@playingNowRow": {
+    "description": "Under an album: it is on now."
+  },
+  "neverPlayedRow": "never played",
+  "@neverPlayedRow": {
+    "description": "Under an album."
+  },
+  "noFavourites": "Nothing loved yet",
+  "@noFavourites": {
+    "description": "Nothing loved yet"
+  },
+  "noFavouritesNote": "Tap the heart on a song, an album or an artist and it lands here.",
+  "@noFavouritesNote": {
+    "description": "Tap the heart on a song, an album or an artist and it lands here."
+  },
+  "offlineFavourites": "You’re offline. Your favourites are back once the server answers.",
+  "@offlineFavourites": {
+    "description": "You’re offline. Your favourites are back once the server answers."
+  },
+  "couldNotLoadFavourites": "Could not load your favourites",
+  "@couldNotLoadFavourites": {
+    "description": "Could not load your favourites"
+  },
+  "shuffleAll": "Shuffle all",
+  "@shuffleAll": {
+    "description": "Shuffle all"
+  },
+  "makeAMix": "Make a mix",
+  "@makeAMix": {
+    "description": "Make a mix"
+  },
+  "youPlayTheseMost": "You play these most",
+  "@youPlayTheseMost": {
+    "description": "You play these most"
+  },
+  "unplayedAlbums": "Unplayed",
+  "@unplayedAlbums": {
+    "description": "Section on a genre’s page."
+  },
+  "unplayedAlbumsNote": "{count, plural, =1{1 album you own and haven’t heard.} other{{count} albums you own and haven’t heard.}}",
+  "@unplayedAlbumsNote": {
+    "description": "{count, plural, =1{1 album you own and haven’t heard.} other{{count} albums you own and haven’t heard.}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allAlbums": "All albums",
+  "@allAlbums": {
+    "description": "All albums"
+  },
+  "offlineGenre": "You’re offline. This genre needs a connection.",
+  "@offlineGenre": {
+    "description": "You’re offline. This genre needs a connection."
+  },
+  "genreEmpty": "Nothing in {name} here",
+  "@genreEmpty": {
+    "description": "Nothing in {name} here",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "genreEmptyNote": "No album in this library has this genre.",
+  "@genreEmptyNote": {
+    "description": "No album in this library has this genre."
+  },
+  "nothingToPlayIn": "Nothing to play in “{name}”",
+  "@nothingToPlayIn": {
+    "description": "Nothing to play in “{name}”",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotUpdate": "Could not update “{name}”",
+  "@couldNotUpdate": {
+    "description": "Could not update “{name}”",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "albumsInLibrary": "{count, plural, =1{1 album in your library} other{{count} albums in your library}}",
+  "@albumsInLibrary": {
+    "description": "{count, plural, =1{1 album in your library} other{{count} albums in your library}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playTheLot": "Play the lot",
+  "@playTheLot": {
+    "description": "Play the lot"
+  },
+  "mix": "Mix",
+  "@mix": {
+    "description": "Button: a mix from this artist."
+  },
+  "missingCount": "Missing {number}",
+  "@missingCount": {
+    "description": "Opens the releases that are not in the library.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "allReleases": "{count, plural, =1{1 release} other{All {count} releases}}",
+  "@allReleases": {
+    "description": "{count, plural, =1{1 release} other{All {count} releases}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aboutArtist": "About",
+  "@aboutArtist": {
+    "description": "Section on an artist’s page."
+  },
+  "firstReleaseIn": "First release here in {year}",
+  "@firstReleaseIn": {
+    "description": "First release here in {year}",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "readMore": "Read more",
+  "@readMore": {
+    "description": "Read more"
+  },
+  "readLess": "Read less",
+  "@readLess": {
+    "description": "Read less"
+  },
+  "similarInLibrary": "Similar, in your library",
+  "@similarInLibrary": {
+    "description": "Similar, in your library"
+  },
+  "similarElsewhere": "Similar, not in your library",
+  "@similarElsewhere": {
+    "description": "Similar, not in your library"
+  },
+  "appearsOn": "Appears on",
+  "@appearsOn": {
+    "description": "Appears on"
+  },
+  "popularTracks": "Popular tracks",
+  "@popularTracks": {
+    "description": "Popular tracks"
+  },
+  "latestRelease": "Latest release",
+  "@latestRelease": {
+    "description": "Latest release"
+  },
+  "shuffleEverything": "Shuffle everything",
+  "@shuffleEverything": {
+    "description": "Shuffle everything"
+  },
+  "mixFromArtist": "Mix from this artist",
+  "@mixFromArtist": {
+    "description": "Mix from this artist"
+  },
+  "playAfterThisSong": "Play after this song",
+  "@playAfterThisSong": {
+    "description": "Play after this song"
+  },
+  "saveAllAlbums": "{count, plural, =1{Save the album} other{Save all {count} albums}}",
+  "@saveAllAlbums": {
+    "description": "{count, plural, =1{Save the album} other{Save all {count} albums}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keepOnHome": "Keep on Home",
+  "@keepOnHome": {
+    "description": "Keep on Home"
+  },
+  "takeOffHome": "Take off Home",
+  "@takeOffHome": {
+    "description": "Take off Home"
+  },
+  "saveArtistTitle": "Save {name}?",
+  "@saveArtistTitle": {
+    "description": "Save {name}?",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "saveArtistNote": "{albums}, {size}, will be saved on this phone.",
+  "@saveArtistNote": {
+    "description": "\"5 albums, 1.4 GB, will be saved on this phone.\"",
+    "placeholders": {
+      "albums": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "saveArtistNoteNoSize": "{albums} will be saved on this phone.",
+  "@saveArtistNoteNoSize": {
+    "description": "{albums} will be saved on this phone.",
+    "placeholders": {
+      "albums": {
+        "type": "String"
+      }
+    }
+  },
+  "everythingSaved": "Everything by {name} is already on this phone",
+  "@everythingSaved": {
+    "description": "Everything by {name} is already on this phone",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savingAlbums": "{count, plural, =1{Saving 1 album} other{Saving {count} albums}}",
+  "@savingAlbums": {
+    "description": "{count, plural, =1{Saving 1 album} other{Saving {count} albums}}",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "couldNotSaveSome": "Could not save {failed} of {total} albums",
+  "@couldNotSaveSome": {
+    "description": "Could not save {failed} of {total} albums",
+    "placeholders": {
+      "failed": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "savingNeedsServer": "Saving needs a connection to the server",
+  "@savingNeedsServer": {
+    "description": "Saving needs a connection to the server"
+  },
+  "addToFavourites": "Add to favourites",
+  "@addToFavourites": {
+    "description": "Add to favourites"
+  },
+  "removeFromFavourites": "Remove from favourites",
+  "@removeFromFavourites": {
+    "description": "Remove from favourites"
+  },
+  "discography": "Discography",
+  "@discography": {
+    "description": "Discography"
+  },
+  "missingReleases": "Missing {number}",
+  "@missingReleases": {
+    "description": "Filter: releases that are not in the library.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "noReleasesMatch": "No release matches",
+  "@noReleasesMatch": {
+    "description": "No release matches"
+  },
+  "noPopular": "No popular tracks found",
+  "@noPopular": {
+    "description": "No popular tracks found"
+  },
+  "noSongsMatch": "No song matches",
+  "@noSongsMatch": {
+    "description": "No song matches"
+  },
+  "searchReleases": "Search releases",
+  "@searchReleases": {
+    "description": "Search releases"
+  },
+  "searchSongs": "Search songs",
+  "@searchSongs": {
+    "description": "Search songs"
+  },
+  "newestReleases": "Newest first",
+  "@newestReleases": {
+    "description": "Newest first"
+  },
+  "oldestReleases": "Oldest first",
+  "@oldestReleases": {
+    "description": "Oldest first"
+  },
+  "byTitle": "Title",
+  "@byTitle": {
+    "description": "Title"
+  },
+  "byAlbum": "Album",
+  "@byAlbum": {
+    "description": "Album"
+  },
+  "mostPopular": "Most popular",
+  "@mostPopular": {
+    "description": "Most popular"
+  },
+  "orderReleases": "Order of the releases",
+  "@orderReleases": {
+    "description": "Order of the releases"
+  },
+  "orderPopular": "Order of the songs",
+  "@orderPopular": {
+    "description": "Order of the songs"
+  },
+  "mostPlayedOnDeezer": "most played on Deezer",
+  "@mostPlayedOnDeezer": {
+    "description": "most played on Deezer"
+  },
+  "byPlaysOnServer": "by plays on your server",
+  "@byPlaysOnServer": {
+    "description": "by plays on your server"
+  },
+  "inYourLibraryCount": "{number} in your library",
+  "@inYourLibraryCount": {
+    "description": "\"8 songs, 4 in your library\"",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "filterAll": "All {number}",
+  "@filterAll": {
+    "description": "Filter: every release.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "discNumber": "Disc {number}",
+  "@discNumber": {
+    "description": "Heading above the songs of a disc.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "discOther": "Other",
+  "@discOther": {
+    "description": "Heading above songs without a disc number."
+  },
+  "playDisc": "Play this disc",
+  "@playDisc": {
+    "description": "Play this disc"
+  },
+  "alsoInLibrary": "Also in your library",
+  "@alsoInLibrary": {
+    "description": "Also in your library"
+  },
+  "moreFrom": "More from {name}",
+  "@moreFrom": {
+    "description": "More from {name}",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "youMayLike": "You may also like",
+  "@youMayLike": {
+    "description": "You may also like"
+  },
+  "noSongsInAlbum": "No songs in this album",
+  "@noSongsInAlbum": {
+    "description": "No songs in this album"
+  },
+  "albumNotSaved": "You’re offline and this album isn’t on this phone.",
+  "@albumNotSaved": {
+    "description": "You’re offline and this album isn’t on this phone."
+  },
+  "couldNotLoadAlbum": "Could not load this album.",
+  "@couldNotLoadAlbum": {
+    "description": "Could not load this album."
+  },
+  "addToQueue": "Add to queue",
+  "@addToQueue": {
+    "description": "Add to queue"
+  },
+  "addedToQueue": "Added “{name}” to the queue",
+  "@addedToQueue": {
+    "description": "Added “{name}” to the queue",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingAdded": "Nothing added",
+  "@nothingAdded": {
+    "description": "Nothing added"
+  },
+  "notOffline": "Not available offline",
+  "@notOffline": {
+    "description": "Not available offline"
   }
 }

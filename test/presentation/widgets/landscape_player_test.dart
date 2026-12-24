@@ -325,27 +325,7 @@ void main() {
     });
 
     testWidgets('- matches the design at 844 x 390', (tester) async {
-      // The cover's image cache asks for a temp folder.
-      const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
-      final messenger =
-          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(
-        pathProvider,
-        (_) async => Directory.systemTemp.path,
-      );
-      addTearDown(() => messenger.setMockMethodCallHandler(pathProvider, null));
-      for (final name in [
-        'dev.fluttercommunity.plus/connectivity',
-        'dev.fluttercommunity.plus/connectivity_status',
-      ]) {
-        final channel = MethodChannel(name);
-        messenger.setMockMethodCallHandler(
-          channel,
-          (call) async => call.method == 'check' ? ['wifi'] : null,
-        );
-        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-      }
-      SharedPreferences.setMockInitialValues({});
+      stubScreenPlugins();
       await pumpLandscapePlayer(tester);
       await expectLater(
         find.byType(MaterialApp),

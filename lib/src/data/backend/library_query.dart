@@ -12,6 +12,7 @@ enum ItemSort {
   albumOrder,
   random,
   rating,
+  albumCount,
 }
 
 enum SortDirection { ascending, descending }
@@ -34,6 +35,7 @@ class LibraryQuery {
     this.ids = const [],
     this.appearsOnArtistId,
     this.artistScope = ArtistScope.allArtists,
+    this.wholeLibrary = false,
   });
 
   final String? libraryId;
@@ -49,6 +51,10 @@ class LibraryQuery {
   final String? appearsOnArtistId;
   final ArtistScope artistScope;
 
+  /// For a list to look through: every item, in exactly [sort] and
+  /// [direction], also when the server only offers part of that itself.
+  final bool wholeLibrary;
+
   LibraryQuery copyWith({
     String? libraryId,
     ItemSort? sort,
@@ -62,6 +68,7 @@ class LibraryQuery {
     List<String>? ids,
     String? appearsOnArtistId,
     ArtistScope? artistScope,
+    bool? wholeLibrary,
   }) => LibraryQuery(
     libraryId: libraryId ?? this.libraryId,
     sort: sort ?? this.sort,
@@ -75,6 +82,7 @@ class LibraryQuery {
     ids: ids ?? this.ids,
     appearsOnArtistId: appearsOnArtistId ?? this.appearsOnArtistId,
     artistScope: artistScope ?? this.artistScope,
+    wholeLibrary: wholeLibrary ?? this.wholeLibrary,
   );
 
   @override
@@ -98,6 +106,10 @@ extension EntityFilterSort on EntityFilter {
     EntityFilter.dateLiked => ItemSort.dateLiked,
     EntityFilter.random => ItemSort.random,
     EntityFilter.rating => ItemSort.rating,
+    EntityFilter.releaseYear => ItemSort.releaseDate,
+    EntityFilter.longestSincePlayed => ItemSort.datePlayed,
+    EntityFilter.playCount => ItemSort.playCount,
+    EntityFilter.albumCount => ItemSort.albumCount,
   };
 }
 

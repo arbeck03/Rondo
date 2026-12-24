@@ -15,11 +15,13 @@ import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/item_list_providers.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
+import 'package:jplayer/src/domain/providers/artist_scope_provider.dart';
 import 'package:jplayer/src/domain/providers/browse_view_request_provider.dart';
 import 'package:jplayer/src/domain/providers/libraries_provider.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/browse_page.dart';
+import 'package:jplayer/src/presentation/widgets/wall_cover.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -262,7 +264,6 @@ void main() {
 
       expect(find.byType(AlbumView), findsWidgets);
       expect(find.byType(ItemRowView), findsNothing);
-      expect(find.byIcon(Icons.grid_view), findsOneWidget);
     });
 
     testWidgets('- shows rows when the setting selects them', (
@@ -273,26 +274,64 @@ void main() {
 
       expect(find.byType(ItemRowView), findsWidgets);
       expect(find.byType(AlbumView), findsNothing);
-      expect(find.byIcon(Icons.view_list), findsOneWidget);
     });
 
-    testWidgets('- hides the toggle on the Songs tab, which is always rows', (
+    Future<void> openSheet(WidgetTester tester) async {
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is RondoIcon && w.icon == RondoIcons.sort,
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('- offers no views on the Songs tab, which is always rows', (
       widgetTester,
     ) async {
+      widgetTester.view
+        ..physicalSize = const Size(411, 1200)
+        ..devicePixelRatio = 1;
+      addTearDown(widgetTester.view.reset);
       await widgetTester.pumpWidget(getWidgetUT());
       await widgetTester.pump(Duration.zero);
-      expect(find.byIcon(Icons.grid_view), findsOneWidget);
+      await openSheet(widgetTester);
+      expect(find.text('Show albums as'), findsOneWidget);
+      expect(find.text('Wall'), findsOneWidget);
+
+      await widgetTester.tap(find.text('Wall'));
+      await widgetTester.pumpAndSettle();
+      expect(find.byType(WallCover), findsWidgets);
+      expect(find.byType(AlbumView), findsNothing);
 
       final songsChip = find.widgetWithText(RondoChip, 'Songs');
       await widgetTester.ensureVisible(songsChip);
       await widgetTester.pumpAndSettle();
       await widgetTester.tap(songsChip);
       await widgetTester.pumpAndSettle();
-
       expect(find.byType(SongRowView), findsWidgets);
-      expect(find.byIcon(Icons.grid_view), findsNothing);
-      expect(find.byIcon(Icons.view_list), findsNothing);
-      expect(find.byIcon(Icons.sort), findsOneWidget);
+
+      await openSheet(widgetTester);
+      expect(find.text('Order songs'), findsOneWidget);
+      expect(find.text('Wall'), findsNothing);
+      expect(find.text('Name'), findsOneWidget);
+    });
+
+    testWidgets('- every wall cover says its name', (widgetTester) async {
+      final handle = widgetTester.ensureSemantics();
+      await widgetTester.pumpWidget(getWidgetUT(layout: BrowseLayout.wall));
+      await widgetTester.pump(Duration.zero);
+
+      final album = mockAlbums.items.first;
+      expect(find.text(album.name), findsNothing);
+      expect(
+        find.bySemanticsLabel('${album.name}, ${album.albumArtist}'),
+        findsOneWidget,
+      );
+
+      await widgetTester.longPress(find.byType(WallCover).first);
+      await widgetTester.pumpAndSettle();
+      expect(find.text(album.name), findsOneWidget);
+      handle.dispose();
     });
 
     testWidgets('- rows keep the same tap-through as cards', (
@@ -307,7 +346,7 @@ void main() {
       expect(rows, isNotEmpty);
       for (final row in rows) {
         expect(row.onTap, isNotNull);
-        expect(row.onPlayPressed, isNotNull);
+        expect(row.optionsBuilder, isNotNull);
       }
     });
   });
@@ -336,12 +375,8 @@ void main() {
         await widgetTester.tap(find.widgetWithText(RondoChip, 'Genres'));
         await widgetTester.pumpAndSettle();
         final genreUT = mockGenres.items.first;
-        final genreFinder = find.byType(AlbumView);
-        expect(genreFinder, findsWidgets);
-        expect(
-          find.descendant(of: genreFinder, matching: find.text(genreUT.name)),
-          findsOneWidget,
-        );
+        expect(find.text(genreUT.name), findsOneWidget);
+        expect(find.byType(GenreArt), findsWidgets);
       },
     );
 
@@ -364,23 +399,16 @@ void main() {
   });
 
   group('BrowsePage artist scope', () {
-    final scopeCaret = find.descendant(
-      of: find.byType(RondoChip),
-      matching: find.byWidgetPredicate(
-        (w) => w is RondoIcon && w.icon == RondoIcons.chevronDown,
-      ),
-    );
-
-    testWidgets('- offers the scope on the Artists pill before it is picked', (
-      widgetTester,
-    ) async {
-      await widgetTester.pumpWidget(getWidgetUT());
-      await widgetTester.pump(Duration.zero);
-
-      expect(find.widgetWithText(RondoChip, 'Artists'), findsOneWidget);
-      expect(scopeCaret, findsOneWidget);
-      expect(find.byType(AlbumView), findsWidgets);
-    });
+    Future<void> openArtistSheet(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(RondoChip, 'Artists'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w is RondoIcon && w.icon == RondoIcons.sort,
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
 
     testWidgets('- tapping the label selects the tab without opening a menu', (
       widgetTester,
@@ -391,88 +419,51 @@ void main() {
       await widgetTester.tap(find.text('Artists'));
       await widgetTester.pumpAndSettle();
 
-      expect(find.text('Album Artists'), findsNothing);
-      final artistUT = mockArtists.items.first;
+      expect(find.text('Which artists'), findsNothing);
       expect(
         find.descendant(
-          of: find.byType(AlbumView),
-          matching: find.text(artistUT.name),
+          of: find.byType(ItemRowView),
+          matching: find.text(mockArtists.items.first.name),
         ),
         findsOneWidget,
       );
     });
 
-    testWidgets('- the caret opens the scope menu from any tab', (
+    testWidgets('- picking a scope switches the browsed scope', (
       widgetTester,
     ) async {
+      widgetTester.view
+        ..physicalSize = const Size(411, 1000)
+        ..devicePixelRatio = 1;
+      addTearDown(widgetTester.view.reset);
       await widgetTester.pumpWidget(getWidgetUT());
       await widgetTester.pump(Duration.zero);
+      await openArtistSheet(widgetTester);
+      expect(find.text('Which artists'), findsOneWidget);
 
-      await widgetTester.tap(
-        scopeCaret,
-        warnIfMissed: false,
+      await widgetTester.tap(find.text('Album artists'));
+      await widgetTester.pumpAndSettle();
+
+      final container = ProviderScope.containerOf(
+        widgetTester.element(find.byType(BrowsePage)),
       );
-      await widgetTester.pumpAndSettle();
-
-      expect(find.text('Album Artists'), findsOneWidget);
-    });
-
-    testWidgets('- picking a scope switches the browsed scope and the tab', (
-      widgetTester,
-    ) async {
-      await widgetTester.pumpWidget(getWidgetUT());
-      await widgetTester.pump(Duration.zero);
-      await widgetTester.tap(
-        scopeCaret,
-        warnIfMissed: false,
-      );
-      await widgetTester.pumpAndSettle();
-
-      await widgetTester.tap(find.text('Album Artists'));
-      await widgetTester.pumpAndSettle();
-
-      expect(find.widgetWithText(RondoChip, 'Album Artists'), findsOneWidget);
-      final artistUT = mockArtists.items.first;
       expect(
-        find.descendant(
-          of: find.byType(AlbumView),
-          matching: find.text(artistUT.name),
-        ),
-        findsOneWidget,
+        container.read(effectiveArtistScopeProvider),
+        ArtistScope.albumArtists,
       );
     });
 
-    testWidgets('- the menu is centred on the pill', (widgetTester) async {
-      await widgetTester.pumpWidget(getWidgetUT());
-      await widgetTester.pump(Duration.zero);
-
-      final pill = widgetTester.getRect(
-        find.widgetWithText(RondoChip, 'Artists'),
-      );
-
-      await widgetTester.tap(
-        scopeCaret,
-        warnIfMissed: false,
-      );
-      await widgetTester.pumpAndSettle();
-
-      final menu = widgetTester.getRect(
-        find.byKey(const Key('artist-scope-menu')),
-      );
-
-      expect(menu.center.dx, closeTo(pill.center.dx, 1));
-    });
-
-    testWidgets('- leaves the pill alone when the server has one scope', (
+    testWidgets('- asks nothing when the server has one scope', (
       widgetTester,
     ) async {
       await widgetTester.pumpWidget(
         getWidgetUT(capabilities: albumArtistsOnly),
       );
       await widgetTester.pump(Duration.zero);
+      await openArtistSheet(widgetTester);
 
-      expect(find.widgetWithText(RondoChip, 'Artists'), findsOneWidget);
-      expect(scopeCaret, findsNothing);
+      expect(find.text('Show artists as'), findsOneWidget);
+      expect(find.text('Which artists'), findsNothing);
     });
   });
 

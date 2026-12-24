@@ -22,15 +22,16 @@ class AlbumView extends ConsumerStatefulWidget {
     this.showArtist = true,
     this.subtitle,
     this.trailing,
-    this.alignTextStart = false,
+    this.alignTextStart = true,
+    this.radius = 10,
     this.coverOverride,
     this.showDownloadBadge = true,
     super.key,
   });
 
   static const coverTextSpacing = 8.0;
-  static const titleFontSize = 13.0;
-  static const subtitleFontSize = 12.0;
+  static const titleFontSize = 15.0;
+  static const subtitleFontSize = 13.0;
   static const lineHeight = 1.35;
 
   final LibraryItem album;
@@ -45,6 +46,7 @@ class AlbumView extends ConsumerStatefulWidget {
 
   final Widget? trailing;
   final bool alignTextStart;
+  final double radius;
 
   final Widget? coverOverride;
 
@@ -112,11 +114,11 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
                 children: [
                   NowPlayingGlow(
                     item: widget.album,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(widget.radius),
                     child:
                         widget.coverOverride ??
                         ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(widget.radius),
                           child: widget.album.kind == ItemKind.genre
                               ? GenreArt(name: widget.album.name)
                               : Image(
@@ -192,7 +194,7 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
     widget.album.name,
     style: TextStyle(
       fontSize: AlbumView.titleFontSize,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w600,
       height: AlbumView.lineHeight,
       color: AppPalette.from(context).text,
       overflow: TextOverflow.ellipsis,
@@ -204,7 +206,7 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
     _subtitleText,
     style: TextStyle(
       fontSize: AlbumView.subtitleFontSize,
-      fontWeight: FontWeight.w500,
+      fontWeight: FontWeight.w400,
       height: AlbumView.lineHeight,
       color: AppPalette.from(context).muted,
       overflow: TextOverflow.ellipsis,

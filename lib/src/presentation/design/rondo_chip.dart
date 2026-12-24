@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:jplayer/src/presentation/design/icons/rondo_icons.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
@@ -130,8 +131,12 @@ class SegmentedTabs<T> extends StatelessWidget {
     required this.onSelected,
     this.padding = const EdgeInsets.symmetric(horizontal: 20),
     this.spacing = 8,
+    this.fill = false,
     super.key,
   });
+
+  /// Spreads the tabs over the whole width while they fit.
+  final bool fill;
 
   final List<T> values;
   final T selected;
@@ -141,19 +146,32 @@ class SegmentedTabs<T> extends StatelessWidget {
   final double spacing;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
+  Widget build(BuildContext context) {
+    if (!fill) return _scroller(minWidth: 0);
+    return LayoutBuilder(
+      builder: (context, constraints) => _scroller(
+        minWidth: constraints.maxWidth - padding.horizontal,
+      ),
+    );
+  }
+
+  Widget _scroller({required double minWidth}) => SingleChildScrollView(
     scrollDirection: Axis.horizontal,
     padding: padding,
-    child: Row(
-      spacing: spacing,
-      children: [
-        for (final value in values)
-          RondoChip(
-            label: labelOf(value),
-            selected: value == selected,
-            onTap: () => onSelected(value),
-          ),
-      ],
+    child: ConstrainedBox(
+      constraints: BoxConstraints(minWidth: minWidth),
+      child: _SpreadRow(
+        spacing: spacing,
+        children: [
+          for (final value in values)
+            RondoChip(
+              label: labelOf(value),
+              selected: value == selected,
+              onTap: () => onSelected(value),
+              padding: fill ? 8 : 16,
+            ),
+        ],
+      ),
     ),
   );
 }
@@ -246,4 +264,80 @@ class _Segment extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Children side by side at their own width, with what is left of the
+/// minimum width shared out equally between them.
+class _SpreadRow extends MultiChildRenderObjectWidget {
+  const _SpreadRow({required this.spacing, required super.children});
+
+  final double spacing;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSpreadRow(spacing);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSpreadRow renderObject) {
+    renderObject.spacing = spacing;
+  }
+}
+
+class _SpreadParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderSpreadRow extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _SpreadParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _SpreadParentData> {
+  _RenderSpreadRow(this._spacing);
+
+  double _spacing;
+  set spacing(double value) {
+    if (value == _spacing) return;
+    _spacing = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _SpreadParentData) {
+      child.parentData = _SpreadParentData();
+    }
+  }
+
+  @override
+  void performLayout() {
+    final children = getChildrenAsList();
+    final widths = [
+      for (final child in children)
+        child.getMaxIntrinsicWidth(double.infinity).ceilToDouble(),
+    ];
+    final gaps = _spacing * (children.length - 1);
+    final natural = widths.fold(gaps, (sum, width) => sum + width);
+    final extra = children.isEmpty || natural >= constraints.minWidth
+        ? 0.0
+        : (constraints.minWidth - natural) / children.length;
+    var x = 0.0;
+    var height = 0.0;
+    for (var i = 0; i < children.length; i++) {
+      children[i].layout(
+        BoxConstraints.tightFor(width: widths[i] + extra),
+        parentUsesSize: true,
+      );
+      (children[i].parentData! as _SpreadParentData).offset = Offset(x, 0);
+      x += widths[i] + extra + _spacing;
+      height = height > children[i].size.height
+          ? height
+          : children[i].size.height;
+    }
+    size = constraints.constrain(Size(x - _spacing, height));
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
 }

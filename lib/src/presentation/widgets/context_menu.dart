@@ -26,6 +26,7 @@ import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart'
     as smart_actions;
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/file_facts.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/landscape_player.dart';
@@ -71,6 +72,8 @@ enum ContextMenuEntry {
   deleteFromServer,
   rate,
   aboutFile,
+  order,
+  shuffle,
 }
 
 const contextMenuLayout =
@@ -101,10 +104,14 @@ const contextMenuLayout =
         ContextMenuScope.browse: [
           ContextMenuEntry.play,
           ContextMenuEntry.resume,
+          ContextMenuEntry.shuffle,
           ContextMenuEntry.instantMix,
-          ContextMenuEntry.addToPlaylist,
+          ContextMenuEntry.playNext,
+          ContextMenuEntry.addToQueue,
+          ContextMenuEntry.download,
           ContextMenuEntry.like,
           ContextMenuEntry.pin,
+          ContextMenuEntry.addToPlaylist,
           ContextMenuEntry.metadataLinks,
         ],
       },
@@ -246,6 +253,8 @@ class ContextMenuAction {
     ContextMenuEntry.saveSmartAsPlaylist => RondoIcons.playlist,
     ContextMenuEntry.showFullAlbum => RondoIcons.list,
     ContextMenuEntry.rate => RondoIcons.star,
+    ContextMenuEntry.order => RondoIcons.sort,
+    ContextMenuEntry.shuffle => RondoIcons.shuffle,
     ContextMenuEntry.aboutFile => RondoIcons.file,
   };
 
@@ -486,6 +495,7 @@ List<ContextMenuAction> contextMenuActions(
       if (!item.octoExternal || _externalEntries.contains(entry))
         switch (entry) {
           ContextMenuEntry.play => actions.play(),
+          ContextMenuEntry.shuffle => actions.shuffle(),
           ContextMenuEntry.resume => switch (ref.read(
             resumeOfferProvider(item.id),
           )) {
@@ -497,6 +507,8 @@ List<ContextMenuAction> contextMenuActions(
           ContextMenuEntry.addToQueue => actions.addToQueue(),
           ContextMenuEntry.instantMix => actions.instantMix(),
           ContextMenuEntry.genreMix => actions.genreMix(),
+          ContextMenuEntry.download when item.kind == ItemKind.artist =>
+            actions.saveArtist(),
           ContextMenuEntry.download =>
             item.isRadioStream ||
                     (ref.read(smartPlaylistProvider(item.id))?.downloadable ==
@@ -545,6 +557,7 @@ List<ContextMenuAction> contextMenuActions(
                 : null,
           ContextMenuEntry.deletePlaylist =>
             canDeletePlaylist(item) ? actions.deletePlaylist() : null,
+          ContextMenuEntry.order ||
           ContextMenuEntry.removeFromQueue ||
           ContextMenuEntry.removeFromPlaylist ||
           ContextMenuEntry.addToLibrary ||
@@ -751,6 +764,7 @@ class ContextMenuHeader {
     this.subtitle,
     this.image,
     this.artwork,
+    this.round = false,
   });
 
   final String title;
@@ -759,6 +773,9 @@ class ContextMenuHeader {
 
   /// Drawn artwork in place of [image], such as a genre's [GenreArt].
   final Widget? artwork;
+
+  /// A circle: an artist's picture.
+  final bool round;
 }
 
 Future<void> showContextMenuSheet(
@@ -769,10 +786,16 @@ Future<void> showContextMenuSheet(
   if (actions.isEmpty) return;
   var tiles = [
     for (final entry in _tileEntries)
-      ...actions.where((action) => action.entry == entry && action.tile != null),
+      ...actions.where(
+        (action) => action.entry == entry && action.tile != null,
+      ),
   ];
   // One or two would be stretched to the whole width; those stay rows.
-  if (tiles.length < 3) tiles = const [];
+  // An artist's menu is rows only (board `ArtistMenu`).
+  if (tiles.length < 3 ||
+      actions.any((action) => action.entry == ContextMenuEntry.shuffle)) {
+    tiles = const [];
+  }
   final rows = [
     for (final action in actions)
       if (!tiles.contains(action)) action,
@@ -802,7 +825,11 @@ Future<void> showContextMenuSheet(
             if (header != null)
               SheetItemHeader(
                 leading: header.artwork == null
-                    ? CoverArt(size: 56, image: header.image, radius: 12)
+                    ? CoverArt(
+                        size: 56,
+                        image: header.image,
+                        radius: header.round ? 28 : 12,
+                      )
                     : ClipRRect(
                         borderRadius: BorderRadius.circular(12),
                         child: SizedBox.square(
@@ -882,6 +909,15 @@ class ContextMenuButton extends StatelessWidget {
     );
   }
 }
+
+/// "3 songs added to Night drive", after adding [songs] to each playlist.
+String addedToPlaylistsMessage(int songs, List<LibraryItem> playlists) =>
+    S.current.addedToPlaylists(
+      S.current.songCount(songs),
+      playlists.length == 1
+          ? playlists.single.name
+          : S.current.playlistCount(playlists.length),
+    );
 
 /// A playlist on the server that this user may delete: not one the app
 /// makes (Liked songs, mixes, smart and daily playlists) and not one shared
@@ -997,6 +1033,101 @@ class _ContextMenuActions {
     },
   );
 
+  ContextMenuAction shuffle() => ContextMenuAction(
+    entry: ContextMenuEntry.shuffle,
+    icon: const RondoIcon(RondoIcons.shuffle),
+    label: Text(S.of(context).shuffleEverything),
+    run: () async {
+      final notifier = ref.read(setPlaybackProvider.notifier);
+      try {
+        final result = await notifier.shufflePlay(
+          item,
+          () => notifier.artistSongs(item.id),
+        );
+        if (result == SetPlaybackResult.empty) {
+          _showSnackBar(S.current.nothingToPlayIn(item.name));
+        }
+      } on Object {
+        _showSnackBar(S.current.couldNotPlay(item.name));
+      }
+    },
+  );
+
+  /// Saves every album of the artist that isn't on this phone yet, after
+  /// saying how much that is.
+  ContextMenuAction saveArtist() => ContextMenuAction(
+    entry: ContextMenuEntry.download,
+    icon: const RondoIcon(RondoIcons.download),
+    label: Text(
+      switch (item.albumCount) {
+        final count? when count > 0 => S.of(context).saveAllAlbums(count),
+        _ => S.of(context).saveOnThisPhone,
+      },
+    ),
+    run: () async {
+      if (_guardOffline()) return;
+      final s = S.current;
+      final client = ref.read(mediaServerClientProvider);
+      final database = ref.read(downloadDatabaseProvider);
+      final manager = ref.read(downloadManagerProvider);
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      void say(String text) =>
+          messenger?.showSnackBar(SnackBar(content: Text(text)));
+      final missing = <(LibraryItem, List<LibraryItem>)>[];
+      try {
+        final page = await client.getAlbums(
+          LibraryQuery(
+            sort: ItemSort.releaseDate,
+            direction: SortDirection.descending,
+            artistIds: [item.id],
+          ),
+        );
+        final albums = [
+          for (final album in page.items)
+            if (!await database.isAlbumDownloaded(album.id)) album,
+        ];
+        for (final chunk in albums.slices(_albumSongsConcurrency)) {
+          final songs = await Future.wait([
+            for (final album in chunk) client.getSongs(album.id),
+          ]);
+          for (final (i, album) in chunk.indexed) {
+            missing.add((album, songs[i].items));
+          }
+        }
+      } on Object {
+        return say(s.couldNotLoadSongs);
+      }
+      if (missing.isEmpty) return say(s.everythingSaved(item.name));
+      if (!_mounted) return;
+      final sizes = [
+        for (final (_, songs) in missing)
+          for (final song in songs) song.audioSources.firstOrNull?.size,
+      ];
+      final albums = s.albumCount(missing.length);
+      final confirmed = await showConfirmDialog(
+        context,
+        title: s.saveArtistTitle(item.name),
+        message: sizes.contains(null) || sizes.isEmpty
+            ? s.saveArtistNoteNoSize(albums)
+            : s.saveArtistNote(albums, FileFacts.size(sizes.nonNulls.sum)),
+        confirmLabel: s.save,
+      );
+      if (!confirmed) return;
+      say(s.savingAlbums(missing.length));
+      var failed = 0;
+      for (final (album, songs) in missing) {
+        try {
+          await manager.downloadAlbum(album, songs);
+        } on Object {
+          failed++;
+        }
+      }
+      if (failed > 0) {
+        say(s.couldNotSaveSome('$failed', '${missing.length}'));
+      }
+    },
+  );
+
   ContextMenuAction resume(ResumePoint point) => ContextMenuAction(
     entry: ContextMenuEntry.resume,
     icon: const Icon(Icons.play_circle_outline),
@@ -1015,61 +1146,72 @@ class _ContextMenuActions {
     ),
     run: () async {
       if (_guardOffline()) return;
-      final playlist = await showPlaylistPicker(context);
-      if (playlist == null || !_mounted) return;
+      final playlists = await showPlaylistPicker(
+        context,
+        title: item.name,
+        songId: item.kind == ItemKind.song ? item.id : null,
+      );
+      if (playlists == null || !_mounted) return;
       final List<List<LibraryItem>> batches;
       try {
         batches = item.kind == ItemKind.artist
             ? await _artistAlbumSongs()
             : [await _queueableSongs()];
       } on Object {
-        _showSnackBar('Could not add "${item.name}" to playlist');
+        _showSnackBar(S.current.couldNotAdd(item.name));
         return;
       }
       final client = ref.read(mediaServerClientProvider);
       var added = 0;
+      var target = playlists.first;
       try {
-        for (final songs in batches) {
-          if (songs.isEmpty) continue;
-          if (songs.any((song) => song.octoExternal)) {
-            // One at a time, to keep the order; each may need copying first.
-            _showSnackBar('Copying to your library…');
-            final external = ref.read(externalLibraryProvider);
-            for (final song in songs) {
-              if (song.octoExternal) {
-                if (!await external.addToPlaylist(playlist.id, song)) {
-                  throw StateError('Not added');
+        for (final playlist in playlists)
+          for (final songs in batches) {
+            target = playlist;
+            if (songs.isEmpty) continue;
+            if (songs.any((song) => song.octoExternal)) {
+              // One at a time, to keep the order; each may need copying first.
+              _showSnackBar(S.current.copyingToLibrary);
+              final external = ref.read(externalLibraryProvider);
+              for (final song in songs) {
+                if (song.octoExternal) {
+                  if (!await external.addToPlaylist(playlist.id, song)) {
+                    throw StateError('Not added');
+                  }
+                } else {
+                  await client.addPlaylistItems(
+                    playlistId: playlist.id,
+                    itemIds: [song.id],
+                  );
                 }
-              } else {
-                await client.addPlaylistItems(
-                  playlistId: playlist.id,
-                  itemIds: [song.id],
-                );
+                added++;
               }
-              added++;
+              continue;
             }
-            continue;
+            await client.addPlaylistItems(
+              playlistId: playlist.id,
+              itemIds: [for (final song in songs) song.id],
+            );
+            added += songs.length;
           }
-          await client.addPlaylistItems(
-            playlistId: playlist.id,
-            itemIds: [for (final song in songs) song.id],
-          );
-          added += songs.length;
-        }
       } on Object {
-        if (added > 0) ref.read(downloadSyncProvider).syncPlaylist(playlist.id);
-        _showSnackBar('Could not add "${item.name}" to playlist');
+        if (added > 0) {
+          for (final playlist in playlists) {
+            ref.read(downloadSyncProvider).syncPlaylist(playlist.id);
+          }
+        }
+        _showSnackBar(S.current.couldNotAddTo(item.name, target.name));
         return;
       }
       if (added == 0) {
-        _showSnackBar('Nothing to add from "${item.name}"');
+        _showSnackBar(S.current.nothingToAdd(item.name));
         return;
       }
-      ref.read(downloadSyncProvider).syncPlaylist(playlist.id);
+      for (final playlist in playlists) {
+        ref.read(downloadSyncProvider).syncPlaylist(playlist.id);
+      }
       _showSnackBar(
-        item.kind == ItemKind.song
-            ? 'Successfully added to playlist'
-            : 'Added $added songs to playlist',
+        addedToPlaylistsMessage(added ~/ playlists.length, playlists),
       );
     },
   );
@@ -1180,7 +1322,11 @@ class _ContextMenuActions {
   ContextMenuAction playNext() => ContextMenuAction(
     entry: ContextMenuEntry.playNext,
     icon: const Icon(Icons.playlist_play),
-    label: const Text('Play next'),
+    label: Text(
+      item.kind == ItemKind.artist
+          ? S.of(context).playAfterThisSong
+          : 'Play next',
+    ),
     tile: (onTap) => SheetTile(
       icon: RondoIcons.chevronUp,
       label: S.of(context).playNext,
@@ -1228,6 +1374,7 @@ class _ContextMenuActions {
       ItemKind.song => [item],
       ItemKind.album => playback.albumSongs(item.id),
       ItemKind.playlist => playback.playlistSongs(item.id),
+      ItemKind.artist => playback.artistSongs(item.id),
       _ => const [],
     };
   }
@@ -1237,7 +1384,7 @@ class _ContextMenuActions {
     icon: const _SvgIcon(SvgPictures.compassIcon),
     label: Text(switch (item.kind) {
       ItemKind.album => 'Start album mix',
-      ItemKind.artist => 'Start artist mix',
+      ItemKind.artist => S.of(context).mixFromArtist,
       _ => S.of(context).playSongsLikeThis,
     }),
     run: () async {
@@ -1397,7 +1544,7 @@ class _ContextMenuActions {
       Icon(isPinned ? Icons.push_pin : Icons.push_pin_outlined);
 
   static Widget _pinLabel(bool isPinned) =>
-      Text(isPinned ? 'Unpin from home' : 'Pin to home');
+      Text(isPinned ? S.current.takeOffHome : S.current.keepOnHome);
 
   ContextMenuAction addToLibrary() => ContextMenuAction(
     entry: ContextMenuEntry.addToLibrary,

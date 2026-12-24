@@ -1,1 +1,1 @@
-enum BrowseLayout { cards, rows }
+enum BrowseLayout { cards, wall, rows }

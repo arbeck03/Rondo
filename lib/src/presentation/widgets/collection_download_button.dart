@@ -2,14 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/resources/j_player_icons.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/download_activity_provider.dart';
 import 'package:jplayer/src/domain/providers/download_badge_provider.dart';
 import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
 import 'package:jplayer/src/domain/providers/downloads_revision_provider.dart';
-import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 class CollectionDownloadButtonKeys {
@@ -135,39 +135,45 @@ class _CollectionDownloadButtonState
         (!widget.canDownload || ref.watch(isOfflineProvider))) {
       return const SizedBox.shrink();
     }
-    final onPrimary = Theme.of(context).colorScheme.onSurface;
+    final s = S.of(context);
+    final p = AppPalette.from(context);
     if (_preparing || badge == DownloadBadge.downloading) {
-      return HoverIconButton(
-        key: widget.testKeys?.delete,
-        onPressed: _preparing ? null : _cancel,
-        tooltip: 'Stop download',
-        icon: SizedBox.square(
-          dimension: 24,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              CircularProgressIndicator(
-                value: _preparing
-                    ? null
-                    : ref.watch(downloadProgressProvider(item.id)),
-                strokeWidth: 2,
-                backgroundColor: onPrimary.withValues(alpha: 0.24),
+      return Semantics(
+        button: true,
+        child: InkResponse(
+          key: widget.testKeys?.delete,
+          onTap: _preparing ? null : _cancel,
+          radius: 24,
+          child: Tooltip(
+            message: s.stopSaving,
+            child: SizedBox.square(
+              dimension: 48,
+              child: Center(
+                child: _preparing
+                    ? WaitingRing(size: 24, color: p.accent)
+                    : ProgressRing(
+                        value:
+                            ref.watch(downloadProgressProvider(item.id)) ?? 0,
+                        size: 26,
+                        color: p.accent,
+                        child: RondoIcon(
+                          RondoIcons.close,
+                          size: 12,
+                          color: p.text,
+                        ),
+                      ),
               ),
-              Icon(JPlayer.trash_2, size: 12, color: onPrimary),
-            ],
+            ),
           ),
         ),
       );
     }
-    final button = HoverIconButton(
+    final button = RondoIconButton(
       key: badge == null ? widget.testKeys?.download : widget.testKeys?.delete,
       onPressed: badge == null ? _download : _remove,
-      tooltip: badge == null
-          ? 'Download'
-          : widget.canDownload
-          ? 'Remove download'
-          : "Remove download (it isn't updated)",
-      icon: Icon(badge == null ? JPlayer.download : JPlayer.trash_2),
+      label: badge == null ? s.saveOnThisPhone : s.savedOnThisPhone,
+      icon: badge == null ? RondoIcons.download : RondoIcons.checkCircle,
+      color: badge == null ? null : p.accent,
     );
     final missing = _missing;
     if (badge == null ||
@@ -179,13 +185,16 @@ class _CollectionDownloadButtonState
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        HoverIconButton(
-          key: widget.testKeys?.downloadRemaining,
-          onPressed: _downloadRemaining,
-          tooltip: 'Download $missing new ${missing == 1 ? 'song' : 'songs'}',
-          icon: Badge(
-            label: Text(missing > 999 ? '999+' : '$missing'),
-            child: const Icon(JPlayer.download),
+        Badge(
+          label: Text(missing > 999 ? '999+' : '$missing'),
+          offset: const Offset(-2, 4),
+          backgroundColor: p.text,
+          textColor: p.background,
+          child: RondoIconButton(
+            key: widget.testKeys?.downloadRemaining,
+            onPressed: _downloadRemaining,
+            label: s.saveNewSongs(missing),
+            icon: RondoIcons.download,
           ),
         ),
         button,

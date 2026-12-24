@@ -183,6 +183,27 @@ class PlayHistoryDatabase {
     };
   }
 
+  /// How many different songs of each album were ever played, by album id.
+  Future<Map<String, int>> playedSongsPerAlbum() async {
+    final userId = this.userId;
+    if (userId == null) return const {};
+    final db = await _database;
+    final rows = await db.rawQuery(
+      'SELECT s.Item AS Item FROM $_songs s WHERE s.ServerId = ? AND EXISTS '
+      '(SELECT 1 FROM $_plays p WHERE p.ServerId = s.ServerId '
+      'AND p.SongId = s.SongId AND p.UserId = ?)',
+      [_serverId, userId],
+    );
+    final counts = <String, int>{};
+    for (final row in rows) {
+      final item = jsonDecode(row['Item']! as String) as Map<String, dynamic>;
+      if (item['albumId'] case final String album) {
+        counts[album] = (counts[album] ?? 0) + 1;
+      }
+    }
+    return counts;
+  }
+
   Future<Map<String, LibraryItem>> playedSongsByIds(List<String> ids) async {
     if (ids.isEmpty) return const {};
     final db = await _database;

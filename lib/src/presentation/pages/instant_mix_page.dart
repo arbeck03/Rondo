@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/instant_mix_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
-import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/mix_page_scaffold.dart';
-import 'package:jplayer/src/presentation/widgets/playlist_controls.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/utils/length_label.dart';
+import 'package:jplayer/src/presentation/widgets/song_list_page.dart';
+import 'package:jplayer/src/presentation/widgets/song_order.dart';
 import 'package:jplayer/src/presentation/widgets/collection_download_button.dart';
 import 'package:jplayer/src/presentation/widgets/resume_set_button.dart';
 import 'package:jplayer/src/presentation/widgets/song_list_sliver.dart';
@@ -41,7 +43,7 @@ class _InstantMixPageState extends ConsumerState<InstantMixPage> {
     final downloaded = mix == null
         ? ref.watch(downloadedPlaylistSongsProvider(mixId))
         : null;
-    final device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
+    final s = S.of(context);
     final songs =
         mix?.songs ?? downloaded?.valueOrNull ?? const <LibraryItem>[];
     final imageService = ref.read(imageServiceProvider);
@@ -49,24 +51,30 @@ class _InstantMixPageState extends ConsumerState<InstantMixPage> {
     final order = ref.watch(playlistSongOrderProvider(mixId));
     final shown = order.apply(songs);
 
-    return MixPageScaffold(
+    return SongListPage(
       name: widget.mix.name,
-      subtitle:
-          mix == null ||
-              isSoundMixSeed(mix.seed) ||
-              isGenreRadioSeed(mix.seed) ||
-              isGenreShuffleSeed(mix.seed)
-          ? null
-          : 'Based on ${mix.seed.name}',
-      songs: songs,
-      coverImages: switch (ref.watch(customPlaylistCoverProvider(mixId))) {
+      lines: [
+        [
+          if (songs.isNotEmpty) s.songCount(songs.length),
+          ?lengthLabel(
+            s,
+            songs.fold(Duration.zero, (sum, song) => sum + song.duration),
+          ),
+        ].join(', '),
+        if (mix != null &&
+            !isSoundMixSeed(mix.seed) &&
+            !isGenreRadioSeed(mix.seed) &&
+            !isGenreShuffleSeed(mix.seed))
+          s.basedOn(mix.seed.name),
+      ],
+      covers: switch (ref.watch(customPlaylistCoverProvider(mixId))) {
         final custom? => [FileImage(custom)],
         null => [
           for (final song in songs.take(4)) imageService.itemImage(song),
         ],
       },
       isPlayLoading: ref.watch(setPlaybackProvider) == mixId,
-      resume: ResumeSetButton(item: widget.mix),
+      belowButtons: [ResumeSetButton(item: widget.mix)],
       onPlay: () {
         final playback = ref.read(setPlaybackProvider.notifier);
         if (!order.isDefault && shown.isNotEmpty) {
@@ -81,33 +89,38 @@ class _InstantMixPageState extends ConsumerState<InstantMixPage> {
           .read(setPlaybackProvider.notifier)
           .shufflePlay(widget.mix, () async => songs)
           .ignore(),
-      sort: PlaylistSortButton(
-        order: order,
-        defaultLabel: 'Mix order',
-        onChanged: (next) =>
-            ref.read(playlistSongOrderProvider(mixId).notifier).state = next,
-      ),
       actions: [
-        CollectionDownloadButton(
-          item: widget.mix,
-          songs: () async => songs,
-          songsKey: songs,
+        SongListOrderButton(
+          playlistSongListOrder(context, ref, mixId, ownOrderLabel: s.mixOrder),
         ),
       ],
+      order: playlistSongListOrder(
+        context,
+        ref,
+        mixId,
+        ownOrderLabel: s.mixOrder,
+      ),
+      saved: CollectionDownloadButton(
+        item: widget.mix,
+        songs: () async => songs,
+        songsKey: songs,
+      ),
       slivers: [
         if (songs.isEmpty && !isLoading)
-          const SliverFillRemaining(
+          SliverFillRemaining(
             hasScrollBody: false,
-            child: Center(child: Text('This mix is no longer available')),
+            child: StateMessage(
+              icon: RondoIcons.mix,
+              title: s.mixGone,
+              message: s.mixGoneNote,
+            ),
           )
         else
           SongListSliver(
             songs: shown,
             set: widget.mix,
-            showPosition: true,
-            showAlbum: true,
             showCover: true,
-            edgePadding: device.isMobile ? 16 : 30,
+            edgePadding: 20,
             onItemUpdated: (song) =>
                 ref.read(instantMixesProvider.notifier).updateSong(mixId, song),
           ),

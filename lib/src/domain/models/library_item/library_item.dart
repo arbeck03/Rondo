@@ -41,6 +41,15 @@ abstract class LibraryItem with _$LibraryItem {
     double? albumGain,
     @Default(false) bool readOnly,
 
+    /// How much is inside: songs of an album, playlist or genre, albums of an
+    /// artist or genre. Null when the server doesn't say.
+    int? songCount,
+    int? albumCount,
+
+    /// Who made a playlist, and whether others on the server can see it.
+    String? owner,
+    bool? isPublic,
+
     /// Not in the library: streams from Octo, under an Octo ID in [id]. Such
     /// an ID must never be sent to the media server.
     @Default(false) bool octoExternal,
@@ -130,6 +139,10 @@ abstract class LibraryItem with _$LibraryItem {
     gain: (json['gain'] as num?)?.toDouble(),
     albumGain: (json['albumGain'] as num?)?.toDouble(),
     readOnly: json['readOnly'] as bool? ?? false,
+    songCount: json['songCount'] as int?,
+    albumCount: json['albumCount'] as int?,
+    owner: json['owner'] as String?,
+    isPublic: json['isPublic'] as bool?,
     octoExternal: json['octoExternal'] as bool? ?? false,
     externalCoverUrl: json['externalCoverUrl'] as String?,
     externalAlbum: json['externalAlbum'] as Map<String, dynamic>?,
@@ -168,6 +181,10 @@ extension LibraryItemJson on LibraryItem {
     'gain': gain,
     'albumGain': albumGain,
     'readOnly': readOnly,
+    'songCount': ?songCount,
+    'albumCount': ?albumCount,
+    'owner': ?owner,
+    'isPublic': ?isPublic,
     if (octoExternal) 'octoExternal': true,
     'externalCoverUrl': ?externalCoverUrl,
     'externalAlbum': ?externalAlbum,

@@ -369,6 +369,42 @@ class RondoSwitch extends StatelessWidget {
 }
 
 /// One of several choices in a sheet: a 22 px radio mark and a label.
+class SelectionMark extends StatelessWidget {
+  const SelectionMark({required this.selected, this.color, super.key});
+
+  final bool selected;
+
+  /// The filled circle; the text colour when null.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.from(context);
+    final fill = color ?? p.text;
+    return SizedBox.square(
+      dimension: 24,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: selected ? fill : null,
+          border: selected ? null : Border.all(color: p.chevron, width: 2),
+        ),
+        child: selected
+            ? Center(
+                child: RondoIcon(
+                  RondoIcons.check,
+                  size: 16,
+                  stroke: 3,
+                  color: p.background,
+                ),
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+/// One of several choices, of which one is on.
 class RadioRow extends StatelessWidget {
   const RadioRow({
     required this.label,

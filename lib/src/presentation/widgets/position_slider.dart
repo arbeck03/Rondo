@@ -310,7 +310,6 @@ class SeekBarState extends State<SeekBar> {
       ),
     );
   }
-
 }
 
 /// A rounded slider track that uses the whole width, so the line starts and

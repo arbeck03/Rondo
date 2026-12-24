@@ -239,16 +239,40 @@ const Map<RondoIcons, (bool, String)> _iconSvg = {
   ),
   RondoIcons.chart: (false, '<path d="M5 18v-6M12 18V6M19 18v-9"/>'),
   RondoIcons.chevronUp: (false, '<path d="M6 15l6-6 6 6"/>'),
-  RondoIcons.file: (false, '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h4"/>'),
-  RondoIcons.journal: (false, '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/>'),
-  RondoIcons.branch: (false, '<path d="M6 4v6a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V4M12 13v7"/>'),
+  RondoIcons.file: (
+    false,
+    '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h4"/>',
+  ),
+  RondoIcons.journal: (
+    false,
+    '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/>',
+  ),
+  RondoIcons.branch: (
+    false,
+    '<path d="M6 4v6a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V4M12 13v7"/>',
+  ),
   RondoIcons.bookmark: (false, '<path d="M7 4h10v16l-5-4-5 4z"/>'),
-  RondoIcons.eye: (false, '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>'),
-  RondoIcons.image: (false, '<path d="M4 5h16v14H4zM8 9.5h.01M4 16l5-4 4 3 3-2 4 3"/>'),
-  RondoIcons.plug: (false, '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>'),
+  RondoIcons.eye: (
+    false,
+    '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
+  ),
+  RondoIcons.image: (
+    false,
+    '<path d="M4 5h16v14H4zM8 9.5h.01M4 16l5-4 4 3 3-2 4 3"/>',
+  ),
+  RondoIcons.plug: (
+    false,
+    '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
+  ),
   RondoIcons.library: (false, '<path d="M5 4v16M10 4v16M14.5 4.6l5 14.8"/>'),
-  RondoIcons.cloudOff: (false, '<path d="M7 18h10a4 4 0 0 0 1.5-7.7A6 6 0 0 0 8 7M5.5 10.5A4 4 0 0 0 7 18M4 4l16 16"/>'),
+  RondoIcons.cloudOff: (
+    false,
+    '<path d="M7 18h10a4 4 0 0 0 1.5-7.7A6 6 0 0 0 8 7M5.5 10.5A4 4 0 0 0 7 18M4 4l16 16"/>',
+  ),
   RondoIcons.bag: (false, '<path d="M6 8h12l1 12H5zM9 8V7a3 3 0 0 1 6 0v1"/>'),
   RondoIcons.lines: (false, '<path d="M4 6h16M4 12h16M4 18h16"/>'),
-  RondoIcons.group: (false, '<path d="M5 8v8M19 8v8M5 12h14M9 9l-3 3 3 3M15 9l3 3-3 3"/>'),
+  RondoIcons.group: (
+    false,
+    '<path d="M5 8v8M19 8v8M5 12h14M9 9l-3 3 3 3M15 9l3 3-3 3"/>',
+  ),
 };

@@ -13,10 +13,12 @@ const playlistCoverRenderSize = 1024;
 Future<Uint8List> renderPlaylistCover(
   PlaylistCoverDesign design, {
   int size = playlistCoverRenderSize,
+  List<ui.Image> pictures = const [],
 }) async {
   final recorder = ui.PictureRecorder();
   PlaylistCoverPainter(
     design,
+    pictures: pictures,
   ).paint(Canvas(recorder), Size.square(size.toDouble()));
   final picture = recorder.endRecording();
   final image = await picture.toImage(size, size);
@@ -30,7 +32,14 @@ Future<Uint8List> renderPlaylistCover(
 }
 
 class PlaylistCoverPainter extends CustomPainter {
-  const PlaylistCoverPainter(this.design, {this.decorations = true});
+  const PlaylistCoverPainter(
+    this.design, {
+    this.decorations = true,
+    this.pictures = const [],
+  });
+
+  /// Covers in place of the shapes: one, or four in a square.
+  final List<ui.Image> pictures;
 
   final PlaylistCoverDesign design;
   final bool decorations;
@@ -50,7 +59,11 @@ class PlaylistCoverPainter extends CustomPainter {
       )
       ..save()
       ..scale(side);
-    _paintShapes(canvas, _Dice(design.seed));
+    if (pictures.isEmpty) {
+      _paintShapes(canvas, _Dice(design.seed));
+    } else {
+      _paintPictures(canvas);
+    }
     canvas.restore();
     if (decorations) {
       final title = _layoutTitle(side);
@@ -67,6 +80,25 @@ class PlaylistCoverPainter extends CustomPainter {
   Paint _fill(int index, {double alpha = 1}) => Paint()
     ..isAntiAlias = true
     ..color = _palette.shape(index).withValues(alpha: alpha);
+
+  void _paintPictures(Canvas canvas) {
+    final many = pictures.length >= 4;
+    for (final (index, image) in pictures.take(many ? 4 : 1).indexed) {
+      final edge = min(image.width, image.height).toDouble();
+      canvas.drawImageRect(
+        image,
+        Rect.fromCenter(
+          center: Offset(image.width / 2, image.height / 2),
+          width: edge,
+          height: edge,
+        ),
+        many
+            ? Rect.fromLTWH((index % 2) * 0.5, (index ~/ 2) * 0.5, 0.5, 0.5)
+            : const Rect.fromLTWH(0, 0, 1, 1),
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+    }
+  }
 
   void _paintShapes(Canvas canvas, _Dice dice) {
     switch (design.shape) {
@@ -434,7 +466,9 @@ class PlaylistCoverPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(PlaylistCoverPainter oldDelegate) =>
-      oldDelegate.design != design || oldDelegate.decorations != decorations;
+      oldDelegate.design != design ||
+      oldDelegate.decorations != decorations ||
+      oldDelegate.pictures != pictures;
 }
 
 class _Dice {

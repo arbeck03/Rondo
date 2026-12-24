@@ -193,6 +193,33 @@ class _RondoButton extends StatelessWidget {
   }
 }
 
+/// The main button and the one beside it. Under each other when the letters
+/// are too large for half a phone.
+class ButtonPair extends StatelessWidget {
+  const ButtonPair({required this.first, required this.second, super.key});
+
+  final Widget first;
+  final Widget second;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.textScalerOf(context).scale(16) > 24) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 10,
+        children: [first, second],
+      );
+    }
+    return Row(
+      spacing: 10,
+      children: [
+        Expanded(child: first),
+        Expanded(child: second),
+      ],
+    );
+  }
+}
+
 /// A 48 px icon button: no fill, 24 px icon, always with a spoken label.
 class RondoIconButton extends StatelessWidget {
   const RondoIconButton({

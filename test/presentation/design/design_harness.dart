@@ -117,7 +117,8 @@ void stubScreenPlugins([Map<String, Object> prefs = const {}]) {
       channel,
       (call) async => call.method == 'check' ? ['wifi'] : null,
     );
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    // Not taken away again: the stream is cancelled when the providers are
+    // disposed, which is only answered after the tear-downs have run.
   }
 }
 

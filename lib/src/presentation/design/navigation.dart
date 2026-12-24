@@ -43,8 +43,9 @@ class SliverBarInset extends StatelessWidget {
   final double gap;
 
   @override
-  Widget build(BuildContext context) =>
-      SliverToBoxAdapter(child: SizedBox(height: barInset(context, gap: gap)));
+  Widget build(BuildContext context) => SliverToBoxAdapter(
+    child: SizedBox(height: barInset(context, gap: gap)),
+  );
 }
 
 /// One destination of [RondoTabs].

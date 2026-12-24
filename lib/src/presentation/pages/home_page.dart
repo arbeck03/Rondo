@@ -230,7 +230,10 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (!isInstantMixId(item.id)) return _onAlbumTap(item);
     ref.read(instantMixesProvider.notifier).touch(item.id);
     unawaited(
-      context.pushNamed(branchAwareName(context, Routes.instantMix), extra: {'mix': item}),
+      context.pushNamed(
+        branchAwareName(context, Routes.instantMix),
+        extra: {'mix': item},
+      ),
     );
   }
 
@@ -330,8 +333,9 @@ class _HomePageState extends ConsumerState<HomePage> {
             if (ref.watch(listenBrainzAccountProvider).isConnected)
               IconButton(
                 tooltip: 'Listening stats',
-                onPressed: () =>
-                    unawaited(context.pushNamed(branchAwareName(context, Routes.stats))),
+                onPressed: () => unawaited(
+                  context.pushNamed(branchAwareName(context, Routes.stats)),
+                ),
                 constraints: const BoxConstraints.tightFor(
                   width: 44,
                   height: 44,

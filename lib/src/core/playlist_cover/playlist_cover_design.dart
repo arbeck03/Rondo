@@ -158,6 +158,7 @@ class PlaylistCoverDesign {
     this.font = AppFont.manrope,
     this.icon,
     this.titleScale = 1,
+    this.pictures = const [],
   });
 
   factory PlaylistCoverDesign.initial(String title, {int seed = 0}) =>
@@ -185,6 +186,9 @@ class PlaylistCoverDesign {
           coverTitleScaleMin,
           coverTitleScaleMax,
         ),
+        pictures: [
+          for (final id in json['pictures'] as List? ?? const []) '$id',
+        ],
       );
 
   final CoverPalette palette;
@@ -195,6 +199,10 @@ class PlaylistCoverDesign {
   final AppFont font;
   final String? icon;
   final double titleScale;
+
+  /// The albums whose covers are the background: one, or four together. The
+  /// shapes are drawn when there are none.
+  final List<String> pictures;
 
   bool get showsTitle =>
       placement != CoverTitlePlacement.none && title.trim().isNotEmpty;
@@ -208,6 +216,7 @@ class PlaylistCoverDesign {
     AppFont? font,
     String? Function()? icon,
     double? titleScale,
+    List<String>? pictures,
   }) => PlaylistCoverDesign(
     palette: palette ?? this.palette,
     shape: shape ?? this.shape,
@@ -217,6 +226,7 @@ class PlaylistCoverDesign {
     font: font ?? this.font,
     icon: icon != null ? icon() : this.icon,
     titleScale: titleScale ?? this.titleScale,
+    pictures: pictures ?? this.pictures,
   );
 
   Map<String, dynamic> toJson() => {
@@ -229,6 +239,7 @@ class PlaylistCoverDesign {
     'font': font.name,
     'icon': icon,
     'titleScale': titleScale,
+    if (pictures.isNotEmpty) 'pictures': pictures,
   };
 
   @override
@@ -241,7 +252,8 @@ class PlaylistCoverDesign {
       other.placement == placement &&
       other.font == font &&
       other.icon == icon &&
-      other.titleScale == titleScale;
+      other.titleScale == titleScale &&
+      listEquals(other.pictures, pictures);
 
   @override
   int get hashCode => Object.hash(
@@ -253,6 +265,7 @@ class PlaylistCoverDesign {
     font,
     icon,
     titleScale,
+    Object.hashAll(pictures),
   );
 
   static T? _byName<T extends Enum>(List<T> values, Object? name) {

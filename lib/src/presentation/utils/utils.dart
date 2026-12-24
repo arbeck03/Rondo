@@ -7,3 +7,4 @@ export 'release_type_sections.dart';
 export 'search_categories.dart';
 export 'rate_item.dart';
 export 'toggle_favourite.dart';
+export 'open_library_item.dart';

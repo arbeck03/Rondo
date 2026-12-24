@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
+import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
+import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/fanart_provider.dart';
+import 'package:jplayer/src/domain/providers/is_song_downloaded_provider.dart';
 import 'package:jplayer/src/presentation/pages/artist/artist_discography_page.dart';
 import 'package:jplayer/src/presentation/pages/artist/artist_header.dart';
 import 'package:jplayer/src/presentation/pages/artist/artist_popular_page.dart';
@@ -75,6 +78,7 @@ LibraryItem _song(String id, String title, String album, String albumId) =>
       albumName: album,
       albumId: albumId,
       duration: const Duration(minutes: 4, seconds: 2),
+      userData: PlaybackUserData(playCount: id == 't4' ? 0 : 9),
     );
 
 final _songs = [
@@ -197,6 +201,10 @@ void main() {
       overrides: [
         mediaServerClientProvider.overrideWith((_) => client),
         currentUserProvider.overrideWith((_) => user),
+        serverCapabilitiesProvider.overrideWithValue(
+          const MediaServerCapabilities(),
+        ),
+        isSongDownloadedProvider.overrideWith((_, _) => false),
         fanartArtistBackgroundsProvider.overrideWithValue(false),
         catalogSourcesProvider.overrideWithValue([DeezerCatalogSource()]),
         artistPopularProvider.overrideWith(
@@ -227,33 +235,39 @@ void main() {
     tester,
   ) async {
     stubScreenPlugins();
-    useWindow(tester, 390, 2300);
+    useWindow(tester, 390, 2700);
     await tester.pumpWidget(app(const MobileArtistPage(artist: _artist)));
     await settle(tester);
 
-    expect(find.text('ARTIST'), findsOneWidget);
-    expect(find.text('7 releases · 4 songs · 16 min'), findsOneWidget);
+    expect(find.text('7 albums in your library'), findsOneWidget);
+    expect(find.text('Play the lot'), findsOneWidget);
+    expect(find.text('Mix'), findsOneWidget);
     for (final genre in ['Indie', 'Folk', 'Ambient']) {
       expect(find.text(genre), findsOneWidget);
     }
-    expect(find.text('Active since 2019'), findsOneWidget);
+    expect(find.text('First release here in 2019'), findsOneWidget);
     expect(find.text('Read more'), findsOneWidget);
     for (final title in [
       'Popular tracks',
       'Latest release',
       'Albums',
-      'Singles and EPs',
+      'You play these most',
+      'About',
       'Appears on',
     ]) {
       expect(find.text(title), findsOneWidget, reason: title);
     }
+    // Six of the seven, then a link to all; what the library lacks is a tap
+    // away.
+    expect(find.text('Glass Harbor'), findsWidgets);
+    expect(find.text('All 7 releases'), findsOneWidget);
+    expect(find.text('Missing 2'), findsOneWidget);
     expect(find.text('Not in your library'), findsNothing);
     final day = '${_newest.day} ${_months[_newest.month - 1]} ${_newest.year}';
     expect(find.text('NEW · $day'), findsOneWidget);
     expect(find.text('Tidewater'), findsWidgets);
     // Owned in another edition: not listed again.
     expect(find.text('Glass Harbor (Deluxe Edition)'), findsNothing);
-    expect(find.byType(CatalogSourceBadge), findsWidgets);
 
     await expectLater(
       find.byType(MaterialApp),
@@ -271,8 +285,8 @@ void main() {
 
     expect(find.byType(ArtistTopBar), findsNothing);
     expect(find.text('Marlow Vance'), findsWidgets);
-    expect(find.text('Popular tracks'), findsOneWidget);
-    expect(find.text('Latest release'), findsOneWidget);
+    expect(find.text('You play these most'), findsOneWidget);
+    expect(find.text('All 7 releases'), findsOneWidget);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/artist_tablet_1280.png'),
@@ -287,11 +301,13 @@ void main() {
 
     expect(find.text('Popular tracks'), findsOneWidget);
     expect(
-      find.text('8 songs · most played on Deezer · 4 in your library'),
+      find.textContaining(
+        '8 songs, most played on Deezer, 4 in your library',
+      ),
       findsOneWidget,
     );
     expect(find.text('1'), findsOneWidget);
-    expect(find.text('Low Tide Signals · 4:02'), findsWidgets);
+    expect(find.text('Low Tide Signals, 4:02'), findsWidgets);
 
     await expectLater(
       find.byType(MaterialApp),
@@ -308,6 +324,7 @@ void main() {
     expect(find.text('All 9'), findsOneWidget);
     expect(find.text('Albums 5'), findsOneWidget);
     expect(find.text('Singles and EPs 4'), findsOneWidget);
+    expect(find.text('Missing 2'), findsOneWidget);
     expect(find.text('Appears on 2'), findsOneWidget);
 
     await expectLater(
@@ -320,5 +337,11 @@ void main() {
     expect(find.text('Tidewater'), findsOneWidget);
     expect(find.text('Cold Quay'), findsOneWidget);
     expect(find.text('Glass Harbor'), findsNothing);
+
+    await tester.tap(find.text('Missing 2'));
+    await tester.pump();
+    expect(find.text('Tidewater'), findsOneWidget);
+    expect(find.text('Salt Year'), findsOneWidget);
+    expect(find.text('Cold Quay'), findsNothing);
   });
 }

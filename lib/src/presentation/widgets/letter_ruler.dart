@@ -15,6 +15,7 @@ class LetterRuler extends StatefulWidget {
     this.width = defaultWidth,
     this.haptics = true,
     this.colorScheme,
+    this.used,
     super.key,
   });
 
@@ -28,6 +29,10 @@ class LetterRuler extends StatefulWidget {
   final double width;
   final bool haptics;
   final ColorScheme? colorScheme;
+
+  /// The letters something starts with; the others are drawn fainter. All
+  /// of them count when null.
+  final Set<String>? used;
 
   @override
   State<LetterRuler> createState() => _LetterRulerState();
@@ -84,6 +89,7 @@ class _LetterRulerState extends State<LetterRuler> {
       final slot = height / letters.length;
       final fontSize = (slot * 0.72).clamp(6.0, 11.0);
       final colors = widget.colorScheme ?? Theme.of(context).colorScheme;
+      final p = AppPalette.from(context);
       final active = _activeIndex;
       final hovered = _hoverIndex;
 
@@ -125,10 +131,13 @@ class _LetterRulerState extends State<LetterRuler> {
                                 style: TextStyle(
                                   fontSize: fontSize,
                                   height: 1,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w600,
                                   color: i == active || i == hovered
-                                      ? colors.primary
-                                      : colors.onSurfaceVariant,
+                                      ? p.accent
+                                      : widget.used?.contains(letters[i]) ??
+                                            true
+                                      ? p.text
+                                      : p.chevron,
                                 ),
                               ),
                             ),

@@ -1,206 +1,232 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
-import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
+import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/length_label.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/album_card_metrics.dart';
-import 'package:jplayer/src/presentation/widgets/album_view.dart';
+import 'package:jplayer/src/presentation/utils/when_label.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
-import 'package:jplayer/src/presentation/widgets/horizontal_scroll_region.dart';
-import 'package:jplayer/src/presentation/widgets/offline_notice.dart';
-import 'package:jplayer/src/presentation/widgets/page_navigation_bar.dart';
-import 'package:jplayer/src/presentation/widgets/scrollable_page_scaffold.dart';
+import 'package:jplayer/src/presentation/widgets/cover_row.dart';
 import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 import 'package:jplayer/src/presentation/widgets/song_list_sliver.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
-class FavouritesPage extends ConsumerStatefulWidget {
+/// Everything with a heart (board `Favourites`): how much there is, Play and
+/// Shuffle for the songs, then albums, artists, playlists and the newest
+/// songs.
+class FavouritesPage extends ConsumerWidget {
   const FavouritesPage({super.key});
 
-  @override
-  ConsumerState<FavouritesPage> createState() => _FavouritesPageState();
-}
+  static const _songsShown = 20;
 
-class _FavouritesPageState extends ConsumerState<FavouritesPage> {
-  late ThemeData _theme;
-  late DeviceType _device;
-
-  double get _horizontalPadding => _device.isMobile ? 16 : 30;
-
-  double get _navigationBarHeight => _device.isMobile ? 56 : 64;
+  void _openSongs(BuildContext context) => unawaited(
+    context.pushNamed(branchAwareName(context, Routes.favouriteSongs)),
+  );
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _theme = Theme.of(context);
-    _device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
-  }
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    final p = AppPalette.from(context);
+    final offline = ref.watch(isOfflineProvider);
+    final loaded = [
+      ref.watch(favouriteAlbumsProvider),
+      ref.watch(favouriteArtistsProvider),
+      ref.watch(favouritePlaylistsProvider),
+    ];
+    final songsPage = ref.watch(favouriteSongsProvider);
+    final [albums, artists, playlists] = [
+      for (final part in loaded) part.valueOrNull ?? const <LibraryItem>[],
+    ];
+    final songs = songsPage.valueOrNull?.items ?? const <LibraryItem>[];
+    final total = songsPage.valueOrNull?.totalRecordCount ?? 0;
+    final songCount = total > songs.length ? total : songs.length;
+    final parts = [...loaded, songsPage];
+    final empty =
+        albums.isEmpty && artists.isEmpty && playlists.isEmpty && songs.isEmpty;
+    final loading = parts.any((part) => part.isLoading);
+    final failed = parts.any((part) => part.hasError);
+    final liked = ref.watch(likedSongsPlaylistProvider);
+    final playback = ref.read(setPlaybackProvider.notifier);
 
-  @override
-  Widget build(BuildContext context) {
-    final isOffline = ref.watch(isOfflineProvider);
-    final albums = ref.watch(favouriteAlbumsProvider).valueOrNull ?? const [];
-    final artists = ref.watch(favouriteArtistsProvider).valueOrNull ?? const [];
-    final playlists =
-        ref.watch(favouritePlaylistsProvider).valueOrNull ?? const [];
-    final songsPage =
-        ref.watch(favouriteSongsProvider).valueOrNull ?? const LibraryPage();
-    final songs = songsPage.items;
-    final hasMoreSongs = songsPage.totalRecordCount > songs.length;
+    void retry() => ref
+      ..invalidate(favouriteAlbumsProvider)
+      ..invalidate(favouriteArtistsProvider)
+      ..invalidate(favouritePlaylistsProvider)
+      ..invalidate(favouriteSongsProvider);
 
-    final isLoading =
-        ref.watch(favouriteAlbumsProvider).isLoading ||
-        ref.watch(favouriteArtistsProvider).isLoading ||
-        ref.watch(favouritePlaylistsProvider).isLoading ||
-        ref.watch(favouriteSongsProvider).isLoading;
-
-    return ScrollablePageScaffold(
-      useGradientBackground: true,
-      navigationBar: PageNavigationBar(
-        height: _navigationBarHeight,
-        horizontalPadding: _horizontalPadding,
-        child: Row(
-          children: [
-            const BackButton(),
-            const SizedBox(width: 4),
-            Text(
-              'Favourites',
-              style: TextStyle(
-                fontSize: _device.isMobile ? 22 : 26,
-                fontWeight: FontWeight.w600,
-                color: _theme.colorScheme.onSurface,
-              ),
-            ),
-          ],
+    final List<Widget> content;
+    if (empty && offline) {
+      content = [
+        _message(
+          StateMessage(
+            icon: RondoIcons.cloudOff,
+            title: s.favourites,
+            message: s.offlineFavourites,
+            actionLabel: s.savedOnThisPhone,
+            onAction: () => _openSongs(context),
+          ),
         ),
-      ),
-      contentPadding: EdgeInsets.only(
-        left: _horizontalPadding,
-        right: _horizontalPadding,
-        bottom: 30,
-      ),
-      slivers: [
-        if (isOffline)
-          SliverToBoxAdapter(
-            child: OfflineNotice(
-              message:
-                  "You're offline. Your favourites will be back "
-                  'once the server is reachable.',
-              showDownloadsLink: true,
+      ];
+    } else if (empty && loading) {
+      content = [
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          sliver: SliverToBoxAdapter(
+            child: SectionsShimmer(
+              device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
+              cardRows: 2,
             ),
-          )
-        else if (isLoading &&
-            albums.isEmpty &&
-            artists.isEmpty &&
-            playlists.isEmpty &&
-            songs.isEmpty)
-          SliverToBoxAdapter(
-            child: SectionsShimmer(device: _device, cardRows: 2),
-          )
-        else if (albums.isEmpty &&
-            artists.isEmpty &&
-            playlists.isEmpty &&
-            songs.isEmpty)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Center(
-                child: Text(
-                  "You haven't favourited anything yet.",
-                  style: TextStyle(
-                    fontSize: _device.isMobile ? 14 : 16,
-                    color: _theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
+          ),
+        ),
+      ];
+    } else if (empty && failed) {
+      content = [
+        _message(
+          StateMessage(
+            icon: RondoIcons.warning,
+            title: s.couldNotLoadFavourites,
+            isError: true,
+            actionLabel: s.tryAgain,
+            onAction: retry,
+          ),
+        ),
+      ];
+    } else if (empty) {
+      content = [
+        _message(
+          StateMessage(
+            icon: RondoIcons.heart,
+            title: s.noFavourites,
+            message: s.noFavouritesNote,
+          ),
+        ),
+      ];
+    } else {
+      content = [
+        if (songs.isNotEmpty && liked != null)
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            sliver: SliverToBoxAdapter(
+              child: ButtonPair(
+                first: PrimaryButton(
+                  label: s.play,
+                  icon: RondoIcons.play,
+                  busy: ref.watch(setPlaybackProvider) == liked.id,
+                  onPressed: () => playback.playFavouriteSongs(liked).ignore(),
                 ),
-              ),
-            ),
-          )
-        else ...[
-          ..._cardsSection(ItemList.albums, albums),
-          ..._cardsSection(ItemList.artists, artists),
-          ..._cardsSection(ItemList.playlists, playlists),
-          if (songs.isNotEmpty) ...[
-            _sectionHeader('Songs'),
-            SongListSliver(
-              songs: songs,
-              onItemUpdated: (_) => ref.invalidate(favouriteSongsProvider),
-            ),
-            if (hasMoreSongs)
-              SliverToBoxAdapter(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: () => context.pushNamed(
-                      branchAwareName(context, Routes.favouriteSongs),
-                    ),
-                    child: Text(
-                      'Show all ${songsPage.totalRecordCount} songs',
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ],
-      ],
-    );
-  }
-
-  List<Widget> _cardsSection(ItemList category, List<LibraryItem> items) {
-    if (items.isEmpty) return const [];
-
-    final cardWidth = AlbumCardMetrics.width(_device);
-    final spacing = AlbumCardMetrics.crossAxisSpacing(_device);
-
-    return [
-      _sectionHeader(searchCategoryLabel(category)),
-      SliverToBoxAdapter(
-        child: SizedBox(
-          height: AlbumCardMetrics.height(cardWidth),
-          child: HorizontalScrollRegion(
-            controlsHeight: cardWidth,
-            builder: (context, controller) => ListView.separated(
-              controller: controller,
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              padding: EdgeInsets.zero,
-              itemCount: items.length,
-              separatorBuilder: (context, index) => SizedBox(width: spacing),
-              itemBuilder: (context, index) => SizedBox(
-                width: cardWidth,
-                child: AlbumView(
-                  album: items[index],
-                  showArtist: category == ItemList.artists,
-                  onTap: (item) =>
-                      openSearchResult(context, ref, category, item),
-                  optionsBuilder: (context) => contextMenuActions(
-                    context,
-                    ref,
-                    items[index],
-                    scope: ContextMenuScope.browse,
-                    onLike: (item) => toggleFavourite(ref, item),
-                  ),
+                second: SecondaryButton(
+                  label: s.shuffle,
+                  icon: RondoIcons.shuffle,
+                  expand: true,
+                  onPressed: () => playback
+                      .shufflePlay(liked, playback.favouriteSongs)
+                      .ignore(),
                 ),
               ),
             ),
           ),
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              CoverRow(title: s.albums, items: albums, size: 140),
+              ArtistRow(title: s.artists, artists: artists),
+              CoverRow(
+                title: s.playlists,
+                items: playlists,
+                size: 140,
+                showArtist: false,
+              ),
+              if (songs.isNotEmpty)
+                SectionHeader(
+                  s.songs,
+                  actionLabel: s.seeAll,
+                  onAction: () => _openSongs(context),
+                ),
+            ],
+          ),
+        ),
+        SongListSliver(
+          songs: songs,
+          limit: _songsShown,
+          queue: songs,
+          set: liked,
+          showCover: true,
+          edgePadding: 20,
+          subtitleOf: (song) => switch (song.userData.likedAt) {
+            null => null,
+            final date => [
+              if (song.artistLabel.isNotEmpty) song.artistLabel,
+              s.lovedWhen(whenLabel(s, date)),
+            ].join(', '),
+          },
+          onItemUpdated: (_) => ref.invalidate(favouriteSongsProvider),
+        ),
+      ];
+    }
+
+    return Scaffold(
+      backgroundColor: p.background,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            BackHeader(
+              actions: [
+                if (liked != null && songs.isNotEmpty)
+                  ContextMenuButton(
+                    color: p.text,
+                    header: ContextMenuHeader(
+                      title: s.favouriteSongs,
+                      subtitle: s.songCount(songCount),
+                      artwork: const LikedArt(),
+                    ),
+                    actionsBuilder: (context) => contextMenuActions(
+                      context,
+                      ref,
+                      liked,
+                      scope: ContextMenuScope.browse,
+                    ),
+                  ),
+              ],
+            ),
+            Expanded(
+              child: CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: PageTitle(
+                      s.favourites,
+                      subtitle: empty
+                          ? null
+                          : [
+                              if (songCount > 0)
+                                withThousands(s.songCount(songCount)),
+                              if (albums.isNotEmpty)
+                                s.albumCount(albums.length),
+                              if (artists.isNotEmpty)
+                                s.artistCount(artists.length),
+                            ].join(', '),
+                    ),
+                  ),
+                  ...content,
+                  const SliverBarInset(),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
-      SliverToBoxAdapter(
-        child: SizedBox(height: _device.isMobile ? 16 : 24),
-      ),
-    ];
+    );
   }
 
-  Widget _sectionHeader(String label) => SliverToBoxAdapter(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Text(label, style: const TextStyle(fontSize: 18)),
-      ),
-    ),
-  );
+  Widget _message(Widget child) =>
+      SliverFillRemaining(hasScrollBody: false, child: child);
 }

@@ -45,6 +45,7 @@ class SimilarArtistsRow extends StatelessWidget {
     this.horizontalPadding = 0,
     this.showPlaceholder = false,
     this.header,
+    this.avatarSize,
     super.key,
   });
 
@@ -58,7 +59,10 @@ class SimilarArtistsRow extends StatelessWidget {
   /// Drawn in place of the [title] line.
   final Widget? header;
 
-  double get _avatarSize => ArtistAvatarCard.avatarSize(device);
+  /// How wide the pictures are; as fits the [device] when null.
+  final double? avatarSize;
+
+  double get _avatarSize => avatarSize ?? ArtistAvatarCard.avatarSize(device);
 
   @override
   Widget build(BuildContext context) {
@@ -94,7 +98,12 @@ class SimilarArtistsRow extends StatelessWidget {
           )
         else
           SizedBox(
-            height: ArtistAvatarCard.cardHeight(_avatarSize),
+            height:
+                _avatarSize +
+                8 +
+                MediaQuery.textScalerOf(
+                  context,
+                ).scale(ArtistAvatarCard.textBlockHeight - 8),
             child: HorizontalScrollRegion(
               controlsHeight: _avatarSize,
               controlsInset: horizontalPadding / 2,

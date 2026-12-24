@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_filter.dart';
@@ -8,10 +9,11 @@ import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/domain/providers/todays_playlists_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/utils/length_label.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/mix_page_scaffold.dart';
-import 'package:jplayer/src/presentation/widgets/offline_notice.dart';
-import 'package:jplayer/src/presentation/widgets/playlist_controls.dart';
+import 'package:jplayer/src/presentation/widgets/song_list_page.dart';
+import 'package:jplayer/src/presentation/widgets/song_order.dart';
 import 'package:jplayer/src/presentation/widgets/collection_download_button.dart';
 import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 import 'package:jplayer/src/presentation/widgets/song_list_sliver.dart';
@@ -26,7 +28,8 @@ class GeneratedPlaylistPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
-    final edgePadding = device.isMobile ? 16.0 : 30.0;
+    const edgePadding = 20.0;
+    final s = S.of(context);
     final isOffline = ref.watch(isOfflineProvider);
     final today = ref.watch(todaysPlaylistSongsProvider(playlist.id));
     final downloaded = ref.watch(downloadedPlaylistSongsProvider(playlist.id));
@@ -46,10 +49,18 @@ class GeneratedPlaylistPage extends ConsumerWidget {
     final imageService = ref.read(imageServiceProvider);
     final isLoading = today.isLoading || downloaded.isLoading;
 
-    return MixPageScaffold(
+    return SongListPage(
       name: playlist.name,
-      songs: items,
-      coverImages: switch (ref.watch(
+      lines: [
+        [
+          if (items.isNotEmpty) s.songCount(items.length),
+          ?lengthLabel(
+            s,
+            items.fold(Duration.zero, (sum, song) => sum + song.duration),
+          ),
+        ].join(', '),
+      ],
+      covers: switch (ref.watch(
         customPlaylistCoverProvider(playlist.id),
       )) {
         final custom? => [FileImage(custom)],
@@ -75,35 +86,32 @@ class GeneratedPlaylistPage extends ConsumerWidget {
             )
             .ignore();
       },
-      sort: PlaylistSortButton(
-        order: order,
-        onChanged: (next) =>
-            ref.read(playlistSongOrderProvider(playlist.id).notifier).state =
-                next,
-      ),
+      actions: [
+        SongListOrderButton(playlistSongListOrder(context, ref, playlist.id)),
+      ],
+      order: playlistSongListOrder(context, ref, playlist.id),
       onSearchChanged: (query) =>
           ref.read(playlistSearchQueryProvider(playlist.id).notifier).state =
               query,
-      actions: [
-        CollectionDownloadButton(
-          item: playlist,
-          songs: () =>
-              ref.read(playlistSongsSourceProvider).songsOf(playlist.id),
-        ),
-      ],
+      saved: CollectionDownloadButton(
+        item: playlist,
+        songs: () => ref.read(playlistSongsSourceProvider).songsOf(playlist.id),
+      ),
       slivers: [
         if (items.isNotEmpty && shown.isEmpty)
-          const SliverFillRemaining(
+          SliverFillRemaining(
             hasScrollBody: false,
-            child: Center(child: Text('No songs match.')),
+            child: StateMessage(
+              icon: RondoIcons.search,
+              title: s.noSongsMatchTitle,
+              message: s.tryAnotherWord,
+            ),
           )
         else if (items.isNotEmpty)
           SongListSliver(
             songs: shown,
             queue: ordered,
             set: today.hasValue ? null : playlist,
-            showPosition: true,
-            showAlbum: true,
             showCover: true,
             edgePadding: edgePadding,
             onItemUpdated: today.hasValue
@@ -120,26 +128,27 @@ class GeneratedPlaylistPage extends ConsumerWidget {
               edgePadding: edgePadding,
             ),
           )
-        else if (isOffline)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: edgePadding),
-              child: OfflineNotice(
-                message: "You're offline, so playlists need a connection.",
-                showDownloadsLink: true,
-              ),
-            ),
-          )
         else
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Center(
-                child: Text(
-                  today.error?.toString() ?? 'This playlist has no songs yet.',
-                ),
-              ),
-            ),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: isOffline
+                ? StateMessage(
+                    icon: RondoIcons.cloudOff,
+                    title: s.listNeedsConnection,
+                  )
+                : StateMessage(
+                    icon: RondoIcons.playlist,
+                    title: today.hasError
+                        ? s.couldNotLoadSongs
+                        : s.noSongsYetTitle,
+                    isError: today.hasError,
+                    actionLabel: today.hasError ? s.tryAgain : null,
+                    onAction: today.hasError
+                        ? () => ref.invalidate(
+                            todaysPlaylistSongsProvider(playlist.id),
+                          )
+                        : null,
+                  ),
           ),
       ],
     );

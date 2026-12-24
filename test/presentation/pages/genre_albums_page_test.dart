@@ -2,7 +2,6 @@ import 'package:faker_dart/faker_dart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:jplayer/src/presentation/design/genre_art.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/genre_albums_provider.dart';
@@ -14,7 +13,7 @@ import '../../app_wrapper.dart';
 import '../../provider_container.dart';
 
 class MockGenreAlbumsNotifier
-    extends AutoDisposeFamilyAsyncNotifier<ItemsPage, String>
+    extends AutoDisposeFamilyAsyncNotifier<List<LibraryItem>, String>
     with Mock
     implements GenreAlbumsNotifier {}
 
@@ -32,16 +31,14 @@ void main() {
     name: faker.lorem.word(),
     kind: ItemKind.genre,
   );
-  final mockAlbums = ItemsPage(
-    items: List.generate(
-      5,
-      (_) => LibraryItem(
-        id: faker.datatype.uuid(),
-        name: faker.lorem.sentence(),
-        kind: ItemKind.album,
-        productionYear: faker.date.past(DateTime.now()).year,
-        albumArtist: faker.name.fullName(),
-      ),
+  final mockAlbums = List.generate(
+    5,
+    (_) => LibraryItem(
+      id: faker.datatype.uuid(),
+      name: faker.lorem.sentence(),
+      kind: ItemKind.album,
+      productionYear: faker.date.past(DateTime.now()).year,
+      albumArtist: faker.name.fullName(),
     ),
   );
 
@@ -58,7 +55,6 @@ void main() {
   setUp(() {
     mockGenreAlbumsNotifier = MockGenreAlbumsNotifier();
     mockUser = MockUser();
-    when(() => mockGenreAlbumsNotifier.loadMore()).thenAnswer((_) async {});
     when(
       () => mockGenreAlbumsNotifier.build(mockGenre.id),
     ).thenAnswer((_) async => mockAlbums);
@@ -71,8 +67,7 @@ void main() {
       (widgetTester) async {
         await widgetTester.pumpWidget(getWidgetUT(genre: mockGenre));
         await widgetTester.pump(Duration.zero);
-        expect(find.text(mockGenre.name), findsNWidgets(2));
-        expect(find.byType(GenreArt), findsOneWidget);
+        expect(find.text(mockGenre.name), findsOneWidget);
       },
     );
 
@@ -81,7 +76,7 @@ void main() {
       (widgetTester) async {
         await widgetTester.pumpWidget(getWidgetUT(genre: mockGenre));
         await widgetTester.pump(Duration.zero);
-        final albumUT = mockAlbums.items.first;
+        final albumUT = mockAlbums.first;
         final albumFinder = find.byType(AlbumView);
         expect(albumFinder, findsWidgets);
         expect(

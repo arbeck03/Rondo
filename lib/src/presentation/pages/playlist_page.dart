@@ -1,13 +1,14 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/resources/j_player_icons.dart';
+import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/core/smart_playlists/smart_rules.dart';
 import 'package:jplayer/src/data/backend/playlist_songs_batch.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/services/image_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
@@ -18,11 +19,15 @@ import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
-import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/length_label.dart';
+import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
-import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_bar.dart';
-import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
+import 'package:jplayer/src/presentation/widgets/playlist_editor.dart';
+import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_status.dart';
+import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_rules_sentence.dart';
+import 'package:jplayer/src/presentation/widgets/song_list_page.dart';
+import 'package:jplayer/src/presentation/widgets/song_order.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -37,10 +42,7 @@ class PlaylistPage extends ConsumerStatefulWidget {
 }
 
 class _PlaylistPageState extends ConsumerState<PlaylistPage> {
-  final _scrollController = ScrollController();
-  final _titleOpacity = ValueNotifier<double>(0);
   late ValueNotifier<String?> _playingSongId;
-  final _titleKey = GlobalKey(debugLabel: 'title');
   List<LibraryItem> songs = [];
   bool _songsLoaded = false;
   bool _songsLoading = false;
@@ -51,28 +53,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
 
   late final ImageService _imageService;
 
-  late ThemeData _theme;
   late DeviceType _device;
-
-  void _onScroll() {
-    final titleContext = _titleKey.currentContext;
-
-    if (titleContext?.mounted ?? false) {
-      final scrollPosition = _scrollController.position;
-      final scrollableContext = scrollPosition.context.notificationContext!;
-      final scrollableRenderBox =
-          scrollableContext.findRenderObject()! as RenderBox;
-      final titleRenderBox = titleContext!.findRenderObject()! as RenderBox;
-      final titlePosition = titleRenderBox.localToGlobal(
-        Offset.zero,
-        ancestor: scrollableRenderBox,
-      );
-      final titleHeight = titleContext.size!.height;
-      final visibleFraction = (titlePosition.dy + titleHeight) / titleHeight;
-
-      _titleOpacity.value = 1 - min(max(visibleFraction, 0), 1);
-    }
-  }
 
   @override
   void initState() {
@@ -91,7 +72,6 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         widget.playlist,
       );
     });
-    _scrollController.addListener(_onScroll);
     if (_smart) {
       ref.listenManual<DateTime?>(
         smartPlaylistProvider(
@@ -206,9 +186,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       if (!mounted) return;
       if (force) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Couldn't refresh. Showing the last result."),
-          ),
+          SnackBar(content: Text(S.of(context).couldNotCheckRules)),
         );
       }
       if (songs.isEmpty) await _getDownloadedSongs();
@@ -251,7 +229,6 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _theme = Theme.of(context);
     _device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
   }
 
@@ -266,213 +243,217 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   PlaylistSongOrder get _order =>
       ref.watch(playlistSongOrderProvider(widget.playlist.id));
 
+  /// "42 songs, 2 h 51" and "Made by you in 2023", as far as they are known.
+  List<String> _lines(S s) {
+    final count = _songCount;
+    final length = lengthLabel(s, _duration);
+    final owner = widget.playlist.owner;
+    final year = widget.playlist.dateAdded?.year;
+    final mine =
+        owner != null && owner == ref.watch(currentUserProvider)?.userId;
+    return [
+      if (_songsLoaded || count > 0) [s.songCount(count), ?length].join(', '),
+      if (mine)
+        year == null ? s.madeByYou : s.madeByYouIn('$year')
+      else if (owner != null && owner.isNotEmpty)
+        year == null ? s.madeBy(owner) : s.madeByIn(owner, '$year'),
+    ];
+  }
+
+  bool get _canEdit =>
+      !_smart &&
+      !widget.playlist.readOnly &&
+      _songsLoaded &&
+      !_songsLoading &&
+      songs.isNotEmpty &&
+      !ref.watch(isOfflineProvider);
+
+  Future<void> _onEdit() async {
+    final changed = await showPlaylistEditor(context, widget.playlist, songs);
+    if (changed && mounted) unawaited(_getSongs());
+  }
+
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
+    final smart = _smart
+        ? ref.watch(smartPlaylistProvider(widget.playlist.id))
+        : null;
     final ordered = _order.apply(songs);
     final shown = filterSongsByQuery(
       ordered,
       ref.watch(playlistSearchQueryProvider(widget.playlist.id)),
     );
-    if (TabletLayout.of(context)) return _tabletLayout(ordered, shown);
-    return FloatingPageLayout(
-      controller: _scrollController,
-      titleFade: _titleOpacity,
-      trailing: HoverPlayButton(
-        isLoading: ref.watch(setPlaybackProvider) == widget.playlist.id,
-        onPressed: _onPlayPlaylistPressed,
+    final order = playlistSongListOrder(context, ref, widget.playlist.id);
+    return SongListPage(
+      name: _name,
+      covers: smart == null ? [albumCover] : const [],
+      onCoverTap: _editCover,
+      lines: _lines(s),
+      intro: smart == null ? null : SmartRulesSentence(rules: smart.rules),
+      onPlay: songs.isEmpty ? null : _onPlayPlaylistPressed,
+      onShuffle: songs.isEmpty ? null : _onShuffle,
+      isPlayLoading: ref.watch(setPlaybackProvider) == widget.playlist.id,
+      saved: CollectionDownloadButton(
+        item: widget.playlist,
+        songs: () async => songs,
+        songsKey: songs,
+        canDownload: smart?.downloadable ?? true,
       ),
-      previousPageTitle: 'Playlists',
-      edgePadding: _device.isMobile ? 20 : 30,
-      title: Text(
-        _name,
-        overflow: TextOverflow.clip,
-        style: TextStyle(
-          fontSize: _device.isMobile ? 14 : 20,
-          color: _theme.colorScheme.onSurface,
-        ),
-      ),
-      slivers: [
-        SliverPadding(
-          padding: EdgeInsets.symmetric(
-            horizontal: _device.isMobile ? 20 : 30,
-          ),
-          sliver: SliverPersistentHeader(
-            pinned: true,
-            delegate: _FadeOutImageDelegate(
-              image: albumCover,
-              isMobile: _device.isMobile,
-              onTap: _editCover,
-            ),
-          ),
-        ),
-        SliverPadding(
-          padding: EdgeInsets.only(
-            left: _device.isMobile ? 20 : 30,
-            top: _device.isMobile ? 15 : 35,
-            right: _device.isMobile ? 20 : 30,
-            bottom: _device.isMobile ? 0 : 18,
-          ),
-          sliver: SliverToBoxAdapter(
-            child: _albumPanelMobile(),
-          ),
-        ),
-        SliverPadding(
-          padding: EdgeInsets.fromLTRB(
-            _device.isMobile ? 20 : 30,
-            _device.isMobile ? 12 : 4,
-            _device.isMobile ? 20 : 30,
-            8,
-          ),
-          sliver: SliverToBoxAdapter(child: _controls()),
-        ),
-        ..._songSlivers(ordered, shown),
-      ],
-    );
-  }
-
-  /// The smart playlist bar, the loading and empty states, and the songs.
-  List<Widget> _songSlivers(
-    List<LibraryItem> ordered,
-    List<LibraryItem> shown,
-  ) => [
-    if (_smart)
-      SliverPadding(
-        padding: EdgeInsets.fromLTRB(
-          _device.isMobile ? 20 : 30,
-          0,
-          _device.isMobile ? 20 : 30,
-          8,
-        ),
-        sliver: SliverToBoxAdapter(
-          child: SmartPlaylistBar(
+      belowButtons: [
+        ResumeSetButton(item: widget.playlist),
+        if (smart != null)
+          SmartPlaylistStatus(
             playlistId: widget.playlist.id,
             snapshot: _snapshot,
             refreshing: _refreshing,
             onRefresh: () => unawaited(_getSmartSongs(force: true)),
           ),
-        ),
-      ),
-    if (_songsLoading && songs.isEmpty)
-      SliverToBoxAdapter(
-        child: SongRowsShimmer(
-          device: _device,
-          count: 8,
-          edgePadding: _device.isMobile ? 20 : 30,
-        ),
-      ),
-    if (_songsLoaded && songs.isEmpty)
-      const SliverFillRemaining(
-        hasScrollBody: false,
-        child: StateMessage(
-          icon: RondoIcons.playlist,
-          title: 'No songs yet',
-          message: 'Add songs from an album or the song menu.',
-        ),
-      ),
-    if (songs.isNotEmpty && shown.isEmpty)
-      const SliverFillRemaining(
-        hasScrollBody: false,
-        child: StateMessage(
-          icon: RondoIcons.search,
-          title: 'No songs match',
-          message: 'Try another word.',
-        ),
-      ),
-    SliverFixedExtentList.builder(
-      itemExtent: SongRowView.numberedHeight,
-      itemBuilder: (context, index) => ValueListenableBuilder(
-        valueListenable: _playingSongId,
-        builder: (context, songId, other) {
-          final song = shown[index];
-          return SongRowView(
-            song: song,
-            isPlaying: song.id == songId,
-            onTap: (song) => ref
-                .read(playbackProvider.notifier)
-                .play(
-                  song,
-                  ordered,
-                  widget.playlist,
-                  sourceId: widget.playlist.id,
-                ),
-            position: index + 1,
-            showCover: true,
-            showAlbum: true,
-            edgePadding: _device.isMobile ? 20 : 30,
-            onLikePressed: _onSongLikePressed,
-            onRatingChanged: _onSongRated,
-            optionsBuilder: (context) => [
-              if (!widget.playlist.readOnly)
-                ContextMenuAction(
-                  entry: ContextMenuEntry.removeFromPlaylist,
-                  icon: const Icon(Icons.playlist_remove),
-                  label: const Text('Remove from playlist'),
-                  run: () => _onRemoveFromPlaylist(song),
-                ),
-              ...contextMenuActions(
-                context,
-                ref,
-                song,
-                scope: ContextMenuScope.playlistPage,
-                onLike: _onSongLikePressed,
-              ),
-            ],
-          );
-        },
-      ),
-      itemCount: shown.length,
-    ),
-  ];
+      ],
+      order: order,
+      onSearchChanged: (query) =>
+          ref
+                  .read(
+                    playlistSearchQueryProvider(widget.playlist.id).notifier,
+                  )
+                  .state =
+              query,
+      actions: [
+        if (smart != null)
+          RondoIconButton(
+            icon: RondoIcons.sliders,
+            label: s.changeRules,
+            onPressed: () =>
+                unawaited(editSmartPlaylist(context, ref, widget.playlist.id)),
+          )
+        else if (_canEdit)
+          RondoIconButton(
+            icon: RondoIcons.edit,
+            label: s.editThisPlaylist,
+            onPressed: () => unawaited(_onEdit()),
+          ),
+        _optionsButton(s, order),
+      ],
+      slivers: _songSlivers(ordered, shown, smart),
+    );
+  }
 
-  /// Tablet landscape (`design/tablet/Playlist.dc.html`): the cover, title
-  /// and controls on the left, the songs on the right.
-  Widget _tabletLayout(List<LibraryItem> ordered, List<LibraryItem> shown) {
-    final p = AppPalette.from(context);
-    final top = MediaQuery.paddingOf(context).top;
-    return Scaffold(
-      backgroundColor: p.background,
-      body: TabletTwoPane(
-        side: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(24, 24 + top, 40, 32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TabletPaneTopBar(onBack: () => Navigator.of(context).maybePop()),
-              const SizedBox(height: 4),
-              Padding(
-                padding: const EdgeInsets.only(left: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    LayoutBuilder(
-                      builder: (context, constraints) => GestureDetector(
-                        onTap: _editCover,
-                        child: CoverArt(
-                          size: constraints.maxWidth.clamp(0, 300),
-                          image: albumCover,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 26),
-                    _albumPanelMobile(),
-                    const SizedBox(height: 16),
-                    _controls(),
-                  ],
-                ),
-              ),
-            ],
+  /// The loading and empty states, and the songs.
+  List<Widget> _songSlivers(
+    List<LibraryItem> ordered,
+    List<LibraryItem> shown,
+    SmartPlaylist? smart,
+  ) {
+    final s = S.of(context);
+    final byDate = smart?.rules.sort.field == SmartSortField.dateAdded;
+    return [
+      if (_songsLoading && songs.isEmpty)
+        SliverToBoxAdapter(
+          child: SongRowsShimmer(device: _device, count: 8, edgePadding: 20),
+        ),
+      if (_songsLoaded && songs.isEmpty)
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: StateMessage(
+            icon: RondoIcons.playlist,
+            title: s.noSongsYetTitle,
+            message: _smart ? s.noRulesMatch : s.noSongsYetNote,
           ),
         ),
-        content: CustomScrollView(
-          controller: _scrollController,
-          slivers: [
-            SliverToBoxAdapter(child: SizedBox(height: 24 + top)),
-            ..._songSlivers(ordered, shown),
-            const SliverBarInset(),
+      if (songs.isNotEmpty && shown.isEmpty)
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: StateMessage(
+            icon: RondoIcons.search,
+            title: s.noSongsMatchTitle,
+            message: s.tryAnotherWord,
+          ),
+        ),
+      SliverList.builder(
+        itemBuilder: (context, index) => ValueListenableBuilder(
+          valueListenable: _playingSongId,
+          builder: (context, songId, other) {
+            final song = shown[index];
+            final added = song.dateAdded;
+            return SongRowView(
+              song: song,
+              isPlaying: song.id == songId,
+              onTap: (song) => ref
+                  .read(playbackProvider.notifier)
+                  .play(
+                    song,
+                    ordered,
+                    widget.playlist,
+                    sourceId: widget.playlist.id,
+                  ),
+              showCover: true,
+              subtitleOverride: byDate && added != null
+                  ? s.artistAdded(song.artistLabel, '${added.year}')
+                  : null,
+              edgePadding: 20,
+              onLikePressed: _onSongLikePressed,
+              onRatingChanged: _onSongRated,
+              optionsBuilder: (context) => [
+                if (!widget.playlist.readOnly)
+                  ContextMenuAction(
+                    entry: ContextMenuEntry.removeFromPlaylist,
+                    icon: const Icon(Icons.playlist_remove),
+                    label: Text(s.removeFromPlaylist),
+                    run: () => _onRemoveFromPlaylist(song),
+                  ),
+                ...contextMenuActions(
+                  context,
+                  ref,
+                  song,
+                  scope: ContextMenuScope.playlistPage,
+                  onLike: _onSongLikePressed,
+                ),
+              ],
+            );
+          },
+        ),
+        itemCount: shown.length,
+      ),
+    ];
+  }
+
+  /// The playlist's own menu: order, pin, cover, download, delete…
+  Widget _optionsButton(S s, SongListOrder order) => Builder(
+    builder: (context) => MoreButton(
+      itemName: _name,
+      onTap: () => unawaited(
+        showContextMenuSheet(
+          context,
+          actions: [
+            ContextMenuAction(
+              entry: ContextMenuEntry.order,
+              icon: const Icon(Icons.sort),
+              label: Text(s.orderSongs),
+              run: () async => order.onTap(),
+            ),
+            ...contextMenuActions(
+              context,
+              ref,
+              widget.playlist,
+              scope: ContextMenuScope.playlistPage,
+              onDeleted: () {
+                if (mounted) Navigator.of(this.context).maybePop();
+              },
+            ),
           ],
         ),
       ),
-    );
+    ),
+  );
+
+  void _onShuffle() {
+    final playback = ref.read(setPlaybackProvider.notifier);
+    playback
+        .shufflePlay(
+          widget.playlist,
+          () => playback.playlistSongs(widget.playlist.id),
+        )
+        .ignore();
   }
 
   Future<void> _onSongLikePressed(LibraryItem song) async {
@@ -492,7 +473,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     final entryId = song.playlistItemId;
     if (entryId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Uff! Something went wrong...')),
+        SnackBar(content: Text(S.of(context).somethingWentWrong)),
       );
       return;
     }
@@ -503,7 +484,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     unawaited(_getSongs());
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Successfully removed item from playlist')),
+      SnackBar(content: Text(S.of(context).takenOut)),
     );
   }
 
@@ -511,113 +492,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   void dispose() {
     super.dispose();
     unawaited(_songsSubscription?.cancel());
-    _scrollController.dispose();
-    _titleOpacity.dispose();
     _playingSongId.dispose();
-  }
-
-  Widget _albumPanelMobile() => IconTheme.merge(
-    data: IconThemeData(size: _device.isMobile ? 24 : 28),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Row(
-          children: [
-            Flexible(
-              child: Text(
-                _name,
-                key: _titleKey,
-                style: RondoText.screenTitle.copyWith(
-                  fontSize: _device.isMobile ? 24 : 32,
-                  color: AppPalette.from(context).text,
-                  height: 1.2,
-                ),
-              ),
-            ),
-          ],
-        ),
-        Text(widget.playlist.albumArtist ?? ''),
-        Row(
-          children: [
-            _albumDetails(
-              duration: _duration,
-              soundsCount: _songCount,
-              albumArtist: songs.isNotEmpty ? songs.first.albumArtist : '',
-              year: widget.playlist.productionYear,
-              divider: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Offstage(
-                  offstage: _device.isMobile,
-                  child: const Icon(Icons.circle, size: 4),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-    ),
-  );
-
-  Widget _controls() => PlaylistControls(
-    onPlay: _onPlayPlaylistPressed,
-    onShuffle: () {
-      final playback = ref.read(setPlaybackProvider.notifier);
-      playback
-          .shufflePlay(
-            widget.playlist,
-            () => playback.playlistSongs(widget.playlist.id),
-          )
-          .ignore();
-    },
-    isPlayLoading: ref.watch(setPlaybackProvider) == widget.playlist.id,
-    resume: ResumeSetButton(item: widget.playlist),
-    download: _downloadAlbumButton(),
-    sort: PlaylistSortButton(
-      order: _order,
-      onChanged: (next) =>
-          ref
-                  .read(playlistSongOrderProvider(widget.playlist.id).notifier)
-                  .state =
-              next,
-    ),
-    more: _optionsButton(),
-    onSearchChanged: (query) =>
-        ref
-                .read(playlistSearchQueryProvider(widget.playlist.id).notifier)
-                .state =
-            query,
-  );
-
-  /// The playlist's own menu: pin, cover, download, delete…
-  Widget? _optionsButton() {
-    if (!hasContextMenu(widget.playlist, ContextMenuScope.playlistPage)) {
-      return null;
-    }
-    return Builder(
-      builder: (context) => HoverIconButton(
-        icon: RondoIcon(
-          RondoIcons.more,
-          size: 22,
-          color: Theme.of(context).colorScheme.onSurface,
-        ),
-        tooltip: 'Playlist options',
-        onPressed: () => unawaited(
-          showContextMenuSheet(
-            context,
-            actions: contextMenuActions(
-              context,
-              ref,
-              widget.playlist,
-              scope: ContextMenuScope.playlistPage,
-              onDeleted: () {
-                if (mounted) Navigator.of(this.context).maybePop();
-              },
-            ),
-          ),
-        ),
-      ),
-    );
   }
 
   Future<void> _onPlayPlaylistPressed() async {
@@ -630,7 +505,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       if (result == SetPlaybackResult.empty && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Nothing to play in "${widget.playlist.name}"'),
+            content: Text(S.of(context).nothingToPlay(widget.playlist.name)),
           ),
         );
       }
@@ -638,113 +513,10 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Could not start playing "${widget.playlist.name}"'),
+            content: Text(S.of(context).couldNotPlay(widget.playlist.name)),
           ),
         );
       }
     }
   }
-
-  Widget _downloadAlbumButton() => CollectionDownloadButton(
-    item: widget.playlist,
-    songs: () async => songs,
-    songsKey: songs,
-    canDownload:
-        ref.watch(smartPlaylistProvider(widget.playlist.id))?.downloadable ??
-        true,
-  );
-
-  Widget _albumDetails({
-    required Duration duration,
-    required int soundsCount,
-    int? year,
-    String? albumArtist,
-    Widget divider = const SizedBox.shrink(),
-  }) {
-    final durationInSeconds = duration.inSeconds;
-    final hours = durationInSeconds ~/ Duration.secondsPerHour;
-    final minutes =
-        (durationInSeconds - hours * Duration.secondsPerHour) ~/
-        Duration.secondsPerMinute;
-    final seconds = durationInSeconds % Duration.secondsPerMinute;
-
-    return DefaultTextStyle.merge(
-      style: const TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        height: 1.2,
-      ),
-      child: Row(
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(right: 6),
-            child: Icon(JPlayer.clock, size: 14),
-          ),
-          Text(
-            [
-              if (hours > 0) hours.toString().padLeft(2, '0'),
-              minutes.toString().padLeft(2, '0'),
-              seconds.toString().padLeft(2, '0'),
-            ].join(':'),
-          ),
-          divider,
-          const Padding(
-            padding: EdgeInsets.only(right: 6),
-            child: Icon(JPlayer.music, size: 14),
-          ),
-          Text('$soundsCount songs'),
-          if (year != null) ...[
-            divider,
-            Text(
-              year.toString(),
-              style: const TextStyle(fontWeight: FontWeight.normal),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _FadeOutImageDelegate extends SliverPersistentHeaderDelegate {
-  const _FadeOutImageDelegate({
-    required this.image,
-    required this.isMobile,
-    required this.onTap,
-  });
-
-  final ImageProvider image;
-  final bool isMobile;
-  final VoidCallback? onTap;
-
-  @override
-  double get maxExtent => isMobile ? 182 : 299;
-
-  @override
-  double get minExtent => 0;
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    return MouseRegion(
-      cursor: onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Image(
-          image: image,
-          height: max(maxExtent - shrinkOffset, 0),
-          opacity: AlwaysStoppedAnimation(
-            max((maxExtent - shrinkOffset * 1.5) / maxExtent, 0),
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  bool shouldRebuild(covariant _FadeOutImageDelegate oldDelegate) =>
-      image != oldDelegate.image || isMobile != oldDelegate.isMobile;
 }

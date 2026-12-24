@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
@@ -10,23 +13,26 @@ import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/utils/length_label.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
-import 'package:jplayer/src/presentation/widgets/mix_page_scaffold.dart';
+import 'package:jplayer/src/presentation/widgets/song_list_page.dart';
 import 'package:jplayer/src/presentation/widgets/collection_download_button.dart';
 import 'package:jplayer/src/presentation/widgets/resume_set_button.dart';
 import 'package:jplayer/src/presentation/widgets/shimmer.dart';
 import 'package:jplayer/src/presentation/widgets/song_list_sliver.dart';
-import 'package:jplayer/src/presentation/widgets/sort_menu_button.dart';
+import 'package:jplayer/src/presentation/widgets/song_order.dart';
+import 'package:jplayer/src/presentation/widgets/sort_view_sheet.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
-const _sortOptions = <EntityFilter, String>{
-  EntityFilter.dateLiked: 'Date Liked',
-  EntityFilter.sortName: 'Name',
-  EntityFilter.dateCreated: 'Date Added',
-  EntityFilter.albumArtist: 'Album Artist',
-  EntityFilter.random: 'Random',
-};
+const _orders = [
+  EntityFilter.dateLiked,
+  EntityFilter.sortName,
+  EntityFilter.dateCreated,
+  EntityFilter.albumArtist,
+  EntityFilter.random,
+];
 
 class FavouriteSongsPage extends ConsumerStatefulWidget {
   const FavouriteSongsPage({super.key});
@@ -46,21 +52,42 @@ class _FavouriteSongsPageState extends ConsumerState<FavouriteSongsPage> {
     return chosen;
   }
 
-  void _applySort(EntityFilter field, Filter current) {
-    ref.read(likedSongsSortProvider.notifier).state = current.orderBy == field
-        ? current.copyWith(desc: !current.desc)
-        : Filter(
-            orderBy: field,
-            desc:
-                field == EntityFilter.dateCreated ||
-                field == EntityFilter.dateLiked,
-          );
-  }
+  SongListOrder _order(S s, Filter filter, MediaServerCapabilities can) =>
+      SongListOrder(
+        label: currentSortLabel(s, filter),
+        isDefault: false,
+        onTap: () => unawaited(
+          showOrderSheet<EntityFilter>(
+            context,
+            title: s.orderSongs,
+            choices: [
+              for (final order in _orders)
+                if (order != EntityFilter.dateLiked || can.likedTimestamp)
+                  (
+                    value: order,
+                    label: sortLabel(s, order),
+                    reversible: order != EntityFilter.random,
+                  ),
+            ],
+            selected: filter.orderBy,
+            descending: filter.desc,
+            descendingByDefault: (order) =>
+                order == EntityFilter.dateCreated ||
+                order == EntityFilter.dateLiked,
+            onChanged: (order, {required descending}) =>
+                ref.read(likedSongsSortProvider.notifier).state = Filter(
+                  orderBy: order,
+                  desc: descending,
+                ),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
-    final edgePadding = device.isMobile ? 16.0 : 30.0;
+    const edgePadding = 20.0;
+    final s = S.of(context);
     final capabilities = ref.watch(serverCapabilitiesProvider);
     final filter = _filterFor(capabilities);
     final isOffline = ref.watch(isOfflineProvider);
@@ -86,14 +113,23 @@ class _FavouriteSongsPageState extends ConsumerState<FavouriteSongsPage> {
         : ref.watch(favouriteSongsProvider).valueOrNull?.totalRecordCount;
     final imageService = ref.read(imageServiceProvider);
 
-    return MixPageScaffold(
-      name: UserPlaylist.likedSongs.name,
-      songs: items,
-      songCount: total,
-      coverImages: [if (liked != null) imageService.itemImage(liked)],
+    return SongListPage(
+      name: s.favouriteSongs,
+      lines: [
+        [
+          if (total ?? items.length case final count when count > 0)
+            s.songCount(count),
+          if (items.length >= (total ?? 0))
+            ?lengthLabel(
+              s,
+              items.fold(Duration.zero, (sum, song) => sum + song.duration),
+            ),
+        ].join(', '),
+      ],
+      covers: [if (liked != null) imageService.itemImage(liked)],
       isPlayLoading:
           liked != null && ref.watch(setPlaybackProvider) == liked.id,
-      resume: liked == null ? null : ResumeSetButton(item: liked),
+      belowButtons: [if (liked != null) ResumeSetButton(item: liked)],
       onPlay: () {
         if (liked == null) return;
         ref
@@ -111,51 +147,36 @@ class _FavouriteSongsPageState extends ConsumerState<FavouriteSongsPage> {
           : () => ref
                 .read(favouriteSongsListProvider(filter).notifier)
                 .loadMore(),
-      sort: isOffline
+      order: isOffline ? null : _order(s, filter, capabilities),
+      saved: liked == null
           ? null
-          : SortMenuButton<EntityFilter>(
-              options: {
-                for (final entry in _sortOptions.entries)
-                  if (entry.key != EntityFilter.dateLiked ||
-                      capabilities.likedTimestamp)
-                    entry.key: entry.value,
-              },
-              selected: filter.orderBy,
-              descending: filter.desc,
-              onSelected: (field) => _applySort(field, filter),
+          : CollectionDownloadButton(
+              item: liked,
+              songs: () => fetchAllFavouriteSongs(
+                ref.read(mediaServerClientProvider),
+                libraryId: ref.read(currentLibraryProvider).valueOrNull?.id,
+                sort: filter.orderBy.itemSort,
+                direction: sortDirectionOf(descending: filter.desc),
+              ),
             ),
-      actions: [
-        if (liked != null)
-          CollectionDownloadButton(
-            item: liked,
-            songs: () => fetchAllFavouriteSongs(
-              ref.read(mediaServerClientProvider),
-              libraryId: ref.read(currentLibraryProvider).valueOrNull?.id,
-              sort: filter.orderBy.itemSort,
-              direction: sortDirectionOf(descending: filter.desc),
-            ),
-          ),
-      ],
       slivers: [
         ...songs.when(
           data: (list) => [
             if (list.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: Center(
-                  child: Text(
-                    isOffline
-                        ? 'Liked songs are not downloaded.'
-                        : "There's no songs yet.",
-                  ),
+                child: StateMessage(
+                  icon: RondoIcons.heart,
+                  title: s.noFavouriteSongs,
+                  message: isOffline
+                      ? s.favouritesNotSaved
+                      : s.noFavouriteSongsNote,
                 ),
               )
             else
               SongListSliver(
                 songs: list,
                 set: showDownloaded ? liked : null,
-                showPosition: true,
-                showAlbum: true,
                 showCover: true,
                 edgePadding: edgePadding,
                 onItemUpdated: showDownloaded
@@ -174,10 +195,15 @@ class _FavouriteSongsPageState extends ConsumerState<FavouriteSongsPage> {
               ),
           ],
           error: (error, stackTrace) => [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Center(child: Text(error.toString())),
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: StateMessage(
+                icon: RondoIcons.warning,
+                title: s.couldNotLoadSongs,
+                isError: true,
+                actionLabel: s.tryAgain,
+                onAction: () =>
+                    ref.invalidate(favouriteSongsListProvider(filter)),
               ),
             ),
           ],

@@ -206,9 +206,7 @@ class _Fact extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 13),
         decoration: BoxDecoration(
-          border: last
-              ? null
-              : Border(bottom: BorderSide(color: p.ringTrack)),
+          border: last ? null : Border(bottom: BorderSide(color: p.ringTrack)),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,

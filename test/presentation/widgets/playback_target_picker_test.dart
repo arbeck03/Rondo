@@ -891,7 +891,6 @@ void main() {
       expect(find.byType(BottomSheet), findsOneWidget);
       expect(tester.getSize(find.byType(PlaybackTargetMenu)).width, 375);
     });
-
   });
 }
 

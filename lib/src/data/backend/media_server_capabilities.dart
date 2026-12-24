@@ -10,6 +10,8 @@ class MediaServerCapabilities {
     this.soundSearch = false,
     this.ratings = false,
     this.albumRatingSort = false,
+    this.albumCountSort = false,
+    this.quickLetterIndex = false,
     this.likedTimestamp = false,
     this.artistScopes = const {ArtistScope.albumArtists},
     this.songScanSorts = const {},
@@ -24,6 +26,12 @@ class MediaServerCapabilities {
   final bool soundSearch;
   final bool ratings;
   final bool albumRatingSort;
+
+  /// Artists and genres can be ordered by how many albums they have.
+  final bool albumCountSort;
+
+  /// Which letters are used is known without a request for each of them.
+  final bool quickLetterIndex;
   final bool likedTimestamp;
   final Set<ArtistScope> artistScopes;
   final Set<ItemSort> songScanSorts;
@@ -38,6 +46,8 @@ class MediaServerCapabilities {
     bool? soundSearch,
     bool? ratings,
     bool? albumRatingSort,
+    bool? albumCountSort,
+    bool? quickLetterIndex,
     bool? likedTimestamp,
     Set<ArtistScope>? artistScopes,
     Set<ItemSort>? songScanSorts,
@@ -51,6 +61,8 @@ class MediaServerCapabilities {
     soundSearch: soundSearch ?? this.soundSearch,
     ratings: ratings ?? this.ratings,
     albumRatingSort: albumRatingSort ?? this.albumRatingSort,
+    albumCountSort: albumCountSort ?? this.albumCountSort,
+    quickLetterIndex: quickLetterIndex ?? this.quickLetterIndex,
     likedTimestamp: likedTimestamp ?? this.likedTimestamp,
     artistScopes: artistScopes ?? this.artistScopes,
     songScanSorts: songScanSorts ?? this.songScanSorts,

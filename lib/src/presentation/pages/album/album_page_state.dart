@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/services/image_service.dart';
@@ -13,7 +13,9 @@ import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/album/album_page.dart';
 import 'package:jplayer/src/presentation/pages/album/missing_track_row.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/length_label.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/cover_row.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -26,7 +28,6 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   double get navTitleFontSize;
   double get discHeaderFontSize;
   double get sectionTitleFontSize;
-  Color? get playingRowColor => null;
 
   final GlobalKey titleKey = GlobalKey(debugLabel: 'title');
   final ScrollController scrollController = ScrollController();
@@ -60,6 +61,31 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   late DeviceType device;
 
   ImageProvider get albumCover => imageService.itemImage(album);
+
+  /// The colours of the cover behind the top of the page, when "Tint album
+  /// pages" is on.
+  Widget tinted({required Widget child}) {
+    final p = AppPalette.from(context);
+    final uri = ref.watch(settingProvider(AppSetting.albumArtTint))
+        ? imageService.itemUri(album)
+        : null;
+    final cover = uri == null
+        ? null
+        : ref.watch(artworkEdgeColorProvider(uri)).valueOrNull;
+    if (cover == null) return child;
+    final tint = AppColors.from(context).coverTint(cover);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0, 0.55],
+          colors: [Color.lerp(p.background, tint, 0.6)!, p.background],
+        ),
+      ),
+      child: child,
+    );
+  }
 
   @override
   void initState() {
@@ -112,7 +138,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   void showOfflineSnackBar() {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Not available offline')),
+      SnackBar(content: Text(S.of(context).notOffline)),
     );
   }
 
@@ -249,7 +275,6 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           .play(song, songs, album, sourceId: album.id),
       position: position,
       edgePadding: edgePadding,
-      playingColor: playingRowColor,
       onLikePressed: onSongLikePressed,
       onRatingChanged: _onSongRated,
       optionsBuilder: (context) => contextMenuActions(
@@ -343,13 +368,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       child: Row(
         children: [
           if (loading) ...[
-            SizedBox.square(
-              dimension: 14,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: p.accent,
-              ),
-            ),
+            const WaitingRing(size: 14),
             const SizedBox(width: 10),
           ],
           Expanded(
@@ -395,7 +414,9 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         if (showHeaders)
           SliverToBoxAdapter(
             child: DiscHeader(
-              title: disc != null ? 'Disc $disc' : 'Other',
+              title: disc != null
+                  ? S.of(context).discNumber(disc)
+                  : S.of(context).discOther,
               fontSize: discHeaderFontSize,
               edgePadding: edgePadding,
             ),
@@ -414,7 +435,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       if (extra.isNotEmpty) ...[
         SliverToBoxAdapter(
           child: DiscHeader(
-            title: 'Also in your library',
+            title: S.of(context).alsoInLibrary,
             fontSize: discHeaderFontSize,
             edgePadding: edgePadding,
           ),
@@ -463,11 +484,13 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
   Widget _discHeader(DiscSection section) {
     final coverArt = section.coverArt;
-    final headerColor = theme.colorScheme.onSurface.withValues(alpha: 0.8);
     return DiscHeader(
       title:
           section.title ??
-          (section.discNumber != null ? 'Disc ${section.discNumber}' : 'Other'),
+          (switch (section.discNumber) {
+            final number? => S.of(context).discNumber(number),
+            null => S.of(context).discOther,
+          }),
       fontSize: discHeaderFontSize,
       edgePadding: edgePadding,
       leading: coverArt != null && coverArt != album.images.primary
@@ -481,10 +504,10 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
               ),
             )
           : null,
-      trailing: HoverIconButton(
-        icon: const Icon(Icons.play_arrow_outlined),
-        tooltip: 'Play disc',
-        color: headerColor,
+      trailing: RondoIconButton(
+        icon: RondoIcons.playOutline,
+        label: S.of(context).playDisc,
+        size: 20,
         onPressed: () => _playDisc(section),
       ),
     );
@@ -518,16 +541,19 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     }
 
     if (!loadFailed && !ref.watch(isOfflineProvider)) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 40),
-        child: Center(child: Text('No songs in this album')),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 40),
+        child: StateMessage(
+          icon: RondoIcons.album,
+          title: S.of(context).noSongsInAlbum,
+        ),
       );
     }
 
     return OfflineNotice(
       message: ref.watch(isOfflineProvider)
-          ? "You're offline and this album isn't downloaded."
-          : 'Could not load this album.',
+          ? S.of(context).albumNotSaved
+          : S.of(context).couldNotLoadAlbum,
     );
   }
 
@@ -573,26 +599,84 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         genres.join(', '),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: style.copyWith(
-          fontSize: 13,
-          fontWeight: FontWeight.normal,
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-        ),
+        style: style,
       ),
     );
   }
 
-  Widget albumDetails() => AlbumDetailsRow(
-    duration: album.duration,
-    songCount: songs.length,
-    year: album.productionYear,
-  );
+  /// "10 songs, 42 min, 2024".
+  Widget albumDetails() {
+    final s = S.of(context);
+    final length = album.duration > Duration.zero
+        ? album.duration
+        : songs.fold(Duration.zero, (sum, song) => sum + song.duration);
+    return Text(
+      [
+        if (songs.isNotEmpty) s.songCount(songs.length),
+        ?lengthLabel(s, length),
+        if (album.productionYear case final year? when year > 0) '$year',
+      ].join(', '),
+      style: RondoText.body.copyWith(color: AppPalette.from(context).muted),
+    );
+  }
 
   Widget resumeAlbumButton() => ResumeSetButton(item: album);
 
-  Widget playAlbumButton() => PlayButton(
-    isLoading: ref.watch(setPlaybackProvider) == album.id,
-    onPressed: onPlayAlbumPressed,
+  /// Play and Shuffle, with the download beside them.
+  Widget albumButtons() {
+    final s = S.of(context);
+    final busy = ref.watch(setPlaybackProvider) == album.id;
+    return Row(
+      spacing: 10,
+      children: [
+        Expanded(
+          child: ButtonPair(
+            first: PrimaryButton(
+              label: s.play,
+              icon: RondoIcons.play,
+              busy: busy,
+              onPressed: () => unawaited(onPlayAlbumPressed()),
+            ),
+            second: SecondaryButton(
+              label: s.shuffle,
+              icon: RondoIcons.shuffle,
+              expand: true,
+              onPressed: busy ? null : _shuffleAlbum,
+            ),
+          ),
+        ),
+        downloadAlbumButton(),
+      ],
+    );
+  }
+
+  void _shuffleAlbum() {
+    final playback = ref.read(setPlaybackProvider.notifier);
+    playback
+        .shufflePlay(
+          album,
+          () async => songs.isEmpty ? playback.albumSongs(album.id) : songs,
+        )
+        .ignore();
+  }
+
+  Widget albumMenuButton() => ContextMenuButton(
+    color: AppPalette.from(context).text,
+    header: ContextMenuHeader(
+      title: album.name,
+      subtitle: album.albumArtist,
+      image: albumCover,
+    ),
+    actionsBuilder: (context) => [
+      ?fullAlbumAction(),
+      ?downloadMissingAction(),
+      ...contextMenuActions(
+        context,
+        ref,
+        album,
+        scope: ContextMenuScope.albumPage,
+      ),
+    ],
   );
 
   Future<void> onPlayAlbumPressed() async {
@@ -602,31 +686,27 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           .playAlbum(album);
       if (result == SetPlaybackResult.empty && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Nothing to play in "${album.name}"')),
+          SnackBar(content: Text(S.of(context).nothingToPlayIn(album.name))),
         );
       }
     } on Object catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not start playing "${album.name}"')),
+          SnackBar(content: Text(S.of(context).couldNotPlay(album.name))),
         );
       }
     }
   }
 
-  Widget likeAlbumButton() => IconButton(
-    onPressed: onLikeAlbumPressed,
-    tooltip: isFavorite ? 'Remove from favourites' : 'Add to favourites',
-    constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-    padding: EdgeInsets.zero,
-    icon: RondoIcon(
-      isFavorite ? RondoIcons.heartFilled : RondoIcons.heart,
-      size: 22,
-      color: isFavorite
-          ? AppPalette.from(context).accent
-          : AppPalette.from(context).text,
-    ),
-  );
+  Widget likeAlbumButton() {
+    final s = S.of(context);
+    return RondoIconButton(
+      icon: isFavorite ? RondoIcons.heartFilled : RondoIcons.heart,
+      label: isFavorite ? s.removeFromFavourites : s.addToFavourites,
+      color: isFavorite ? AppPalette.from(context).favourite : null,
+      onPressed: () => unawaited(onLikeAlbumPressed()),
+    );
+  }
 
   Widget albumRatingStars({
     required double size,
@@ -641,8 +721,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         rating: albumRating,
         size: size,
         spacing: spacing,
-        color: theme.colorScheme.primary,
-        emptyColor: theme.colorScheme.onSurface.withValues(alpha: 0.35),
+        emptyColor: AppPalette.from(context).track,
         onChanged: isOffline ? null : _onRateAlbum,
       ),
     );
@@ -708,15 +787,9 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     if (text == null || text.isEmpty) return const [];
     return [
       SliverToBoxAdapter(
-        child: SectionHeading(
-          label: 'About',
-          fontSize: sectionTitleFontSize,
-          padding: EdgeInsets.only(
-            left: edgePadding,
-            right: edgePadding,
-            top: 24,
-            bottom: 12,
-          ),
+        child: SectionHeader(
+          S.of(context).aboutArtist,
+          horizontalPadding: edgePadding,
         ),
       ),
       SliverToBoxAdapter(
@@ -729,11 +802,8 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   }
 
   Widget _descriptionText(String text) {
-    final style = TextStyle(
-      fontSize: 14,
-      height: 1.4,
-      color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
-    );
+    final p = AppPalette.from(context);
+    final style = RondoText.body.copyWith(height: 1.5, color: p.muted);
     const collapsedLines = 4;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -761,23 +831,14 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
               ),
             ),
             if (overflows)
-              MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => setState(
-                    () => descriptionExpanded = !descriptionExpanded,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Text(
-                      descriptionExpanded ? 'Show less' : 'Read more',
-                      style: style.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
+              TextAction(
+                label: descriptionExpanded
+                    ? S.of(context).readLess
+                    : S.of(context).readMore,
+                color: p.text,
+                padding: 0,
+                onPressed: () => setState(
+                  () => descriptionExpanded = !descriptionExpanded,
                 ),
               ),
           ],
@@ -792,7 +853,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final albums = ref.watch(moreFromArtistProvider(key)).valueOrNull;
     if (albums == null || albums.isEmpty) return const [];
     return _albumRowSlivers(
-      title: 'More from ${album.albumArtists.first.name}',
+      title: S.of(context).moreFrom(album.albumArtists.first.name),
       albums: albums,
       onLike: _onMoreFromArtistLikePressed,
     );
@@ -802,7 +863,7 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final albums = ref.watch(similarAlbumsProvider(album.id)).valueOrNull;
     if (albums == null || albums.isEmpty) return const [];
     return _albumRowSlivers(
-      title: 'You may also like',
+      title: S.of(context).youMayLike,
       albums: albums,
       onLike: _onSuggestedAlbumLikePressed,
     );
@@ -812,65 +873,11 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     required String title,
     required List<LibraryItem> albums,
     required Future<void> Function(LibraryItem) onLike,
-  }) {
-    final cardWidth = AlbumCardMetrics.width(device);
-    final cardHeight = AlbumCardMetrics.height(cardWidth);
-
-    return [
-      SliverToBoxAdapter(
-        child: SectionHeading(
-          label: title,
-          fontSize: sectionTitleFontSize,
-          padding: EdgeInsets.only(
-            left: edgePadding,
-            right: edgePadding,
-            top: 24,
-            bottom: 12,
-          ),
-        ),
-      ),
-      SliverToBoxAdapter(
-        child: SizedBox(
-          height: cardHeight,
-          child: HorizontalScrollRegion(
-            controlsHeight: cardWidth,
-            controlsInset: edgePadding / 2,
-            builder: (context, controller) => ListView.separated(
-              controller: controller,
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.only(
-                left: edgePadding,
-                right: edgePadding,
-                bottom: 16,
-              ),
-              itemBuilder: (context, index) => SizedBox(
-                width: cardWidth,
-                child: AlbumView(
-                  album: albums[index],
-                  optionsBuilder: (context) => contextMenuActions(
-                    context,
-                    ref,
-                    albums[index],
-                    scope: ContextMenuScope.browse,
-                    onLike: onLike,
-                  ),
-                  onTap: (album) => context.pushNamed(
-                    branchAwareName(context, Routes.album),
-                    extra: {'album': album},
-                  ),
-                  onPlayPressed: (album) =>
-                      ref.read(setPlaybackProvider.notifier).playAlbum(album),
-                ),
-              ),
-              separatorBuilder: (context, index) =>
-                  SizedBox(width: AlbumCardMetrics.crossAxisSpacing(device)),
-              itemCount: albums.length,
-            ),
-          ),
-        ),
-      ),
-    ];
-  }
+  }) => [
+    SliverToBoxAdapter(
+      child: CoverRow(title: title, items: albums, onLike: onLike),
+    ),
+  ];
 
   Future<void> _onSuggestedAlbumLikePressed(LibraryItem album) async {
     await toggleFavourite(ref, album);

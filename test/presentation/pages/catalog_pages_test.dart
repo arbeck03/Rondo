@@ -152,7 +152,6 @@ void main() {
         }
         if (name == 'artist') {
           // The phone layout of a library artist's page.
-          expect(find.text('ARTIST'), findsOneWidget);
           expect(
             find.text('3 releases · 214K fans · Not in your library'),
             findsOneWidget,

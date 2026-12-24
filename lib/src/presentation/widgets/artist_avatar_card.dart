@@ -17,7 +17,7 @@ class ArtistAvatarCard extends StatelessWidget {
     super.key,
   });
 
-  static const nameFontSize = 15.0;
+  static const nameFontSize = 14.0;
   static const subtitleFontSize = 12.0;
   static const textBlockHeight = 52.0;
 
@@ -114,7 +114,7 @@ class ArtistAvatarCard extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: nameFontSize,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               if (subtitle != null)

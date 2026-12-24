@@ -5,31 +5,31 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
-import 'package:jplayer/src/data/providers/download_database_provider.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
-import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
 import 'package:jplayer/src/domain/providers/fanart_provider.dart';
-import 'package:jplayer/src/domain/providers/pins_provider.dart';
+import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/pages/artist/artist_discography_page.dart';
 import 'package:jplayer/src/presentation/pages/artist/artist_header.dart';
 import 'package:jplayer/src/presentation/pages/artist/artist_parts.dart';
 import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/utils/when_label.dart';
+import 'package:jplayer/src/presentation/widgets/cover_row.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
-/// `Artist · info and albums`: a photo hero, the action row, what the artist
-/// is about, the latest release, popular tracks from Deezer, the releases by
-/// kind, and artists their fans like.
+/// An artist of the library (board `Artist`): a photo with the name over it,
+/// Play the lot and Mix, the albums you own, the songs you play most, then
+/// what is new, popular tracks, about, and similar artists.
 class MobileArtistPage extends ConsumerStatefulWidget {
   const MobileArtistPage({required this.artist, super.key});
 
@@ -43,7 +43,6 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
   final _scroll = ScrollController();
   late LibraryItem _artist = widget.artist;
   var _showFullBio = false;
-  var _downloading = false;
 
   /// Albums liked or unliked here, ahead of the next reload.
   final _albumEdits = <String, LibraryItem>{};
@@ -90,23 +89,14 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
     () => ref.read(setPlaybackProvider.notifier).playArtist(widget.artist),
   );
 
-  Future<void> _shuffle() {
-    final notifier = ref.read(setPlaybackProvider.notifier);
-    return _playSet(
-      () => notifier.shufflePlay(
-        widget.artist,
-        () => notifier.artistSongs(widget.artist.id),
-      ),
-    );
-  }
-
   Future<void> _playSet(Future<SetPlaybackResult> Function() play) async {
+    final s = S.of(context);
     try {
       if (await play() == SetPlaybackResult.empty) {
-        _say('Nothing to play by "${widget.artist.name}"');
+        _say(s.nothingToPlayIn(widget.artist.name));
       }
     } on Object {
-      _say('Could not start playing "${widget.artist.name}"');
+      _say(s.couldNotPlay(widget.artist.name));
     }
   }
 
@@ -115,82 +105,53 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
       final updated = await toggleFavourite(ref, _artist);
       if (mounted) setState(() => _artist = updated);
     } on Object {
-      _say('Could not update "${_artist.name}"');
+      if (mounted) _say(S.of(context).couldNotUpdate(_artist.name));
     }
   }
 
-  ContextMenuAction? _menuAction(ContextMenuEntry entry) => contextMenuActions(
-    context,
-    ref,
-    _artist,
-    scope: ContextMenuScope.browse,
-  ).firstWhereOrNull((action) => action.entry == entry);
+  List<ContextMenuAction> _menuActions(BuildContext context) =>
+      contextMenuActions(
+        context,
+        ref,
+        _artist.copyWith(albumCount: _albums.length),
+        scope: ContextMenuScope.browse,
+        onLike: (_) => _toggleFavourite(),
+      );
 
-  Future<void> _instantMix() async => _menuAction(
-    ContextMenuEntry.instantMix,
-  )?.run?.call();
+  List<LibraryItem> get _albums =>
+      ref.read(artistAlbumsProvider(widget.artist.id)).valueOrNull ?? const [];
 
-  /// Downloads every release of the artist that isn't downloaded yet.
-  Future<void> _downloadAll() async {
-    if (ref.read(isOfflineProvider)) {
-      return _say('Downloads need a connection to the server');
-    }
-    final albums = ref.read(artistAlbumsProvider(widget.artist.id)).valueOrNull;
-    if (albums == null || albums.isEmpty) return;
-    final database = ref.read(downloadDatabaseProvider);
-    final missing = [
-      for (final album in albums)
-        if (!await database.isAlbumDownloaded(album.id)) album,
+  Future<void> _instantMix() async => _menuActions(context)
+      .firstWhereOrNull((action) => action.entry == ContextMenuEntry.instantMix)
+      ?.run
+      ?.call();
+
+  List<Widget> _barActions(AppPalette p) {
+    final s = S.of(context);
+    final loved = _artist.userData.isFavorite;
+    final songs = ref.watch(artistSongsProvider(widget.artist.id)).valueOrNull;
+    return [
+      RondoIconButton(
+        icon: loved ? RondoIcons.heartFilled : RondoIcons.heart,
+        label: loved ? s.removeFromFavourites : s.addToFavourites,
+        color: loved ? p.favourite : null,
+        onPressed: () => unawaited(_toggleFavourite()),
+      ),
+      ContextMenuButton(
+        color: p.text,
+        actionsBuilder: _menuActions,
+        header: ContextMenuHeader(
+          title: _artist.name,
+          subtitle: [
+            if (_albums.isNotEmpty) s.albumCount(_albums.length),
+            if (songs != null && songs.isNotEmpty) s.songCount(songs.length),
+          ].join(', '),
+          image: ref.read(imageServiceProvider).itemImageOrNull(_artist),
+          round: true,
+        ),
+      ),
     ];
-    if (!mounted) return;
-    if (missing.isEmpty) {
-      return _say('Every release of ${widget.artist.name} is downloaded');
-    }
-    final ok = await showConfirmDialog(
-      context,
-      title: 'Download ${widget.artist.name}?',
-      message: missing.length == 1
-          ? '"${missing.single.name}" will be saved on this phone.'
-          : '${missing.length} releases will be saved on this phone.',
-      confirmLabel: 'Download',
-    );
-    if (!ok || !mounted) return;
-    setState(() => _downloading = true);
-    final client = ref.read(mediaServerClientProvider);
-    final manager = ref.read(downloadManagerProvider);
-    var failed = 0;
-    for (final album in missing) {
-      try {
-        final songs = await client.getSongs(album.id);
-        await manager.downloadAlbum(album, songs.items);
-      } on Object {
-        failed++;
-      }
-    }
-    if (!mounted) return;
-    setState(() => _downloading = false);
-    _say(
-      failed == 0
-          ? 'Downloading ${missing.length} '
-                '${missing.length == 1 ? 'release' : 'releases'}'
-          : 'Could not download $failed of ${missing.length} releases',
-    );
   }
-
-  Future<void> _openMenu() => showContextMenuSheet(
-    context,
-    actions: contextMenuActions(
-      context,
-      ref,
-      _artist,
-      scope: ContextMenuScope.browse,
-      onLike: (_) => _toggleFavourite(),
-    ),
-    header: ContextMenuHeader(
-      title: _artist.name,
-      image: ref.read(imageServiceProvider).itemImageOrNull(_artist),
-    ),
-  );
 
   void _openPopular() => unawaited(
     context.pushNamed(
@@ -199,85 +160,105 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
     ),
   );
 
-  void _openDiscography(ReleaseGroup group) => unawaited(
+  /// [filter] is a [ReleaseGroup] name or [missingFilter]; everything when
+  /// null.
+  void _openDiscography([String? filter]) => unawaited(
     context.pushNamed(
       branchAwareName(context, Routes.artistDiscography),
-      extra: {'artist': widget.artist, 'filter': group.name},
+      extra: {'artist': widget.artist, 'filter': ?filter},
     ),
   );
 
+  static const _albumsShown = 6;
+  static const _songsShown = 5;
+
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final p = AppPalette.from(context);
-    final albums = _edited(
-      ref.watch(artistAlbumsProvider(widget.artist.id)).valueOrNull ?? const [],
-    );
+    final loaded = ref.watch(artistAlbumsProvider(widget.artist.id));
+    final albums = _edited(loaded.valueOrNull ?? const []);
     final appearsOn = _edited(
       ref.watch(artistAppearsOnProvider(widget.artist.id)).valueOrNull ??
           const [],
     );
     final songs = ref.watch(artistSongsProvider(widget.artist.id)).valueOrNull;
-    final albumsLoaded = ref
-        .watch(artistAlbumsProvider(widget.artist.id))
-        .hasValue;
     final discovery = ref.watch(catalogSourcesProvider).isNotEmpty;
     final deezer = discovery
         ? ref.watch(deezerReleasesProvider(_key))
         : const AsyncValue<List<CatalogAlbum>>.data([]);
     // Until the library's releases are in, every Deezer one would look new.
-    final missing = albumsLoaded
+    final missing = loaded.hasValue
         ? releasesOutsideLibrary(deezer.valueOrNull ?? const [], albums)
         : const <CatalogAlbum>[];
-    final grouped = <ReleaseGroup, List<ArtistRelease>>{};
-    for (final group in [
-      ReleaseGroup.albums,
-      ReleaseGroup.singles,
-      ReleaseGroup.other,
-    ]) {
-      grouped[group] = mergedReleases(
-        albums.where((album) => ReleaseGroup.of(album) == group),
-        missing.where((album) => ReleaseGroup.ofCatalog(album) == group),
-      );
-    }
-    final latest = _latest(deezer, albums, albumsLoaded, songs);
+    final similar = ref.watch(similarArtistsProvider(_key));
+    final known = [
+      for (final artist in similar.valueOrNull ?? const <SimilarArtist>[])
+        ?artist.owned,
+    ];
+    final unknown = [
+      for (final artist in similar.valueOrNull ?? const <SimilarArtist>[])
+        if (artist.owned == null) artist,
+    ];
+    final newest = deezer.valueOrNull?.firstOrNull;
 
     final content = <Widget>[
-      if (latest != null) SliverToBoxAdapter(child: latest),
+      if (loaded.isLoading && albums.isEmpty)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 18),
+            child: SongRowsShimmer(
+              device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
+              count: 4,
+              edgePadding: 20,
+            ),
+          ),
+        ),
+      if (albums.isNotEmpty || missing.isNotEmpty)
+        ..._albumRows(albums, missing.length),
+      ..._mostPlayed(songs ?? const []),
+      // One that is in the library already heads the albums above.
+      if (newest != null &&
+          loaded.hasValue &&
+          libraryCopyOf(newest, albums) == null)
+        SliverToBoxAdapter(child: CatalogLatestReleaseCard(album: newest)),
       ...popularTrackSlivers(
         context,
         popular: ref.watch(artistPopularProvider(_key)),
         artist: widget.artist,
         onOpen: _openPopular,
       ),
-      for (final group in [
-        ReleaseGroup.albums,
-        ReleaseGroup.singles,
-        ReleaseGroup.other,
-      ])
-        if (grouped[group] case final list? when list.isNotEmpty)
-          ..._releaseRow(group, list, size: 150),
+      if (!TabletLayout.of(context))
+        SliverToBoxAdapter(child: _about(p, albums)),
       if (appearsOn.isNotEmpty)
-        ..._releaseRow(
-          ReleaseGroup.appearsOn,
-          [
-            for (final album in appearsOn) (owned: album, missing: null),
-          ],
-          size: 132,
-          withArtist: true,
+        SliverToBoxAdapter(
+          child: CoverRow(
+            title: s.appearsOn,
+            items: appearsOn,
+            size: 140,
+            onLike: _onAlbumLike,
+          ),
         ),
       SliverToBoxAdapter(
-        child: SimilarArtistsRow(
-          artists: ref.watch(similarArtistsProvider(_key)),
-          device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
-          horizontalPadding: 20,
-          showPlaceholder: discovery,
-          header: const ArtistSectionTitle('Fans also like'),
+        child: ArtistRow(
+          title: s.similarInLibrary,
+          artists: known,
+          size: 104,
         ),
       ),
+      if (unknown.isNotEmpty)
+        SliverToBoxAdapter(
+          child: SimilarArtistsRow(
+            artists: AsyncData(unknown),
+            device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
+            avatarSize: 104,
+            horizontalPadding: 20,
+            header: SectionHeader(s.similarElsewhere),
+          ),
+        ),
     ];
 
-    if (TabletLayout.of(context))
-      return _tabletLayout(p, albums, songs, content);
+    if (TabletLayout.of(context)) return _tabletLayout(p, albums, content);
 
     return Scaffold(
       backgroundColor: p.background,
@@ -286,9 +267,7 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
           CustomScrollView(
             controller: _scroll,
             slivers: [
-              SliverToBoxAdapter(child: _hero(albums, songs)),
-              SliverToBoxAdapter(child: _actions(p)),
-              SliverToBoxAdapter(child: _about(p, albums)),
+              SliverToBoxAdapter(child: _hero(albums)),
               ...content,
               const SliverBarInset(),
             ],
@@ -300,7 +279,7 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
             child: ArtistTopBar(
               scroll: _scroll,
               name: widget.artist.name,
-              onMenu: () => unawaited(_openMenu()),
+              actions: _barActions(p),
             ),
           ),
         ],
@@ -308,112 +287,70 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
     );
   }
 
-  /// Tablet landscape (`design/tablet/Artist.dc.html`): the picture, name,
-  /// about and actions on the left; the latest release, popular tracks and
-  /// releases on the right.
+  /// A tablet held sideways: the picture, name, buttons and about on the
+  /// left, everything else on the right.
   Widget _tabletLayout(
     AppPalette p,
     List<LibraryItem> albums,
-    List<LibraryItem>? songs,
     List<Widget> content,
   ) {
     final top = MediaQuery.paddingOf(context).top;
-    final stats = [
-      if (albums.isNotEmpty)
-        '${albums.length} ${albums.length == 1 ? 'release' : 'releases'}',
-      if (songs != null && songs.isNotEmpty)
-        '${songs.length} ${songs.length == 1 ? 'song' : 'songs'}',
-    ].join(' · ');
     return Scaffold(
       backgroundColor: p.background,
       body: TabletTwoPane(
         side: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(24, 24 + top, 28, 32),
+          padding: EdgeInsets.only(top: 12 + top, right: 20, bottom: 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TabletPaneTopBar(
-                onBack: () => Navigator.of(context).maybePop(),
-                trailing: [
-                  IconButton(
-                    tooltip: 'Artist options',
-                    onPressed: () => unawaited(_openMenu()),
-                    constraints: const BoxConstraints.tightFor(
-                      width: 48,
-                      height: 48,
-                    ),
-                    padding: EdgeInsets.zero,
-                    icon: RondoIcon(RondoIcons.more, size: 22, color: p.text),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
+              BackHeader(actions: _barActions(p)),
               Padding(
-                padding: const EdgeInsets.only(left: 16),
-                child: ClipOval(
-                  child: SizedBox.square(
-                    dimension: 220,
-                    child: Image(
-                      image: ref
-                          .read(imageServiceProvider)
-                          .itemImage(widget.artist),
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => ColoredBox(
-                        color: p.raised,
-                        child: Center(
-                          child: RondoIcon(
-                            RondoIcons.user,
-                            size: 64,
-                            color: p.muted,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Padding(
-                padding: const EdgeInsets.only(left: 16),
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      widget.artist.name,
-                      style: RondoText.screenTitle.copyWith(
-                        fontSize: 32,
-                        height: 1.2,
-                        color: p.text,
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: CoverArt(
+                        size: 220,
+                        radius: 110,
+                        image: ref
+                            .read(imageServiceProvider)
+                            .itemImage(widget.artist),
+                        placeholderIcon: Icons.person_outline,
                       ),
                     ),
-                    if (stats.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          stats,
-                          style: RondoText.body.copyWith(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: p.muted,
-                          ),
+                    const SizedBox(height: 20),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        widget.artist.name,
+                        style: RondoText.screenTitle.copyWith(
+                          height: 1.15,
+                          color: p.text,
                         ),
                       ),
+                    ),
+                    if (albums.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        S.of(context).albumsInLibrary(albums.length),
+                        style: RondoText.body.copyWith(color: p.muted),
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    _buttons(),
                   ],
                 ),
               ),
-              const SizedBox(height: 10),
-              Transform.translate(
-                offset: const Offset(-4, 0),
-                child: _about(p, albums),
-              ),
-              _actions(p, padding: const EdgeInsets.only(left: 4)),
+              _about(p, albums),
             ],
           ),
         ),
         content: CustomScrollView(
           controller: _scroll,
           slivers: [
-            SliverToBoxAdapter(child: SizedBox(height: 56 + top)),
+            SliverToBoxAdapter(child: SizedBox(height: 12 + top)),
             ...content,
             const SliverBarInset(),
           ],
@@ -442,120 +379,32 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
         images.itemUri(widget.artist);
   }
 
-  Widget _hero(List<LibraryItem> albums, List<LibraryItem>? songs) {
+  Widget _hero(List<LibraryItem> albums) {
     final uri = _heroUri;
-    final stats = [
-      if (albums.isNotEmpty)
-        '${albums.length} ${albums.length == 1 ? 'release' : 'releases'}',
-      if (songs != null && songs.isNotEmpty) ...[
-        '${songs.length} ${songs.length == 1 ? 'song' : 'songs'}',
-        totalTime(
-          songs.fold(Duration.zero, (sum, song) => sum + song.duration),
-        ),
-      ],
-    ].join(' · ');
     return ArtistHero(
       name: widget.artist.name,
       image: uri == null
           ? null
           : ref.read(imageServiceProvider).artworkImageOrNull(uri),
-      stats: stats,
+      stats: albums.isEmpty ? '' : S.of(context).albumsInLibrary(albums.length),
+      buttons: _buttons(),
     );
   }
 
-  // ---- actions -------------------------------------------------------------
-
-  Widget _actions(
-    AppPalette p, {
-    EdgeInsets padding = const EdgeInsets.fromLTRB(12, 0, 20, 0),
-  }) {
-    final favourite = _artist.userData.isFavorite;
-    final canPin =
-        ref.watch(settingProvider(AppSetting.pinsEnabled)) &&
-        PinsNotifier.canPin(_artist);
-    final pinned = ref.watch(
-      pinsProvider.select(
-        (pins) => pins.any((pin) => pin.itemId == _artist.id),
+  Widget _buttons() {
+    final s = S.of(context);
+    return ButtonPair(
+      first: PrimaryButton(
+        label: s.playTheLot,
+        icon: RondoIcons.play,
+        busy: ref.watch(setPlaybackProvider) == widget.artist.id,
+        onPressed: () => unawaited(_play()),
       ),
-    );
-    final busy = ref.watch(setPlaybackProvider) == widget.artist.id;
-    Widget icon({
-      required RondoIcons icon,
-      required String tooltip,
-      required VoidCallback? onPressed,
-      Color? color,
-    }) => IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-      padding: EdgeInsets.zero,
-      icon: RondoIcon(icon, size: 22, color: color ?? p.muted),
-    );
-    return SizedBox(
-      height: 72,
-      child: Padding(
-        padding: padding,
-        child: Row(
-          children: [
-            icon(
-              icon: favourite ? RondoIcons.heartFilled : RondoIcons.heart,
-              tooltip: favourite
-                  ? 'Remove from favourites'
-                  : 'Add to favourites',
-              color: favourite ? p.accent : null,
-              onPressed: () => unawaited(_toggleFavourite()),
-            ),
-            const SizedBox(width: 4),
-            if (canPin) ...[
-              icon(
-                icon: RondoIcons.pin,
-                tooltip: pinned ? 'Unpin from home' : 'Pin to home',
-                color: pinned ? p.accent : null,
-                onPressed: () => unawaited(
-                  ref.read(pinsProvider.notifier).toggle(_artist),
-                ),
-              ),
-              const SizedBox(width: 4),
-            ],
-            if (_downloading)
-              SizedBox.square(
-                dimension: 44,
-                child: Center(
-                  child: SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: p.muted,
-                    ),
-                  ),
-                ),
-              )
-            else
-              icon(
-                icon: RondoIcons.download,
-                tooltip: 'Download all',
-                onPressed: () => unawaited(_downloadAll()),
-              ),
-            const Spacer(),
-            RoundIconButton(
-              icon: RondoIcons.mix,
-              tooltip: 'Instant mix',
-              onPressed: () => unawaited(_instantMix()),
-            ),
-            const SizedBox(width: 6),
-            RoundIconButton(
-              icon: RondoIcons.shuffle,
-              tooltip: 'Shuffle',
-              onPressed: busy ? null : () => unawaited(_shuffle()),
-            ),
-            const SizedBox(width: 8),
-            AccentPlayButton(
-              tooltip: 'Play',
-              busy: busy,
-              onPressed: () => unawaited(_play()),
-            ),
-          ],
-        ),
+      second: SecondaryButton(
+        label: s.mix,
+        icon: RondoIcons.mix,
+        expand: true,
+        onPressed: () => unawaited(_instantMix()),
       ),
     );
   }
@@ -584,74 +433,46 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
       return const SizedBox.shrink();
     }
     final bioStyle = RondoText.body.copyWith(
-      fontSize: 14,
       height: 1.5,
-      fontWeight: FontWeight.w500,
       color: p.muted,
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 6, 20, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          SectionHeader(S.of(context).aboutArtist, horizontalPadding: 0),
+          if (bio != null && bio.isNotEmpty) _bio(p, bio, bioStyle),
           if (genres.isNotEmpty || since != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.only(top: 14),
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  for (final genre in genres) _genreChip(p, genre),
+                  for (final genre in genres) _genreChip(genre),
                   if (since != null)
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      padding: EdgeInsets.zero,
                       child: Text(
-                        'Active since $since',
+                        S.of(context).firstReleaseIn('$since'),
                         style: RondoText.label.copyWith(color: p.muted),
                       ),
                     ),
                 ],
               ),
             ),
-          if (bio != null && bio.isNotEmpty) _bio(p, bio, bioStyle),
         ],
       ),
     );
   }
 
-  Widget _genreChip(AppPalette p, String genre) => IntrinsicWidth(
-    child: _genreButton(p, genre),
-  );
-
-  Widget _genreButton(AppPalette p, String genre) => Material(
-    color: p.surface,
-    shape: StadiumBorder(side: BorderSide(color: p.raised)),
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: () => unawaited(
-        context.pushNamed(
-          branchAwareName(context, Routes.genre),
-          extra: {
-            'genre': LibraryItem(id: genre, name: genre, kind: ItemKind.genre),
-          },
-        ),
-      ),
-      child: Container(
-        height: 28,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        alignment: Alignment.center,
-        constraints: const BoxConstraints(maxWidth: 240),
-        child: Text(
-          genre,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: RondoText.label.copyWith(
-            fontWeight: FontWeight.w600,
-            color: p.text,
-          ),
-        ),
-      ),
+  Widget _genreChip(String genre) => RondoChip(
+    label: genre,
+    onTap: () => openLibraryItem(
+      context,
+      LibraryItem(id: genre, name: genre, kind: ItemKind.genre),
     ),
   );
 
@@ -685,119 +506,123 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
               onPressed: () => setState(() => _showFullBio = !_showFullBio),
               style: TextButton.styleFrom(
                 padding: EdgeInsets.zero,
-                minimumSize: const Size(44, 36),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                foregroundColor: p.accent,
+                minimumSize: const Size(48, 48),
+                foregroundColor: p.text,
                 textStyle: style.copyWith(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   fontFamily: Theme.of(
                     context,
                   ).textTheme.bodyMedium?.fontFamily,
                 ),
               ),
-              child: Text(_showFullBio ? 'Read less' : 'Read more'),
+              child: Text(
+                _showFullBio ? S.of(context).readLess : S.of(context).readMore,
+              ),
             ),
         ],
       );
     },
   );
 
-  // ---- releases ------------------------------------------------------------
+  // ---- albums --------------------------------------------------------------
 
-  /// The newest release Deezer lists, with its day; the library's newest
-  /// when Deezer can't be asked or doesn't know the artist.
-  Widget? _latest(
-    AsyncValue<List<CatalogAlbum>> deezer,
-    List<LibraryItem> albums,
-    bool albumsLoaded,
-    List<LibraryItem>? songs,
-  ) {
-    final newest = deezer.valueOrNull?.firstOrNull;
-    if (newest != null) {
-      final owned = albumsLoaded ? libraryCopyOf(newest, albums) : null;
-      if (owned == null) return CatalogLatestReleaseCard(album: newest);
-      return _ownedLatestCard(owned, songs, newest: newest);
-    }
-    if (deezer.isLoading) {
-      return const LatestReleaseFrame(child: SizedBox(height: 88));
-    }
-    final album = albums.firstOrNull;
-    if (album == null) return null;
-    return _ownedLatestCard(album, songs);
-  }
-
-  /// The latest release card of a library release; [newest] is Deezer's
-  /// record of it, which knows the day it came out.
-  Widget _ownedLatestCard(
-    LibraryItem album,
-    List<LibraryItem>? songs, {
-    CatalogAlbum? newest,
-  }) {
-    final date = newest?.releaseDate ?? album.originalReleaseDate;
-    final year = releaseYear(album);
-    final tracks = songs?.where((song) => song.albumId == album.id).toList();
-    final kind = newest != null
-        ? catalogReleaseKind(newest)
-        : switch (ReleaseGroup.of(album)) {
-            ReleaseGroup.singles =>
-              album.releaseTypes.any((t) => t.toLowerCase() == 'ep')
-                  ? 'EP'
-                  : 'Single',
-            _ => 'Album',
-          };
-    return LatestReleaseFrame(
-      onTap: () => openArtistAlbum(context, album, artist: widget.artist),
-      child: LatestReleaseRow(
-        cover: CoverArt(
-          size: 88,
-          image: releaseImage(
-            ref,
-            album,
-            ref.watch(artistReleaseCoversProvider(_key))[album.id],
+  List<Widget> _albumRows(List<LibraryItem> albums, int missing) {
+    final s = S.of(context);
+    final covers = ref.watch(artistReleaseCoversProvider(_key));
+    final playing = ref.watch(barSongProvider.select((song) => song?.albumId));
+    final shown = albums.take(_albumsShown).toList();
+    return [
+      SliverToBoxAdapter(
+        child: SectionHeader(
+          s.albums,
+          actionLabel: missing > 0 ? s.missingCount(missing) : s.seeAll,
+          onAction: () => _openDiscography(missing > 0 ? missingFilter : null),
+        ),
+      ),
+      SliverList.builder(
+        itemCount: shown.length,
+        itemBuilder: (context, index) {
+          final album = shown[index];
+          final image = releaseImage(ref, album, covers[album.id]);
+          return ListRow(
+            title: album.name,
+            subtitle: _albumLine(s, album, playing: playing == album.id),
+            leading: CoverArt(size: 64, radius: 10, image: image),
+            minHeight: 84,
+            onTap: () => openArtistAlbum(
+              context,
+              album,
+              artist: widget.artist,
+            ),
+            onLongPress: () => unawaited(
+              showLongPressContextMenuSheet(
+                context,
+                actions: contextMenuActions(
+                  context,
+                  ref,
+                  album,
+                  scope: ContextMenuScope.browse,
+                  onLike: _onAlbumLike,
+                ),
+                header: ContextMenuHeader(
+                  title: album.name,
+                  subtitle: releaseMeta(album),
+                  image: image,
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+      if (albums.length > shown.length)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: TextAction(
+                label: s.allReleases(albums.length),
+                onPressed: _openDiscography,
+              ),
+            ),
           ),
         ),
-        label: date != null
-            ? '${releaseNewness(date)} · ${releaseDay(date)}'
-            : newest != null
-            ? 'Latest'
-            : ['Latest', ?year?.toString()].join(' · '),
-        title: newest?.title ?? album.name,
-        meta: [
-          kind,
-          if (tracks != null && tracks.isNotEmpty) ...[
-            '${tracks.length} ${tracks.length == 1 ? 'song' : 'songs'}',
-            totalTime(tracks.fold(Duration.zero, (sum, s) => sum + s.duration)),
-          ],
-          if (newest != null) 'In your library',
-        ].join(' · '),
-        play: _ownedPlayButton(album),
-      ),
-    );
+    ];
   }
 
-  Widget _ownedPlayButton(LibraryItem album) => RoundIconButton(
-    icon: RondoIcons.play,
-    tooltip: 'Play ${album.name}',
-    size: 44,
-    busy: ref.watch(setPlaybackProvider) == album.id,
-    onPressed: () => unawaited(
-      _playSet(() => ref.read(setPlaybackProvider.notifier).playAlbum(album)),
-    ),
-  );
+  /// "2019, last played in May", "2025, EP, never played".
+  String _albumLine(S s, LibraryItem album, {required bool playing}) {
+    final data = album.userData;
+    return [
+      releaseMeta(album).replaceAll(' · ', ', '),
+      if (playing)
+        s.playingNowRow
+      else if (data.lastPlayed case final date?)
+        s.lastPlayedWhen(whenLabel(s, date))
+      else if (data.playCount == 0)
+        s.neverPlayedRow,
+    ].where((part) => part.isNotEmpty).join(', ');
+  }
 
-  List<Widget> _releaseRow(
-    ReleaseGroup group,
-    List<ArtistRelease> releases, {
-    required double size,
-    bool withArtist = false,
-  }) => releaseRowSlivers(
-    title: group.label,
-    onOpen: () => _openDiscography(group),
-    releases: releases,
-    size: size,
-    artist: widget.artist,
-    withArtist: withArtist,
-    onLike: _onAlbumLike,
-    covers: ref.watch(artistReleaseCoversProvider(_key)),
-  );
+  List<Widget> _mostPlayed(List<LibraryItem> songs) {
+    final played = [
+      for (final song in songs)
+        if (song.userData.playCount > 0) song,
+    ]..sort((a, b) => b.userData.playCount.compareTo(a.userData.playCount));
+    if (played.isEmpty) return const [];
+    return [
+      SliverToBoxAdapter(child: SectionHeader(S.of(context).youPlayTheseMost)),
+      SongListSliver(
+        songs: played,
+        limit: _songsShown,
+        queue: played,
+        showPosition: true,
+        showCover: false,
+        subtitleOf: (_) => '',
+        edgePadding: 20,
+        onItemUpdated: (_) =>
+            ref.invalidate(artistSongsProvider(widget.artist.id)),
+      ),
+    ];
+  }
 }

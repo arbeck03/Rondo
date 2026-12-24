@@ -13,6 +13,9 @@ abstract class PlaybackUserData with _$PlaybackUserData {
     @Default(false) bool played,
     @Default(0) int rating,
     DateTime? lastPlayed,
+
+    /// When it was marked as favourite, if the server says.
+    DateTime? likedAt,
   }) = _PlaybackUserData;
 
   factory PlaybackUserData.fromJson(Map<String, dynamic> json) =>

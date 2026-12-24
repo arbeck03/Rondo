@@ -29,7 +29,6 @@ import 'package:jplayer/src/presentation/widgets/volume_control.dart';
 import 'package:optional_features/jellybox_cloud.dart';
 import 'package:optional_features/upnp_quirks.dart';
 
-
 typedef ActiveDevice = ({String name, IconData icon});
 
 final activeDeviceProvider = Provider<ActiveDevice?>((ref) {

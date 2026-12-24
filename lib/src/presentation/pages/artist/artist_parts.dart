@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/octo/track_matcher.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -380,8 +381,7 @@ class SnapScrollPhysics extends ScrollPhysics {
   }
 }
 
-/// A section title; with [onOpen] it is a link to the whole list, marked
-/// with a chevron.
+/// A section title; with [onOpen] "See all" leads to the whole list.
 class ArtistSectionTitle extends StatelessWidget {
   const ArtistSectionTitle(this.title, {this.onOpen, super.key});
 
@@ -389,88 +389,69 @@ class ArtistSectionTitle extends StatelessWidget {
   final VoidCallback? onOpen;
 
   @override
-  Widget build(BuildContext context) {
-    final p = AppPalette.from(context);
-    final text = Text(
-      title,
-      style: RondoText.sectionTitle.copyWith(
-        fontSize: 20,
-        letterSpacing: -0.2,
-        color: p.text,
-      ),
-    );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 28, 20, 10),
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Semantics(
-          header: true,
-          link: onOpen != null,
-          child: onOpen == null
-              ? text
-              : InkWell(
-                  onTap: onOpen,
-                  borderRadius: BorderRadius.circular(8),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 44),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(child: text),
-                        const SizedBox(width: 6),
-                        RondoIcon(
-                          RondoIcons.chevronRight,
-                          size: 20,
-                          color: p.text,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SectionHeader(
+    title,
+    actionLabel: onOpen == null ? null : S.of(context).seeAll,
+    onAction: onOpen,
+  );
 }
 
-/// The top of an artist's list pages: back, the artist's name, and an
-/// optional action.
-class ArtistSubpageBar extends StatelessWidget {
-  const ArtistSubpageBar({required this.artistName, this.action, super.key});
+/// The top of an artist's list pages: back and a search button, or the
+/// search field.
+class ArtistListHeader extends StatelessWidget {
+  const ArtistListHeader({
+    required this.title,
+    required this.searching,
+    required this.controller,
+    required this.hint,
+    required this.onSearching,
+    required this.onQuery,
+    super.key,
+  });
 
-  final String artistName;
-  final Widget? action;
+  final String title;
+  final bool searching;
+  final TextEditingController controller;
+  final String hint;
+  final ValueChanged<bool> onSearching;
+  final ValueChanged<String> onQuery;
 
   @override
   Widget build(BuildContext context) {
-    final p = AppPalette.from(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(8, MediaQuery.paddingOf(context).top, 8, 0),
-      child: SizedBox(
-        height: 52,
+    if (!searching) {
+      return BackHeader(
+        actions: [
+          RondoIconButton(
+            icon: RondoIcons.search,
+            label: hint,
+            onPressed: () => onSearching(true),
+          ),
+        ],
+      );
+    }
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) onSearching(false);
+      },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 12, 20, 0),
         child: Row(
           children: [
-            IconButton(
-              tooltip: 'Back to $artistName',
-              onPressed: () => context.pop(),
-              constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-              padding: EdgeInsets.zero,
-              icon: RondoIcon(RondoIcons.back, size: 24, color: p.text),
+            RondoIconButton(
+              icon: RondoIcons.back,
+              label: S.of(context).closeSearch,
+              onPressed: () => onSearching(false),
             ),
-            const SizedBox(width: 4),
             Expanded(
-              child: Text(
-                artistName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: RondoText.body.copyWith(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: p.muted,
-                ),
+              child: RondoSearchField(
+                controller: controller,
+                hint: hint,
+                autofocus: true,
+                onChanged: onQuery,
+                onCleared: () => onQuery(''),
               ),
             ),
-            ?action,
           ],
         ),
       ),
@@ -574,7 +555,7 @@ class PopularTrackRow extends ConsumerWidget {
     required this.tracks,
     required this.index,
     this.position,
-    this.coverSize = 48,
+    this.coverSize = 46,
     this.showTime = false,
     this.horizontalPadding = 0,
     super.key,
@@ -628,13 +609,13 @@ class PopularTrackRow extends ConsumerWidget {
     final subtitle = [
       track.albumTitle,
       if (showTime && track.duration > Duration.zero) trackTime(track.duration),
-    ].where((part) => part.isNotEmpty).join(' · ');
+    ].where((part) => part.isNotEmpty).join(', ');
 
     return InkWell(
       onTap: onTap,
       onLongPress: () => unawaited(_openMenu(context, ref)),
-      child: SizedBox(
-        height: 60,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 62),
         child: Padding(
           padding: EdgeInsets.only(left: horizontalPadding),
           child: Row(
@@ -657,15 +638,9 @@ class PopularTrackRow extends ConsumerWidget {
               Stack(
                 alignment: Alignment.center,
                 children: [
-                  CoverArt(size: coverSize, image: _cover(ref)),
+                  CoverArt(size: coverSize, radius: 8, image: _cover(ref)),
                   if (lookingUp || (previewing && preview.loading))
-                    SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: p.accent,
-                      ),
-                    ),
+                    const WaitingRing(size: 18),
                 ],
               ),
               const SizedBox(width: 12),
@@ -673,22 +648,16 @@ class PopularTrackRow extends ConsumerWidget {
                 child: TitleLines(
                   title: track.title,
                   subtitle: subtitle,
-                  titleStyle: RondoText.rowTitle.copyWith(fontSize: 15),
+                  titleStyle: RondoText.rowTitle,
                   titleColor: playing ? p.accent : p.text,
                 ),
               ),
-              SizedBox(
-                width: 44,
-                height: 44,
-                child: IconButton(
-                  tooltip: 'Options for ${track.title}',
-                  onPressed: () => unawaited(_openMenu(context, ref)),
-                  padding: EdgeInsets.zero,
-                  icon: RotatedBox(
-                    quarterTurns: 1,
-                    child: RondoIcon(RondoIcons.more, size: 20, color: p.muted),
-                  ),
-                ),
+              RondoIconButton(
+                icon: RondoIcons.more,
+                label: S.of(context).optionsFor(track.title),
+                size: 22,
+                color: p.muted,
+                onPressed: () => unawaited(_openMenu(context, ref)),
               ),
             ],
           ),

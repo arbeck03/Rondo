@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
@@ -9,17 +10,23 @@ import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/artist/artist_parts.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/song_list_page.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 
 enum _ReleaseOrder {
-  newest('Newest first'),
-  oldest('Oldest first'),
-  title('Title');
+  newest,
+  oldest,
+  title;
 
-  const _ReleaseOrder(this.label);
-
-  final String label;
+  String label(S s) => switch (this) {
+    newest => s.newestReleases,
+    oldest => s.oldestReleases,
+    title => s.byTitle,
+  };
 }
+
+/// The filter that leaves what the library lacks.
+const missingFilter = 'missing';
 
 /// One cover of the discography: a library release or a catalogue one.
 typedef _Release = ArtistRelease;
@@ -41,7 +48,8 @@ class ArtistDiscographyPage extends ConsumerStatefulWidget {
   /// The artist when the library lacks them: the catalogue's releases only.
   final CatalogArtist? catalogArtist;
 
-  /// The [ReleaseGroup] name to open on; all releases when null.
+  /// The [ReleaseGroup] name to open on, or [missingFilter]; all releases
+  /// when null.
   final String? initialFilter;
 
   @override
@@ -50,13 +58,24 @@ class ArtistDiscographyPage extends ConsumerStatefulWidget {
 }
 
 class _ArtistDiscographyPageState extends ConsumerState<ArtistDiscographyPage> {
-  late ReleaseGroup? _filter = ReleaseGroup.values
-      .where((group) => group.name == widget.initialFilter)
-      .firstOrNull;
+  late String? _filter = widget.initialFilter;
+  final _search = TextEditingController();
   var _order = _ReleaseOrder.newest;
   var _searching = false;
   var _query = '';
   final _edits = <String, LibraryItem>{};
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _setSearching(bool searching) => setState(() {
+    _searching = searching;
+    _query = '';
+    _search.clear();
+  });
 
   Future<void> _onLike(LibraryItem album) async {
     final updated = await toggleFavourite(ref, album);
@@ -94,25 +113,23 @@ class _ArtistDiscographyPageState extends ConsumerState<ArtistDiscographyPage> {
     };
   }
 
-  Future<void> _pickOrder() => showContextMenuSheet(
-    context,
-    actions: [
-      for (final order in _ReleaseOrder.values)
-        ContextMenuAction(
-          entry: ContextMenuEntry.play,
-          icon: RondoIcon(
-            order == _order ? RondoIcons.check : RondoIcons.sort,
-          ),
-          label: Text(order.label),
-          active: order == _order,
-          run: () async => setState(() => _order = order),
-        ),
-    ],
-    header: const ContextMenuHeader(title: 'Sort releases'),
-  );
+  Future<void> _pickOrder() async {
+    final s = S.of(context);
+    final order = await showPickerSheet(
+      context,
+      title: s.orderReleases,
+      options: [
+        for (final order in _ReleaseOrder.values)
+          PickerOption(order, order.label(s)),
+      ],
+      selected: _order,
+    );
+    if (order != null && mounted) setState(() => _order = order);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final p = AppPalette.from(context);
     final id = widget.artist.id;
     final catalog = widget.catalogArtist;
@@ -178,13 +195,29 @@ class _ArtistDiscographyPageState extends ConsumerState<ArtistDiscographyPage> {
       ])
         ...byGroup[group]!,
     ];
-    final filters = <ReleaseGroup?>[
-      null,
-      for (final group in ReleaseGroup.values)
-        if (byGroup[group]!.isNotEmpty) group,
+    final lacking = [
+      for (final release in own)
+        if (release.missing != null) release,
     ];
-    final filter = filters.contains(_filter) ? _filter : null;
-    final shown = _arranged([...?(filter == null ? own : byGroup[filter])]);
+    final filters = <({String? key, String label})>[
+      (key: null, label: s.filterAll(own.length)),
+      // An artist outside the library lacks everything.
+      if (catalog == null && lacking.isNotEmpty)
+        (key: missingFilter, label: s.missingReleases(lacking.length)),
+      for (final group in ReleaseGroup.values)
+        if (byGroup[group]!.isNotEmpty)
+          (key: group.name, label: '${group.label} ${byGroup[group]!.length}'),
+    ];
+    final filter = filters.any((option) => option.key == _filter)
+        ? _filter
+        : null;
+    final shown = _arranged([
+      ...switch (filter) {
+        null => own,
+        missingFilter => lacking,
+        final name => byGroup[ReleaseGroup.values.byName(name)]!,
+      },
+    ]);
     final covers = catalog != null
         ? const <String, Uri>{}
         : ref.watch(
@@ -193,168 +226,135 @@ class _ArtistDiscographyPageState extends ConsumerState<ArtistDiscographyPage> {
 
     return Scaffold(
       backgroundColor: p.background,
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: ArtistSubpageBar(
-              artistName: widget.artist.name,
-              action: IconButton(
-                tooltip: _searching ? 'Close search' : 'Search in list',
-                onPressed: () => setState(() {
-                  _searching = !_searching;
-                  _query = '';
-                }),
-                icon: RondoIcon(
-                  _searching ? RondoIcons.close : RondoIcons.search,
-                  size: 22,
-                  color: p.text,
-                ),
-              ),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            ArtistListHeader(
+              title: s.discography,
+              searching: _searching,
+              controller: _search,
+              hint: s.searchReleases,
+              onSearching: _setSearching,
+              onQuery: (query) => setState(() => _query = query),
             ),
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 12, 0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Discography',
-                      style: RondoText.screenTitle.copyWith(
-                        fontSize: 28,
-                        height: 1.2,
-                        color: p.text,
+            Expanded(
+              child: CustomScrollView(
+                slivers: [
+                  if (!_searching)
+                    SliverToBoxAdapter(
+                      child: PageTitle(
+                        s.discography,
+                        subtitle: widget.artist.name,
+                        padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+                      ),
+                    ),
+                  SliverToBoxAdapter(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                      child: Row(
+                        spacing: 8,
+                        children: [
+                          for (final option in filters)
+                            RondoChip(
+                              label: option.label,
+                              selected: option.key == filter,
+                              onTap: () => setState(() => _filter = option.key),
+                            ),
+                        ],
                       ),
                     ),
                   ),
-                  TextButton(
-                    onPressed: () => unawaited(_pickOrder()),
-                    style: TextButton.styleFrom(
-                      foregroundColor: p.muted,
-                      minimumSize: const Size(44, 36),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          _order.label,
-                          style: RondoText.body.copyWith(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: p.muted,
-                          ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: OrderButton(
+                          label: _order.label(s),
+                          onTap: () => unawaited(_pickOrder()),
                         ),
-                        const SizedBox(width: 6),
-                        RondoIcon(
-                          RondoIcons.chevronDown,
-                          size: 16,
-                          color: p.muted,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
+                  if (loading && shown.isEmpty)
+                    SliverPadding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      sliver: SliverToBoxAdapter(
+                        child: SectionsShimmer(
+                          device: DeviceType.fromScreenSize(
+                            MediaQuery.sizeOf(context),
+                          ),
+                          cardRows: 2,
+                        ),
+                      ),
+                    )
+                  else if (shown.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: StateMessage(
+                        icon: RondoIcons.disc,
+                        title: s.noReleasesMatch,
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                      sliver: SliverLayoutBuilder(
+                        builder: (context, constraints) {
+                          const gap = 16.0;
+                          final size = (constraints.crossAxisExtent - gap) / 2;
+                          return SliverGrid.builder(
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  crossAxisSpacing: gap,
+                                  mainAxisSpacing: 18,
+                                  mainAxisExtent:
+                                      size +
+                                      10 +
+                                      MediaQuery.textScalerOf(
+                                        context,
+                                      ).scale(42),
+                                ),
+                            itemCount: shown.length,
+                            itemBuilder: (context, index) {
+                              final release = shown[index];
+                              if (release.missing case final album?) {
+                                return CatalogReleaseTile(
+                                  album: album,
+                                  size: size,
+                                  showSource: catalog == null,
+                                  menu: catalog != null,
+                                );
+                              }
+                              final album = release.owned!;
+                              final appears = byGroup[ReleaseGroup.appearsOn]!
+                                  .contains(
+                                    release,
+                                  );
+                              return ReleaseTile(
+                                album: album,
+                                size: size,
+                                artist: appears ? null : widget.artist,
+                                subtitle: appears
+                                    ? releaseMeta(album, withArtist: true)
+                                    : releaseMeta(album),
+                                onLike: _onLike,
+                                cover: appears ? null : covers[album.id],
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  const SliverBarInset(),
                 ],
               ),
             ),
-          ),
-          if (_searching)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                child: TextField(
-                  autofocus: true,
-                  onChanged: (value) => setState(() => _query = value),
-                  decoration: const InputDecoration(
-                    hintText: 'Find a release',
-                    isDense: true,
-                  ),
-                ),
-              ),
-            ),
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 64,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
-                itemCount: filters.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final group = filters[index];
-                  final count = group == null
-                      ? own.length
-                      : byGroup[group]!.length;
-                  return RondoChip(
-                    label: '${group?.label ?? 'All'} $count',
-                    selected: group == filter,
-                    onTap: () => setState(() => _filter = group),
-                  );
-                },
-              ),
-            ),
-          ),
-          if (loading && shown.isEmpty)
-            const SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (shown.isEmpty)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(
-                child: Text(
-                  'No releases match',
-                  style: RondoText.body.copyWith(color: p.muted),
-                ),
-              ),
-            )
-          else
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              sliver: SliverLayoutBuilder(
-                builder: (context, constraints) {
-                  const gap = 16.0;
-                  final size = (constraints.crossAxisExtent - gap) / 2;
-                  return SliverGrid.builder(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: gap,
-                      mainAxisSpacing: 18,
-                      mainAxisExtent: size + 52,
-                    ),
-                    itemCount: shown.length,
-                    itemBuilder: (context, index) {
-                      final release = shown[index];
-                      if (release.missing case final album?) {
-                        return CatalogReleaseTile(
-                          album: album,
-                          size: size,
-                          showSource: catalog == null,
-                          menu: catalog != null,
-                        );
-                      }
-                      final album = release.owned!;
-                      final appears = byGroup[ReleaseGroup.appearsOn]!.contains(
-                        release,
-                      );
-                      return ReleaseTile(
-                        album: album,
-                        size: size,
-                        artist: appears ? null : widget.artist,
-                        subtitle: appears
-                            ? releaseMeta(album, withArtist: true)
-                            : releaseMeta(album),
-                        onLike: _onLike,
-                        cover: appears ? null : covers[album.id],
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
-          const SliverBarInset(),
-        ],
+          ],
+        ),
       ),
     );
   }

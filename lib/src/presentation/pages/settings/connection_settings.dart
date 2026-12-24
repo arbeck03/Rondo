@@ -169,8 +169,7 @@ class ConnectionSettings extends ConsumerWidget {
     final confirmed = await showConfirmDialog(
       context,
       title: 'Clear the cover cache?',
-      message:
-          'Covers are fetched from your server again as you browse.',
+      message: 'Covers are fetched from your server again as you browse.',
       confirmLabel: 'Clear',
     );
     if (!confirmed || !context.mounted) return;

@@ -6,7 +6,7 @@ Read this first after losing context. The brief is `docs/v2-brief.md`; the board
 
 - [x] 1 Shared parts
 - [x] 2 Player
-- [ ] 3 Library, playlists, artist, album
+- [x] 3 Library, playlists, artist, album
 - [ ] 4 Search and music I don't own
 - [ ] 5 First run and Octo
 - [ ] 6 Settings, states, tablet, widgets
@@ -122,10 +122,38 @@ Every entry of `ContextMenuEntry` stays. Drawn rows come first, the others below
   levelling is on.
 - Phase 2: the picture tests of the playing song allow 0.02% difference,
   because its seek line follows the real clock.
+- Phase 3, Library: Navidrome can't sort songs or reverse and complete album
+  lists itself, so Rondo reads the whole list once (kept 10 minutes) and orders
+  it. The view is remembered per tab; filters last until the app closes; the
+  order can be turned around. The library switcher left the Library title (Home
+  has it), the artist scope moved into the sort sheet, the letter ruler stayed.
+  Playlists have no "last played", so they start at "Recently updated". Covers
+  don't show length or format. A song's play count takes the place of its ⋯
+  when sorted by Most played; holding it opens the menu.
+- Phase 3, Playlist: the order lives in the ⋯ menu, and a line names it only
+  when it isn't the playlist's own. A playlist that already has the song is
+  greyed out in "Add to a playlist", with "Already in here".
+- Phase 3, Rules: "Checked 3 h ago, changes every day" opens how often it
+  changes. A missing picture file falls back to the drawn cover.
+- Phase 3, Artist: own albums newest first, six of them, then "All N releases".
+  Releases I don't own moved into the discography, behind "Missing N". The size
+  of "Save all" is in the question that follows, because it has to be counted.
+- Phase 3, Genre: an "All albums" grid stays under the drawn rows. Favourites:
+  "See all" opens a grid.
+- Phase 3, own album: the heart moved into the header; Play and Shuffle are the
+  shared buttons. "Tint album pages" colours the top of the page as before.
+- Song lengths read 4:08 instead of 04:08, as on the boards.
 
 ## Left out
 
-(nothing yet)
+- NewList, "Start from a mix": there is no saved mix to start from.
+- Smart, "N left, cleared since" and "Up to 2 GB": Rondo doesn't know the first
+  and has no size limit for a playlist.
+- RuleField: Skips, Finished, Lyrics, Speed, Bitrate, On this phone, Folder.
+  They aren't in `SmartField`, and most aren't in what the server sends.
+- CoverEdit, "Use a photo": needs a new package to pick a picture.
+- Artist, "Listening since 2021": history starts with this phone.
+- Renaming a playlist on the server: the client has no call for it.
 
 ## Boards
 
@@ -157,27 +185,27 @@ Ticked when built and compared with its board.
 - [ ] `HomeNew` (new): Home on day one
 - [ ] `Mix` (new): A mix that explains itself
 - [ ] `Update` (look): New version
-- [ ] `Playlist` (look): Playlist
-- [ ] `PlaylistEdit` (look): Playlist, editing
-- [ ] `AddTo` (look): Add to a playlist
-- [ ] `NewList` (look): New playlist, which kind
-- [ ] `NewPlaylist` (look): New playlist, name
-- [ ] `Smart` (look): Playlist with rules
-- [ ] `SmartEdit` (look): Rules editor
-- [ ] `RuleField` (look): Pick a rule
-- [ ] `CoverEdit` (look): Cover maker
-- [ ] `Library` (look): Library, albums
-- [ ] `Wall` (new): Library, the wall
-- [ ] `Rows` (look): Library, compact A to Z
-- [ ] `Artists` (look): Library, artists
-- [ ] `Playlists` (look): Library, playlists
-- [ ] `Songs` (look): Library, songs
-- [ ] `Genres` (look): Library, genres
-- [ ] `Genre` (look): One genre
-- [ ] `SortView` (look): Sort and view
-- [ ] `Favourites` (look): Favourites
-- [ ] `Artist` (look): Artist
-- [ ] `ArtistMenu` (look): Artist menu
+- [x] `Playlist` (look): Playlist
+- [x] `PlaylistEdit` (look): Playlist, editing
+- [x] `AddTo` (look): Add to a playlist
+- [x] `NewList` (look): New playlist, which kind
+- [x] `NewPlaylist` (look): New playlist, name
+- [x] `Smart` (look): Playlist with rules
+- [x] `SmartEdit` (look): Rules editor
+- [x] `RuleField` (look): Pick a rule
+- [x] `CoverEdit` (look): Cover maker
+- [x] `Library` (look): Library, albums
+- [x] `Wall` (new): Library, the wall
+- [x] `Rows` (look): Library, compact A to Z
+- [x] `Artists` (look): Library, artists
+- [x] `Playlists` (look): Library, playlists
+- [x] `Songs` (look): Library, songs
+- [x] `Genres` (look): Library, genres
+- [x] `Genre` (look): One genre
+- [x] `SortView` (look): Sort and view
+- [x] `Favourites` (look): Favourites
+- [x] `Artist` (look): Artist
+- [x] `ArtistMenu` (look): Artist menu
 - [ ] `Search` (look): Search
 - [ ] `Results` (look): Search results
 - [ ] `Ask` (new): Search in plain words

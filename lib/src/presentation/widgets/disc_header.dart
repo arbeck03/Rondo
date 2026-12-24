@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 
 class DiscHeader extends StatelessWidget {
   const DiscHeader({
@@ -18,11 +19,14 @@ class DiscHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(
-      context,
-    ).colorScheme.onSurface.withValues(alpha: 0.8);
+    final color = AppPalette.from(context).text;
     return Padding(
-      padding: EdgeInsets.fromLTRB(edgePadding, 14, edgePadding, 2),
+      padding: EdgeInsets.fromLTRB(
+        edgePadding,
+        14,
+        trailing == null ? edgePadding : edgePadding - 12,
+        2,
+      ),
       child: Row(
         children: [
           if (leading case final leading?) ...[
@@ -33,11 +37,7 @@ class DiscHeader extends StatelessWidget {
             child: Text(
               title,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: fontSize,
-                fontWeight: FontWeight.w600,
-                color: color,
-              ),
+              style: RondoText.groupLabel.copyWith(color: color),
             ),
           ),
           if (trailing case final trailing?)

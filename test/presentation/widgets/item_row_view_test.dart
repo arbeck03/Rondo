@@ -8,6 +8,7 @@ import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
 
@@ -35,6 +36,11 @@ class _FakePlayback extends StateNotifier<PlaybackState>
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+final _playButton = find.byType(PlayerIconButton);
+
+Finder _icon(RondoIcons icon) =>
+    find.byWidgetPredicate((w) => w is RondoIcon && w.icon == icon);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -117,7 +123,7 @@ void main() {
 
   testWidgets('- offers play only when a handler is given', (tester) async {
     await tester.pumpWidget(wrap(const ItemRowView(item: album)));
-    expect(find.byType(CirclePlayButton), findsNothing);
+    expect(_playButton, findsNothing);
 
     LibraryItem? played;
     await tester.pumpWidget(
@@ -128,31 +134,25 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(CirclePlayButton), findsOneWidget);
+    expect(_playButton, findsOneWidget);
 
-    await tester.tap(find.byType(CirclePlayButton));
+    await tester.tap(_playButton);
     await tester.pump();
 
     expect(played, album);
   });
 
-  testWidgets('- uses the theme accent play button like the cards', (
-    tester,
-  ) async {
+  testWidgets('- plays from a bare icon, without a circle', (tester) async {
     await tester.pumpWidget(
       wrap(ItemRowView(item: album, onPlayPressed: (_) async {})),
     );
 
-    final button = tester.widget<MaterialButton>(
-      find.descendant(
-        of: find.byType(CirclePlayButton),
-        matching: find.byType(MaterialButton),
-      ),
+    expect(_icon(RondoIcons.play), findsOneWidget);
+    expect(find.byType(CirclePlayButton), findsNothing);
+    expect(
+      find.descendant(of: _playButton, matching: find.byType(MaterialButton)),
+      findsNothing,
     );
-
-    expect(button.color, AppColors.of(ColorTheme.blackIce).accent);
-    expect(button.shape, const CircleBorder());
-    expect(find.byIcon(Icons.play_arrow_outlined), findsOneWidget);
   });
 
   testWidgets('- shows a spinner while play is in flight', (tester) async {
@@ -161,13 +161,13 @@ void main() {
       wrap(ItemRowView(item: album, onPlayPressed: (_) => completer.future)),
     );
 
-    await tester.tap(find.byType(CirclePlayButton));
+    await tester.tap(_playButton);
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(WaitingRing), findsOneWidget);
 
     completer.complete();
     await tester.pumpAndSettle();
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(WaitingRing), findsNothing);
   });
 
   group('hover', () {
@@ -247,14 +247,14 @@ void main() {
           status: PlaybackStatus.playing,
         ),
       );
-      expect(find.byIcon(Icons.pause), findsOneWidget);
+      expect(_icon(RondoIcons.pause), findsOneWidget);
 
-      await tester.tap(find.byType(CirclePlayButton));
+      await tester.tap(_playButton);
       await tester.pump();
 
       expect(playback.calls, ['pause']);
       expect(restarts, 0);
-      expect(find.byIcon(Icons.play_arrow_outlined), findsOneWidget);
+      expect(_icon(RondoIcons.play), findsOneWidget);
       await unmount(tester);
     });
 
@@ -267,7 +267,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byType(CirclePlayButton));
+      await tester.tap(_playButton);
       await tester.pump();
 
       expect(playback.calls, ['resume']);
@@ -291,9 +291,9 @@ void main() {
           status: PlaybackStatus.playing,
         ),
       );
-      expect(find.byIcon(Icons.play_arrow_outlined), findsOneWidget);
+      expect(_icon(RondoIcons.play), findsOneWidget);
 
-      await tester.tap(find.byType(CirclePlayButton));
+      await tester.tap(_playButton);
       await tester.pump();
 
       expect(played, other);

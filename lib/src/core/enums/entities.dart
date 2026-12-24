@@ -5,7 +5,11 @@ enum EntityFilter {
   dateLastContentAdded('Recently Updated', defaultDescending: true),
   dateLiked('Date Liked', defaultDescending: true),
   random('Random', defaultDescending: false),
-  rating('Rating', defaultDescending: true);
+  rating('Rating', defaultDescending: true),
+  releaseYear('Release year', defaultDescending: true),
+  longestSincePlayed('Longest since last played', defaultDescending: false),
+  playCount('Most played', defaultDescending: true),
+  albumCount('Most albums', defaultDescending: true);
 
   const EntityFilter(this.label, {required this.defaultDescending});
 

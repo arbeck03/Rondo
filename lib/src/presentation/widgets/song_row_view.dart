@@ -1,18 +1,16 @@
 import 'dart:async';
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/resources/resources.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/download_status.dart';
 import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
-import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
-import 'package:responsive_builder/responsive_builder.dart';
 
 class SongRowViewKeys {
   const SongRowViewKeys({
@@ -40,8 +38,16 @@ class SongRowView extends ConsumerWidget {
     this.trailing,
     this.edgePadding,
     this.testKeys,
+    this.subtitleOverride,
+    this.showMore = true,
     super.key,
   });
+
+  /// Says something else under the title than the artist.
+  final String? subtitleOverride;
+
+  /// False: no ⋯ button; the menu opens by holding the row.
+  final bool showMore;
 
   final LibraryItem song;
   final bool isPlaying;
@@ -65,15 +71,18 @@ class SongRowView extends ConsumerWidget {
 
   final SongRowViewKeys? testKeys;
 
-  static const double numberedHeight = 64;
+  static const double height = 62;
 
+  /// A row with a number and only the title: an artist's most played.
+  static const double numberedHeight = 54;
+
+  /// "4:08", "1:02:10".
   String get formattedDuration {
-    final duration = song.duration;
-    final negativeSign = duration.isNegative ? '-' : '';
-    String twoDigits(int n) => n.toString().padLeft(2, '0');
-    final twoDigitMinutes = twoDigits(duration.inMinutes.remainder(60).abs());
-    final twoDigitSeconds = twoDigits(duration.inSeconds.remainder(60).abs());
-    return '$negativeSign${duration.inHours > 0 ? '${twoDigits(duration.inHours)}:' : ''}$twoDigitMinutes:$twoDigitSeconds';
+    final length = song.duration.isNegative ? Duration.zero : song.duration;
+    final seconds = '${length.inSeconds.remainder(60)}'.padLeft(2, '0');
+    final minutes = length.inMinutes.remainder(60);
+    if (length.inHours == 0) return '$minutes:$seconds';
+    return '${length.inHours}:${'$minutes'.padLeft(2, '0')}:$seconds';
   }
 
   String get subtitleLabel {
@@ -84,7 +93,7 @@ class SongRowView extends ConsumerWidget {
       song.artistLabel,
       if (album.isNotEmpty) album,
       if (year != null && year > 0) year.toString(),
-    ].where((part) => part.isNotEmpty).join(' · ');
+    ].where((part) => part.isNotEmpty).join(', ');
   }
 
   ImageProvider _coverImage(WidgetRef ref) =>
@@ -92,62 +101,49 @@ class SongRowView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final deviceType = getDeviceType(MediaQuery.sizeOf(context));
-    final isMobile = deviceType == DeviceScreenType.mobile;
-    final isTablet = deviceType == DeviceScreenType.tablet;
-    final imageSize = isMobile || position != null ? 46.0 : 56.0;
+    final p = AppPalette.from(context);
+    final numbered = position != null;
+    final cover = showCover ?? !numbered;
     final horizontal = edgePadding ?? 0;
-    final isDownloaded = ref
-        .watch(isSongDownloadedProvider(song.id))
-        .valueOrNull;
-    final currentTask = ref.watch(songDownloadTaskProvider(song.id));
-    final quality = song.audioSources.firstOrNull;
-    final secondaryColor =
-        secondaryTextColor ?? theme.colorScheme.onSurface.withOpacity(0.6);
+    final secondary = secondaryTextColor ?? p.muted;
+    final titleColor = isPlaying ? playingColor ?? p.accent : p.text;
     final isCached = ref.watch(
       forwardCacheProvider.select((ids) => ids.contains(song.id)),
     );
-    final ratingsSupported = ref.watch(ratingsEnabledProvider);
-    final showRating = ratingsSupported && song.userData.rating > 0;
-    final cover = showCover ?? position == null;
+    final showRating =
+        ref.watch(ratingsEnabledProvider) && song.userData.rating > 0;
+    final subtitle = subtitleOverride ?? subtitleLabel;
+    final badges = [
+      if (isCached) _CachedBadge(size: 13, color: secondary),
+      _SongDownloadState(song: song, testKeys: testKeys),
+    ];
 
-    Widget coverImage() => ClipRRect(
-      borderRadius: BorderRadius.circular(6),
-      child: Image(
-        image: _coverImage(ref),
-        width: imageSize,
-        height: imageSize,
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => Image.asset(
-          Images.album,
-          width: imageSize,
-          height: imageSize,
-          fit: BoxFit.cover,
+    void openMenu() {
+      final image = _coverImage(ref);
+      unawaited(
+        showLongPressContextMenuSheet(
+          context,
+          actions: optionsBuilder!(context),
+          header: ContextMenuHeader(
+            title: song.name,
+            subtitle: song.artistLabel,
+            image: image,
+          ),
         ),
-      ),
-    );
+      );
+    }
 
-    Widget positionText() => Padding(
-      padding: const EdgeInsets.only(right: 10),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minWidth: 18),
-        child: Text('$position', textAlign: TextAlign.end),
+    final titleText = Text(
+      song.name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: (cover ? RondoText.rowTitle : RondoText.menuRow).copyWith(
+        color: titleColor,
       ),
     );
 
     return GestureDetector(
-      onLongPress: (optionsBuilder != null)
-          ? () => showLongPressContextMenuSheet(
-              context,
-              actions: optionsBuilder!(context),
-              header: ContextMenuHeader(
-                title: song.name,
-                subtitle: song.artistLabel,
-                image: _coverImage(ref),
-              ),
-            )
-          : null,
+      onLongPress: optionsBuilder != null ? openMenu : null,
       onSecondaryTapUp: optionsBuilder != null
           ? (details) => showContextMenu(
               context,
@@ -155,169 +151,166 @@ class SongRowView extends ConsumerWidget {
               actions: optionsBuilder!(context),
             )
           : null,
-      child: SimpleListTile(
-        onTap: onTap != null ? () => onTap!(song) : null,
-        hoverColor: theme.colorScheme.onSurface.withOpacity(0.06),
-        backgroundColor: isPlaying
-            ? playingColor ??
-                  theme.bottomSheetTheme.backgroundColor?.withOpacity(0.75)
-            : Colors.transparent,
-        padding: EdgeInsets.fromLTRB(
-          horizontal,
-          8,
-          optionsBuilder != null ? 4 : horizontal,
-          8,
-        ),
-        leading: switch ((position != null, cover)) {
-          (true, true) => Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [positionText(), coverImage()],
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: cover ? height : numberedHeight),
+        child: SimpleListTile(
+          onTap: onTap != null ? () => onTap!(song) : null,
+          hoverColor: p.text.withValues(alpha: 0.06),
+          padding: EdgeInsets.fromLTRB(
+            horizontal,
+            4,
+            optionsBuilder != null && showMore
+                ? (horizontal - 12).clamp(0, double.infinity)
+                : horizontal,
+            4,
           ),
-          (true, false) => positionText(),
-          (false, true) => coverImage(),
-          (false, false) => null,
-        },
-        leadingToTitle: isMobile ? 12 : 16,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Flexible(
-              child: isMobile
-                  ? MarqueeText(
-                      song.name,
-                      bounce: true,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        height: 1.2,
+          leading: !numbered && !cover
+              ? null
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (numbered)
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 22),
+                        child: isPlaying
+                            ? RondoIcon(
+                                RondoIcons.chart,
+                                size: 20,
+                                color: titleColor,
+                                semanticLabel: S.maybeOf(context)?.playingNow,
+                              )
+                            : Text(
+                                '$position',
+                                maxLines: 1,
+                                style: RondoText.body.copyWith(
+                                  fontSize: 15,
+                                  color: secondary,
+                                ),
+                              ),
                       ),
-                    )
-                  : Text(
-                      song.name,
-                      style: TextStyle(
-                        fontSize: isTablet ? 18 : 14,
-                        fontWeight: FontWeight.w600,
-                        height: 1.2,
+                    if (numbered && cover) const SizedBox(width: 10),
+                    if (cover)
+                      CoverArt(size: 46, radius: 8, image: _coverImage(ref)),
+                  ],
+                ),
+          leadingToTitle: 14,
+          title: Row(
+            children: [
+              Flexible(child: titleText),
+              if (showRating) ...[
+                const SizedBox(width: 8),
+                RatingStars(
+                  rating: song.userData.rating,
+                  size: 12,
+                  emptyColor: p.track,
+                ),
+              ],
+            ],
+          ),
+          subtitle: subtitle.isEmpty
+              ? null
+              : Row(
+                  children: [
+                    ...badges,
+                    Flexible(
+                      child: Text(
+                        subtitle,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                      ),
-                      maxLines: 1,
-                    ),
-            ),
-            if (showRating) ...[
-              const SizedBox(width: 8),
-              RatingStars(
-                rating: song.userData.rating,
-                size: 12,
-                emptyColor: theme.colorScheme.onSurface.withValues(alpha: 0.3),
-              ),
-            ],
-            if (isCached) ...[
-              const SizedBox(width: 6),
-              _CachedBadge(size: isTablet ? 15 : 13),
-            ],
-          ],
-        ),
-        subtitle: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                subtitleLabel,
-                maxLines: 1,
-                style: TextStyle(
-                  fontSize: isTablet ? 16 : 12,
-                  fontWeight: FontWeight.w400,
-                  height: 1.2,
-                  color: secondaryColor,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ),
-            if (quality != null) ...[
-              const SizedBox(width: 6),
-              AudioQualityBadge(
-                codec: quality.codec,
-                bitRate: quality.bitRate,
-                fontSize: isTablet ? 11 : 9,
-                textColor:
-                    secondaryTextColor ??
-                    theme.colorScheme.onSurface.withOpacity(0.7),
-              ),
-            ],
-          ],
-        ),
-        trailing: Wrap(
-          spacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              formattedDuration,
-              style: TextStyle(
-                fontSize: isTablet ? 14 : 12,
-                color: secondaryColor,
-              ),
-            ),
-            if (currentTask != null)
-              ValueListenableBuilder<DownloadStatus>(
-                valueListenable: currentTask.status,
-                builder: (context, status, _) {
-                  if ((isDownloaded ?? false) ||
-                      status == DownloadStatus.completed) {
-                    return DownloadedIcon(
-                      key: testKeys?.downloadedIcon,
-                      size: isTablet ? 16 : 14,
-                    );
-                  }
-                  if (!currentTask.isDownloadingNow) {
-                    return const SizedBox.shrink();
-                  }
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: SizedBox.square(
-                      dimension: 16,
-                      child: ValueListenableBuilder<double?>(
-                        valueListenable: currentTask.progress,
-                        builder: (context, progress, _) =>
-                            CircularProgressIndicator(
-                              key: testKeys?.downloadProgressIndicator,
-                              value: progress,
-                              backgroundColor: theme.colorScheme.onSurface
-                                  .withValues(alpha: 0.24),
-                              strokeWidth: 2,
-                            ),
+                        style: RondoText.caption.copyWith(color: secondary),
                       ),
                     ),
-                  );
-                },
-              )
-            else if (isDownloaded ?? false)
-              DownloadedIcon(
-                key: testKeys?.downloadedIcon,
-                size: isTablet ? 16 : 14,
-              ),
-            if (optionsBuilder != null)
-              ContextMenuButton(
-                actionsBuilder: optionsBuilder!,
-                header: ContextMenuHeader(
-                  title: song.name,
-                  subtitle: song.artistLabel,
-                  image: _coverImage(ref),
+                  ],
                 ),
-              ),
-            if (trailing case final trailing?) trailing,
-          ],
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (subtitle.isEmpty) ...badges,
+              if (numbered && !cover) ...[
+                if (song.userData.isFavorite)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8, right: 4),
+                    child: RondoIcon(
+                      RondoIcons.heartFilled,
+                      size: 16,
+                      color: p.favourite,
+                      semanticLabel: S.maybeOf(context)?.favourite,
+                    ),
+                  ),
+                const SizedBox(width: 8),
+                Text(
+                  formattedDuration,
+                  style: RondoText.label.copyWith(
+                    fontWeight: FontWeight.w400,
+                    color: secondary,
+                  ),
+                ),
+              ],
+              ?trailing,
+              if (optionsBuilder != null && showMore)
+                ContextMenuButton(
+                  actionsBuilder: optionsBuilder!,
+                  header: ContextMenuHeader(
+                    title: song.name,
+                    subtitle: song.artistLabel,
+                    image: _coverImage(ref),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
+/// The arrow of a saved song, or the ring of one being saved.
+class _SongDownloadState extends ConsumerWidget {
+  const _SongDownloadState({required this.song, required this.testKeys});
+
+  final LibraryItem song;
+  final SongRowViewKeys? testKeys;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final saved =
+        ref.watch(isSongDownloadedProvider(song.id)).valueOrNull ?? false;
+    final task = ref.watch(songDownloadTaskProvider(song.id));
+    Widget mark() => Padding(
+      padding: const EdgeInsets.only(right: 5),
+      child: DownloadedIcon(key: testKeys?.downloadedIcon, size: 14),
+    );
+    if (task == null) return saved ? mark() : const SizedBox.shrink();
+    return ValueListenableBuilder<DownloadStatus>(
+      valueListenable: task.status,
+      builder: (context, status, _) {
+        if (saved || status == DownloadStatus.completed) return mark();
+        if (!task.isDownloadingNow) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(right: 5),
+          child: ValueListenableBuilder<double?>(
+            valueListenable: task.progress,
+            builder: (context, progress, _) => SizedBox.square(
+              dimension: 14,
+              child: CircularProgressIndicator(
+                key: testKeys?.downloadProgressIndicator,
+                value: progress,
+                backgroundColor: AppPalette.from(context).ringTrack,
+                strokeWidth: 2,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _CachedBadge extends StatefulWidget {
-  const _CachedBadge({required this.size});
+  const _CachedBadge({required this.size, required this.color});
 
   final double size;
+  final Color color;
 
   @override
   State<_CachedBadge> createState() => _CachedBadgeState();
@@ -340,10 +333,13 @@ class _CachedBadgeState extends State<_CachedBadge> {
       child: AnimatedOpacity(
         opacity: _isHovered ? 1 : 0.65,
         duration: const Duration(milliseconds: 120),
-        child: Icon(
-          Icons.cloud_done_outlined,
-          size: widget.size,
-          color: AppColors.from(context).muted,
+        child: Padding(
+          padding: const EdgeInsets.only(right: 5),
+          child: Icon(
+            Icons.cloud_done_outlined,
+            size: widget.size,
+            color: widget.color,
+          ),
         ),
       ),
     ),

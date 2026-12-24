@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/catalog_downloads_provider.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
@@ -135,23 +136,31 @@ List<ContextMenuAction> externalAlbumActions(
       'Add to playlist',
       () async {
         if (!context.mounted) return;
-        final playlist = await showPlaylistPicker(context);
-        if (playlist == null) return;
+        final playlists = await showPlaylistPicker(context, title: album.title);
+        if (playlists == null) return;
         await withTracks((detail, songs) async {
-          say('Copying to your library…');
-          var added = 0;
-          for (final song in songs) {
-            final ok = song.octoExternal
-                ? await library.addToPlaylist(playlist.id, song)
-                : await _addOwned(container, playlist.id, song);
-            if (!ok) break;
-            added++;
+          say(S.current.copyingToLibrary);
+          for (final playlist in playlists) {
+            var added = 0;
+            for (final song in songs) {
+              final ok = song.octoExternal
+                  ? await library.addToPlaylist(playlist.id, song)
+                  : await _addOwned(container, playlist.id, song);
+              if (!ok) break;
+              added++;
+            }
+            if (added < songs.length) {
+              say(
+                S.current.addedSomeToPlaylist(
+                  '$added',
+                  '${songs.length}',
+                  playlist.name,
+                ),
+              );
+              return;
+            }
           }
-          say(
-            added == songs.length
-                ? 'Added $added songs to playlist'
-                : 'Added $added of ${songs.length} songs to playlist',
-          );
+          say(addedToPlaylistsMessage(songs.length, playlists));
         });
       },
     ),

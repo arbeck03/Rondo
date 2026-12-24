@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:dio/dio.dart';
@@ -55,6 +56,8 @@ class SubsonicClient implements MediaServerClient {
   static const transcodeBitRate = 320;
   static const artistIndexTtl = Duration(seconds: 60);
   static const albumIndexTtl = Duration(minutes: 10);
+  static const wholePageSize = 500;
+  static const _wholeFanOut = 3;
   static const extensionRetryInterval = Duration(minutes: 5);
   static const playedAlbumsScanLimit = 25;
   static const genreSetScanLimit = 500;
@@ -68,6 +71,8 @@ class SubsonicClient implements MediaServerClient {
     playlistFavourites: false,
     ratings: true,
     albumRatingSort: true,
+    albumCountSort: true,
+    quickLetterIndex: true,
     likedTimestamp: true,
   );
 
@@ -93,6 +98,15 @@ class SubsonicClient implements MediaServerClient {
       <String?, ({DateTime fetchedAt, List<SubsonicArtistDTO> artists})>{};
   final _albumIndex = <String?, _SubsonicAlbumIndex>{};
   final _ratedAlbums = <String?, _RatedAlbumsIndex>{};
+  final _wholeAlbums = _WholeCache<SubsonicAlbumDTO>();
+  final _wholeSongs = _WholeCache<SubsonicChildDTO>();
+  ({
+    List<SubsonicChildDTO> source,
+    ItemSort sort,
+    SortDirection direction,
+    List<SubsonicChildDTO> songs,
+  })?
+  _sortedSongs;
   final _startedAt = <String, DateTime>{};
 
   @override
@@ -186,7 +200,15 @@ class SubsonicClient implements MediaServerClient {
       return subsonicOpenPage(albums, startIndex: query.startIndex);
     }
 
-    if (query.sort == ItemSort.rating) return _albumsByRating(query);
+    if (query.sort == ItemSort.rating &&
+        (!query.wholeLibrary || query.direction == SortDirection.descending)) {
+      return _albumsByRating(query);
+    }
+
+    if (query.wholeLibrary &&
+        !subsonicListsAllAlbums(query.sort, query.direction)) {
+      return _albumPage(await _allAlbums(query.libraryId), query);
+    }
 
     final albums = await _api.getAlbumList2(
       type: subsonicAlbumListType(query.sort),
@@ -198,6 +220,70 @@ class SubsonicClient implements MediaServerClient {
       [for (final album in albums) album.toLibraryItem()],
       startIndex: query.startIndex,
     );
+  }
+
+  /// Every album of the library, kept for a while, to put in orders the
+  /// server doesn't have.
+  Future<List<SubsonicAlbumDTO>> _allAlbums(String? libraryId) =>
+      _wholeAlbums.get(
+        libraryId,
+        now: _now(),
+        load: () => _loadWhole(
+          (offset) => _api.getAlbumList2(
+            type: subsonicAlbumListType(ItemSort.name),
+            size: wholePageSize,
+            offset: offset,
+            musicFolderId: libraryId,
+          ),
+        ),
+      );
+
+  Future<LibraryPage> _wholeSongPage(LibraryQuery query) async {
+    final songs = await _wholeSongs.get(
+      query.libraryId,
+      now: _now(),
+      load: () => _loadWhole(
+        (offset) async => (await _api.search3(
+          query: '',
+          songCount: wholePageSize,
+          songOffset: offset,
+          musicFolderId: query.libraryId,
+        )).song,
+      ),
+    );
+    if (!identical(_sortedSongs?.source, songs) ||
+        _sortedSongs?.sort != query.sort ||
+        _sortedSongs?.direction != query.direction) {
+      _sortedSongs = (
+        source: songs,
+        sort: query.sort,
+        direction: query.direction,
+        songs: subsonicSortSongs(songs, query.sort, query.direction),
+      );
+    }
+    final sorted = subsonicFilterSongs(_sortedSongs!.songs, query.filters);
+    return LibraryPage(
+      items: _songItems(
+        sorted.skip(query.startIndex).take(query.limit).toList(),
+      ),
+      totalRecordCount: sorted.length,
+    );
+  }
+
+  /// All pages, a few at a time so a big library doesn't flood the server.
+  Future<List<T>> _loadWhole<T>(
+    Future<List<T>> Function(int offset) page,
+  ) async {
+    final all = await page(0);
+    if (all.length < wholePageSize) return all;
+    final result = [...all];
+    for (var offset = wholePageSize; ; offset += wholePageSize * _wholeFanOut) {
+      final pages = await Future.wait([
+        for (var i = 0; i < _wholeFanOut; i++) page(offset + i * wholePageSize),
+      ]);
+      pages.forEach(result.addAll);
+      if (pages.last.length < wholePageSize) return result;
+    }
   }
 
   Future<LibraryPage> _albumsByRating(LibraryQuery query) async {
@@ -409,6 +495,10 @@ class SubsonicClient implements MediaServerClient {
       return _songPage(starred.song, query);
     }
 
+    if (query.wholeLibrary && query.sort != ItemSort.random) {
+      return _wholeSongPage(query);
+    }
+
     if (query.sort == ItemSort.random) {
       final songs = await _api.getRandomSongs(
         size: query.limit,
@@ -491,6 +581,16 @@ class SubsonicClient implements MediaServerClient {
       case ItemKind.album:
         return _albumLetterOffset(query, letter);
       case ItemKind.song:
+        if (!query.wholeLibrary || query.filters.isNotEmpty) return null;
+        await _wholeSongPage(query);
+        return letterOffsetInKeys(
+          [
+            for (final song in _sortedSongs!.songs)
+              letterSortKey(song.sortName ?? song.title),
+          ],
+          letter: letter,
+          direction: query.direction,
+        );
       case ItemKind.library:
       case ItemKind.unknown:
         return null;
@@ -506,10 +606,16 @@ class SubsonicClient implements MediaServerClient {
         query.genreIds.isNotEmpty) {
       return null;
     }
-    if (query.artistIds.isNotEmpty ||
+    final whole =
+        query.wholeLibrary &&
+        !subsonicListsAllAlbums(query.sort, query.direction);
+    if (whole ||
+        query.artistIds.isNotEmpty ||
         query.filters.contains(ItemFilterFlag.favorite)) {
       final albums = <SubsonicAlbumDTO>[];
-      if (query.artistIds.isNotEmpty) {
+      if (whole) {
+        albums.addAll(await _allAlbums(query.libraryId));
+      } else if (query.artistIds.isNotEmpty) {
         for (final artistId in query.artistIds) {
           albums.addAll(await _artistOwnAlbums(artistId));
         }
@@ -974,12 +1080,19 @@ class SubsonicClient implements MediaServerClient {
 
   @override
   Future<void> setFavorite(String itemId, {required bool favorite}) =>
-      favorite ? _api.star(itemId) : _api.unstar(itemId);
+      _changing(() => favorite ? _api.star(itemId) : _api.unstar(itemId));
 
   @override
   Future<void> setRating(String itemId, int rating) {
     _ratedAlbums.clear();
-    return _api.setRating(itemId, rating.clamp(0, 5));
+    return _changing(() => _api.setRating(itemId, rating.clamp(0, 5)));
+  }
+
+  /// Forgets the whole lists after a change, so they are read again.
+  Future<void> _changing(Future<void> Function() change) async {
+    await change();
+    _wholeAlbums.clear();
+    _wholeSongs.clear();
   }
 
   @override
@@ -1260,6 +1373,39 @@ class _SubsonicAlbumIndex {
   final DateTime fetchedAt;
   int? total;
   final keys = <int, String?>{};
+}
+
+/// A whole list per music folder, loaded once at a time and kept for
+/// [SubsonicClient.albumIndexTtl].
+class _WholeCache<T> {
+  final _lists = <String?, ({DateTime at, Future<List<T>> items})>{};
+
+  Future<List<T>> get(
+    String? libraryId, {
+    required DateTime now,
+    required Future<List<T>> Function() load,
+  }) {
+    final cached = _lists[libraryId];
+    if (cached != null &&
+        now.difference(cached.at) < SubsonicClient.albumIndexTtl) {
+      return cached.items;
+    }
+    final items = load();
+    _lists[libraryId] = (at: now, items: items);
+    unawaited(
+      items.then<void>(
+        (_) {},
+        onError: (Object _) {
+          if (identical(_lists[libraryId]?.items, items)) {
+            _lists.remove(libraryId);
+          }
+        },
+      ),
+    );
+    return items;
+  }
+
+  void clear() => _lists.clear();
 }
 
 class _RatedAlbumsIndex {

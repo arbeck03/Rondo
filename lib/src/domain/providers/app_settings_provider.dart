@@ -29,6 +29,7 @@ enum AppSetting {
   defaultBrowseTab('default_browse_tab', defaultValue: 'albums', syncs: true),
   defaultStartPage('default_start_page', defaultValue: 'home', syncs: true),
   browseLayout('browse_layout', defaultValue: 'cards', syncs: true),
+  browseLayouts('browse_layouts', defaultValue: <String, Object>{}),
   browseSort('browse_sort', defaultValue: <String, Object>{}),
   homePlaylistSort('home_playlist_sort', defaultValue: 'dateLastContentAdded'),
   homePlaylistSortDescending(
@@ -158,6 +159,20 @@ final browseLayoutProvider = Provider<BrowseLayout>(
       )] ??
       BrowseLayout.cards,
 );
+
+/// Covers, wall or list, remembered per tab. A choice from before there was
+/// one per tab stays for the albums.
+final ProviderFamily<BrowseLayout, ItemList> browseLayoutOfProvider =
+    Provider.family<BrowseLayout, ItemList>((ref, view) {
+      final stored = _stringKeyed(
+        ref.watch(appSettingsProvider)[AppSetting.browseLayouts],
+      )[view.name];
+      final layout = BrowseLayout.values.asNameMap()[stored];
+      if (layout != null && view.layouts.contains(layout)) return layout;
+      return view == ItemList.albums
+          ? ref.watch(browseLayoutProvider)
+          : BrowseLayout.rows;
+    });
 
 final ProviderFamily<Filter, ItemList> browseSortProvider =
     Provider.family<Filter, ItemList>(
@@ -509,6 +524,12 @@ class AppSettingsNotifier extends StateNotifier<Map<AppSetting, Object>> {
     AppSetting.homePlaylistSort: filter.orderBy.name,
     AppSetting.homePlaylistSortDescending: filter.desc,
   });
+
+  void setBrowseLayout(ItemList view, BrowseLayout layout) =>
+      _store(AppSetting.browseLayouts, {
+        ..._stringKeyed(state[AppSetting.browseLayouts]),
+        view.name: layout.name,
+      });
 
   void setBrowseSort(String serverId, ItemList view, Filter filter) {
     final all = _stringKeyed(state[AppSetting.browseSort]);

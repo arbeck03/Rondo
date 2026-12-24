@@ -103,18 +103,22 @@ class PageTitle extends StatelessWidget {
   const PageTitle(
     this.title, {
     this.subtitle,
+    this.large = false,
     this.padding = const EdgeInsets.fromLTRB(20, 6, 20, 16),
     super.key,
   });
 
   final String title;
   final String? subtitle;
+
+  /// 44 px instead of 32: a genre.
+  final bool large;
   final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
-    final sub = subtitle;
+    final sub = (subtitle?.isEmpty ?? true) ? null : subtitle;
     return Padding(
       padding: padding,
       child: Column(
@@ -125,6 +129,7 @@ class PageTitle extends StatelessWidget {
             child: Text(
               title,
               style: RondoText.screenTitle.copyWith(
+                fontSize: large ? 44 : null,
                 color: p.text,
                 height: 1.15,
               ),
