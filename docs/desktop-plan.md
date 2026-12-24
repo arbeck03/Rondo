@@ -1044,3 +1044,20 @@ a normal search. No board shows it: it uses the results page with chips that
 can be taken off. Lyrics: the server can't be searched for them, so only songs
 saved on this computer are; a hit plays from its line. Left out: *loud* and
 *quiet*, for which the rules have no field here.
+
+### Phase 6e, Crossfade: checked, left out, 2026-12-24
+
+What exists: `packages/just_audio_media_kit` drives **one** mpv player with
+**one** playlist (`mediakit_player.dart`), and the app itself has one
+`AudioPlayer`. mpv joins the playlist's songs without a gap
+(`prefetch-playlist`) in one audio output, so one song has ended before the
+next one is heard. mpv has no crossfade option; its filter that mixes two
+files (`acrossfade`) needs both opened as one entry, which breaks the
+playlist, seeking and the prefetch behind gapless.
+
+What is missing: a second player that starts the next song early, both
+volumes moved against each other, and everything that reads "the" player
+taught about two of them: queue, seek, repeat, sleep timer, casting, system
+controls, scrobbling, next songs kept ready. That risks gapless, the one thing
+it may not break. So Settings › Sound has no *Crossfade*, and *Between songs*
+stays as it is.
