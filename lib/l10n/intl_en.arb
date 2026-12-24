@@ -7121,5 +7121,23 @@
   "offlineButtonNote": "Goes offline and back with one tap",
   "@offlineButtonNote": {
     "description": "Settings, Home: note under the switch for the offline button"
+  },
+  "nextSongIs": "Next: {title}",
+  "@nextSongIs": {
+    "description": "On the player: the song that plays after this one.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "noPageFor": "No page for “{name}”",
+  "@noPageFor": {
+    "description": "Said when an artist's page could not be found.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

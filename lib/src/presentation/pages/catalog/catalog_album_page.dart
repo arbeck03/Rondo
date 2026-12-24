@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' show min;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
@@ -16,7 +15,11 @@ import 'package:jplayer/src/domain/providers/catalog_preview_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/external_playback_provider.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
+import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/widgets/cover_header.dart';
+import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
+import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/presentation/pages/artist/artist_parts.dart'
     show trackTime;
 import 'package:jplayer/src/presentation/themes/themes.dart';
@@ -615,8 +618,8 @@ class _TrackRowState extends State<_TrackRow> {
   }
 }
 
-/// Board `CatAlbum`: the cover beside what is known about the album, getting
-/// it and remembering it, then its songs.
+/// Board `CatAlbum`: the header of a playlist with the album's title, artist
+/// and details, getting it and remembering it, then its songs.
 class _MobileCatalogAlbum extends ConsumerStatefulWidget {
   const _MobileCatalogAlbum({
     required this.album,
@@ -637,6 +640,7 @@ class _MobileCatalogAlbum extends ConsumerStatefulWidget {
 
 class _MobileCatalogAlbumState extends ConsumerState<_MobileCatalogAlbum> {
   final _titleOpacity = ValueNotifier<double>(0);
+  var _openingArtist = false;
 
   CatalogAlbum get album => widget.album;
   AsyncValue<CatalogAlbumDetail?> get detail => widget.detail;
@@ -647,9 +651,19 @@ class _MobileCatalogAlbumState extends ConsumerState<_MobileCatalogAlbum> {
     widget.controller.addListener(_onScroll);
   }
 
-  /// The title sits right under the cover.
-  void _onScroll() => _titleOpacity.value =
-      ((widget.controller.offset - 240) / 60).clamp(0, 1).toDouble();
+  /// The title fades in above as the large one scrolls away.
+  void _onScroll() {
+    final title =
+        widget.titleKey.currentContext?.findRenderObject() as RenderBox?;
+    final list =
+        widget.controller.position.context.notificationContext
+                ?.findRenderObject()
+            as RenderBox?;
+    if (title == null || list == null || !title.attached) return;
+    final bottom =
+        title.localToGlobal(Offset.zero, ancestor: list).dy + title.size.height;
+    _titleOpacity.value = 1 - (bottom / title.size.height).clamp(0, 1);
+  }
 
   @override
   void dispose() {
@@ -695,8 +709,7 @@ class _MobileCatalogAlbumState extends ConsumerState<_MobileCatalogAlbum> {
               child: CustomScrollView(
                 controller: widget.controller,
                 slivers: [
-                  SliverToBoxAdapter(child: _cover(s, p, tracks)),
-                  SliverToBoxAdapter(child: _title(p)),
+                  SliverToBoxAdapter(child: _header(s, p, tracks)),
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -723,95 +736,117 @@ class _MobileCatalogAlbumState extends ConsumerState<_MobileCatalogAlbum> {
     );
   }
 
-  Widget _cover(S s, AppPalette p, List<CatalogTrack> tracks) {
-    final width = MediaQuery.sizeOf(context).width;
-    // Larger letters take their room from the cover.
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.6);
-    final size = min(232, width - 60 - 119 * scale).toDouble();
+  Widget _header(S s, AppPalette p, List<CatalogTrack> tracks) {
     final url = album.coverUrl;
-    final line = RondoText.body.copyWith(
-      fontSize: 14,
-      height: 1.4,
-      color: p.muted,
+    final length = lengthLabel(
+      s,
+      tracks.fold(Duration.zero, (sum, track) => sum + track.duration),
     );
-    final facts = [
-      if (album.releaseDate?.year case final year?) '$year',
-      if (album.additionalData['genre'] case final String genre) genre,
-      if (tracks.isNotEmpty) s.songCount(tracks.length),
-      if (lengthLabel(
-            s,
-            tracks.fold(Duration.zero, (sum, track) => sum + track.duration),
-          )
-          case final length?)
-        length,
-    ];
+    final genre = album.additionalData['genre'];
+    final details = [
+      [
+        if (album.releaseDate?.year case final year?) '$year',
+        if (genre is String && genre.isNotEmpty) genre,
+      ].join(', '),
+      [
+        if (tracks.isNotEmpty) s.songCount(tracks.length),
+        ?length,
+      ].join(', '),
+    ].where((line) => line.isNotEmpty);
+    final artist = album.artistName;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 18),
+      child: CoverHeader(
+        beside: CoverHeader.fitsBeside(context),
+        cover: CoverArt(
+          size: CoverHeader.coverSize,
+          radius: 14,
+          image: url == null ? null : CachedNetworkImageProvider(url),
+        ),
+        text: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Align(
-              alignment: Alignment.topCenter,
-              child: CoverArt(
-                size: size,
-                radius: 14,
-                image: url == null ? null : CachedNetworkImageProvider(url),
+            Semantics(
+              header: true,
+              child: Text(
+                album.title,
+                key: widget.titleKey,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: RondoText.screenTitle.copyWith(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w600,
+                  height: 1.12,
+                  letterSpacing: -0.84,
+                  color: p.text,
+                ),
               ),
             ),
-            const SizedBox(width: 20),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final fact in facts)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 3),
-                      child: Text(fact, style: line),
+            if (artist != null && artist.isNotEmpty)
+              Semantics(
+                button: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => unawaited(_openArtist(artist)),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Text(
+                      artist,
+                      style: RondoText.body.copyWith(
+                        fontSize: 16,
+                        height: 1.4,
+                        color: p.text,
+                      ),
                     ),
-                  const Spacer(),
-                  const SizedBox(height: 12),
-                  _AlbumMark(album: album, tracks: tracks),
-                ],
+                  ),
+                ),
+              )
+            else
+              const SizedBox(height: 5),
+            for (final line in details)
+              Text(
+                line,
+                style: RondoText.caption.copyWith(height: 1.5, color: p.muted),
               ),
-            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _title(AppPalette p) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            album.title,
-            key: widget.titleKey,
-            style: RondoText.screenTitle.copyWith(
-              fontSize: 34,
-              height: 1.1,
-              color: p.text,
-            ),
+  /// The album only knows its artist's name; the page is looked up.
+  Future<void> _openArtist(String name) async {
+    if (_openingArtist) return;
+    _openingArtist = true;
+    try {
+      final found = await artistPageNamed(
+        ref.read(mediaServerClientProvider),
+        ref.read(catalogSourceProvider(album.source)),
+        name,
+      );
+      if (!mounted) return;
+      if (found.owned == null && found.catalog == null) {
+        return _say(S.of(context).noPageFor(name));
+      }
+      unawaited(
+        context.pushNamed(
+          branchAwareName(
+            context,
+            found.owned != null ? Routes.artist : Routes.catalogArtist,
           ),
+          extra: {'artist': found.owned ?? found.catalog},
         ),
-        if (album.artistName case final artist?) ...[
-          const SizedBox(height: 4),
-          Text(
-            artist,
-            style: RondoText.body.copyWith(
-              fontSize: 18,
-              height: 1.5,
-              color: p.muted,
-            ),
-          ),
-        ],
-      ],
-    ),
-  );
+      );
+    } on Object {
+      if (mounted) _say(S.of(context).checkConnection);
+    } finally {
+      _openingArtist = false;
+    }
+  }
+
+  void _say(String message) => ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(message)));
 
   List<Widget> _songs(S s, AppPalette p, List<CatalogTrack> tracks) {
     if (detail.hasError) {
@@ -1007,9 +1042,9 @@ class _MobileTrackRow extends StatelessWidget {
       onTap: onPlay,
       onLongPress: onMenu,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 54),
+        constraints: const BoxConstraints(minHeight: 48),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 3, 8, 3),
+          padding: const EdgeInsets.only(left: 20, right: 8),
           child: Row(
             children: [
               ConstrainedBox(

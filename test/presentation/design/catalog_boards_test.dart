@@ -3,6 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:jplayer/src/config/routes.dart';
+import 'package:jplayer/src/data/backend/library_query.dart';
+import 'package:jplayer/src/data/backend/media_server_client.dart';
+import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
+import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_downloads_provider.dart';
 import 'package:jplayer/src/domain/providers/fanart_provider.dart';
@@ -13,6 +19,7 @@ import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/catalog/catalog_album_page.dart';
 import 'package:jplayer/src/presentation/pages/catalog/catalog_artist_page.dart';
 import 'package:jplayer/src/presentation/pages/on_the_way_page.dart';
+import 'package:jplayer/src/presentation/widgets/cover_header.dart';
 import 'package:jplayer/src/presentation/widgets/get_sheet.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:optional_features/lidarr.dart';
@@ -25,6 +32,7 @@ import 'design_harness.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadDesignFonts);
+  setUpAll(() => registerFallbackValue(const SearchQuery(term: '')));
 
   CatalogAlbum release(String title, int year, int songs) => CatalogAlbum(
     source: 'deezer',
@@ -71,6 +79,7 @@ void main() {
     LidarrAddPlan? plan,
     Completer<LidarrAddPlan>? asking,
     bool octo = false,
+    CatalogAlbum? album,
     Map<int, LidarrQueueItem> progress = const {},
   }) => [
     catalogSourcesProvider.overrideWithValue([DeezerCatalogSource()]),
@@ -83,7 +92,10 @@ void main() {
       (_, _) async => (tracks: <PopularTrack>[], source: PopularSource.deezer),
     ),
     catalogAlbumProvider.overrideWith(
-      (_, _) async => CatalogAlbumDetail(album: albums.first, tracks: tracks),
+      (_, _) async => CatalogAlbumDetail(
+        album: album ?? albums.first,
+        tracks: tracks,
+      ),
     ),
     fanartArtistBackgroundsProvider.overrideWithValue(false),
     musicBrainzBarcodeMatchProvider.overrideWith((_, _) async => null),
@@ -157,11 +169,136 @@ void main() {
     expect(find.text('played through Octo'), findsOneWidget);
     expect(find.byTooltip('Play Signal Path'), findsOneWidget);
     expect(find.byTooltip('Pause'), findsOneWidget);
+    expect(find.text('Not in your library yet'), findsNothing);
+    expect(find.text('2025, Electronic'), findsOneWidget);
+    expect(find.text('6 songs, 24 min'), findsOneWidget);
+    final cover = tester.getRect(
+      find.descendant(
+        of: find.byType(CoverHeader),
+        matching: find.byType(CoverArt),
+      ),
+    );
+    expect(cover.size, const Size.square(148));
+    expect(cover.left, 20);
+    final title = tester.getRect(find.text('Wireframe').last);
+    expect(title.left - cover.right, 18);
+    expect(
+      tester.getRect(find.text('6 songs, 24 min')).bottom,
+      closeTo(cover.bottom, 0.5),
+    );
+    final play = tester.getRect(find.byTooltip('Play Signal Path'));
+    expect(play.size, const Size.square(48));
+    expect(
+      tester.getRect(find.byTooltip('Play Patch Bay')).top - play.top,
+      96,
+    );
     await boardGolden(tester, 'cat_album');
 
     await tester.tap(find.text('Remember it'));
     await settleBoard(tester);
     expect(find.text('Remembered'), findsOneWidget);
+  });
+
+  testWidgets('CatAlbum with a long title, no genre and larger text', (
+    tester,
+  ) async {
+    final album = CatalogAlbum(
+      source: 'deezer',
+      id: 'long',
+      title:
+          'Everything the Harbour Left Behind When the Last of the Boats '
+          'Went Out Again',
+      artistName: 'Harbor Static and the Low Tide Orchestra',
+      releaseType: CatalogReleaseType.album,
+      releaseDate: DateTime(2025),
+    );
+    await pumpBoard(
+      tester,
+      CatalogAlbumPage(album: album),
+      textScale: 1.3,
+      overrides: overrides(album: album),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('2025'), findsOneWidget);
+    final header = tester.getRect(find.byType(CoverHeader));
+    expect(header.height, greaterThan(148));
+    expect(
+      tester.getRect(find.text('6 songs, 24 min')).bottom,
+      closeTo(header.bottom, 0.5),
+    );
+    expect(
+      tester.getRect(find.text('Get this album')).top,
+      greaterThan(header.bottom),
+    );
+    await boardGolden(tester, 'cat_album_long');
+  });
+
+  testWidgets('CatAlbum: a tap on the artist opens their page', (
+    tester,
+  ) async {
+    final source = _Artists(artist);
+    Object? opened;
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, _) => CatalogAlbumPage(album: albums.first),
+        ),
+        GoRoute(
+          path: '/artist',
+          name: Routes.catalogArtist.name,
+          builder: (_, state) {
+            opened = state.extra;
+            return const Text('The artist');
+          },
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    final client = _Library();
+    when(() => client.searchArtists(any())).thenAnswer(
+      (_) async => const LibraryPage(),
+    );
+    await pumpBoard(
+      tester,
+      Router<Object>.withConfig(config: router),
+      overrides: [
+        ...overrides(),
+        catalogSourceProvider.overrideWith((_, _) => source),
+        mediaServerClientProvider.overrideWithValue(client),
+      ],
+    );
+    await tester.tap(find.text('Harbor Static').last);
+    await settleBoard(tester);
+    expect(find.text('The artist'), findsOneWidget);
+    expect((opened! as Map)['artist'], artist);
+  });
+
+  testWidgets('CatAlbum leaves out what is not known', (tester) async {
+    const album = CatalogAlbum(
+      source: 'deezer',
+      id: 'bare',
+      title: 'Wireframe',
+      releaseType: CatalogReleaseType.album,
+    );
+    await pumpBoard(
+      tester,
+      const CatalogAlbumPage(album: album),
+      overrides: overrides(album: album),
+    );
+    final texts = tester.widgetList<Text>(
+      find.descendant(
+        of: find.byType(CoverHeader),
+        matching: find.byType(Text),
+      ),
+    );
+    expect(
+      [for (final text in texts) text.data],
+      [
+        'Wireframe',
+        '6 songs, 24 min',
+      ],
+    );
   });
 
   testWidgets('CatAlbum without Octo or previews only lists', (tester) async {
@@ -371,4 +508,18 @@ class _Watcher extends LidarrImportWatcher {
 
 class _Octo extends StateNotifier<OctoState> with Mock implements OctoNotifier {
   _Octo() : super(const OctoState(status: OctoStatus.ready));
+}
+
+class _Library extends Mock implements MediaServerClient {}
+
+class _Artists extends Mock implements CatalogSource {
+  _Artists(this.found);
+
+  final CatalogArtist found;
+
+  @override
+  Future<List<CatalogArtist>> searchArtists(
+    String query, {
+    int limit = 20,
+  }) async => [found];
 }

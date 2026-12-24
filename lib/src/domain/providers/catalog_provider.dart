@@ -294,6 +294,24 @@ int newestCatalogAlbumFirst(CatalogAlbum a, CatalogAlbum b) {
 String _baseTitle(String title) =>
     title.replaceAll(RegExp(r'\s*[\(\[][^\)\]]*[\)\]]\s*$'), '').trim();
 
+/// The artist called [name]: the library's, or else the one of [source].
+Future<({LibraryItem? owned, CatalogArtist? catalog})> artistPageNamed(
+  MediaServerClient client,
+  CatalogSource? source,
+  String name,
+) async {
+  final owned = await libraryArtistNamed(client, name);
+  if (owned != null) return (owned: owned, catalog: null);
+  final wanted = normalizeCatalogName(name);
+  final found = await source?.searchArtists(name);
+  return (
+    owned: null,
+    catalog: found
+        ?.where((artist) => normalizeCatalogName(artist.name) == wanted)
+        .firstOrNull,
+  );
+}
+
 Future<LibraryItem?> libraryArtistNamed(
   MediaServerClient client,
   String name,

@@ -13124,6 +13124,26 @@ class S {
       args: [],
     );
   }
+
+  /// `Next: {title}`
+  String nextSongIs(String title) {
+    return Intl.message(
+      'Next: $title',
+      name: 'nextSongIs',
+      desc: 'On the player: the song that plays after this one.',
+      args: [title],
+    );
+  }
+
+  /// `No page for “{name}”`
+  String noPageFor(String name) {
+    return Intl.message(
+      'No page for “$name”',
+      name: 'noPageFor',
+      desc: 'Said when an artist\'s page could not be found.',
+      args: [name],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

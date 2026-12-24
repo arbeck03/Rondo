@@ -1673,17 +1673,16 @@ class _ContextMenuActions {
     final catalog = source == null
         ? null
         : ref.read(catalogSourceProvider(source));
-    final owned = await libraryArtistNamed(
+    final found = await artistPageNamed(
       ref.read(mediaServerClientProvider),
+      catalog,
       name,
     );
-    if (owned != null) return _navigate(Routes.artist, 'artist', owned);
-    final wanted = normalizeCatalogName(name);
-    final found = await catalog?.searchArtists(name);
-    final artist = found?.firstWhereOrNull(
-      (artist) => normalizeCatalogName(artist.name) == wanted,
-    );
-    if (artist == null) return _showSnackBar('No page for "$name"');
+    if (found.owned case final owned?) {
+      return _navigate(Routes.artist, 'artist', owned);
+    }
+    final artist = found.catalog;
+    if (artist == null) return _showSnackBar(S.current.noPageFor(name));
     _navigate(Routes.catalogArtist, 'artist', artist);
   }
 
