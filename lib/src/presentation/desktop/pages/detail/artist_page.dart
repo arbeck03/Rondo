@@ -18,8 +18,8 @@ import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_routes.dart';
-import 'package:jplayer/src/presentation/desktop/pages/detail/detail_hero.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
@@ -56,6 +56,9 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
   CatalogKey? _lookingUp;
   var _morePopular = false;
   final _allOf = <String>{};
+
+  /// The sections that show only what the library lacks.
+  final _missingOf = <String>{};
   late bool _favourite = widget.artist.userData.isFavorite;
 
   @override
@@ -73,6 +76,7 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
       _albums = _appearsOn = const [];
       _loaded = _morePopular = false;
       _allOf.clear();
+      _missingOf.clear();
       _load();
     }
   }
@@ -217,7 +221,7 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
               ),
         label: date == null
             ? s.newestRelease
-            : '${_newness(date)} · ${_day(date)}',
+            : '${_newness(date)}, ${_day(date)}',
         meta: [
           switch (newest.releaseType) {
             CatalogReleaseType.single => 'Single',
@@ -225,8 +229,8 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
             CatalogReleaseType.live => 'Live album',
             _ => s.album,
           },
-          if (owned != null) 'In your library',
-        ].join(' · '),
+          if (owned != null) 'in your library',
+        ].join(', '),
         mark: owned == null
             ? CatalogSourceBadge(source: newest.source, size: 20)
             : null,
@@ -253,11 +257,11 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
       image: _ownedImage(owned, covers, size: 240),
       label: date == null
           ? s.newestRelease
-          : '${_newness(date)} · ${_day(date)}',
+          : '${_newness(date)}, ${_day(date)}',
       meta: [
         if (date == null) '${releaseYear(owned)}',
         ItemText.kind(s, owned),
-      ].join(' · '),
+      ].join(', '),
       busy: ref.watch(setPlaybackProvider) == owned.id,
       onOpen: () => openItem(context, owned),
       onPlay: () => unawaited(playItem(context, ref, owned)),
@@ -366,15 +370,12 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 1040;
+        final wide = constraints.maxWidth >= 900;
         final side = [
-          ?newest,
           if (_artist.overview?.trim() case final about? when about.isNotEmpty)
-            DetailCard(
-              title: s.about,
-              padding: 18,
-              child: AboutText(about),
-            ),
+            AboutSide(about),
+          _Similar(artistKey: key),
+          ?newest,
         ];
         final popular = _popularList(s, tracks);
         return CustomScrollView(
@@ -383,17 +384,17 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
               child: _ArtistBanner(
                 artist: _artist,
                 meta: [
-                  if (_albums.isNotEmpty) s.albumCount(_albums.length),
+                  if (_albums.isNotEmpty) s.albumsInLibrary(_albums.length),
                   if (genres.isNotEmpty) genres.join(', '),
-                ].join(' · '),
+                ].join('. '),
                 actions: _actions(s),
               ),
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(
                 DeskMetrics.contentSide,
-                8,
-                DeskMetrics.contentSide,
+                10,
+                DeskMetrics.contentSide + DeskMetrics.contentEndExtra,
                 DeskMetrics.contentBottom,
               ),
               sliver: SliverList.list(
@@ -401,18 +402,15 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
                   if (wide && side.isNotEmpty)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 32,
+                      spacing: 44,
                       children: [
                         Expanded(child: popular),
                         SizedBox(
-                          width: 380,
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 72),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              spacing: 16,
-                              children: side,
-                            ),
+                          width: 300,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 8,
+                            children: side,
                           ),
                         ),
                       ],
@@ -460,13 +458,35 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
   List<Widget> _actions(S s) {
     final palette = AppPalette.from(context);
     final artist = _artist;
+    final playing =
+        ref.watch(playingFromProvider(artist.id)) &&
+        ref.watch(barPlayingProvider);
+    final pinned = ref.watch(isPinnedProvider(artist.id));
     return [
-      HeroPlayButton(
-        label: s.playItem(artist.name),
-        busy: ref.watch(setPlaybackProvider) == artist.id,
-        onPressed: () => unawaited(playItem(context, ref, artist)),
+      PillButton(
+        label: playing ? s.pause : s.playTheLot,
+        icon: playing ? DeskIcons.pause : DeskIcons.play,
+        style: PillStyle.primary,
+        height: 44,
+        onPressed: playing
+            ? () => unawaited(ref.read(barControlsProvider).togglePlay())
+            : ref.watch(setPlaybackProvider) == artist.id
+            ? null
+            : () => unawaited(playItem(context, ref, artist)),
       ),
-      HeroPill(
+      if (hasItemAction(context, ref, artist, ContextMenuEntry.instantMix))
+        PillButton(
+          label: s.mix,
+          icon: DeskIcons.mix,
+          height: 44,
+          onPressed: () => runItemAction(
+            context,
+            ref,
+            artist,
+            ContextMenuEntry.instantMix,
+          ),
+        ),
+      HeroIconButton(
         label: s.shuffle,
         icon: DeskIcons.shuffle,
         onPressed: () {
@@ -479,34 +499,19 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
           );
         },
       ),
-      if (hasItemAction(context, ref, artist, ContextMenuEntry.instantMix))
-        HeroPill(
-          label: s.startArtistMix,
-          icon: DeskIcons.mix,
-          onPressed: () => runItemAction(
-            context,
-            ref,
-            artist,
-            ContextMenuEntry.instantMix,
-          ),
-        ),
       HeroIconButton(
         icon: _favourite ? DeskIcons.heartFilled : DeskIcons.heart,
         label: _favourite ? s.removeFromFavourites : s.addToFavourites,
         toggled: _favourite,
-        onHero: false,
         color: _favourite ? palette.favourite : null,
         onPressed: () => unawaited(_like()),
       ),
       if (hasItemAction(context, ref, artist, ContextMenuEntry.pin))
         HeroIconButton(
           icon: DeskIcons.pin,
-          label: ref.watch(isPinnedProvider(artist.id))
-              ? s.unpinFromHome
-              : s.pinToHome,
-          toggled: ref.watch(isPinnedProvider(artist.id)),
-          onHero: false,
-          color: ref.watch(isPinnedProvider(artist.id)) ? palette.accent : null,
+          label: pinned ? s.unpin : s.pinToSidebar,
+          toggled: pinned,
+          color: pinned ? palette.accent : null,
           onPressed: () =>
               runItemAction(context, ref, artist, ContextMenuEntry.pin),
         ),
@@ -514,7 +519,6 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
         builder: (anchor) => HeroIconButton(
           icon: DeskIcons.more,
           label: s.moreForArtist,
-          onHero: false,
           onPressed: () => _menu(artist, menuAnchorBelow(anchor)),
         ),
       ),
@@ -541,25 +545,27 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
     final lookingUp = ref.watch(popularPlaybackProvider);
     final player = ref.read(popularPlaybackProvider.notifier);
     final shown = _morePopular ? tracks : tracks.take(5).toList();
-    const columns = [SongColumn(label: '', width: 90)];
+    final columns = songColumns(s);
+    final saved = ref.watch(savedSongIdsProvider);
     return SongTableColumns(
       columns: columns,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DetailSectionTitle(
-            s.popular,
-            action: tracks.length > 5
-                ? DeskTextButton(
-                    label: _morePopular ? s.seeLess : s.seeMore,
-                    onPressed: () =>
-                        setState(() => _morePopular = !_morePopular),
-                  )
+          DeskSectionHeader(
+            title: s.youPlayTheseMost,
+            actionLabel: tracks.length > 5
+                ? (_morePopular ? s.seeLess : s.seeMore)
                 : null,
+            onAction: () => setState(() => _morePopular = !_morePopular),
+          ),
+          SongTableHeader(
+            titleLabel: s.title,
+            columns: columns,
+            durationLabel: s.time,
           ),
           for (final (index, track) in shown.indexed)
             SongRow(
-              minimal: true,
               playing:
                   lookingUp == track.key ||
                   (track.song != null && track.song!.id == playing),
@@ -577,11 +583,12 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
                         },
                       ),
                 values: [
-                  if ((track.song?.userData.playCount ?? 0) > 0)
-                    s.playCount(track.song!.userData.playCount)
-                  else
-                    '',
+                  if (track.song case final song?) ...[
+                    ItemText.plays(song),
+                    ItemText.format(song),
+                  ],
                 ],
+                downloaded: saved.contains(track.song?.id),
                 favourite: track.song?.userData.isFavorite ?? false,
                 mark: track.inLibrary
                     ? null
@@ -614,31 +621,50 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
     final images = ref.watch(imageServiceProvider);
     final octo = ref.watch(octoProvider.select((octo) => octo.isReady));
     final all = _allOf.contains(title);
+    final missing = albums.where((album) => album.missing != null).length;
+    final onlyMissing = _missingOf.contains(title);
+    final shown = onlyMissing
+        ? [
+            for (final album in albums)
+              if (album.missing != null) album,
+          ]
+        : albums;
+    void toggle(Set<String> set) => setState(
+      () => set.contains(title) ? set.remove(title) : set.add(title),
+    );
     return LayoutBuilder(
       builder: (context, constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DetailSectionTitle(
-            title,
-            action: coversOverflow(constraints.maxWidth, albums.length)
-                ? DeskTextButton(
-                    label: all ? s.seeLess : s.seeAll,
-                    onPressed: () => setState(
-                      () => all ? _allOf.remove(title) : _allOf.add(title),
-                    ),
-                  )
-                : null,
+          const SizedBox(height: 20),
+          Row(
+            spacing: 18,
+            children: [
+              Expanded(child: DeskSectionHeader(title: title)),
+              if (missing > 0 && missing < albums.length)
+                QuietButton(
+                  label: onlyMissing ? s.showAll : s.missingCount(missing),
+                  onPressed: () => toggle(_missingOf),
+                ),
+              if (coversOverflow(constraints.maxWidth, shown.length))
+                QuietButton(
+                  label: all ? s.seeLess : s.seeAll,
+                  onPressed: () => toggle(_allOf),
+                ),
+            ],
           ),
+          const SizedBox(height: 6),
           CoverRow(
-            count: albums.length,
+            count: shown.length,
             all: all,
             builder: (context, index) {
-              if (albums[index].missing case final album?) {
+              if (shown[index].missing case final album?) {
                 // Only Deezer has it: its cover, with Deezer's mark.
                 final cover = album.coverUrl;
                 return DeskMediaCard(
                   title: album.title,
-                  subtitle: album.releaseDate?.year.toString() ?? '',
+                  subtitle: s.notInYourLibrary,
+                  detail: album.releaseDate?.year.toString(),
                   image: images.artworkImageOrNull(
                     cover == null ? null : Uri.tryParse(cover),
                     size: 336,
@@ -657,13 +683,20 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
                       : null,
                 );
               }
-              final album = albums[index].owned!;
+              final album = shown[index].owned!;
               return DeskMediaCard(
                 title: album.name,
                 subtitle: artists
                     ? ItemText.artist(album)
-                    : releaseYear(album)?.toString() ?? '',
-                image: _ownedImage(album, covers, size: 336),
+                    : [
+                        ?releaseYear(album)?.toString(),
+                        if (ref.watch(playingFromProvider(album.id)))
+                          s.playingNowLower,
+                      ].join(', '),
+                image: _ownedImage(album, covers, size: 400),
+                playing: ref.watch(playingFromProvider(album.id)),
+                onPlay: () => unawaited(playItem(context, ref, album)),
+                playLabel: s.playItem(album.name),
                 onPressed: () => openItem(context, album),
                 onSecondaryTap: (position) => _menu(album, position),
               );
@@ -688,7 +721,7 @@ class _ArtistBanner extends ConsumerWidget {
   final String meta;
   final List<Widget> actions;
 
-  static const height = 320.0;
+  static const height = 330.0;
 
   Uri? _backdrop(WidgetRef ref) {
     if (ref.watch(fanartArtistBackgroundsProvider)) {
@@ -710,7 +743,6 @@ class _ArtistBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = S.of(context);
     final palette = AppPalette.from(context);
     final images = ref.watch(imageServiceProvider);
     final backdrop = _backdrop(ref);
@@ -755,52 +787,126 @@ class _ArtistBanner extends ConsumerWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  palette.background.withValues(alpha: 0),
-                  palette.background.withValues(alpha: 0.35),
-                  palette.background.withValues(alpha: 0.85),
+                  palette.background.withValues(alpha: 0.1),
+                  palette.background.withValues(alpha: 0.55),
+                  palette.background,
                 ],
-                stops: const [0.2, 0.6, 1],
+                stops: const [0, 0.55, 1],
               ),
             ),
           ),
           Positioned(
             left: DeskMetrics.contentSide,
-            right: DeskMetrics.contentSide,
-            bottom: 16,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            right: DeskMetrics.contentSide + DeskMetrics.contentEndExtra,
+            bottom: 14,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              spacing: 24,
               children: [
-                HeroKind(s.artist),
-                const SizedBox(height: 4),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    artist.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: DeskText.pageTitle.copyWith(
-                      fontSize: 64,
-                      letterSpacing: -1.92,
-                      height: 1,
-                      color: palette.text,
-                    ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          artist.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: DeskText.hero.copyWith(
+                            // A long name takes two lines, smaller.
+                            fontSize: artist.name.length > 22 ? 46 : 68,
+                            letterSpacing: artist.name.length > 22
+                                ? -1.84
+                                : -2.72,
+                            height: 1.1,
+                            color: palette.text,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        meta,
+                        style: DeskText.playing.copyWith(
+                          fontWeight: FontWeight.w400,
+                          color: palette.text,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  meta,
-                  style: DeskText.body.copyWith(color: palette.heroSoft),
-                ),
-                const SizedBox(height: 18),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 12,
                   children: actions,
                 ),
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Artists like this one that the library has.
+class _Similar extends ConsumerWidget {
+  const _Similar({required this.artistKey});
+
+  final LibraryArtistKey artistKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(catalogSourcesProvider).isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final artists = [
+      for (final similar
+          in ref.watch(similarArtistsProvider(artistKey)).valueOrNull ??
+              const <SimilarArtist>[])
+        ?similar.owned,
+    ].take(4).toList();
+    if (artists.isEmpty) return const SizedBox.shrink();
+    final s = S.of(context);
+    final palette = AppPalette.from(context);
+    final images = ref.watch(imageServiceProvider);
+    return DetailSide(
+      title: s.similarInLibrary,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 14,
+        children: [
+          for (final artist in artists)
+            DeskPressable(
+              onPressed: () => openItem(context, artist),
+              onSecondaryTap: (position) => unawaited(
+                showItemMenu(context, ref, artist, position: position),
+              ),
+              builder: (context, hovered) => SizedBox(
+                width: 64,
+                child: Column(
+                  spacing: 8,
+                  children: [
+                    DeskCover(
+                      size: 64,
+                      circle: true,
+                      image: images.itemImageOrNull(artist, size: 160),
+                    ),
+                    Text(
+                      artist.name,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: DeskText.small.copyWith(
+                        fontWeight: FontWeight.w400,
+                        color: palette.text,
+                        decoration: hovered ? TextDecoration.underline : null,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -824,10 +930,10 @@ class _NewestRelease extends StatelessWidget {
   final String title;
   final ImageProvider? image;
 
-  /// "New · 12 Mar 2025".
+  /// "New, 12 Mar 2025".
   final String label;
 
-  /// "Single · In your library".
+  /// "Single, in your library".
   final String meta;
   final VoidCallback onOpen;
   final VoidCallback? onPlay;
@@ -840,8 +946,8 @@ class _NewestRelease extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final palette = AppPalette.from(context);
-    return DetailCard(
-      padding: 16,
+    return DetailSide(
+      title: s.newestRelease,
       child: Row(
         spacing: 16,
         children: [
@@ -853,7 +959,7 @@ class _NewestRelease extends StatelessWidget {
               opacity: hovered ? 0.85 : 1,
               child: Stack(
                 children: [
-                  DeskCover(size: 120, image: image),
+                  DeskCover(size: 84, radius: 12, image: image),
                   if (mark case final mark?)
                     Positioned(top: 6, right: 6, child: mark),
                 ],
@@ -865,30 +971,24 @@ class _NewestRelease extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  label.toUpperCase(),
-                  style: DeskText.overline.copyWith(color: palette.accent),
-                ),
-                const SizedBox(height: 6),
-                Text(
                   title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: DeskText.emptyTitle.copyWith(
-                    fontSize: 18,
-                    color: palette.text,
-                  ),
-                ),
-                Text(
-                  meta,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: DeskText.menu.copyWith(color: palette.muted),
+                  style: DeskText.body.copyWith(color: palette.text),
                 ),
+                for (final line in [label, meta])
+                  if (line != s.newestRelease)
+                    Text(
+                      line,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DeskText.caption.copyWith(color: palette.muted),
+                    ),
                 if (onPlay != null) ...[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 8),
                   PillButton(
                     label: s.play,
-                    style: PillStyle.primary,
+                    icon: DeskIcons.play,
                     height: 34,
                     // Held while the release is looked up or starting.
                     onPressed: busy ? null : onPlay,

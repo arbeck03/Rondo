@@ -35,7 +35,6 @@ void main() {
     AppSetting.recentlyPlayedHidden,
     AppSetting.frequentlyPlayedHidden,
     AppSetting.favouritesHidden,
-    AppSetting.homePlaylistsHidden,
   ];
 
   Future<void> pumpHome(
@@ -46,7 +45,7 @@ void main() {
     List<LibraryItem> recentlyAdded = const [],
   }) async {
     SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(1160, 900);
+    tester.view.physicalSize = const Size(1160, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final container = createProviderContainer(
@@ -75,7 +74,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the top row shows the mixes and On Repeat, not Jump back in', (
+  testWidgets('the top shows where you left off, and the mixes have a row', (
     tester,
   ) async {
     await pumpHome(
@@ -114,16 +113,16 @@ void main() {
           ],
         ),
       ],
-      onRepeat: const LibraryItem(
-        id: 'on-repeat',
+      onRepeat: LibraryItem(
+        id: EphemeralPlaylistId.onRepeat('u'),
         name: 'On Repeat',
         kind: ItemKind.playlist,
       ),
     );
 
-    // Jump back in was taken off the desktop home.
-    expect(find.text('JUMP BACK IN'), findsNothing);
-    expect(find.text('Resume at 1:12'), findsNothing);
+    expect(find.text('Where you left off'), findsOneWidget);
+    expect(find.text('Paper Suns'), findsOneWidget);
+    expect(find.textContaining('Song 3 of 9'), findsOneWidget);
     expect(find.text('Indie mix'), findsOneWidget);
     expect(find.text('Vesper Unit and more'), findsOneWidget);
     expect(find.text('On Repeat'), findsOneWidget);
@@ -133,7 +132,7 @@ void main() {
   testWidgets('empty and hidden rows are left out', (tester) async {
     await pumpHome(tester, recentlyAdded: [_album('Northbound')]);
 
-    expect(find.text('JUMP BACK IN'), findsNothing);
+    expect(find.text('Where you left off'), findsNothing);
     expect(find.text('Recently added'), findsOneWidget);
     expect(find.text('Northbound'), findsOneWidget);
     expect(find.text('Marlow Vance'), findsOneWidget);

@@ -1759,5 +1759,214 @@
     "placeholders": {
       "name": {}
     }
-  }
+  },
+  "drift": "Drift",
+  "driftIdle": "Music from all over your library",
+  "driftIdleHint": "Press play and it starts.",
+  "couldNotStartDrift": "Could not start playing",
+  "whereYouLeftOff": "Where you left off",
+  "placeAndLeft": "{place}, {time} left",
+  "@placeAndLeft": {
+    "placeholders": {
+      "place": {},
+      "time": {}
+    }
+  },
+  "goOnWith": "Go on with {name}. {place}",
+  "@goOnWith": {
+    "placeholders": {
+      "name": {},
+      "place": {}
+    }
+  },
+  "hoursMinutes": "{hours} h {minutes} min",
+  "@hoursMinutes": {
+    "placeholders": {
+      "hours": {},
+      "minutes": {}
+    }
+  },
+  "minutesOnly": "{minutes} min",
+  "@minutesOnly": {
+    "placeholders": {
+      "minutes": {}
+    }
+  },
+  "arrangeHome": "Arrange Home",
+  "arrangeHomeHint": "Drag to change the order. Rows you turn off stay out of the way.",
+  "alwaysFirst": "Always first",
+  "leftOffHint": "The last two albums you didn’t finish",
+  "moveRow": "Move {name}",
+  "@moveRow": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "putHomeBack": "Put it back as it was",
+  "showOnHomeLabel": "Show {name}",
+  "@showOnHomeLabel": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "releasedOn": "Released {date}",
+  "@releasedOn": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "emptyPlaylist": "Empty playlist",
+  "playlistWithRules": "Playlist with rules",
+  "fromTheQueue": "From the queue",
+  "covers": "Covers",
+  "keepUpToDate": "Keep themselves up to date",
+  "countAlbums": "{count, plural, =1{1 album} other{{number} albums}}",
+  "@countAlbums": {
+    "placeholders": {
+      "count": {},
+      "number": {}
+    }
+  },
+  "countArtists": "{count, plural, =1{1 artist} other{{number} artists}}",
+  "@countArtists": {
+    "placeholders": {
+      "count": {},
+      "number": {}
+    }
+  },
+  "countPlaylists": "{count, plural, =1{1 playlist} other{{number} playlists}}",
+  "@countPlaylists": {
+    "placeholders": {
+      "count": {},
+      "number": {}
+    }
+  },
+  "countSongs": "{count, plural, =1{1 song} other{{number} songs}}",
+  "@countSongs": {
+    "placeholders": {
+      "count": {},
+      "number": {}
+    }
+  },
+  "countGenres": "{count, plural, =1{1 genre} other{{number} genres}}",
+  "@countGenres": {
+    "placeholders": {
+      "count": {},
+      "number": {}
+    }
+  },
+  "format": "Format",
+  "time": "Time",
+  "pinToSidebar": "Pin",
+  "changeTheRules": "Change the rules",
+  "myOrder": "My order",
+  "albumsInLibrary": "{count, plural, =1{1 album in your library} other{{count} albums in your library}}",
+  "@albumsInLibrary": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "playTheLot": "Play the lot",
+  "mix": "Mix",
+  "youPlayTheseMost": "You play these most",
+  "missingCount": "Missing {count}",
+  "@missingCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "playingNowLower": "playing now",
+  "similarInLibrary": "Similar, in your library",
+  "keepTheDownload": "Keep the download?",
+  "keepTheDownloadHint": "Playlists that update every time change whenever you open them, so their download can't be kept up to date. Keep the songs of \"{name}\" that are on this computer now, or remove them.",
+  "@keepTheDownloadHint": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "keepDownload": "Keep download",
+  "rulesUseThisPlaylist": "A playlist in these rules already uses this one.",
+  "rulesIncomplete": "Some rules are incomplete.",
+  "couldNotSaveRules": "Couldn't save the playlist. Try again.",
+  "startFrom": "Start from",
+  "addRule": "Rule",
+  "groupOfRules": "Group of rules",
+  "highestFirst": "Highest first",
+  "lowestFirst": "Lowest first",
+  "direction": "Direction",
+  "atMost": "At most",
+  "noLimit": "No limit",
+  "fromOneArtist": "Songs from one artist",
+  "addRuleToSee": "Add a rule to see which songs match.",
+  "finishRulesToSee": "Finish the marked rules to see which songs match.",
+  "songsMatchNow": "{count, plural, =1{1 song matches now} other{{count} songs match now}}",
+  "@songsMatchNow": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "atLeastMatchNow": "At least {count} songs match now",
+  "@atLeastMatchNow": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "songsKept": "{count} kept",
+  "@songsKept": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "checkingLibrary": "Checking your library…",
+  "checkedSongs": "Checked {count} songs…",
+  "@checkedSongs": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "couldNotCheckLibrary": "Couldn't check the library. Try again later.",
+  "songsThatMatch": "Songs that match",
+  "matchAll": "all",
+  "matchAny": "any",
+  "ofThese": "of these",
+  "removeGroup": "Remove this group",
+  "removeRule": "Remove this rule",
+  "ruleField": "What to look at",
+  "ruleTest": "How to compare",
+  "valueFor": "Value for {field}",
+  "@valueFor": {
+    "placeholders": {
+      "field": {}
+    }
+  },
+  "and": "and",
+  "starCount": "{count, plural, =1{1 star} other{{count} stars}}",
+  "@starCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "timesInTheLast": "times in the last",
+  "periodUnit": "Days, weeks or months",
+  "choose": "Choose…",
+  "couldNotLoadList": "Couldn't load the list.",
+  "playlistHasNoSongs": "This playlist has no songs yet.",
+  "minutesUnit": "min",
+  "minutesWord": "Minutes",
+  "searchWord": "Search",
+  "done": "Done",
+  "nothingFound": "Nothing found.",
+  "coverFor": "Cover for {name}",
+  "@coverFor": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "surpriseMe": "Surprise me",
+  "useTheFourCovers": "Use the four covers",
+  "useThisCover": "Use this cover",
+  "coverLetters": "Letters",
+  "whereItSits": "Where it sits",
+  "coverMiddle": "Middle",
+  "noTitle": "No title"
 }

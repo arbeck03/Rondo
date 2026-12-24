@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/genre_art.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
+import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
@@ -15,6 +17,7 @@ import 'package:jplayer/src/presentation/desktop/pages/browse/browse_items.dart'
 import 'package:jplayer/src/presentation/desktop/pages/browse/browse_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_hero.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
@@ -30,6 +33,10 @@ class DeskGenrePage extends ConsumerWidget {
   const DeskGenrePage({required this.genre, super.key});
 
   final LibraryItem genre;
+
+  static final ({double extent, double gap}) _cards = BrowseMetrics.cards(
+    ItemList.albums,
+  );
 
   /// Asks for the next page once, and only when the last one was full.
   static final _askedAt = <String, int>{};
@@ -54,35 +61,34 @@ class DeskGenrePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
-    final style = GenreArtStyle.of(genre.name);
     final albums = ref.watch(genreAlbumsProvider(genre.id));
     final images = ref.watch(imageServiceProvider);
-    final pixels = (BrowseMetrics.card * MediaQuery.devicePixelRatioOf(context))
+    final pixels = (_cards.extent * MediaQuery.devicePixelRatioOf(context))
         .round();
 
     final hero = DetailHero(
-      kind: s.genre,
       title: genre.name,
-      tint: style.ground,
       cover: SizedBox.square(
-        dimension: 220,
+        dimension: 208,
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(DeskRadius.cover),
+          borderRadius: BorderRadius.circular(18),
           child: ExcludeSemantics(child: GenreArt(name: genre.name)),
         ),
       ),
-      meta: [
-        if (albums.valueOrNull?.items.length case final count? when count > 0)
-          HeroMetaText(s.albumCount(count)),
-      ],
+      meta: switch (albums.valueOrNull?.items.length) {
+        final count? when count > 0 => s.albumCount(count),
+        _ => '',
+      },
       actions: [
         HeroPlayButton(
           label: s.playItem(genre.name),
+          sourceId: genre.id,
           busy: ref.watch(setPlaybackProvider) == genre.id,
           onPressed: () => unawaited(playItem(context, ref, genre)),
         ),
         if (hasItemAction(context, ref, genre, ContextMenuEntry.genreMix))
-          HeroPill(
+          PillButton(
+            height: 44,
             label: s.startGenreMix,
             icon: DeskIcons.mix,
             onPressed: () =>
@@ -107,13 +113,16 @@ class DeskGenrePage extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth - 2 * DeskMetrics.contentSide;
+        final width =
+            constraints.maxWidth -
+            2 * DeskMetrics.contentSide -
+            DeskMetrics.contentEndExtra;
         final columns = columnsFor(
           width,
-          BrowseMetrics.card,
-          BrowseMetrics.cardGap,
+          _cards.extent,
+          _cards.gap,
         );
-        final cell = (width - BrowseMetrics.cardGap * (columns - 1)) / columns;
+        final cell = (width - _cards.gap * (columns - 1)) / columns;
         return CustomScrollView(
           slivers: [
             SliverPadding(
@@ -129,7 +138,7 @@ class DeskGenrePage extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(
                 DeskMetrics.contentSide,
                 0,
-                DeskMetrics.contentSide,
+                DeskMetrics.contentSide + DeskMetrics.contentEndExtra,
                 DeskMetrics.contentBottom,
               ),
               sliver: switch (albums) {
@@ -143,8 +152,8 @@ class DeskGenrePage extends ConsumerWidget {
                 AsyncData(:final value) => SliverGrid.builder(
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: columns,
-                    crossAxisSpacing: BrowseMetrics.cardGap,
-                    mainAxisSpacing: BrowseMetrics.cardRowGap,
+                    crossAxisSpacing: _cards.gap,
+                    mainAxisSpacing: _cards.gap,
                     mainAxisExtent: cell + BrowseMetrics.cardText,
                   ),
                   itemCount: value.items.length,
@@ -157,6 +166,9 @@ class DeskGenrePage extends ConsumerWidget {
                       title: album.name,
                       subtitle: ItemText.cardSubtitle(s, album),
                       image: images.itemImageOrNull(album, size: pixels),
+                      playing: ref.watch(playingFromProvider(album.id)),
+                      onPlay: () => unawaited(playItem(context, ref, album)),
+                      playLabel: s.playItem(album.name),
                       onPressed: () => openItem(context, album),
                       onSecondaryTap: (position) => unawaited(
                         showItemMenu(

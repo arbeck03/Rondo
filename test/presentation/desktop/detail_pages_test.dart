@@ -125,12 +125,12 @@ void main() {
     );
     await pump(tester, const DeskAlbumPage(album: album));
 
-    expect(find.text('ALBUM'), findsOneWidget);
     expect(find.text('Low Tide Signals'), findsOneWidget);
     expect(find.text('Marlow Vance'), findsOneWidget);
-    expect(find.text('FLAC'), findsOneWidget);
-    expect(find.text('DISC 1'), findsOneWidget);
-    expect(find.text('DISC 2'), findsOneWidget);
+    // Every song says its own format.
+    expect(find.text('FLAC'), findsNWidgets(3));
+    expect(find.text('Disc 1'), findsOneWidget);
+    expect(find.text('Disc 2'), findsOneWidget);
     // Disc 1 comes first, in track order.
     final breakwater = tester.getTopLeft(find.text('Breakwater')).dy;
     final harbour = tester.getTopLeft(find.text('Harbour Lights')).dy;
@@ -140,7 +140,7 @@ void main() {
     expect(find.bySemanticsLabel('Play Low Tide Signals'), findsOneWidget);
   });
 
-  testWidgets('an album whose songs differ in format shows no badge', (
+  testWidgets('an album whose songs differ in format says so by song', (
     tester,
   ) async {
     when(() => client.getSongs('low-tide')).thenAnswer(
@@ -153,10 +153,10 @@ void main() {
     );
     await pump(tester, const DeskAlbumPage(album: album));
 
-    expect(find.text('FLAC'), findsNothing);
-    expect(find.text('MP3'), findsNothing);
+    expect(find.text('FLAC'), findsOneWidget);
+    expect(find.text('MP3'), findsOneWidget);
     // One disc needs no disc headers.
-    expect(find.text('DISC 1'), findsNothing);
+    expect(find.text('Disc 1'), findsNothing);
   });
 
   testWidgets('favourites with nothing liked says how to add some', (
@@ -165,7 +165,7 @@ void main() {
     await pump(tester, const DeskFavouritesPage());
 
     expect(find.text('No favourites yet'), findsOneWidget);
-    expect(find.text('Shuffle favourites'), findsNothing);
+    expect(find.text('Shuffle'), findsNothing);
   });
 
   test('an item page sits under its Browse view in the sidebar', () {

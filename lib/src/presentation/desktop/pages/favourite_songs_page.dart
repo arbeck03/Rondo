@@ -14,6 +14,7 @@ import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
 import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
@@ -56,6 +57,13 @@ class _DeskFavouriteSongsPageState
     final state = ref.watch(favouriteSongsListProvider(filter));
     final images = ref.watch(imageServiceProvider);
     final playing = ref.watch(barSongProvider)?.id;
+    final saved = ref.watch(savedSongIdsProvider);
+    final columns = [
+      SongColumn(label: s.artist, width: 170, artist: true, hideBelow: 640),
+      SongColumn(label: s.album, width: 180, hideBelow: 760),
+      SongColumn(label: s.plays, width: 48, numeric: true, hideBelow: 900),
+      SongColumn(label: s.format, width: 88, hideBelow: 900),
+    ];
     final liked = ref.watch(likedSongsPlaylistProvider);
     final songs = state.valueOrNull?.items ?? const <LibraryItem>[];
 
@@ -65,7 +73,7 @@ class _DeskFavouriteSongsPageState
           padding: const EdgeInsets.fromLTRB(
             DeskMetrics.contentSide,
             DeskMetrics.contentTop,
-            DeskMetrics.contentSide,
+            DeskMetrics.contentSide + DeskMetrics.contentEndExtra,
             24,
           ),
           sliver: SliverToBoxAdapter(
@@ -85,12 +93,12 @@ class _DeskFavouriteSongsPageState
                   PillButton(
                     label: s.play,
                     icon: DeskIcons.play,
+                    style: PillStyle.primary,
                     onPressed: () => unawaited(playItem(context, ref, liked)),
                   ),
                   PillButton(
                     label: s.shuffle,
                     icon: DeskIcons.shuffle,
-                    style: PillStyle.primary,
                     onPressed: () {
                       final playback = ref.read(setPlaybackProvider.notifier);
                       unawaited(
@@ -107,7 +115,7 @@ class _DeskFavouriteSongsPageState
           padding: const EdgeInsets.fromLTRB(
             DeskMetrics.contentSide,
             0,
-            DeskMetrics.contentSide,
+            DeskMetrics.contentSide + DeskMetrics.contentEndExtra,
             DeskMetrics.contentBottom,
           ),
           sliver: switch (state) {
@@ -122,17 +130,17 @@ class _DeskFavouriteSongsPageState
                 SliverToBoxAdapter(
                   child: SongTableHeader(
                     titleLabel: s.title,
-                    columns: [SongColumn(label: s.album, width: 220)],
+                    columns: columns,
+                    durationLabel: s.time,
                   ),
                 ),
-                const SliverToBoxAdapter(child: SizedBox(height: 6)),
                 SliverFixedExtentList.builder(
-                  itemExtent: 58,
+                  itemExtent: SongRow.height,
                   itemCount: songs.length,
                   itemBuilder: (context, index) {
                     final song = songs[index];
                     return SongTableColumns(
-                      columns: [SongColumn(label: s.album, width: 220)],
+                      columns: columns,
                       child: SongRow(
                         playing: song.id == playing,
                         data: SongRowData(
@@ -141,8 +149,14 @@ class _DeskFavouriteSongsPageState
                           artist: ItemText.artist(song),
                           duration: formatDuration(song.duration),
                           image: images.itemImageOrNull(song, size: 80),
-                          values: [song.albumName ?? ''],
+                          values: [
+                            ItemText.artist(song),
+                            song.albumName ?? '',
+                            ItemText.plays(song),
+                            ItemText.format(song),
+                          ],
                           favourite: song.userData.isFavorite,
+                          downloaded: saved.contains(song.id),
                         ),
                         onPressed: () => playSong(ref, song, songs),
                         onFavourite: () => unawaited(_like(song)),
@@ -228,7 +242,8 @@ class _SortSelect extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Builder(
-      builder: (anchor) => DeskSelect(
+      builder: (anchor) => QuietButton(
+        icon: DeskIcons.sort,
         label: label(s, filter.orderBy),
         onPressed: () => unawaited(
           showDeskMenu(

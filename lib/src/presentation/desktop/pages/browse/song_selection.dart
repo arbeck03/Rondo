@@ -9,26 +9,55 @@ import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
-import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
 import 'package:jplayer/src/presentation/desktop/pages/playlist/add_to_playlist_dialog.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/toggle_favourite.dart';
 
-/// The bar above the songs table while songs are selected: what can be done
+/// The songs picked in a table, in the order they were picked.
+class SongSelection extends ChangeNotifier {
+  final _songs = <String, LibraryItem>{};
+
+  List<LibraryItem> get songs => _songs.values.toList();
+  bool get isNotEmpty => _songs.isNotEmpty;
+  bool contains(LibraryItem song) => _songs.containsKey(song.id);
+
+  void toggle(LibraryItem song) {
+    if (_songs.remove(song.id) == null) _songs[song.id] = song;
+    notifyListeners();
+  }
+
+  void addAll(Iterable<LibraryItem> songs) {
+    for (final song in songs) {
+      _songs[song.id] = song;
+    }
+    notifyListeners();
+  }
+
+  void clear() {
+    _songs.clear();
+    notifyListeners();
+  }
+}
+
+/// The bar over the songs table while songs are selected: what can be done
 /// to all of them at once.
 class SongSelectionBar extends ConsumerWidget {
-  const SongSelectionBar({
-    required this.songs,
-    required this.onClear,
-    super.key,
-  });
+  const SongSelectionBar({required this.selection, super.key});
 
-  final List<LibraryItem> songs;
-  final VoidCallback onClear;
+  final SongSelection selection;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => ListenableBuilder(
+    listenable: selection,
+    builder: (context, _) => selection.isNotEmpty
+        ? _bar(context, ref, selection.songs)
+        : const SizedBox.shrink(),
+  );
+
+  Widget _bar(BuildContext context, WidgetRef ref, List<LibraryItem> songs) {
+    final onClear = selection.clear;
     final s = S.of(context);
     final palette = AppPalette.from(context);
     final playback = ref.read(playbackProvider.notifier);
@@ -95,57 +124,56 @@ class SongSelectionBar extends ConsumerWidget {
     }
 
     Widget action(String label, DeskIcons icon, Future<void> Function() run) =>
-        DeskPressable(
+        DeskIconButton(
+          icon: icon,
+          label: label,
+          size: 40,
           onPressed: () => unawaited(run()),
-          builder: (context, hovered) => Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: hovered ? hoverFill(palette) : null,
-              borderRadius: BorderRadius.circular(DeskRadius.button),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 10,
-              children: [
-                DeskIcon(icon, size: 17, color: palette.text),
-                Text(
-                  label,
-                  style: DeskText.button.copyWith(color: palette.text),
-                ),
-              ],
-            ),
-          ),
         );
 
+    final time = songs.fold(Duration.zero, (sum, song) => sum + song.duration);
     return Semantics(
       container: true,
       label: s.songsSelected(songs.length),
       child: Container(
-        height: 50,
-        padding: const EdgeInsets.only(left: 16, right: 10),
+        padding: const EdgeInsets.fromLTRB(20, 8, 10, 8),
         decoration: BoxDecoration(
-          color: palette.selection,
-          borderRadius: BorderRadius.circular(DeskRadius.menu),
-          border: Border.all(color: palette.selectionLine),
+          color: palette.elevated,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: palette.divider),
+          boxShadow: DeskShadow.floating(palette),
         ),
         child: Row(
-          spacing: 14,
+          mainAxisSize: MainAxisSize.min,
+          spacing: 6,
           children: [
             Text(
-              s.songsSelected(songs.length),
-              style: DeskText.button.copyWith(color: palette.accent),
+              '${s.countSongs(songs.length, '${songs.length}')}, '
+              '${formatDuration(time)}',
+              style: DeskText.button.copyWith(color: palette.text),
+            ),
+            const SizedBox(width: 6),
+            PillButton(
+              label: s.play,
+              icon: DeskIcons.play,
+              style: PillStyle.primary,
+              height: 40,
+              onPressed: () {
+                playSong(ref, songs.first, songs);
+                onClear();
+              },
             ),
             action(s.playNext, DeskIcons.playNext, () => queue(next: true)),
-            action(s.addToQueue, DeskIcons.plus, () => queue(next: false)),
-            action(s.addToPlaylist, DeskIcons.lines, addToPlaylist),
+            action(s.addToQueue, DeskIcons.queue, () => queue(next: false)),
+            action(s.addToPlaylist, DeskIcons.plus, addToPlaylist),
             action(s.download, DeskIcons.download, download),
             action(s.favourite, DeskIcons.heart, favourite),
-            const Spacer(),
             DeskIconButton(
               icon: DeskIcons.close,
               label: s.clearSelection,
+              size: 40,
               iconSize: 18,
+              color: palette.muted,
               onPressed: onClear,
             ),
           ],

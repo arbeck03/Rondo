@@ -21,7 +21,7 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart'
     show artworkCoverPalette;
 
-/// `D-CoverEditor`: the phone's cover editor in the board's dialog.
+/// The cover maker: the phone's cover editor in the board's dialog.
 Future<void> showCoverEditorDialog(
   BuildContext context,
   LibraryItem playlist,
@@ -157,196 +157,122 @@ class _CoverEditorDialogState extends ConsumerState<CoverEditorDialog> {
         child: Semantics(
           scopesRoute: true,
           namesRoute: true,
-          label: s.playlistCover,
+          label: s.coverFor(widget.playlist.name),
           explicitChildNodes: true,
           child: Container(
-            width: 860,
-            constraints: const BoxConstraints(minHeight: 480),
+            width: 840,
             margin: const EdgeInsets.all(24),
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+            padding: const EdgeInsets.all(28),
             decoration: BoxDecoration(
               color: palette.surface,
               borderRadius: BorderRadius.circular(DeskRadius.dialog),
-              border: Border.all(color: palette.raised),
+              border: Border.all(color: palette.divider),
               boxShadow: DeskShadow.floating(palette),
             ),
             child: Material(
               type: MaterialType.transparency,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            s.playlistCover,
-                            style: DeskText.dialogTitle.copyWith(
-                              fontSize: 22,
-                              letterSpacing: -0.22,
-                              color: palette.text,
-                            ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          s.coverFor(widget.playlist.name),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: DeskText.dialogTitle.copyWith(
+                            fontSize: 24,
+                            letterSpacing: -0.72,
+                            color: palette.text,
                           ),
                         ),
-                        DeskIconButton(
-                          icon: DeskIcons.close,
-                          label: s.close,
-                          size: 34,
-                          iconSize: 16,
-                          background: palette.raised,
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 32,
-                      children: [
-                        _Preview(
-                          design: _design,
-                          onShuffle: () => _update(
-                            _design.copyWith(seed: Random().nextInt(1 << 31)),
-                          ),
-                        ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: 10,
-                            children: [
-                              _Field(
-                                label: s.coverShape,
-                                child: DeskSegmented<CoverShape>(
-                                  wrap: true,
-                                  height: 28,
-                                  segments: {
-                                    for (final shape in CoverShape.values)
-                                      shape: coverShapeName(s, shape),
-                                  },
-                                  value: _design.shape,
-                                  onChanged: (shape) =>
-                                      _update(_design.copyWith(shape: shape)),
+                      ),
+                      DeskIconButton(
+                        icon: DeskIcons.close,
+                        label: s.close,
+                        size: 36,
+                        iconSize: 20,
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 36,
+                        children: [
+                          SizedBox(
+                            width: 340,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: 16,
+                              children: [
+                                SizedBox.square(
+                                  dimension: 340,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(22),
+                                    child: RepaintBoundary(
+                                      child: CustomPaint(
+                                        painter: PlaylistCoverPainter(_design),
+                                      ),
+                                    ),
+                                  ),
                                 ),
-                              ),
-                              _Field(
-                                label: s.coverColours,
-                                child: Wrap(
-                                  spacing: 10,
-                                  runSpacing: 10,
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
                                   children: [
-                                    for (final (i, option) in palettes.indexed)
-                                      _Swatch(
-                                        palette: option,
-                                        label: option == _artworkPalette
-                                            ? s.coverFromArtwork
-                                            : s.coverColourOption(
-                                                i +
-                                                    (_artworkPalette == null
-                                                        ? 1
-                                                        : 0),
-                                              ),
-                                        selected: _design.palette == option,
-                                        onPressed: () => _update(
-                                          _design.copyWith(palette: option),
-                                        ),
+                                    PillButton(
+                                      label: s.surpriseMe,
+                                      icon: DeskIcons.shuffle,
+                                      height: 40,
+                                      onPressed: () => _surprise(palettes),
+                                    ),
+                                    if (_hasCustom)
+                                      PillButton(
+                                        label: s.useTheFourCovers,
+                                        height: 40,
+                                        onPressed: _busy
+                                            ? null
+                                            : () => unawaited(_useOriginal()),
                                       ),
                                   ],
                                 ),
-                              ),
-                              _Field(
-                                label: s.coverTitle,
-                                child: _TitleField(
-                                  controller: _title,
-                                  onChanged: (value) =>
-                                      _update(_design.copyWith(title: value)),
-                                ),
-                              ),
-                              _Field(
-                                label: s.coverTitlePosition,
-                                child: DeskSegmented<CoverTitlePlacement>(
-                                  height: 28,
-                                  segments: {
-                                    CoverTitlePlacement.none: s.coverHidden,
-                                    CoverTitlePlacement.top: s.coverTop,
-                                    CoverTitlePlacement.center: s.coverCentre,
-                                    CoverTitlePlacement.bottom: s.coverBottom,
-                                  },
-                                  value: _design.placement,
-                                  onChanged: (placement) => _update(
-                                    _design.copyWith(placement: placement),
-                                  ),
-                                ),
-                              ),
-                              _Field(
-                                label: s.coverFontSize,
-                                child: _SizeSlider(
-                                  design: _design,
-                                  onChanged: (scale) => _update(
-                                    _design.copyWith(titleScale: scale),
-                                  ),
-                                ),
-                              ),
-                              _Field(
-                                label: s.coverFont,
-                                child: DeskSegmented<CoverFont>(
-                                  height: 28,
-                                  segments: {
-                                    for (final font in CoverFont.values)
-                                      font: coverFontName(font),
-                                  },
-                                  value: _design.font,
-                                  onChanged: (font) =>
-                                      _update(_design.copyWith(font: font)),
-                                ),
-                              ),
-                              _Field(
-                                label: s.coverIcon,
-                                child: _IconPicker(
-                                  value: _design.icon,
-                                  onChanged: (icon) => _update(
-                                    _design.copyWith(icon: () => icon),
-                                  ),
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                          Expanded(child: _form(s, palettes)),
+                        ],
+                      ),
                     ),
-                    if (_error case final error?) ...[
-                      const SizedBox(height: 12),
-                      DeskErrorLine(error),
-                    ],
-                    const SizedBox(height: 20),
-                    Row(
-                      spacing: 10,
-                      children: [
-                        if (_hasCustom)
-                          PillButton(
-                            label: s.coverUseOriginal,
-                            icon: DeskIcons.refresh,
-                            height: 40,
-                            onPressed: _busy
-                                ? null
-                                : () => unawaited(_useOriginal()),
-                          ),
-                        const Spacer(),
-                        PillButton(
-                          label: s.cancel,
-                          height: 40,
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                        PillButton(
-                          label: s.save,
-                          height: 40,
-                          style: PillStyle.primary,
-                          onPressed: _busy ? null : () => unawaited(_save()),
-                        ),
-                      ],
-                    ),
+                  ),
+                  if (_error case final error?) ...[
+                    const SizedBox(height: 12),
+                    DeskErrorLine(error),
                   ],
-                ),
+                  const SizedBox(height: 26),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    spacing: 10,
+                    children: [
+                      PillButton(
+                        label: s.cancel,
+                        height: 44,
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                      PillButton(
+                        label: s.useThisCover,
+                        height: 44,
+                        style: PillStyle.primary,
+                        onPressed: _busy ? null : () => unawaited(_save()),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),
@@ -354,9 +280,123 @@ class _CoverEditorDialogState extends ConsumerState<CoverEditorDialog> {
       ),
     );
   }
+
+  /// Another drawing, with another shape and other colours.
+  void _surprise(List<CoverPalette> palettes) {
+    final random = Random();
+    _update(
+      _design.copyWith(
+        seed: random.nextInt(1 << 31),
+        shape: CoverShape.values[random.nextInt(CoverShape.values.length)],
+        palette: palettes[random.nextInt(palettes.length)],
+      ),
+    );
+  }
+
+  Widget _form(S s, List<CoverPalette> palettes) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 14,
+    children: [
+      _Field(
+        label: s.coverShape,
+        child: Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final shape in CoverShape.values)
+              _ShapeTile(
+                design: _design.copyWith(
+                  shape: shape,
+                  placement: CoverTitlePlacement.none,
+                  icon: () => null,
+                ),
+                label: coverShapeName(s, shape),
+                selected: _design.shape == shape,
+                onPressed: () => _update(_design.copyWith(shape: shape)),
+              ),
+          ],
+        ),
+      ),
+      _Field(
+        label: s.coverColours,
+        child: Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final (i, option) in palettes.indexed)
+              _Swatch(
+                palette: option,
+                label: option == _artworkPalette
+                    ? s.coverFromArtwork
+                    : s.coverColourOption(
+                        i + (_artworkPalette == null ? 1 : 0),
+                      ),
+                selected: _design.palette == option,
+                onPressed: () => _update(_design.copyWith(palette: option)),
+              ),
+          ],
+        ),
+      ),
+      _Field(
+        label: s.coverTitle,
+        child: _TitleField(
+          controller: _title,
+          onChanged: (value) => _update(_design.copyWith(title: value)),
+        ),
+      ),
+      _Field(
+        label: s.coverLetters,
+        child: DeskChips<CoverFont>(
+          options: {
+            for (final font in CoverFont.values) font: coverFontName(font),
+          },
+          value: _design.font,
+          onChanged: (font) => _update(_design.copyWith(font: font)),
+        ),
+      ),
+      _Field(
+        label: s.whereItSits,
+        child: DeskChips<CoverTitlePlacement>(
+          options: {
+            CoverTitlePlacement.top: s.coverTop,
+            CoverTitlePlacement.center: s.coverMiddle,
+            CoverTitlePlacement.bottom: s.coverBottom,
+            CoverTitlePlacement.none: s.noTitle,
+          },
+          value: _design.placement,
+          onChanged: (placement) =>
+              _update(_design.copyWith(placement: placement)),
+        ),
+      ),
+      Wrap(
+        spacing: 24,
+        runSpacing: 14,
+        children: [
+          _Field(
+            label: s.coverFontSize,
+            child: SizedBox(
+              height: 36,
+              child: _SizeSlider(
+                design: _design,
+                onChanged: (scale) =>
+                    _update(_design.copyWith(titleScale: scale)),
+              ),
+            ),
+          ),
+          _Field(
+            label: s.coverIcon,
+            child: _IconPicker(
+              value: _design.icon,
+              onChanged: (icon) => _update(_design.copyWith(icon: () => icon)),
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
 }
 
-/// A row of the form: a 120 px label, then its control.
+/// A part of the form: a small label over its control.
 class _Field extends StatelessWidget {
   const _Field({required this.label, required this.child});
 
@@ -364,66 +404,68 @@ class _Field extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.from(context);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 44),
-      child: Row(
-        spacing: 16,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              label,
-              style: DeskText.menu.copyWith(
-                fontWeight: FontWeight.w700,
-                color: palette.muted,
-              ),
-            ),
-          ),
-          Flexible(
-            child: Align(alignment: Alignment.centerLeft, child: child),
-          ),
-        ],
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    spacing: 8,
+    children: [
+      Text(
+        label,
+        style: DeskText.caption.copyWith(color: AppPalette.from(context).muted),
       ),
-    );
-  }
+      child,
+    ],
+  );
 }
 
-class _Preview extends StatelessWidget {
-  const _Preview({required this.design, required this.onShuffle});
+/// The cover drawn with one of the shapes, small.
+class _ShapeTile extends StatelessWidget {
+  const _ShapeTile({
+    required this.design,
+    required this.label,
+    required this.selected,
+    required this.onPressed,
+  });
 
   final PlaylistCoverDesign design;
-  final VoidCallback onShuffle;
+  final String label;
+  final bool selected;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
-    return SizedBox.square(
-      dimension: 300,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(18),
-            child: RepaintBoundary(
-              child: CustomPaint(painter: PlaylistCoverPainter(design)),
+    return DeskPressable(
+      onPressed: onPressed,
+      label: label,
+      tooltip: label,
+      selected: selected,
+      radius: 16,
+      builder: (context, hovered) => Container(
+        width: 60,
+        height: 60,
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          color: palette.raised,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: selected
+                ? palette.text
+                : hovered
+                ? palette.dim
+                : palette.raised,
+            width: 2,
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(9),
+          child: RepaintBoundary(
+            child: CustomPaint(
+              size: const Size.square(46),
+              painter: PlaylistCoverPainter(design),
             ),
           ),
-          Positioned(
-            right: 10,
-            bottom: 10,
-            child: DeskIconButton(
-              icon: DeskIcons.shuffle,
-              label: S.of(context).coverShuffle,
-              size: 34,
-              iconSize: 16,
-              background: palette.scrim,
-              color: palette.text,
-              onPressed: onShuffle,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -450,25 +492,22 @@ class _Swatch extends StatelessWidget {
       label: label,
       tooltip: label,
       selected: selected,
-      radius: 18,
+      radius: 21,
       builder: (context, hovered) => Container(
-        width: 36,
-        height: 36,
-        padding: const EdgeInsets.all(2),
+        width: 42,
+        height: 42,
+        padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           border: Border.all(
             color: selected
-                ? app.accent
+                ? app.text
                 : hovered
                 ? app.dim
                 : Colors.transparent,
             width: 2,
           ),
         ),
-        // The board's swatch is the background alone; several phone
-        // palettes share near-black backgrounds, so the first shape colour
-        // fills half to tell them apart.
         child: DecoratedBox(
           // An outline, so near-black covers still show on the dialog.
           position: DecorationPosition.foreground,
@@ -495,11 +534,13 @@ class _SwatchPainter extends CustomPainter {
     final rect = Offset.zero & size;
     canvas
       ..drawRect(rect, Paint()..color = palette.background)
-      ..drawArc(
-        rect.deflate(size.width * 0.22),
-        -pi / 2,
-        pi,
-        true,
+      // Split along the diagonal: the ground, and the first shape's colour.
+      ..drawPath(
+        Path()
+          ..moveTo(size.width, 0)
+          ..lineTo(size.width, size.height)
+          ..lineTo(0, size.height)
+          ..close(),
         Paint()..color = palette.shape(0),
       );
   }
@@ -520,12 +561,12 @@ class _TitleField extends StatelessWidget {
     final palette = AppPalette.from(context);
     final style = DeskText.body.copyWith(color: palette.text);
     return Container(
-      height: 38,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       alignment: Alignment.centerLeft,
       decoration: BoxDecoration(
         color: palette.raised,
-        borderRadius: BorderRadius.circular(DeskRadius.button),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Semantics(
         label: S.of(context).coverTitle,
@@ -572,7 +613,7 @@ class _SizeSlider extends StatelessWidget {
       spacing: 12,
       children: [
         SizedBox(
-          width: 200,
+          width: 150,
           child: DeskSlider(
             value: (scale - coverTitleScaleMin) / _span,
             label: S.of(context).coverFontSize,
@@ -632,7 +673,7 @@ class _IconPicker extends StatelessWidget {
           ),
         ),
         builder: (context, hovered) => Container(
-          height: 34,
+          height: 36,
           padding: const EdgeInsets.only(left: 14, right: 12),
           decoration: BoxDecoration(
             color: hovered ? hoverFill(palette) : palette.raised,

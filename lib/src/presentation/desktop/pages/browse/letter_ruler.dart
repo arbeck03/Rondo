@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderSliver;
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/backend/letter_index.dart';
@@ -19,6 +20,8 @@ class LetterRuler extends StatefulWidget {
     required this.controller,
     required this.source,
     required this.width,
+    required this.layout,
+    required this.items,
     super.key,
   });
 
@@ -28,6 +31,10 @@ class LetterRuler extends StatefulWidget {
 
   /// The width of the grid, to know how many items a row holds.
   final double width;
+  final BrowseLayout layout;
+
+  /// The key of the items, to know where they start.
+  final GlobalKey items;
 
   @override
   State<LetterRuler> createState() => _LetterRulerState();
@@ -37,44 +44,36 @@ class _LetterRulerState extends State<LetterRuler> {
   String? _current;
 
   /// Where the items start under the page header.
-  static const _top = 112.0;
+  double get _top {
+    final items = widget.items.currentContext?.findRenderObject();
+    if (items is! RenderSliver) return 0;
+    final before = items.constraints.precedingScrollExtent;
+    // The songs' first part is the table's header.
+    return widget.view == ItemList.songs ? before + 36 : before;
+  }
 
   ({int columns, double extent}) get _rows {
-    switch (widget.view) {
-      case ItemList.artists:
-        final columns = columnsFor(
-          widget.width,
-          BrowseMetrics.artist,
-          BrowseMetrics.artistGap,
-        );
-        final cell =
-            (widget.width - BrowseMetrics.artistGap * (columns - 1)) / columns;
-        return (columns: columns, extent: cell + BrowseMetrics.cardText + 26);
-      case ItemList.songs:
-        return (columns: 1, extent: BrowseMetrics.songRow);
-      case ItemList.genres:
-        final columns = columnsFor(
-          widget.width,
-          BrowseMetrics.tileWidth,
-          BrowseMetrics.tileGap,
-        );
-        return (
-          columns: columns,
-          extent: BrowseMetrics.tileHeight + BrowseMetrics.tileGap,
-        );
-      case ItemList.albums || ItemList.playlists:
-        final columns = columnsFor(
-          widget.width,
-          BrowseMetrics.card,
-          BrowseMetrics.cardGap,
-        );
-        final cell =
-            (widget.width - BrowseMetrics.cardGap * (columns - 1)) / columns;
-        return (
-          columns: columns,
-          extent: cell + BrowseMetrics.cardText + BrowseMetrics.cardRowGap,
-        );
+    if (widget.view == ItemList.songs) {
+      return (columns: 1, extent: BrowseMetrics.songRow);
     }
+    if (widget.layout == BrowseLayout.rows) {
+      return (columns: 1, extent: BrowseMetrics.row);
+    }
+    if (widget.view == ItemList.genres) {
+      final columns = columnsFor(
+        widget.width,
+        BrowseMetrics.tileWidth,
+        BrowseMetrics.tileGap,
+      );
+      return (
+        columns: columns,
+        extent: BrowseMetrics.tileHeight + BrowseMetrics.tileGap,
+      );
+    }
+    final (:extent, :gap) = BrowseMetrics.cards(widget.view);
+    final columns = columnsFor(widget.width, extent, gap);
+    final cell = (widget.width - gap * (columns - 1)) / columns;
+    return (columns: columns, extent: cell + BrowseMetrics.cardText + gap);
   }
 
   @override
@@ -128,34 +127,44 @@ class _LetterRulerState extends State<LetterRuler> {
     return Semantics(
       label: s.jumpToLetter,
       container: true,
-      child: Column(
-        children: [
-          for (final letter in letterIndexLetters)
-            DeskPressable(
-              onPressed: () => unawaited(_jump(letter)),
-              label: s.jumpTo(letter),
-              radius: 6,
-              builder: (context, hovered) {
-                final lit = letter == _current;
-                return Container(
-                  width: 20,
-                  height: 22,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: lit ? palette.selection : null,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    letter,
-                    style: DeskText.small.copyWith(
-                      fontWeight: lit ? FontWeight.w800 : FontWeight.w700,
-                      color: lit || hovered ? palette.accent : palette.muted,
+      // 27 letters are taller than a small window's content.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          spacing: 5,
+          children: [
+            for (final letter in letterIndexLetters)
+              DeskPressable(
+                onPressed: () => unawaited(_jump(letter)),
+                label: s.jumpTo(letter),
+                radius: 9,
+                builder: (context, hovered) {
+                  final lit = letter == _current;
+                  return Container(
+                    width: 18,
+                    height: 17,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: lit ? palette.text : null,
+                      borderRadius: BorderRadius.circular(9),
                     ),
-                  ),
-                );
-              },
-            ),
-        ],
+                    child: Text(
+                      letter,
+                      style: DeskText.small.copyWith(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: lit
+                            ? palette.background
+                            : hovered
+                            ? palette.text
+                            : palette.muted,
+                      ),
+                    ),
+                  );
+                },
+              ),
+          ],
+        ),
       ),
     );
   }

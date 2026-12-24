@@ -13,6 +13,7 @@ import 'package:jplayer/src/data/services/download_service.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/presentation/desktop/desktop_app.dart';
 import 'package:jplayer/src/presentation/desktop/system/desktop_settings.dart';
+import 'package:jplayer/src/presentation/desktop/system/home_layout.dart';
 import 'package:jplayer/src/presentation/desktop/window/desktop_window.dart';
 import 'package:jplayer/src/presentation/desktop/window/managed_window.dart';
 import 'package:jplayer/src/providers/player_provider.dart'
@@ -83,6 +84,7 @@ Future<void> desktopMain(PackageInfo appInfo) async {
         desktopSettingsProvider.overrideWith(
           (ref) => DesktopSettingsNotifier(prefs),
         ),
+        homeLayoutProvider.overrideWith((ref) => HomeLayoutNotifier(prefs)),
       ],
       // `--dart-define=RONDO_START=/gallery` opens the component page.
       child: const DesktopApp(system: true),

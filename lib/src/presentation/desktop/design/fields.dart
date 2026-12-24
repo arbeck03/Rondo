@@ -140,6 +140,7 @@ class DeskFilterField extends StatelessWidget {
     required this.controller,
     required this.onChanged,
     this.width = 280,
+    this.height = 36,
     this.autofocus = false,
     super.key,
   });
@@ -148,6 +149,7 @@ class DeskFilterField extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final double width;
+  final double height;
   final bool autofocus;
 
   @override
@@ -155,12 +157,12 @@ class DeskFilterField extends StatelessWidget {
     final palette = AppPalette.from(context);
     final style = DeskText.menu.copyWith(color: palette.text);
     OutlineInputBorder border(Color color) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(height / 2),
       borderSide: BorderSide(color: color, width: 1.5),
     );
     return SizedBox(
       width: width,
-      height: 36,
+      height: height,
       child: Focus(
         canRequestFocus: false,
         skipTraversal: true,
@@ -191,7 +193,7 @@ class DeskFilterField extends StatelessWidget {
               filled: true,
               fillColor: palette.raised,
               isDense: true,
-              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              contentPadding: EdgeInsets.symmetric(vertical: height / 2 - 8),
               prefixIcon: Padding(
                 padding: const EdgeInsets.only(left: 14, right: 8),
                 child: DeskIcon(

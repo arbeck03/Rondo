@@ -7,6 +7,7 @@ import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/params/params.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
@@ -14,7 +15,10 @@ import 'package:jplayer/src/presentation/desktop/design/dialog.dart';
 import 'package:jplayer/src/presentation/desktop/design/fields.dart';
 import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/navigation/shortcuts.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/playlist/rules_editor_dialog.dart';
+import 'package:jplayer/src/presentation/desktop/pages/settings/desktop_section.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
 /// The names the boards give the sorts.
@@ -71,27 +75,123 @@ void showSortMenu(
   );
 }
 
-class BrowseToolbar extends ConsumerWidget {
-  const BrowseToolbar({
+/// The buttons beside the page's title: what is saved here, Shuffle, and
+/// what the view has of its own.
+class BrowseActions extends ConsumerWidget {
+  const BrowseActions({
     required this.view,
     required this.downloaded,
     required this.offline,
-    required this.layout,
-    required this.onSort,
     required this.onDownloaded,
-    required this.onLayout,
     required this.onShuffle,
+    required this.onPlayAll,
     super.key,
   });
 
   final ItemList view;
   final bool downloaded;
   final bool offline;
+  final ValueChanged<bool> onDownloaded;
+  final VoidCallback onShuffle;
+  final VoidCallback? onPlayAll;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [
+        if (view != ItemList.genres)
+          DeskChip(
+            label: s.onThisComputer,
+            icon: DeskIcons.download,
+            pressed: downloaded || offline,
+            onPressed: offline ? null : () => onDownloaded(!downloaded),
+          ),
+        if (view == ItemList.songs)
+          PillButton(
+            label: s.playAll,
+            icon: DeskIcons.play,
+            style: PillStyle.primary,
+            onPressed: onPlayAll,
+          ),
+        if (view == ItemList.playlists)
+          Builder(
+            builder: (anchor) => PillButton(
+              label: s.newPlaylist,
+              icon: DeskIcons.plus,
+              onPressed: offline ? null : () => _new(anchor, ref),
+            ),
+          )
+        else if (view != ItemList.genres)
+          PillButton(
+            label: s.shuffle,
+            icon: DeskIcons.shuffle,
+            onPressed: onShuffle,
+          ),
+      ],
+    );
+  }
+
+  void _new(BuildContext anchor, WidgetRef ref) {
+    final s = S.of(anchor);
+    final queue = ref.read(barQueueProvider);
+    unawaited(
+      showDeskMenu(
+        anchor,
+        position: menuAnchorBelowEnd(anchor, width: 240),
+        width: 240,
+        entries: [
+          DeskMenuItem(
+            label: s.emptyPlaylist,
+            icon: DeskIcons.plus,
+            hint: shortcutKeys(
+              defaultShortcuts(mac: isMacKeyboard)[DeskAction.newPlaylist]!,
+              mac: isMacKeyboard,
+            ).join(' '),
+            onSelected: () => unawaited(showNewPlaylistDialog(anchor, ref)),
+          ),
+          DeskMenuItem(
+            label: s.playlistWithRules,
+            icon: DeskIcons.edit,
+            onSelected: () => unawaited(newRulesPlaylist(anchor)),
+          ),
+          DeskMenuItem(
+            label: s.fromTheQueue,
+            icon: DeskIcons.queue,
+            onSelected: queue.isEmpty
+                ? null
+                : () => unawaited(
+                    showNewPlaylistDialog(
+                      anchor,
+                      ref,
+                      songIds: [for (final song in queue) song.id],
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// How the list is sorted, narrowed and laid out: at the end of the tabs.
+class BrowseToolbar extends ConsumerWidget {
+  const BrowseToolbar({
+    required this.view,
+    required this.offline,
+    required this.layout,
+    required this.onSort,
+    required this.onLayout,
+    super.key,
+  });
+
+  final ItemList view;
+  final bool offline;
   final BrowseLayout layout;
   final ValueChanged<Filter> onSort;
-  final ValueChanged<bool> onDownloaded;
   final ValueChanged<BrowseLayout> onLayout;
-  final VoidCallback onShuffle;
 
   bool get _genres =>
       view == ItemList.albums ||
@@ -110,11 +210,11 @@ class BrowseToolbar extends ConsumerWidget {
 
     return Row(
       mainAxisSize: MainAxisSize.min,
-      spacing: 8,
+      spacing: 18,
       children: [
         if (options.length > 1)
           Builder(
-            builder: (anchor) => PillButton(
+            builder: (anchor) => QuietButton(
               label: sortLabel(s, filter.orderBy),
               icon: DeskIcons.sort,
               onPressed: () => showSortMenu(
@@ -128,53 +228,17 @@ class BrowseToolbar extends ConsumerWidget {
         if (view == ItemList.artists && scopes.length > 1)
           _ArtistScope(scopes: scopes),
         if (_genres && !offline) const _GenrePicker(),
-        if (view != ItemList.genres)
-          DeskChip(
-            label: s.downloaded,
-            icon: DeskIcons.checkCircle,
-            pressed: downloaded || offline,
-            onPressed: offline ? null : () => onDownloaded(!downloaded),
-          ),
         if (view != ItemList.songs)
-          DeskSegmented<BrowseLayout>(
+          DeskIconSegmented<BrowseLayout>(
             segments: {
-              BrowseLayout.cards: view == ItemList.genres ? s.tiles : s.cards,
-              BrowseLayout.rows: s.rows,
+              BrowseLayout.cards: (
+                DeskIcons.grid,
+                view == ItemList.genres ? s.tiles : s.covers,
+              ),
+              BrowseLayout.rows: (DeskIcons.rows, s.rows),
             },
             value: layout,
             onChanged: onLayout,
-          ),
-        if (view == ItemList.playlists)
-          Builder(
-            builder: (anchor) => PillButton(
-              label: s.newLabel,
-              icon: DeskIcons.plus,
-              style: PillStyle.primary,
-              onPressed: offline
-                  ? null
-                  : () => unawaited(
-                      showDeskMenu(
-                        anchor,
-                        position: menuAnchorBelowEnd(anchor, width: 220),
-                        entries: [
-                          DeskMenuItem(
-                            label: s.newPlaylist,
-                            icon: DeskIcons.lines,
-                            onSelected: () => unawaited(
-                              showNewPlaylistDialog(anchor, ref),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-            ),
-          )
-        else if (view != ItemList.genres)
-          PillButton(
-            label: s.shuffle,
-            icon: DeskIcons.shuffle,
-            style: PillStyle.primary,
-            onPressed: onShuffle,
           ),
       ],
     );
@@ -193,8 +257,9 @@ class _GenrePicker extends ConsumerWidget {
       ...?ref.watch(genresProvider).valueOrNull?.items,
     ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return Builder(
-      builder: (anchor) => DeskSelect(
+      builder: (anchor) => QuietButton(
         label: s.allGenres,
+        trailing: DeskIcons.chevronDown,
         onPressed: genres.isEmpty
             ? null
             : () => unawaited(
@@ -236,8 +301,9 @@ class _ArtistScope extends ConsumerWidget {
       ArtistScope.allArtists => s.allArtists,
     };
     return Builder(
-      builder: (anchor) => DeskSelect(
+      builder: (anchor) => QuietButton(
         label: label(scope),
+        trailing: DeskIcons.chevronDown,
         onPressed: () => unawaited(
           showDeskMenu(
             anchor,
@@ -268,22 +334,42 @@ Future<void> showNewPlaylistDialog(
   BuildContext context,
   WidgetRef ref, {
   List<String> songIds = const [],
+  String name = '',
+  String? coverOf,
+  Future<List<LibraryItem>> Function()? songs,
 }) => showDeskDialog<void>(
   context,
-  builder: (context) => _NewPlaylistDialog(songIds: songIds),
+  builder: (context) => _NewPlaylistDialog(
+    songIds: songIds,
+    name: name,
+    coverOf: coverOf,
+    songs: songs,
+  ),
 );
 
 class _NewPlaylistDialog extends ConsumerStatefulWidget {
-  const _NewPlaylistDialog({required this.songIds});
+  const _NewPlaylistDialog({
+    required this.songIds,
+    required this.name,
+    this.coverOf,
+    this.songs,
+  });
 
   final List<String> songIds;
+  final String name;
+
+  /// The smart playlist whose cover the new one takes.
+  final String? coverOf;
+
+  /// Looks the songs up when the playlist is made, in place of [songIds].
+  final Future<List<LibraryItem>> Function()? songs;
 
   @override
   ConsumerState<_NewPlaylistDialog> createState() => _NewPlaylistDialogState();
 }
 
 class _NewPlaylistDialogState extends ConsumerState<_NewPlaylistDialog> {
-  final _name = TextEditingController();
+  late final _name = TextEditingController(text: widget.name);
   var _public = false;
   var _submitting = false;
   String? _error;
@@ -301,31 +387,63 @@ class _NewPlaylistDialogState extends ConsumerState<_NewPlaylistDialog> {
       _submitting = true;
       _error = null;
     });
+    final client = ref.read(mediaServerClientProvider);
+    String? id;
     try {
-      final client = ref.read(mediaServerClientProvider);
-      final id = await client.createPlaylist(
+      final songIds = widget.songs == null
+          ? widget.songIds
+          : [for (final song in await widget.songs!()) song.id];
+      if (widget.songs != null && songIds.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _submitting = false;
+          _error = S.of(context).playlistHasNoSongs;
+        });
+        return;
+      }
+      id = await client.createPlaylist(
         PlaylistData(
           name: name,
           userId: ref.read(currentUserProvider)!.userId,
           isPublic: _public,
         ),
       );
-      if (id != null && widget.songIds.isNotEmpty) {
+      if (id != null && songIds.isNotEmpty) {
         await client.addPlaylistItems(
           playlistId: id,
-          itemIds: widget.songIds,
+          itemIds: songIds,
         );
       }
+      if (id != null) await _copyCover(id, name);
       ref
         ..invalidate(playlistsProvider)
         ..invalidate(homePlaylistsProvider);
       if (mounted) Navigator.of(context).pop();
     } on Object {
+      // A playlist without its songs is no use.
+      if (id != null) await client.deletePlaylist(id).catchError((Object _) {});
       if (!mounted) return;
       setState(() {
         _submitting = false;
         _error = S.of(context).couldNotCreatePlaylist;
       });
+    }
+  }
+
+  Future<void> _copyCover(String id, String name) async {
+    final from = widget.coverOf;
+    if (from == null) return;
+    final covers = ref.read(playlistCoversProvider.notifier);
+    try {
+      await covers.restored;
+      final design = covers.designOf(from);
+      if (design == null) return;
+      await covers.save(
+        id,
+        design.title == widget.name ? design.copyWith(title: name) : design,
+      );
+    } on Object catch (error) {
+      debugPrint('[SmartPlaylists] copying the cover failed: $error');
     }
   }
 
@@ -335,7 +453,9 @@ class _NewPlaylistDialogState extends ConsumerState<_NewPlaylistDialog> {
     final palette = AppPalette.from(context);
     return DeskDialog(
       width: 400,
-      title: widget.songIds.isEmpty ? s.newPlaylist : s.saveAsPlaylist,
+      title: widget.songIds.isEmpty && widget.songs == null
+          ? s.newPlaylist
+          : s.saveAsPlaylist,
       actions: [
         PillButton(
           label: s.cancel,

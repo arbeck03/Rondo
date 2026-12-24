@@ -9,10 +9,26 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 /// An extra column between the title and the trailing actions.
 @immutable
 class SongColumn {
-  const SongColumn({required this.label, required this.width});
+  const SongColumn({
+    required this.label,
+    required this.width,
+    this.numeric = false,
+    this.artist = false,
+    this.hideBelow = 0,
+  });
 
   final String label;
   final double width;
+
+  /// Right-aligned digits.
+  final bool numeric;
+
+  /// The artist's column. While it shows, the artist isn't also written
+  /// under the title.
+  final bool artist;
+
+  /// The table width under which the column gives way to the title.
+  final double hideBelow;
 }
 
 /// What the table draws for one song.
@@ -26,6 +42,7 @@ class SongRowData {
     this.image,
     this.values = const [],
     this.favourite = false,
+    this.downloaded = false,
     this.format,
     this.mark,
   });
@@ -40,6 +57,9 @@ class SongRowData {
   final List<String> values;
   final bool favourite;
 
+  /// Saved on this computer.
+  final bool downloaded;
+
   /// The codec next to the artist, as the search board writes it.
   final String? format;
 
@@ -49,25 +69,42 @@ class SongRowData {
 
 /// Column widths shared by the header and the rows.
 abstract final class _Cols {
-  static const number = 32.0;
-  static const action = 36.0;
-  static const duration = 52.0;
-  static const gap = 12.0;
+  static const number = 36.0;
+  static const mark = 28.0;
+  static const saved = 20.0;
+  static const duration = 58.0;
+  static const more = 40.0;
+  static const gap = 16.0;
+  static const side = 10.0;
 }
+
+List<(int, SongColumn)> _shown(List<SongColumn> columns, double width) => [
+  for (final (index, column) in columns.indexed)
+    if (width >= column.hideBelow) (index, column),
+];
 
 class SongTableHeader extends StatelessWidget {
   const SongTableHeader({
     required this.titleLabel,
     this.columns = const [],
     this.grips = false,
+    this.numbers = true,
+    this.durationLabel,
     super.key,
   });
 
   final String titleLabel;
   final List<SongColumn> columns;
 
-  /// Leaves room for the rows' drag grips.
+  /// Kept for tables whose rows move: the grip takes the number's place, so
+  /// the header needs no room for it.
   final bool grips;
+
+  /// Whether the rows have a number.
+  final bool numbers;
+
+  /// "Time"; a clock when null.
+  final String? durationLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -75,40 +112,57 @@ class SongTableHeader extends StatelessWidget {
     final style = DeskText.columnHeader.copyWith(color: palette.muted);
     return Container(
       height: 36,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.symmetric(horizontal: _Cols.side),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: palette.divider)),
       ),
-      child: Row(
-        spacing: _Cols.gap,
-        children: [
-          if (grips) const SizedBox(width: SongRow.gripWidth),
-          SizedBox(
-            width: _Cols.number,
-            child: Text('#', style: style),
-          ),
-          Expanded(child: Text(titleLabel, style: style)),
-          for (final column in columns)
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          spacing: _Cols.gap,
+          children: [
+            if (numbers)
+              SizedBox(
+                width: _Cols.number,
+                child: Text('#', textAlign: TextAlign.right, style: style),
+              ),
+            Expanded(child: Text(titleLabel, style: style)),
+            for (final (_, column) in _shown(columns, constraints.maxWidth))
+              SizedBox(
+                width: column.width,
+                child: Text(
+                  column.label,
+                  maxLines: 1,
+                  textAlign: column.numeric ? TextAlign.right : null,
+                  style: style,
+                ),
+              ),
+            const SizedBox(width: _Cols.mark + _Cols.saved),
             SizedBox(
-              width: column.width,
-              child: Text(column.label, maxLines: 1, style: style),
+              width: _Cols.duration,
+              child: durationLabel == null
+                  ? Align(
+                      alignment: Alignment.centerRight,
+                      child: DeskIcon(
+                        DeskIcons.clock,
+                        size: 15,
+                        color: palette.muted,
+                      ),
+                    )
+                  : Text(
+                      durationLabel!,
+                      textAlign: TextAlign.right,
+                      style: style,
+                    ),
             ),
-          const SizedBox(width: _Cols.action),
-          SizedBox(
-            width: _Cols.duration,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: DeskIcon(DeskIcons.clock, size: 15, color: palette.muted),
-            ),
-          ),
-          const SizedBox(width: _Cols.action),
-        ],
+            const SizedBox(width: _Cols.more),
+          ],
+        ),
       ),
     );
   }
 }
 
-class SongRow extends StatelessWidget {
+class SongRow extends StatefulWidget {
   const SongRow({
     required this.data,
     required this.onPressed,
@@ -124,16 +178,19 @@ class SongRow extends StatelessWidget {
     super.key,
   });
 
-  static const gripWidth = 16.0;
+  static const gripWidth = 28.0;
 
-  /// A [gripWidth] wide control before the number, such as a drag grip.
+  /// The rows' heights: an album's, and every other list's.
+  static const compactHeight = 48.0;
+  static const height = 50.0;
+
+  /// A control in the number's place under the pointer, such as a drag grip.
   final Widget? leading;
 
-  /// An artist's Popular list: no favourite button and no length.
+  /// A short list: no favourite button and no length.
   final bool minimal;
 
-  /// The album table: 48 px rows with the title only, as the tracks share
-  /// the album's cover and artist.
+  /// The album table: the tracks share the album's cover, so there is none.
   final bool compact;
 
   final SongRowData data;
@@ -148,68 +205,95 @@ class SongRow extends StatelessWidget {
   final bool selected;
 
   @override
+  State<SongRow> createState() => _SongRowState();
+}
+
+class _SongRowState extends State<SongRow> {
+  var _over = false;
+  var _focused = false;
+
+  double get _height => widget.compact ? SongRow.compactHeight : SongRow.height;
+
+  Widget _number(AppPalette palette) {
+    if (widget.selected) {
+      return DeskIcon(DeskIcons.check, size: 18, color: palette.accent);
+    }
+    if (widget.playing) {
+      return DeskIcon(DeskIcons.bars, size: 18, color: palette.accent);
+    }
+    return Text(
+      widget.data.number!,
+      maxLines: 1,
+      style: DeskText.menu.copyWith(
+        color: palette.muted,
+        fontWeight: FontWeight.w400,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
-    Widget cell(String text, double width) => SizedBox(
-      width: width,
+    final data = widget.data;
+    final columns = SongTableColumns.of(context);
+    final active = _over || _focused;
+    final grip = active && widget.leading != null;
+
+    Widget cell(String text, SongColumn column) => SizedBox(
+      width: column.width,
       child: Text(
         text,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
+        textAlign: column.numeric ? TextAlign.right : null,
         style: DeskText.menu.copyWith(
           color: palette.muted,
           fontWeight: FontWeight.w400,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
     );
 
-    // The row is one control; its two buttons sit above it so that they are
-    // separate stops for Tab and screen readers.
-    return Stack(
-      children: [
-        DeskPressable(
-          onPressed: onPressed,
-          onSecondaryTap: onMenu,
-          selected: selected,
-          radius: DeskRadius.item,
-          builder: (context, hovered) => Container(
-            height: compact ? 48 : 52,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: selected
-                  ? palette.selection
-                  : hovered
-                  ? palette.surface
-                  : playing
-                  ? palette.surface
-                  : null,
-              borderRadius: BorderRadius.circular(DeskRadius.item),
-            ),
-            child: Row(
+    final row = DeskPressable(
+      onPressed: widget.onPressed,
+      onSecondaryTap: widget.onMenu,
+      selected: widget.selected,
+      radius: DeskRadius.item,
+      builder: (context, hovered) => Container(
+        height: _height,
+        padding: const EdgeInsets.symmetric(horizontal: _Cols.side),
+        decoration: BoxDecoration(
+          color: widget.selected
+              ? palette.selection
+              : hovered
+              ? palette.surface
+              : null,
+          borderRadius: BorderRadius.circular(DeskRadius.item),
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final shown = _shown(columns, constraints.maxWidth);
+            final artistBelow =
+                data.artist.isNotEmpty && !shown.any((c) => c.$2.artist);
+            return Row(
               spacing: _Cols.gap,
               children: [
-                if (leading != null) const SizedBox(width: gripWidth),
-                if (data.number == null)
-                  ...[]
-                else if (playing)
+                if (data.number != null)
                   SizedBox(
                     width: _Cols.number,
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: DeskIcon(
-                        DeskIcons.volume,
-                        size: 15,
-                        color: palette.accent,
-                      ),
-                    ),
-                  )
-                else
-                  cell(data.number!, _Cols.number),
+                    child: grip
+                        ? null
+                        : Align(
+                            alignment: Alignment.centerRight,
+                            child: _number(palette),
+                          ),
+                  ),
                 Expanded(
                   child: Row(
                     spacing: 12,
                     children: [
-                      if (!compact)
+                      if (!widget.compact)
                         DeskCover(
                           size: 36,
                           image: data.image,
@@ -225,10 +309,12 @@ class SongRow extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: DeskText.body.copyWith(
-                                color: playing ? palette.accent : palette.text,
+                                color: widget.playing
+                                    ? palette.accent
+                                    : palette.text,
                               ),
                             ),
-                            if (data.artist.isNotEmpty ||
+                            if (artistBelow ||
                                 data.format != null ||
                                 data.mark != null)
                               Row(
@@ -236,7 +322,7 @@ class SongRow extends StatelessWidget {
                                 children: [
                                   if (data.format case final format?)
                                     DeskBadge(format),
-                                  if (data.artist.isNotEmpty)
+                                  if (artistBelow)
                                     Flexible(
                                       child: Text(
                                         data.artist,
@@ -256,10 +342,23 @@ class SongRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                for (final (index, value) in data.values.indexed)
-                  cell(value, _columnWidths(context)[index]),
-                if (!minimal) ...[
-                  const SizedBox(width: _Cols.action),
+                for (final (index, column) in shown)
+                  cell(data.values.elementAtOrNull(index) ?? '', column),
+                if (!widget.minimal) ...[
+                  // The favourite button sits above, in the first part.
+                  SizedBox(
+                    width: _Cols.mark + _Cols.saved,
+                    child: data.downloaded
+                        ? Align(
+                            alignment: Alignment.centerRight,
+                            child: DeskIcon(
+                              DeskIcons.download,
+                              size: 16,
+                              color: palette.downloaded,
+                            ),
+                          )
+                        : null,
+                  ),
                   SizedBox(
                     width: _Cols.duration,
                     child: Text(
@@ -273,54 +372,85 @@ class SongRow extends StatelessWidget {
                     ),
                   ),
                 ],
-                const SizedBox(width: _Cols.action),
+                const SizedBox(width: _Cols.more),
               ],
-            ),
-          ),
+            );
+          },
         ),
-        if (leading case final leading?)
-          Positioned(
-            left: 12,
-            top: 0,
-            bottom: 0,
-            width: gripWidth,
-            child: leading,
-          ),
-        if (!minimal)
-          Positioned(
-            top: compact ? 6 : 8,
-            right: 12 + _Cols.action + _Cols.duration + 2 * _Cols.gap,
-            child: DeskIconButton(
-              icon: data.favourite ? DeskIcons.heartFilled : DeskIcons.heart,
-              label: favouriteLabel,
-              toggled: data.favourite,
-              color: data.favourite ? palette.favourite : palette.muted,
-              iconSize: 17,
-              onPressed: onFavourite,
+      ),
+    );
+
+    // The row is one control; its buttons sit above it so that they are
+    // separate stops for Tab and screen readers.
+    return MouseRegion(
+      onEnter: (_) => setState(() => _over = true),
+      onExit: (_) => setState(() => _over = false),
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onFocusChange: (value) => setState(() => _focused = value),
+        child: Stack(
+          children: [
+            row,
+            if (widget.leading case final leading?)
+              Positioned(
+                left: _Cols.side + _Cols.number - SongRow.gripWidth,
+                top: 0,
+                bottom: 0,
+                width: SongRow.gripWidth,
+                child: Opacity(opacity: grip ? 1 : 0, child: leading),
+              ),
+            if (!widget.minimal)
+              Positioned(
+                top: (_height - _Cols.mark) / 2,
+                right:
+                    _Cols.side +
+                    _Cols.more +
+                    _Cols.duration +
+                    _Cols.saved +
+                    2 * _Cols.gap,
+                // An empty heart shows with the pointer or the keyboard; a
+                // full one always.
+                child: AnimatedOpacity(
+                  duration: DeskMotion.quick,
+                  opacity: data.favourite || active ? 1 : 0,
+                  alwaysIncludeSemantics: true,
+                  child: DeskIconButton(
+                    icon: data.favourite
+                        ? DeskIcons.heartFilled
+                        : DeskIcons.heart,
+                    label: widget.favouriteLabel,
+                    toggled: data.favourite,
+                    color: data.favourite ? palette.favourite : palette.muted,
+                    size: _Cols.mark,
+                    iconSize: 16,
+                    onPressed: widget.onFavourite,
+                  ),
+                ),
+              ),
+            Positioned(
+              top: (_height - 36) / 2,
+              right: _Cols.side,
+              child: Builder(
+                builder: (context) => DeskIconButton(
+                  icon: DeskIcons.more,
+                  label: widget.menuLabel,
+                  color: active ? palette.text : palette.muted,
+                  iconSize: 18,
+                  onPressed: () {
+                    final box = context.findRenderObject()! as RenderBox;
+                    widget.onMenu(
+                      box.localToGlobal(Offset(0, box.size.height)),
+                    );
+                  },
+                ),
+              ),
             ),
-          ),
-        Positioned(
-          top: compact ? 6 : 8,
-          right: 12,
-          child: Builder(
-            builder: (context) => DeskIconButton(
-              icon: DeskIcons.more,
-              label: menuLabel,
-              color: palette.muted,
-              iconSize: 17,
-              onPressed: () {
-                final box = context.findRenderObject()! as RenderBox;
-                onMenu(box.localToGlobal(Offset(0, box.size.height)));
-              },
-            ),
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
-
-  static List<double> _columnWidths(BuildContext context) =>
-      SongTableColumns.of(context).map((column) => column.width).toList();
 }
 
 /// Gives the rows below the column widths of their table.

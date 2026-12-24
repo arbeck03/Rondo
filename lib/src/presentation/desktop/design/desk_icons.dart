@@ -34,6 +34,25 @@ enum DeskIcons {
     '<path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5"/>',
   ),
   chevronUp('<path d="M6 15l6-6 6 6"/>'),
+
+  /// The three bars of the song that plays.
+  bars('<path d="M6 12v5M12 7v10M18 10v7"/>', strokeWidth: 3),
+
+  /// The two lines that move a row.
+  drag('<path d="M5 9h14M5 15h14"/>'),
+  grid(
+    '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
+  ),
+  rows('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+  bookmark('<path d="M7 4h10v16l-5-4-5 4z"/>'),
+  bag('<path d="M6 8h12l1 12H5zM9 8V7a3 3 0 0 1 6 0v1"/>'),
+  eye(
+    '<path d="M2.5 12S6 5.5 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
+  ),
+  plug(
+    '<path d="M9 4v5M15 4v5M6 9h12v3a6 6 0 0 1-12 0zM12 18v3"/>',
+  ),
+  pulse('<path d="M4 12h4l2-6 4 12 2-6h4"/>'),
   heart(
     '<path d="M12 20S4 15 4 9.2A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.2C20 15 12 20 12 20z"/>',
   ),

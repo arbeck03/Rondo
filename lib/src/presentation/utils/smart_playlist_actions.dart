@@ -26,22 +26,36 @@ Future<SmartPlaylist?> editSmartPlaylist(
 Future<bool> deleteSmartPlaylist(
   BuildContext context,
   WidgetRef ref,
-  LibraryItem playlist,
-) async {
+  LibraryItem playlist, {
+  Future<bool> Function(
+    BuildContext context, {
+    required String title,
+    required String message,
+    required String confirmLabel,
+  })?
+  confirm,
+}) async {
   final downloaded = await ref
       .read(downloadDatabaseProvider)
       .isPlaylistDownloaded(playlist.id);
   if (!context.mounted) return false;
-  final confirmed = await showAppDialog<bool>(
+  final title = 'Delete "${playlist.name}"?';
+  final message = downloaded
+      ? 'Its rules and its downloads on this device are deleted. '
+            'The songs stay in your library.'
+      : 'Its rules are deleted. The songs stay in your library.';
+  final confirmed = confirm != null
+      ? await confirm(
+          context,
+          title: title,
+          message: message,
+          confirmLabel: 'Delete',
+        )
+      : await showAppDialog<bool>(
     context,
     builder: (context) => AlertDialog.adaptive(
-      title: Text('Delete "${playlist.name}"?'),
-      content: Text(
-        downloaded
-            ? 'Its rules and its downloads on this device are deleted. '
-                  'The songs stay in your library.'
-            : 'Its rules are deleted. The songs stay in your library.',
-      ),
+      title: Text(title),
+      content: Text(message),
       actions: [
         AdaptiveDialogAction(
           onPressed: () => Navigator.of(context).pop(false),

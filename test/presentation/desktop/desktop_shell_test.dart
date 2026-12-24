@@ -8,21 +8,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/main.dart';
-import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
-import 'package:jplayer/src/presentation/desktop/desktop_app.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/fields.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
+import 'package:jplayer/src/presentation/desktop/desktop_app.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';
-import 'package:jplayer/src/presentation/desktop/shell/stage_view.dart';
 import 'package:jplayer/src/presentation/desktop/shell/sidebar.dart';
+import 'package:jplayer/src/presentation/desktop/shell/stage_view.dart';
 import 'package:jplayer/src/presentation/desktop/window/desktop_window.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
+import 'package:jplayer/src/providers/color_scheme_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:mocktail/mocktail.dart';
@@ -225,7 +225,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    expect(title('Home'), findsOneWidget);
+    expect(find.text('Drift'), findsOneWidget);
     expect(find.text('Artists'), findsNothing);
 
     await tester.tap(find.text('Library'));
@@ -256,7 +256,7 @@ void main() {
     await chord(tester, LogicalKeyboardKey.digit2);
     expect(title('Library'), findsOneWidget);
     await chord(tester, LogicalKeyboardKey.digit1);
-    expect(title('Home'), findsOneWidget);
+    expect(find.text('Drift'), findsOneWidget);
     await chord(tester, LogicalKeyboardKey.comma);
     expect(title('Settings'), findsOneWidget);
     expect(find.text('Servers'), findsOneWidget);

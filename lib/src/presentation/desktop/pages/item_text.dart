@@ -1,3 +1,4 @@
+import 'package:jplayer/src/domain/providers/on_repeat_provider.dart';
 import 'package:intl/intl.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
@@ -20,6 +21,8 @@ abstract final class ItemText {
   static String cardSubtitle(S s, LibraryItem item) =>
       item.kind == ItemKind.album && artist(item).isNotEmpty
       ? artist(item)
+      : isOnRepeatId(item.id)
+      ? s.last30Days
       : kind(s, item);
 
   /// A row's second line: "Album · Marlow Vance".
@@ -27,6 +30,36 @@ abstract final class ItemText {
     kind(s, item),
     if (item.kind == ItemKind.album && artist(item).isNotEmpty) artist(item),
   ].join(' · ');
+
+  /// How often a song was played, as the server counts; nothing for never.
+  static String plays(LibraryItem song) => switch (song.userData.playCount) {
+    final count when count > 0 => '$count',
+    _ => '',
+  };
+
+  /// "FLAC 1011", or as much of it as the server says.
+  static String format(LibraryItem song) {
+    final source = song.audioSources.firstOrNull;
+    final codec = (source?.codec ?? source?.container)?.toUpperCase() ?? '';
+    final rate = source?.bitRate;
+    if (rate == null || rate <= 0) return codec;
+    // Servers give bits a second.
+    return '$codec ${(rate >= 10000 ? rate / 1000 : rate).round()}'.trim();
+  }
+
+  /// "2 h 51 min", or "47 min" under an hour.
+  static String length(S s, Duration time) => time.inHours > 0
+      ? s.hoursMinutes(time.inHours, time.inMinutes % 60)
+      : s.minutesOnly(time.inMinutes);
+
+  /// "12 December", with the year when it is not this one; the year alone
+  /// when the day is unknown.
+  static String? releaseDay(LibraryItem item) {
+    final date = item.originalReleaseDate;
+    if (date == null) return item.productionYear?.toString();
+    final thisYear = date.year == DateTime.now().year;
+    return DateFormat(thisYear ? 'd MMMM' : 'd MMMM y', 'en_US').format(date);
+  }
 
   /// "14 November 2026", or the year alone when the day is unknown.
   static String? releaseDate(LibraryItem item) {

@@ -129,6 +129,7 @@ class _CollectionDownloadIconState
     await download;
     if (mounted) unawaited(_checkMissing(refetch: false));
   }
+
   bool get _album => _item.kind == ItemKind.album;
 
   void _say(String message) {
@@ -211,12 +212,12 @@ class _CollectionDownloadIconState
           ),
           IgnorePointer(
             child: SizedBox.square(
-              dimension: 34,
+              dimension: 38,
               child: CircularProgressIndicator(
                 value: progress,
                 strokeWidth: 2,
                 color: palette.accent,
-                backgroundColor: palette.heroButton,
+                backgroundColor: palette.dim,
               ),
             ),
           ),
@@ -225,7 +226,7 @@ class _CollectionDownloadIconState
     }
     final done = badge != null;
     final button = HeroIconButton(
-      icon: done ? DeskIcons.checkCircle : DeskIcons.download,
+      icon: DeskIcons.download,
       label: done ? s.removeDownload : s.download,
       toggled: done,
       color: done ? palette.downloaded : null,

@@ -19,11 +19,11 @@ class BrowseSource {
     PagedItems? paged,
     ItemListNotifier? notifier,
     List<LibraryItem>? items,
-    LibraryItem? lead,
+    List<LibraryItem> leads = const [],
   }) : _paged = paged,
        _notifier = notifier,
        _items = items,
-       _lead = lead;
+       _leads = leads;
 
   const BrowseSource.loading() : this._(loading: true);
 
@@ -82,20 +82,26 @@ class BrowseSource {
   final ItemListNotifier? _notifier;
   final List<LibraryItem>? _items;
 
-  /// An item shown before the others, as Liked songs before the playlists.
-  final LibraryItem? _lead;
+  /// Items shown before the others, as Liked songs before the playlists.
+  final List<LibraryItem> _leads;
 
-  /// The same items with `lead` first; nothing changes while they load.
-  BrowseSource withLead(LibraryItem? lead) {
-    if (lead == null || _lead != null || loading && length == 0) return this;
-    if (error != null) return this;
+  /// How many items there are, or null while the server hasn't said.
+  int? get total => switch (_paged) {
+    null => loading || error != null ? null : length,
+    PagedItems(:final totalCount?) => totalCount + _leads.length,
+    _ => null,
+  };
+
+  /// The same items with `leads` first; nothing changes while they load.
+  BrowseSource withLeads(List<LibraryItem> leads) {
+    if (leads.isEmpty || loading && length == 0 || error != null) return this;
     return BrowseSource._(
-      length: length + 1,
+      length: length + leads.length,
       retry: retry,
       paged: _paged,
       notifier: _notifier,
       items: _items,
-      lead: lead,
+      leads: leads,
     );
   }
 
@@ -104,11 +110,8 @@ class BrowseSource {
   /// The item at [index], or null while its page loads; asking for one
   /// that isn't loaded yet loads its page.
   LibraryItem? at(int position) {
-    var index = position;
-    if (_lead case final lead?) {
-      if (index == 0) return lead;
-      index -= 1;
-    }
+    if (position < _leads.length) return _leads[position];
+    final index = position - _leads.length;
     if (_items case final items?) return items.elementAtOrNull(index);
     final paged = _paged;
     final notifier = _notifier;
@@ -126,13 +129,13 @@ class BrowseSource {
 
   /// Every item loaded so far, in order: what a song plays with.
   List<LibraryItem> get loaded => [
-    ?_lead,
+    ..._leads,
     ...?(_items ?? _paged?.items),
   ];
 
   /// Where the first item under [letter] is, if the server can say.
   Future<int?> indexOfLetter(String letter) async {
-    final shift = _lead == null ? 0 : 1;
+    final shift = _leads.length;
     if (_items case final items?) {
       final index = items.indexWhere(
         (item) => _initialOf(item.name) == letter,

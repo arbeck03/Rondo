@@ -6,14 +6,17 @@ import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/dialog.dart';
 import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
+import 'package:jplayer/src/presentation/desktop/pages/browse/browse_toolbar.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/playlist/add_to_playlist_dialog.dart';
 import 'package:jplayer/src/presentation/desktop/pages/playlist/cover_editor_dialog.dart';
+import 'package:jplayer/src/presentation/desktop/pages/playlist/rules_editor_dialog.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/external_album_actions.dart';
 
@@ -56,6 +59,32 @@ class _DeskHost extends ContextMenuHost {
       showCoverEditorDialog(context, playlist);
 
   @override
+  Future<void> editSmartRules(
+    BuildContext context,
+    WidgetRef ref,
+    LibraryItem playlist,
+  ) async {
+    final notifier = ref.read(smartPlaylistsProvider.notifier);
+    await notifier.restored;
+    final existing = notifier.byId(playlist.id);
+    if (existing == null || !context.mounted) return;
+    await showRulesEditor(context, existing);
+  }
+
+  @override
+  Future<void> saveSmartAsPlaylist(
+    BuildContext context,
+    WidgetRef ref,
+    LibraryItem playlist,
+  ) => showNewPlaylistDialog(
+    context,
+    ref,
+    name: playlist.name,
+    coverOf: playlist.id,
+    songs: () => ref.read(playlistSongsSourceProvider).songsOf(playlist.id),
+  );
+
+  @override
   Future<bool> confirm(
     BuildContext context, {
     required String title,
@@ -69,12 +98,6 @@ class _DeskHost extends ContextMenuHost {
     cancelLabel: S.of(context).cancel,
   );
 }
-
-/// Left out on desktop for now: the smart playlist editor (Q9).
-const Set<ContextMenuEntry> _notYet = {
-  ContextMenuEntry.editSmartRules,
-  ContextMenuEntry.saveSmartAsPlaylist,
-};
 
 DeskIcons _iconOf(ContextMenuEntry entry, {required bool active}) =>
     switch (entry) {
@@ -180,7 +203,6 @@ List<DeskMenuEntry> deskItemMenuEntries(
   final entries = <DeskMenuEntry>[];
   int? last;
   for (final action in actions) {
-    if (_notYet.contains(action.entry)) continue;
     final row = toItem(action);
     if (row == null) continue;
     final g = group(action.entry);

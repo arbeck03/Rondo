@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:jplayer/src/domain/providers/external_library_provider.dart';
-import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -12,7 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
-import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/resources/j_player_icons.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/config/routes.dart';
@@ -20,12 +17,15 @@ import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/services/metadata_link_service.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/catalog_provider.dart';
+import 'package:jplayer/src/domain/providers/external_library_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart'
     as smart_actions;
-import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
@@ -885,6 +885,20 @@ abstract class ContextMenuHost {
   Future<void> editCover(BuildContext context, LibraryItem playlist) =>
       showPlaylistCoverEditor(context, playlist);
 
+  /// Opens the rules of the smart playlist [playlist].
+  Future<void> editSmartRules(
+    BuildContext context,
+    WidgetRef ref,
+    LibraryItem playlist,
+  ) => smart_actions.editSmartPlaylist(context, ref, playlist.id);
+
+  /// Saves the songs of the smart playlist [playlist] as a normal one.
+  Future<void> saveSmartAsPlaylist(
+    BuildContext context,
+    WidgetRef ref,
+    LibraryItem playlist,
+  ) => smart_actions.saveSmartAsPlaylist(context, ref, playlist.id);
+
   /// Asks before a destructive action; true when confirmed.
   Future<bool> confirm(
     BuildContext context, {
@@ -1170,7 +1184,7 @@ class _ContextMenuActions {
     label: const Text('Edit rules'),
     run: () async {
       if (!_mounted) return;
-      await smart_actions.editSmartPlaylist(context, ref, item.id);
+      await (host ?? const _PhoneHost()).editSmartRules(context, ref, item);
     },
   );
 
@@ -1180,7 +1194,11 @@ class _ContextMenuActions {
     label: const Text('Save as playlist'),
     run: () async {
       if (!_mounted) return;
-      await smart_actions.saveSmartAsPlaylist(context, ref, item.id);
+      await (host ?? const _PhoneHost()).saveSmartAsPlaylist(
+        context,
+        ref,
+        item,
+      );
     },
   );
 
@@ -1216,7 +1234,13 @@ class _ContextMenuActions {
     label: const Text('Delete smart playlist'),
     run: () async {
       if (!_mounted) return;
-      await smart_actions.deleteSmartPlaylist(context, ref, item);
+      final deleted = await smart_actions.deleteSmartPlaylist(
+        context,
+        ref,
+        item,
+        confirm: host?.confirm,
+      );
+      if (deleted && host != null) onDeleted?.call();
     },
   );
 

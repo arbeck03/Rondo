@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
@@ -19,8 +20,10 @@ import 'package:jplayer/src/presentation/desktop/pages/browse/browse_items.dart'
 import 'package:jplayer/src/presentation/desktop/pages/browse/browse_source.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/browse_toolbar.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/letter_ruler.dart';
+import 'package:jplayer/src/presentation/desktop/pages/browse/song_selection.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 
@@ -46,6 +49,8 @@ class DeskBrowsePage extends ConsumerStatefulWidget {
 
 class _DeskBrowsePageState extends ConsumerState<DeskBrowsePage> {
   final _scroll = ScrollController();
+  final _selection = SongSelection();
+  final _items = GlobalKey();
   var _sortReady = false;
 
   ItemList get _view => widget.view;
@@ -71,6 +76,7 @@ class _DeskBrowsePageState extends ConsumerState<DeskBrowsePage> {
   @override
   void dispose() {
     _scroll.dispose();
+    _selection.dispose();
     super.dispose();
   }
 
@@ -138,14 +144,23 @@ class _DeskBrowsePageState extends ConsumerState<DeskBrowsePage> {
         : local
         ? BrowseSource.downloaded(ref, _view, ref.watch(filterProvider))
         : BrowseSource.server(ref, _view);
-    // Liked songs is a playlist like the others, first in the list.
+    // Liked songs and On Repeat are playlists like the others, first in the
+    // list.
     if (_view == ItemList.playlists && !local) {
-      source = source.withLead(ref.watch(likedSongsPlaylistProvider));
+      source = source.withLeads([
+        ?ref.watch(likedSongsPlaylistProvider),
+        ?ref.watch(onRepeatCardProvider).valueOrNull,
+      ]);
     }
+
+    const side = DeskMetrics.contentSide;
+    const end = side + DeskMetrics.contentEndExtra;
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final width = constraints.maxWidth - side - end;
         final ruler =
+            (source.total ?? 1000) >= 30 &&
             !local &&
             _view != ItemList.genres &&
             source.length > 0 &&
@@ -156,26 +171,23 @@ class _DeskBrowsePageState extends ConsumerState<DeskBrowsePage> {
               controller: _scroll,
               slivers: [
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    DeskMetrics.contentSide,
+                  padding: const EdgeInsets.fromLTRB(
+                    side,
                     DeskMetrics.contentTop,
-                    ruler ? 70 : DeskMetrics.contentSide,
-                    20,
+                    end,
+                    0,
                   ),
                   sliver: SliverToBoxAdapter(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 18,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         DeskPageHeader(
                           title: s.library,
                           actions: [
-                            BrowseToolbar(
+                            BrowseActions(
                               view: _view,
                               downloaded: downloaded,
                               offline: offline,
-                              layout: layout,
-                              onSort: _sortBy,
                               onDownloaded: (value) =>
                                   ref
                                           .read(
@@ -185,61 +197,113 @@ class _DeskBrowsePageState extends ConsumerState<DeskBrowsePage> {
                                           )
                                           .state =
                                       value,
+                              onShuffle: () =>
+                                  unawaited(_shuffle(downloaded: local)),
+                              onPlayAll: source.loaded.isEmpty
+                                  ? null
+                                  : () => playSong(
+                                      ref,
+                                      source.loaded.first,
+                                      source.loaded,
+                                    ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 18,
+                          runSpacing: 8,
+                          children: [
+                            _ViewTabs(view: _view),
+                            BrowseToolbar(
+                              view: _view,
+                              offline: offline,
+                              layout: layout,
+                              onSort: _sortBy,
                               onLayout: (value) => ref
                                   .read(appSettingsProvider.notifier)
                                   .setValue(
                                     AppSetting.browseLayout,
                                     value.name,
                                   ),
-                              onShuffle: () =>
-                                  unawaited(_shuffle(downloaded: local)),
                             ),
                           ],
                         ),
-                        _ViewTabs(view: _view),
+                        if (source.total case final total? when total > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 14),
+                            child: Text(
+                              _count(s, total),
+                              style: DeskText.menu.copyWith(
+                                fontWeight: FontWeight.w400,
+                                color: AppPalette.from(context).muted,
+                              ),
+                            ),
+                          ),
+                        SizedBox(height: _view == ItemList.songs ? 6 : 14),
                       ],
                     ),
                   ),
                 ),
-                if (_view == ItemList.playlists && !local)
-                  const SmartPlaylistsSection(),
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(
-                    DeskMetrics.contentSide,
-                    0,
-                    ruler ? 70 : DeskMetrics.contentSide,
-                    DeskMetrics.contentBottom,
-                  ),
+                  padding: const EdgeInsets.only(left: side, right: end),
                   sliver: BrowseItems(
+                    key: _items,
                     view: _view,
                     source: source,
                     layout: layout,
-                    width:
-                        constraints.maxWidth -
-                        DeskMetrics.contentSide -
-                        (ruler ? 70 : DeskMetrics.contentSide),
+                    width: width,
+                    selection: _selection,
                     onOpen: (item) => openItem(context, item),
                     onPlay: (item) => unawaited(playItem(context, ref, item)),
                     emptyState: _empty(s, local: local, offline: offline),
                   ),
                 ),
+                if (_view == ItemList.playlists && !local)
+                  SmartPlaylistsSection(width: width),
+                const SliverToBoxAdapter(
+                  child: SizedBox(height: DeskMetrics.contentBottom),
+                ),
               ],
             ),
             if (ruler)
               Positioned(
-                right: 10,
-                top: 150,
+                right: 8,
+                top: 12,
+                bottom: 24,
                 child: LetterRuler(
                   view: _view,
+                  layout: layout,
                   controller: _scroll,
                   source: source,
-                  width: constraints.maxWidth - DeskMetrics.contentSide - 70,
+                  width: width,
+                  items: _items,
                 ),
+              ),
+            if (_view == ItemList.songs)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 14,
+                child: Center(child: SongSelectionBar(selection: _selection)),
               ),
           ],
         );
       },
     );
+  }
+
+  String _count(S s, int total) {
+    final number = NumberFormat.decimalPattern('en_US').format(total);
+    return switch (_view) {
+      ItemList.albums => s.countAlbums(total, number),
+      ItemList.artists => s.countArtists(total, number),
+      ItemList.playlists => s.countPlaylists(total, number),
+      ItemList.songs => s.countSongs(total, number),
+      ItemList.genres => s.countGenres(total, number),
+    };
   }
 
   Widget _empty(S s, {required bool local, required bool offline}) {

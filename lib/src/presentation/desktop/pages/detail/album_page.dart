@@ -8,14 +8,17 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/catalog_downloads_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
+import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
+import 'package:jplayer/src/presentation/desktop/design/stars.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_hero.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/download_button.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
@@ -23,6 +26,7 @@ import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/disc_sections.dart';
 import 'package:jplayer/src/presentation/utils/download_missing_to_server.dart';
+import 'package:jplayer/src/presentation/utils/rate_item.dart';
 import 'package:jplayer/src/presentation/utils/toggle_favourite.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -172,6 +176,22 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
     }
   }
 
+  Future<void> _rate(int rating) async {
+    final before = _album;
+    setState(
+      () => _album = before.copyWith(
+        userData: before.userData.copyWith(rating: rating),
+      ),
+    );
+    try {
+      await rateItem(ref, before, rating);
+    } on Object {
+      if (!mounted) return;
+      setState(() => _album = before);
+      _say('Could not save this on the server');
+    }
+  }
+
   Future<void> _likeSong(LibraryItem song) async {
     final updated = await toggleFavourite(ref, song);
     if (!mounted) return;
@@ -236,58 +256,66 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
     final palette = AppPalette.from(context);
     final images = ref.watch(imageServiceProvider);
     final album = _album;
-    final tint = artworkTint(context, ref, images.itemUri(album, size: 64));
-    final format = sharedFormat(_songs);
     final length = _songs.isEmpty
         ? album.duration
         : _songs.fold(Duration.zero, (total, song) => total + song.duration);
     final artist = album.albumArtists.firstOrNull;
     final resume = ref.watch(resumeOfferProvider(album.id));
     final busy = ref.watch(setPlaybackProvider) == album.id;
+    final playing = ref.watch(playingFromProvider(album.id));
 
     final hero = DetailHero(
-      kind: s.album,
       title: album.name,
-      tint: tint,
       cover: DeskCover(
-        size: 220,
-        image: images.itemImageOrNull(album, size: 440),
+        size: 232,
+        radius: 18,
+        image: images.itemImageOrNull(album, size: 464),
       ),
-      meta: [
-        if (album.albumArtists.isNotEmpty)
-          for (final (index, name) in album.albumArtists.indexed)
-            HeroLink(
-              label: index == album.albumArtists.length - 1
-                  ? name.name
-                  : '${name.name},',
-              onPressed: () => openItem(
-                context,
-                LibraryItem(
-                  id: name.id,
-                  name: name.name,
-                  kind: ItemKind.artist,
+      above: album.albumArtists.isNotEmpty
+          ? Wrap(
+              spacing: 6,
+              children: [
+                for (final (index, name) in album.albumArtists.indexed)
+                  HeroLink(
+                    label: index == album.albumArtists.length - 1
+                        ? name.name
+                        : '${name.name},',
+                    accent: playing,
+                    onPressed: () => openItem(
+                      context,
+                      LibraryItem(
+                        id: name.id,
+                        name: name.name,
+                        kind: ItemKind.artist,
+                      ),
+                    ),
+                  ),
+              ],
+            )
+          : switch (album.albumArtist) {
+              final name? when name.isNotEmpty => Text(
+                name,
+                style: DeskText.body.copyWith(
+                  fontSize: 18,
+                  color: palette.text,
                 ),
               ),
-            )
-        else if (album.albumArtist case final name? when name.isNotEmpty)
-          HeroMetaText(name, strong: true),
-        HeroMetaText(
-          [
-            if (album.productionYear case final year?) '$year',
-            if (album.genres.isNotEmpty) album.genres.first,
-            if (_songs.isNotEmpty) s.songCount(_songs.length),
-            if (length > Duration.zero) lengthLabel(s, length),
-          ].map((part) => '· $part').join(' '),
-        ),
-        if (format != null) FormatBadge(format),
-      ],
+              _ => null,
+            },
+      meta: [
+        if (album.productionYear case final year?) '$year',
+        if (album.genres.isNotEmpty) album.genres.first,
+        if (_songs.isNotEmpty) s.songCount(_songs.length),
+        if (length > Duration.zero) ItemText.length(s, length),
+      ].join(', '),
       actions: [
         HeroPlayButton(
           label: s.playItem(album.name),
+          sourceId: album.id,
           busy: busy,
           onPressed: () => unawaited(playItem(context, ref, album)),
         ),
-        HeroPill(
+        HeroIconButton(
           label: s.shuffle,
           icon: DeskIcons.shuffle,
           onPressed: () {
@@ -301,18 +329,6 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
             );
           },
         ),
-        if (resume != null)
-          HeroPill(
-            label: s.resumeSong(
-              resume.songName,
-              formatDuration(
-                resume.position,
-              ),
-            ),
-            icon: DeskIcons.play,
-            see: true,
-            onPressed: () => unawaited(_resume(resume)),
-          ),
         HeroIconButton(
           icon: _favourite ? DeskIcons.heartFilled : DeskIcons.heart,
           label: _favourite ? s.removeFromFavourites : s.addToFavourites,
@@ -325,6 +341,17 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
           songs: () async => _songs,
           songsKey: _songs,
         ),
+        if (hasItemAction(context, ref, album, ContextMenuEntry.addToPlaylist))
+          HeroIconButton(
+            icon: DeskIcons.plus,
+            label: s.addToPlaylist,
+            onPressed: () => runItemAction(
+              context,
+              ref,
+              album,
+              ContextMenuEntry.addToPlaylist,
+            ),
+          ),
         Builder(
           builder: (anchor) => HeroIconButton(
             icon: DeskIcons.more,
@@ -337,18 +364,39 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
             ),
           ),
         ),
+        if (resume != null)
+          PillButton(
+            label: s.resumeSong(
+              resume.songName,
+              formatDuration(resume.position),
+            ),
+            icon: DeskIcons.play,
+            height: 40,
+            onPressed: () => unawaited(_resume(resume)),
+          ),
       ],
     );
 
     final side = <Widget>[
       if (album.overview?.trim() case final about? when about.isNotEmpty)
-        DetailCard(title: s.about, child: AboutText(about)),
+        AboutSide(about),
+      if (ref.watch(ratingsEnabledProvider))
+        Transform.translate(
+          offset: const Offset(-2, 0),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: DeskStars(
+              rating: album.userData.rating,
+              onChanged: (rating) => unawaited(_rate(rating)),
+            ),
+          ),
+        ),
       if (artist != null) _MoreFrom(album: album, artist: artist),
     ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 1040;
+        final wide = constraints.maxWidth >= 900;
         final table = _table(s);
         return CustomScrollView(
           slivers: [
@@ -356,24 +404,24 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
               padding: const EdgeInsets.fromLTRB(
                 DeskMetrics.contentSide,
                 DeskMetrics.contentTop,
-                DeskMetrics.contentSide,
+                DeskMetrics.contentSide + DeskMetrics.contentEndExtra,
                 DeskMetrics.contentBottom,
               ),
               sliver: SliverList.list(
                 children: [
                   hero,
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 22),
                   if (wide && side.isNotEmpty)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 28,
+                      spacing: 44,
                       children: [
                         Expanded(child: table),
                         SizedBox(
-                          width: 312,
+                          width: 260,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: 16,
+                            spacing: 14,
                             children: side,
                           ),
                         ),
@@ -440,19 +488,18 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
     return _libraryTable(s);
   }
 
-  static const _columns = [SongColumn(label: '', width: 56)];
-
   Widget _libraryTable(S s) {
     final sections = discSections(_songs);
     final headers = sections.length > 1;
     return SongTableColumns(
-      columns: _columns,
+      columns: songColumns(s),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SongTableHeader(
             titleLabel: s.title,
-            columns: [SongColumn(label: s.plays, width: 56)],
+            columns: songColumns(s),
+            durationLabel: s.time,
           ),
           for (final section in sections) ...[
             if (headers)
@@ -479,7 +526,7 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
                 },
               )
             else
-              const SizedBox(height: 6),
+              const SizedBox(height: 2),
             for (final song in section.songs)
               _songRow(
                 s,
@@ -502,8 +549,9 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
         title: song.name,
         artist: _otherArtists(song),
         duration: formatDuration(song.duration),
-        values: ['${song.userData.playCount}'],
+        values: [ItemText.plays(song), ItemText.format(song)],
         favourite: song.userData.isFavorite,
+        downloaded: ref.watch(savedSongIdsProvider).contains(song.id),
       ),
       onPressed: () => unawaited(
         ref
@@ -550,7 +598,7 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
     ];
 
     return SongTableColumns(
-      columns: _columns,
+      columns: songColumns(s),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -562,7 +610,8 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
           ),
           SongTableHeader(
             titleLabel: s.title,
-            columns: [SongColumn(label: s.plays, width: 56)],
+            columns: songColumns(s),
+            durationLabel: s.time,
           ),
           for (final MapEntry(key: disc, value: discRows)
               in byDisc.entries) ...[
@@ -643,7 +692,6 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
         title: track.title,
         artist: '',
         duration: formatDuration(track.duration),
-        values: const [''],
       ),
       onPressed: () {
         if (octo) {
@@ -732,19 +780,15 @@ class DiscHeader extends StatelessWidget {
             child: Semantics(
               header: true,
               child: Text(
-                title.toUpperCase(),
-                style: DeskText.columnHeader.copyWith(
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.72,
-                  color: palette.muted,
-                ),
+                title,
+                style: DeskText.caption.copyWith(color: palette.muted),
               ),
             ),
           ),
-          HeroIconButton(
+          DeskIconButton(
             icon: DeskIcons.play,
+            iconSize: 16,
             label: '$playLabel: $title',
-            onHero: false,
             color: palette.muted,
             onPressed: onPlay,
           ),
@@ -768,30 +812,24 @@ class _MoreFrom extends ConsumerWidget {
         .valueOrNull;
     if (albums == null || albums.isEmpty) return const SizedBox.shrink();
     final images = ref.watch(imageServiceProvider);
-    return DetailCard(
+    return DetailSide(
       title: s.moreFrom(artist.name),
-      child: Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: LayoutBuilder(
-          builder: (context, constraints) => Wrap(
-            spacing: 16,
-            runSpacing: 16,
-            children: [
-              for (final item in albums.take(4))
-                SizedBox(
-                  width: ((constraints.maxWidth - 16) / 2).floorToDouble(),
-                  child: DeskMediaCard(
-                    title: item.name,
-                    subtitle: item.productionYear?.toString() ?? '',
-                    image: images.itemImageOrNull(item, size: 256),
-                    onPressed: () => openItem(context, item),
-                    onSecondaryTap: (position) => unawaited(
-                      showItemMenu(context, ref, item, position: position),
-                    ),
-                  ),
+      child: Transform.translate(
+        offset: const Offset(-10, 0),
+        child: Column(
+          children: [
+            for (final item in albums.take(4))
+              DeskMediaRow(
+                title: item.name,
+                subtitle: item.productionYear?.toString(),
+                image: images.itemImageOrNull(item, size: 132),
+                playing: ref.watch(playingFromProvider(item.id)),
+                onPressed: () => openItem(context, item),
+                onSecondaryTap: (position) => unawaited(
+                  showItemMenu(context, ref, item, position: position),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -813,7 +851,9 @@ class _Suggested extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DetailSectionTitle(s.youMayAlsoLike),
+        const SizedBox(height: 20),
+        DeskSectionHeader(title: s.youMayAlsoLike),
+        const SizedBox(height: 6),
         CoverRow(
           count: albums.length,
           builder: (context, index) {
@@ -821,7 +861,10 @@ class _Suggested extends ConsumerWidget {
             return DeskMediaCard(
               title: item.name,
               subtitle: ItemText.cardSubtitle(s, item),
-              image: images.itemImageOrNull(item, size: 336),
+              image: images.itemImageOrNull(item, size: 400),
+              playing: ref.watch(playingFromProvider(item.id)),
+              onPlay: () => unawaited(playItem(context, ref, item)),
+              playLabel: s.playItem(item.name),
               onPressed: () => openItem(context, item),
               onSecondaryTap: (position) => unawaited(
                 showItemMenu(context, ref, item, position: position),

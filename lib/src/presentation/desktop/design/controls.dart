@@ -309,6 +309,58 @@ class DeskSwitch extends StatelessWidget {
   }
 }
 
+/// Choices as separate pills, the chosen one white.
+class DeskChips<T> extends StatelessWidget {
+  const DeskChips({
+    required this.options,
+    required this.value,
+    required this.onChanged,
+    super.key,
+  });
+
+  final Map<T, String> options;
+  final T value;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final MapEntry(:key, value: label) in options.entries)
+          DeskPressable(
+            onPressed: () => onChanged(key),
+            selected: key == value,
+            radius: 18,
+            builder: (context, hovered) => Container(
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: key == value
+                    ? palette.text
+                    : hovered
+                    ? Color.alphaBlend(hoverFill(palette), palette.raised)
+                    : palette.raised,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  label,
+                  style: DeskText.menu.copyWith(
+                    color: key == value ? palette.background : palette.text,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 /// Two to four exclusive choices in one pill.
 class DeskSegmented<T> extends StatelessWidget {
   const DeskSegmented({
@@ -387,6 +439,115 @@ class DeskSegmented<T> extends StatelessWidget {
         );
 
   Widget _wrap(Widget child) => expand ? Expanded(child: child) : child;
+}
+
+/// A plain text button in the muted colour, with room for an icon before and
+/// after it: the sort of a list, "All genres", "See more".
+class QuietButton extends StatelessWidget {
+  const QuietButton({
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.trailing,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final DeskIcons? icon;
+  final DeskIcons? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return DeskPressable(
+      onPressed: onPressed,
+      radius: 10,
+      builder: (context, hovered) {
+        final ink = onPressed == null
+            ? disabledInk(palette)
+            : hovered
+            ? palette.text
+            : palette.muted;
+        return SizedBox(
+          height: 36,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              if (icon != null) DeskIcon(icon!, size: 18, color: ink),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DeskText.chip.copyWith(color: ink),
+                ),
+              ),
+              if (trailing != null) DeskIcon(trailing!, size: 15, color: ink),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Exclusive choices drawn as icons, such as covers or rows.
+class DeskIconSegmented<T> extends StatelessWidget {
+  const DeskIconSegmented({
+    required this.segments,
+    required this.value,
+    required this.onChanged,
+    super.key,
+  });
+
+  final Map<T, (DeskIcons, String)> segments;
+  final T value;
+  final ValueChanged<T> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: palette.raised,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final MapEntry(:key, value: (icon, label)) in segments.entries)
+            DeskPressable(
+              onPressed: () => onChanged(key),
+              selected: key == value,
+              label: label,
+              tooltip: label,
+              radius: 16,
+              builder: (context, hovered) => Container(
+                width: 40,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: key == value
+                      ? palette.text
+                      : hovered
+                      ? hoverFill(palette)
+                      : null,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: DeskIcon(
+                  icon,
+                  size: 17,
+                  color: key == value ? palette.background : palette.text,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 /// A thin track with a knob: the seek and volume bars. Arrow keys step it.

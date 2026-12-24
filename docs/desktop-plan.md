@@ -798,3 +798,27 @@ Differences that remain:
 Checks: analyzer 719 notes, 43 of them warnings (baseline 720 and 43). All tests pass except the date-dependent phone golden
 `artist_mobile_390.png`, which failed before too. Linux and Android debug builds work. Split test runs by file, not with
 `--total-shards`: that splits inside files, and two phone goldens then miss the fonts an earlier test loads.
+
+### Phase 2, done 2026-12-24
+
+Built: Home (Drift ring, "Where you left off", rows, On Repeat), Library with six views and its filter, sort and size
+controls, album, artist and playlist pages on one header, the rules editor, the cover maker, Favourites and Liked songs.
+
+Choices the boards don't settle:
+
+- **The Drift ring** plays or pauses the current song, or shuffles the library when nothing is loaded. Tune, the chips and
+  the reasons wait for 6a.
+- **Resume** on an album stays as a pill; no board draws it.
+- **Rules:** creating a rules playlist opens the editor at once. "Save new matches" from the board is left out: rules
+  playlists already change with the library.
+- **Delete** asks in a desktop dialog. The shared menu got optional hooks for this; the phone passes none.
+
+Differences that remain:
+
+- A view shows its count only when the server gives a total. Genre tiles hide counts that only cover one page.
+- Favourites shows the album where the board shows "Loved": servers don't send that date.
+- "Plays" is blank for songs that were never played.
+
+Checks (run together with phase 3): analyzer 671 notes and 43 warnings, none new; every test passes except the picture
+test `artist_mobile_390.png`, which failed before the redesign because it depends on today's date.
+

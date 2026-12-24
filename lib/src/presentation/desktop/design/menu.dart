@@ -18,6 +18,7 @@ final class DeskMenuItem extends DeskMenuEntry {
     this.onSelected,
     this.checked,
     this.children,
+    this.hint,
     this.danger = false,
   });
 
@@ -28,6 +29,9 @@ final class DeskMenuItem extends DeskMenuEntry {
   /// Non-null reserves the icon column for a check mark.
   final bool? checked;
   final List<DeskMenuEntry>? children;
+
+  /// The keys that do the same, such as "Ctrl N".
+  final String? hint;
   final bool danger;
 }
 
@@ -390,6 +394,7 @@ class _MenuPanelState extends State<_MenuPanel> {
                     DeskMenuItem() => _row(
                       context,
                       label: entry.label,
+                      hint: entry.hint,
                       leading: entry.checked ?? false
                           ? DeskIcons.check
                           : entry.icon,
@@ -424,6 +429,7 @@ class _MenuPanelState extends State<_MenuPanel> {
     required String label,
     required VoidCallback? onPressed,
     required bool autofocus,
+    String? hint,
     DeskIcons? leading,
     DeskIcons? trailing,
     bool reserveLeading = false,
@@ -463,6 +469,14 @@ class _MenuPanelState extends State<_MenuPanel> {
                 style: DeskText.menu.copyWith(color: ink),
               ),
             ),
+            if (hint != null)
+              Text(
+                hint,
+                style: DeskText.small.copyWith(
+                  color: palette.muted,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
             if (trailing != null) DeskIcon(trailing, size: 15, color: ink),
           ],
         ),

@@ -1,12 +1,17 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
-import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
+import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
 
@@ -26,42 +31,62 @@ Color? artworkTint(BuildContext context, WidgetRef ref, Uri? art) {
       : Color.lerp(palette.background, color, 0.5)!;
 }
 
-/// Text colours over a tinted header: the palette's text, and a softer one
+/// Text colours over a tinted ground: the palette's text, and a softer one
 /// for labels and details.
 extension HeroInk on AppPalette {
   Color get heroSoft => text.withValues(alpha: 0.78);
   Color get heroButton => text.withValues(alpha: 0.12);
 }
 
-/// The 52 px round play button of the detail headers.
-class HeroPlayButton extends StatelessWidget {
+/// The columns of an album's or playlist's table that fit the desktop's data.
+List<SongColumn> songColumns(S s, {bool artist = false}) => [
+  if (artist)
+    SongColumn(label: s.artist, width: 200, artist: true, hideBelow: 640),
+  SongColumn(label: s.plays, width: 48, numeric: true, hideBelow: 480),
+  SongColumn(label: s.format, width: 88, hideBelow: 560),
+];
+
+/// The big round button of a header: white, and in the accent as a pause
+/// button while the song that plays comes from this page.
+class HeroPlayButton extends ConsumerWidget {
   const HeroPlayButton({
     required this.label,
     required this.onPressed,
+    required this.sourceId,
     this.busy = false,
     super.key,
   });
 
   final String label;
   final VoidCallback? onPressed;
+
+  /// The album, playlist or artist of the page.
+  final String sourceId;
   final bool busy;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.from(context);
+    final playing =
+        ref.watch(playingFromProvider(sourceId)) &&
+        ref.watch(barPlayingProvider);
     return DeskIconButton(
-      icon: DeskIcons.play,
-      label: label,
-      size: 52,
-      iconSize: 22,
-      background: palette.accent,
-      color: palette.onAccent,
-      onPressed: busy ? null : onPressed,
+      icon: playing ? DeskIcons.pause : DeskIcons.play,
+      label: playing ? S.of(context).pause : label,
+      size: 56,
+      iconSize: 28,
+      background: playing ? palette.accent : palette.text,
+      color: playing ? palette.onAccent : palette.background,
+      onPressed: busy
+          ? null
+          : playing
+          ? () => unawaited(ref.read(barControlsProvider).togglePlay())
+          : onPressed,
     );
   }
 }
 
-/// A 40 px round button on a header.
+/// A 44 px round button on a header, without a ground of its own.
 class HeroIconButton extends StatelessWidget {
   const HeroIconButton({
     required this.icon,
@@ -69,7 +94,6 @@ class HeroIconButton extends StatelessWidget {
     required this.onPressed,
     this.toggled,
     this.color,
-    this.onHero = true,
     super.key,
   });
 
@@ -79,105 +103,15 @@ class HeroIconButton extends StatelessWidget {
   final bool? toggled;
   final Color? color;
 
-  /// Over a tinted header the button is see-through; under it, chip grey.
-  final bool onHero;
-
   @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.from(context);
-    return DeskIconButton(
-      icon: icon,
-      label: label,
-      size: 40,
-      iconSize: 18,
-      toggled: toggled,
-      color: color ?? palette.text,
-      background: onHero ? palette.heroButton : palette.divider,
-      onPressed: onPressed,
-    );
-  }
-}
-
-/// The 40 px pills of the headers: Shuffle, Start mix, Resume.
-class HeroPill extends StatelessWidget {
-  const HeroPill({
-    required this.label,
-    required this.icon,
-    required this.onPressed,
-    this.see = false,
-    super.key,
-  });
-
-  final String label;
-  final DeskIcons icon;
-  final VoidCallback? onPressed;
-
-  /// The see-through kind, as Resume on the album header.
-  final bool see;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.from(context);
-    final enabled = onPressed != null;
-    return DeskPressable(
-      onPressed: onPressed,
-      radius: 20,
-      builder: (context, hovered) => Container(
-        height: 40,
-        padding: EdgeInsets.symmetric(horizontal: see ? 14 : 18),
-        decoration: BoxDecoration(
-          color: Color.alphaBlend(
-            hovered ? hoverFill(palette) : Colors.transparent,
-            see ? palette.heroButton : palette.divider,
-          ),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Opacity(
-          opacity: enabled ? 1 : 0.5,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 8,
-            children: [
-              DeskIcon(icon, size: see ? 14 : 17, color: palette.text),
-              Text(
-                label,
-                style: (see ? DeskText.chip : DeskText.button).copyWith(
-                  color: palette.text,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The small label of a format: FLAC, MP3.
-class FormatBadge extends StatelessWidget {
-  const FormatBadge(this.label, {super.key});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.from(context);
-    return Container(
-      height: 18,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      decoration: BoxDecoration(
-        color: palette.divider,
-        borderRadius: BorderRadius.circular(5),
-      ),
-      child: Center(
-        widthFactor: 1,
-        child: Text(
-          label,
-          style: DeskText.badge.copyWith(color: palette.text),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => DeskIconButton(
+    icon: icon,
+    label: label,
+    size: 44,
+    toggled: toggled,
+    color: color,
+    onPressed: onPressed,
+  );
 }
 
 /// The format all [songs] share, or null when they differ or don't say.
@@ -195,103 +129,72 @@ String? sharedFormat(List<LibraryItem> songs) {
   return format;
 }
 
-/// A titled card of the right-hand column: About, More from, Newest release.
-class DetailCard extends StatelessWidget {
-  const DetailCard({
-    required this.child,
-    this.title,
-    this.padding = 20,
-    super.key,
-  });
+/// A titled part of the right-hand column: More from, Newest release.
+class DetailSide extends StatelessWidget {
+  const DetailSide({required this.title, required this.child, super.key});
 
-  final String? title;
+  final String title;
   final Widget child;
-  final double padding;
 
   @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.from(context);
-    return Container(
-      padding: EdgeInsets.all(padding),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: palette.divider),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (title case final title?)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  title,
-                  style: DeskText.sectionTitle.copyWith(
-                    fontSize: 17,
-                    color: palette.text,
-                  ),
-                ),
-              ),
-            ),
-          child,
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      DeskSectionHeader(title: title),
+      const SizedBox(height: 4),
+      child,
+    ],
+  );
 }
 
-/// A description that opens with Read more once it runs past four lines.
-class AboutText extends StatefulWidget {
-  const AboutText(this.text, {super.key});
+/// What an album or artist is about. "Read more" opens the whole text when it
+/// runs past a few lines.
+class AboutSide extends StatefulWidget {
+  const AboutSide(this.text, {super.key});
 
   final String text;
 
   @override
-  State<AboutText> createState() => _AboutTextState();
+  State<AboutSide> createState() => _AboutSideState();
 }
 
-class _AboutTextState extends State<AboutText> {
+class _AboutSideState extends State<AboutSide> {
+  static const _lines = 5;
   var _open = false;
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final palette = AppPalette.from(context);
     final style = DeskText.menu.copyWith(
-      fontWeight: FontWeight.w500,
-      height: 1.5,
-      color: palette.muted,
+      fontWeight: FontWeight.w400,
+      height: 1.55,
+      color: AppPalette.from(context).muted,
     );
     return LayoutBuilder(
       builder: (context, constraints) {
         final painter = TextPainter(
           text: TextSpan(text: widget.text, style: style),
-          maxLines: 4,
+          maxLines: _lines,
           textDirection: Directionality.of(context),
           textScaler: MediaQuery.textScalerOf(context),
         )..layout(maxWidth: constraints.maxWidth);
         final overflows = painter.didExceedMaxLines;
         painter.dispose();
         return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            DeskSectionHeader(
+              title: s.about,
+              actionLabel: overflows ? (_open ? s.readLess : s.readMore) : null,
+              onAction: () => setState(() => _open = !_open),
+            ),
+            const SizedBox(height: 4),
             Text(
               widget.text,
-              maxLines: _open ? null : 4,
+              maxLines: _open ? null : _lines,
               overflow: _open ? null : TextOverflow.ellipsis,
               style: style,
             ),
-            if (overflows || _open)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: DeskTextButton(
-                  label: _open ? s.readLess : s.readMore,
-                  accent: true,
-                  onPressed: () => setState(() => _open = !_open),
-                ),
-              ),
           ],
         );
       },
@@ -299,105 +202,43 @@ class _AboutTextState extends State<AboutText> {
   }
 }
 
-/// A plain text button: See more, Read more.
-class DeskTextButton extends StatelessWidget {
-  const DeskTextButton({
-    required this.label,
-    required this.onPressed,
-    this.accent = false,
-    super.key,
-  });
-
-  final String label;
-  final VoidCallback onPressed;
-  final bool accent;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.from(context);
-    return DeskPressable(
-      onPressed: onPressed,
-      radius: 6,
-      builder: (context, hovered) => Text(
-        label,
-        style: DeskText.chip.copyWith(
-          color: accent
-              ? palette.accent
-              : hovered
-              ? palette.text
-              : palette.muted,
-          decoration: hovered && accent ? TextDecoration.underline : null,
-          decorationColor: palette.accent,
-        ),
-      ),
-    );
-  }
-}
-
-/// A section title of the detail pages, 20/800, with an optional action.
-class DetailSectionTitle extends StatelessWidget {
-  const DetailSectionTitle(this.title, {this.action, super.key});
-
-  final String title;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.from(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 28, bottom: 12),
-      child: SizedBox(
-        height: 32,
-        child: Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  title,
-                  style: DeskText.sectionTitle.copyWith(
-                    fontSize: 20,
-                    color: palette.text,
-                  ),
-                ),
-              ),
-            ),
-            ?action,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Album covers in a row that fits the width; [all] lays every one out.
+/// Album covers in a row that fills the width; [all] lays every one out.
 class CoverRow extends StatelessWidget {
   const CoverRow({
     required this.count,
     required this.builder,
-    this.extent = 168,
-    this.gap = 24,
     this.all = false,
     super.key,
   });
 
+  static const _gap = 20.0;
+  static const _extent = 160.0;
+
+  static int columns(double width) =>
+      math.max(1, ((width + _gap) / (_extent + _gap)).floor());
+
   final int count;
   final Widget Function(BuildContext context, int index) builder;
-  final double extent;
-  final double gap;
   final bool all;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final fits = ((constraints.maxWidth + gap) / (extent + gap)).floor();
-      final shown = all ? count : count.clamp(0, fits < 1 ? 1 : fits);
+      final fits = columns(constraints.maxWidth);
+      final cell = (constraints.maxWidth - _gap * (fits - 1)) / fits;
       return Wrap(
-        spacing: gap,
-        runSpacing: 22,
+        spacing: _gap,
+        runSpacing: _gap,
         children: [
-          for (var index = 0; index < shown; index++)
-            SizedBox(width: extent, child: builder(context, index)),
+          for (
+            var index = 0;
+            index < (all ? count : math.min(count, fits));
+            index++
+          )
+            SizedBox(
+              width: cell.floorToDouble(),
+              child: builder(context, index),
+            ),
         ],
       );
     },
@@ -405,5 +246,4 @@ class CoverRow extends StatelessWidget {
 }
 
 /// Whether a row of covers runs past the width it has.
-bool coversOverflow(double width, int count, {double extent = 168}) =>
-    count > ((width + 24) / (extent + 24)).floor();
+bool coversOverflow(double width, int count) => count > CoverRow.columns(width);

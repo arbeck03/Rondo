@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +12,7 @@ import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/history.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/shortcuts.dart';
+import 'package:jplayer/src/presentation/desktop/pages/browse/browse_toolbar.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/search/search_dropdown.dart';
 import 'package:jplayer/src/presentation/desktop/shell/mini_player.dart';
@@ -22,6 +25,7 @@ import 'package:jplayer/src/presentation/desktop/system/desktop_settings.dart';
 import 'package:jplayer/src/presentation/desktop/system/system_host.dart';
 import 'package:jplayer/src/presentation/desktop/window/desktop_window.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 /// The window around every signed-in page: title bar, sidebar, content, Now
 /// panel and the player bar.
@@ -222,6 +226,11 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
       DeskAction.volumeUp: () => _stepVolume(0.05),
       DeskAction.volumeDown: () => _stepVolume(-0.05),
       DeskAction.search: _searchFocus.requestFocus,
+      DeskAction.newPlaylist: () {
+        if (!ref.read(isOfflineProvider)) {
+          unawaited(showNewPlaylistDialog(context, ref));
+        }
+      },
       DeskAction.lyrics: () => _toggleSide(NowTab.lyrics),
       DeskAction.queue: () => _toggleSide(NowTab.queue),
       DeskAction.stage: () {
@@ -333,9 +342,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                           : sidebarWidth,
                       top: 0,
                       bottom: 0,
-                      right: tab != null && !overlay
-                          ? panelWidth
-                          : DeskMetrics.contentEndExtra,
+                      right: tab != null && !overlay ? panelWidth : 0,
                       // Each page comes in with a short fade and rise.
                       child: _BottomFade(
                         child: DeskEntrance(

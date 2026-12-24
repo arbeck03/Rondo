@@ -13,6 +13,7 @@ import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
@@ -45,6 +46,11 @@ class _DeskFavouritesPageState extends ConsumerState<DeskFavouritesPage> {
     showItemMenu(context, ref, item, position: position, onLike: _like),
   );
 
+  void _play() {
+    final liked = ref.read(likedSongsPlaylistProvider);
+    if (liked != null) unawaited(playItem(context, ref, liked));
+  }
+
   void _shuffle() {
     final liked = ref.read(likedSongsPlaylistProvider);
     if (liked == null) return;
@@ -74,14 +80,11 @@ class _DeskFavouritesPageState extends ConsumerState<DeskFavouritesPage> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 1040;
-        final artistsBlock = artists.isEmpty
-            ? null
-            : _artists(
-                s,
-                artists,
-                limit: wide && !_all.contains(ItemList.artists) ? 4 : null,
-              );
+        final wide = constraints.maxWidth >= 900;
+        final artistsBlock = artists.isEmpty ? null : _artists(s, artists);
+        final songTotal = songs.totalRecordCount > songs.items.length
+            ? songs.totalRecordCount
+            : songs.items.length;
         final songsBlock = songs.items.isEmpty ? null : _songs(s, songs);
         return CustomScrollView(
           slivers: [
@@ -89,21 +92,42 @@ class _DeskFavouritesPageState extends ConsumerState<DeskFavouritesPage> {
               padding: const EdgeInsets.fromLTRB(
                 DeskMetrics.contentSide,
                 DeskMetrics.contentTop,
-                DeskMetrics.contentSide,
+                DeskMetrics.contentSide + DeskMetrics.contentEndExtra,
                 DeskMetrics.contentBottom,
               ),
               sliver: SliverList.list(
                 children: [
                   DeskPageHeader(
                     title: s.favourites,
+                    subtitle: empty
+                        ? null
+                        : [
+                            if (songTotal > 0)
+                              s.countSongs(songTotal, '$songTotal'),
+                            if (albums.isNotEmpty)
+                              s.countAlbums(albums.length, '${albums.length}'),
+                            if (artists.isNotEmpty)
+                              s.countArtists(
+                                artists.length,
+                                '${artists.length}',
+                              ),
+                          ].join(', '),
                     actions: [
-                      if (songs.items.isNotEmpty)
+                      if (songs.items.isNotEmpty) ...[
                         PillButton(
-                          label: s.shuffleFavourites,
-                          icon: DeskIcons.shuffle,
+                          label: s.play,
+                          icon: DeskIcons.play,
                           style: PillStyle.primary,
+                          height: 44,
+                          onPressed: _play,
+                        ),
+                        PillButton(
+                          label: s.shuffle,
+                          icon: DeskIcons.shuffle,
+                          height: 44,
                           onPressed: _shuffle,
                         ),
+                      ],
                     ],
                   ),
                   if (empty && !loading)
@@ -124,15 +148,15 @@ class _DeskFavouritesPageState extends ConsumerState<DeskFavouritesPage> {
                   if (wide && artistsBlock != null && songsBlock != null)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 32,
+                      spacing: 44,
                       children: [
-                        SizedBox(width: 520, child: artistsBlock),
                         Expanded(child: songsBlock),
+                        SizedBox(width: 260, child: artistsBlock),
                       ],
                     )
                   else ...[
-                    ?artistsBlock,
                     ?songsBlock,
+                    ?artistsBlock,
                   ],
                 ],
               ),
@@ -143,12 +167,17 @@ class _DeskFavouritesPageState extends ConsumerState<DeskFavouritesPage> {
     );
   }
 
-  Widget _seeAll(S s, ItemList list, {required bool overflows}) {
-    if (!overflows && !_all.contains(list)) return const SizedBox.shrink();
+  /// A section title with See all while there is more to show.
+  Widget _title(S s, ItemList list, String title, {required bool overflows}) {
     final all = _all.contains(list);
-    return DeskTextButton(
-      label: all ? s.seeLess : s.seeAll,
-      onPressed: () => setState(() => all ? _all.remove(list) : _all.add(list)),
+    return Padding(
+      padding: const EdgeInsets.only(top: 20, bottom: 6),
+      child: DeskSectionHeader(
+        title: title,
+        actionLabel: overflows || all ? (all ? s.seeLess : s.seeAll) : null,
+        onAction: () =>
+            setState(() => all ? _all.remove(list) : _all.add(list)),
+      ),
     );
   }
 
@@ -158,13 +187,11 @@ class _DeskFavouritesPageState extends ConsumerState<DeskFavouritesPage> {
       builder: (context, constraints) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DetailSectionTitle(
+          _title(
+            s,
+            list,
             title,
-            action: _seeAll(
-              s,
-              list,
-              overflows: coversOverflow(constraints.maxWidth, items.length),
-            ),
+            overflows: coversOverflow(constraints.maxWidth, items.length),
           ),
           CoverRow(
             count: items.length,
@@ -174,7 +201,11 @@ class _DeskFavouritesPageState extends ConsumerState<DeskFavouritesPage> {
               return DeskMediaCard(
                 title: item.name,
                 subtitle: ItemText.cardSubtitle(s, item),
-                image: images.itemImageOrNull(item, size: 336),
+                image: images.itemImageOrNull(item, size: 400),
+                cover: drawnCover(ref, item),
+                playing: ref.watch(playingFromProvider(item.id)),
+                onPlay: () => unawaited(playItem(context, ref, item)),
+                playLabel: s.playItem(item.name),
                 onPressed: () => openItem(context, item),
                 onSecondaryTap: (position) => _menu(item, position),
               );
@@ -185,38 +216,31 @@ class _DeskFavouritesPageState extends ConsumerState<DeskFavouritesPage> {
     );
   }
 
-  Widget _artists(S s, List<LibraryItem> artists, {int? limit}) {
+  Widget _artists(S s, List<LibraryItem> artists) {
+    const few = 6;
     final images = ref.watch(imageServiceProvider);
-    final shown = limit == null ? artists : artists.take(limit).toList();
+    final all = _all.contains(ItemList.artists);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DetailSectionTitle(
+        _title(
+          s,
+          ItemList.artists,
           s.artists,
-          action: _seeAll(
-            s,
-            ItemList.artists,
-            overflows: limit != null && artists.length > limit,
+          overflows: artists.length > few,
+        ),
+        for (final artist in all ? artists : artists.take(few))
+          Transform.translate(
+            offset: const Offset(-10, 0),
+            child: DeskMediaRow(
+              title: artist.name,
+              circle: true,
+              image: images.itemImageOrNull(artist, size: 132),
+              playing: ref.watch(playingFromProvider(artist.id)),
+              onPressed: () => openItem(context, artist),
+              onSecondaryTap: (position) => _menu(artist, position),
+            ),
           ),
-        ),
-        Wrap(
-          spacing: 20,
-          runSpacing: 22,
-          children: [
-            for (final artist in shown)
-              SizedBox(
-                width: 112,
-                child: DeskMediaCard(
-                  title: artist.name,
-                  subtitle: s.artist,
-                  circle: true,
-                  image: images.itemImageOrNull(artist, size: 224),
-                  onPressed: () => openItem(context, artist),
-                  onSecondaryTap: (position) => _menu(artist, position),
-                ),
-              ),
-          ],
-        ),
       ],
     );
   }
@@ -224,39 +248,51 @@ class _DeskFavouritesPageState extends ConsumerState<DeskFavouritesPage> {
   Widget _songs(S s, LibraryPage page) {
     final images = ref.watch(imageServiceProvider);
     final playing = ref.watch(barSongProvider)?.id;
-    final total = page.totalRecordCount > page.items.length
-        ? page.totalRecordCount
-        : page.items.length;
-    final shown = page.items.take(4).toList();
+    final saved = ref.watch(savedSongIdsProvider);
+    final shown = page.items.take(6).toList();
+    final columns = [
+      SongColumn(label: s.artist, width: 170, artist: true, hideBelow: 560),
+      SongColumn(label: s.album, width: 170, hideBelow: 700),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DetailSectionTitle(
-          s.songs,
-          action: total > shown.length
-              ? DeskTextButton(
-                  label: s.showAllSongs(total),
-                  onPressed: () => context.go(likedSongsPath),
-                )
-              : null,
+        Padding(
+          padding: const EdgeInsets.only(top: 20, bottom: 6),
+          child: DeskSectionHeader(
+            title: s.songs,
+            actionLabel: s.seeAll,
+            onAction: () => context.go(likedSongsPath),
+          ),
+        ),
+        SongTableHeader(
+          titleLabel: s.title,
+          columns: columns,
+          numbers: false,
+          durationLabel: s.time,
         ),
         for (final song in shown)
-          SongRow(
-            playing: song.id == playing,
-            data: SongRowData(
-              title: song.name,
-              artist: ItemText.artist(song),
-              duration: formatDuration(song.duration),
-              image: images.itemImageOrNull(song, size: 80),
-              favourite: song.userData.isFavorite,
+          SongTableColumns(
+            columns: columns,
+            child: SongRow(
+              playing: song.id == playing,
+              data: SongRowData(
+                title: song.name,
+                artist: ItemText.artist(song),
+                duration: formatDuration(song.duration),
+                image: images.itemImageOrNull(song, size: 80),
+                values: [ItemText.artist(song), song.albumName ?? ''],
+                favourite: song.userData.isFavorite,
+                downloaded: saved.contains(song.id),
+              ),
+              onPressed: () => playSong(ref, song, page.items),
+              onFavourite: () => unawaited(_like(song)),
+              onMenu: (position) => _menu(song, position),
+              favouriteLabel: song.userData.isFavorite
+                  ? s.removeFromFavourites
+                  : s.addToFavourites,
+              menuLabel: s.optionsFor(song.name),
             ),
-            onPressed: () => playSong(ref, song, page.items),
-            onFavourite: () => unawaited(_like(song)),
-            onMenu: (position) => _menu(song, position),
-            favouriteLabel: song.userData.isFavorite
-                ? s.removeFromFavourites
-                : s.addToFavourites,
-            menuLabel: s.optionsFor(song.name),
           ),
       ],
     );

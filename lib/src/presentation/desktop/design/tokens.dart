@@ -117,6 +117,14 @@ abstract final class DeskText {
     letterSpacing: -1.44,
     height: 1.1,
   );
+
+  /// The name of an album, playlist or Drift at the top of its page.
+  static const hero = TextStyle(
+    fontSize: 46,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -2.07,
+    height: 1.05,
+  );
   static const sectionTitle = TextStyle(
     fontSize: 20,
     fontWeight: FontWeight.w600,
@@ -229,6 +237,24 @@ abstract final class DeskShadow {
       offset: const Offset(0, 24),
     ),
   ];
+}
+
+/// Colours that belong to the art and not to a scheme.
+abstract final class DeskArt {
+  /// Round the Drift ring, once around and back to the first.
+  static const driftRing = [
+    Color(0xFF7FD6FF),
+    Color(0xFF4B5BD6),
+    Color(0xFFB44CC8),
+    Color(0xFFFF7A59),
+    Color(0xFFFBB917),
+    Color(0xFF7FD6FF),
+  ];
+
+  /// The grounds of Liked songs and On Repeat, which have no cover.
+  static const likedGround = Color(0xFFB3204D);
+  static const onRepeatGround = Color(0xFF0F6B5C);
+  static const smartGround = Color(0xFF4B3A86);
 }
 
 /// Text on artwork, whose colours don't follow the palette.

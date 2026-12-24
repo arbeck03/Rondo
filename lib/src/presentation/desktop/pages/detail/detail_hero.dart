@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
-import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
 /// "44 min", "2 h 51 min".
@@ -12,151 +11,126 @@ String lengthLabel(S s, Duration length) {
   return s.hoursLength(length.inHours, minutes);
 }
 
-/// The header of an album, playlist or genre: a tinted card with the cover,
-/// the kind, the title, a line of details and the actions.
+/// The header of an album, playlist or genre: the cover, the name, a line of
+/// details and the actions, on the page itself.
 class DetailHero extends StatelessWidget {
   const DetailHero({
-    required this.kind,
     required this.title,
     required this.cover,
-    required this.meta,
     required this.actions,
-    this.tint,
+    this.above,
+    this.meta = '',
+    this.trailing,
     super.key,
   });
 
-  final String kind;
   final String title;
+
+  /// Sized by the page: 232 for an album, 208 for a playlist.
   final Widget cover;
-  final List<Widget> meta;
+
+  /// Between the name and the details, such as the album's artists.
+  final Widget? above;
+
+  /// "2024, Indie, 11 songs, 47 min".
+  final String meta;
   final List<Widget> actions;
 
-  /// The artwork's colour; the surface when there is none.
-  final Color? tint;
+  /// At the end of the actions' line: a playlist's search and order.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
-    return Container(
-      padding: const EdgeInsets.all(28),
-      decoration: BoxDecoration(
-        color: tint ?? palette.surface,
-        borderRadius: BorderRadius.circular(DeskRadius.dialog),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        spacing: 28,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(DeskRadius.cover),
-              boxShadow: DeskShadow.cover,
-            ),
-            child: cover,
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                HeroKind(kind),
-                const SizedBox(height: 6),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: DeskText.pageTitle.copyWith(
-                      fontSize: 48,
-                      letterSpacing: -1.44,
-                      height: 1.05,
-                      color: palette.text,
-                    ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      spacing: 32,
+      children: [
+        cover,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: DeskText.hero.copyWith(
+                    letterSpacing: -1.84,
+                    height: 1.1,
+                    color: palette.text,
                   ),
                 ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: meta,
-                ),
-                const SizedBox(height: 20),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: actions,
+              ),
+              if (above != null) ...[const SizedBox(height: 10), above!],
+              if (meta.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  meta,
+                  style: DeskText.body.copyWith(
+                    fontWeight: FontWeight.w400,
+                    color: palette.muted,
+                  ),
                 ),
               ],
-            ),
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 24,
+                  runSpacing: 10,
+                  children: [
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: actions,
+                    ),
+                    ?trailing,
+                  ],
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
 
-/// "ALBUM", "ARTIST" above a header's title.
-class HeroKind extends StatelessWidget {
-  const HeroKind(this.label, {super.key});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.from(context);
-    return Text(
-      label.toUpperCase(),
-      style: DeskText.columnHeader.copyWith(
-        fontWeight: FontWeight.w800,
-        letterSpacing: 0.96,
-        color: palette.heroSoft,
-      ),
-    );
-  }
-}
-
-/// Details in a header's line: "· 2024 · Indie · 11 songs".
-class HeroMetaText extends StatelessWidget {
-  const HeroMetaText(this.text, {this.strong = false, super.key});
-
-  final String text;
-  final bool strong;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.from(context);
-    return Text(
-      text,
-      style: DeskText.menu.copyWith(
-        fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
-        color: strong ? palette.text : palette.heroSoft,
-      ),
-    );
-  }
-}
-
-/// A name in a header's line that opens its page: the album's artist.
+/// A name in a header that opens its page: the album's artist.
 class HeroLink extends StatelessWidget {
-  const HeroLink({required this.label, required this.onPressed, super.key});
+  const HeroLink({
+    required this.label,
+    required this.onPressed,
+    this.accent = false,
+    super.key,
+  });
 
   final String label;
   final VoidCallback onPressed;
 
+  /// While the page's music plays.
+  final bool accent;
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
+    final ink = accent ? palette.accent : palette.text;
     return DeskPressable(
       onPressed: onPressed,
       radius: 4,
       builder: (context, hovered) => Text(
         label,
-        style: DeskText.menu.copyWith(
-          fontWeight: FontWeight.w800,
-          color: palette.text,
+        style: DeskText.body.copyWith(
+          fontSize: 18,
+          color: ink,
           decoration: hovered ? TextDecoration.underline : null,
-          decorationColor: palette.text,
+          decorationColor: ink,
         ),
       ),
     );

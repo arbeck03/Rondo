@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/backend/playlist_songs_batch.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
@@ -20,14 +19,18 @@ import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/browse/browse_items.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_hero.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/download_button.dart';
+import 'package:jplayer/src/presentation/desktop/pages/detail/replaced_songs.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
-import 'package:jplayer/src/presentation/desktop/pages/detail/replaced_songs.dart';
 import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
 import 'package:jplayer/src/presentation/desktop/pages/playlist/cover_editor_dialog.dart';
+import 'package:jplayer/src/presentation/desktop/pages/playlist/rules_editor_dialog.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart';
 import 'package:jplayer/src/presentation/utils/smart_rule_labels.dart';
@@ -291,47 +294,33 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
     final length = _smart || _songs.isNotEmpty
         ? _songs.fold(Duration.zero, (total, song) => total + song.duration)
         : _playlist.duration;
-    final badge = ref.watch(downloadBadgeProvider((_playlist.kind, _id)));
     final smart = _smart ? ref.watch(smartPlaylistProvider(_id)) : null;
     final resume = ref.watch(resumeOfferProvider(_id));
     final pinned = ref.watch(isPinnedProvider(_id));
+    final own = images.itemImageOrNull(_playlist, size: 416);
 
     final hero = DetailHero(
-      kind: s.playlist,
       title: _name,
-      tint: artworkTint(context, ref, images.itemUri(_playlist, size: 64)),
-      cover: DeskCover(
-        size: 220,
-        image: images.itemImageOrNull(_playlist, size: 440),
-        fallback: _smart ? DeskIcons.filter : DeskIcons.lines,
+      cover: SizedBox.square(
+        dimension: 208,
+        child: own == null
+            ? drawnCover(ref, _playlist, size: 208, radius: 18) ??
+                  DeskMosaic(images: _covers(), radius: 18)
+            : DeskCover(size: 208, radius: 18, image: own),
       ),
       meta: [
-        HeroMetaText(
-          [
-            if (count > 0) s.songCount(count),
-            if (length > Duration.zero) lengthLabel(s, length),
-          ].join(' · '),
-        ),
-        if (badge == DownloadBadge.downloaded)
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 4,
-            children: [
-              DeskIcon(DeskIcons.checkCircle, size: 14, color: palette.accent),
-              Text(
-                s.downloaded,
-                style: DeskText.menu.copyWith(color: palette.accent),
-              ),
-            ],
-          ),
-      ],
+        if (smart != null) refreshText(s, smart.refresh),
+        if (count > 0) s.songCount(count),
+        if (length > Duration.zero) ItemText.length(s, length),
+      ].join(', '),
       actions: [
         HeroPlayButton(
           label: s.playItem(_name),
+          sourceId: _id,
           busy: ref.watch(setPlaybackProvider) == _id,
           onPressed: () => unawaited(_play(ordered)),
         ),
-        HeroPill(
+        HeroIconButton(
           label: s.shuffle,
           icon: DeskIcons.shuffle,
           onPressed: () {
@@ -344,18 +333,6 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
             );
           },
         ),
-        if (resume != null)
-          HeroPill(
-            label: s.resumeSong(
-              resume.songName,
-              formatDuration(resume.position),
-            ),
-            icon: DeskIcons.play,
-            see: true,
-            onPressed: () => unawaited(
-              ref.read(setPlaybackProvider.notifier).resume(resume),
-            ),
-          ),
         CollectionDownloadIcon(
           item: _playlist,
           canDownload: smart?.downloadable ?? true,
@@ -372,7 +349,7 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
         if (hasItemAction(context, ref, _playlist, ContextMenuEntry.pin))
           HeroIconButton(
             icon: DeskIcons.pin,
-            label: pinned ? s.unpinFromHome : s.pinToHome,
+            label: pinned ? s.unpin : s.pinToSidebar,
             toggled: pinned,
             color: pinned ? palette.accent : null,
             onPressed: () =>
@@ -397,7 +374,46 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
             ),
           ),
         ),
+        if (smart != null)
+          PillButton(
+            label: s.changeTheRules,
+            icon: DeskIcons.settings,
+            height: 40,
+            onPressed: () => unawaited(showRulesEditor(context, smart)),
+          ),
+        if (resume != null)
+          PillButton(
+            label: s.resumeSong(
+              resume.songName,
+              formatDuration(resume.position),
+            ),
+            icon: DeskIcons.play,
+            height: 40,
+            onPressed: () => unawaited(
+              ref.read(setPlaybackProvider.notifier).resume(resume),
+            ),
+          ),
       ],
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 16,
+        children: [
+          DeskFilterField(
+            hint: s.searchInPlaylist,
+            controller: _search,
+            width: 230,
+            height: 40,
+            onChanged: (value) =>
+                ref.read(playlistSearchQueryProvider(_id).notifier).state =
+                    value,
+          ),
+          _OrderSelect(
+            order: order,
+            onChanged: (next) =>
+                ref.read(playlistSongOrderProvider(_id).notifier).state = next,
+          ),
+        ],
+      ),
     );
 
     return CustomScrollView(
@@ -406,7 +422,7 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
           padding: const EdgeInsets.fromLTRB(
             DeskMetrics.contentSide,
             DeskMetrics.contentTop,
-            DeskMetrics.contentSide,
+            DeskMetrics.contentSide + DeskMetrics.contentEndExtra,
             DeskMetrics.contentBottom,
           ),
           sliver: SliverMainAxisGroup(
@@ -427,46 +443,25 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
                     onRefresh: () => unawaited(_loadSmart(force: true)),
                   ),
                 ),
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 20, bottom: 6),
-                  child: Row(
-                    spacing: 8,
-                    children: [
-                      _OrderSelect(
-                        order: order,
-                        onChanged: (next) =>
-                            ref
-                                    .read(
-                                      playlistSongOrderProvider(_id).notifier,
-                                    )
-                                    .state =
-                                next,
-                      ),
-                      const Spacer(),
-                      DeskFilterField(
-                        hint: s.searchInPlaylist,
-                        controller: _search,
-                        onChanged: (value) =>
-                            ref
-                                    .read(
-                                      playlistSearchQueryProvider(
-                                        _id,
-                                      ).notifier,
-                                    )
-                                    .state =
-                                value,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 22)),
               ..._table(s, shown, ordered, query: query),
             ],
           ),
         ),
       ],
     );
+  }
+
+  /// The covers of the first four albums, for a playlist without its own.
+  List<ImageProvider> _covers() {
+    final images = ref.read(imageServiceProvider);
+    final covers = <String, ImageProvider>{};
+    for (final song in _songs.take(60)) {
+      final image = images.itemImageOrNull(song, size: 208);
+      if (image != null) covers[song.albumId ?? song.id] ??= image;
+      if (covers.length == 4) break;
+    }
+    return covers.values.toList();
   }
 
   List<Widget> _table(
@@ -497,7 +492,8 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
     final images = ref.watch(imageServiceProvider);
     final playing = ref.watch(barSongProvider)?.id;
     final palette = AppPalette.from(context);
-    final columns = [SongColumn(label: s.album, width: 220)];
+    final columns = songColumns(s, artist: true);
+    final saved = ref.watch(savedSongIdsProvider);
     final editable = _editable;
     // Dragging needs the playlist's own order, unfiltered and all loaded.
     final reorderable =
@@ -512,79 +508,81 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
       return SongTableColumns(
         key: ValueKey(song.playlistItemId ?? '$index:${song.id}'),
         columns: columns,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 2),
-          child: SongRow(
-            leading: reorderable
-                ? ReorderableDragStartListener(
-                    index: index,
-                    child: MouseRegion(
-                      cursor: SystemMouseCursors.grab,
-                      child: Tooltip(
-                        message: s.dragToReorder(song.name),
-                        child: Center(
-                          child: DeskIcon(
-                            DeskIcons.grip,
-                            size: 15,
-                            color: palette.dim,
-                          ),
+        child: SongRow(
+          leading: reorderable
+              ? ReorderableDragStartListener(
+                  index: index,
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.grab,
+                    child: Tooltip(
+                      message: s.dragToReorder(song.name),
+                      child: Center(
+                        child: DeskIcon(
+                          DeskIcons.drag,
+                          size: 18,
+                          color: palette.muted,
                         ),
                       ),
                     ),
-                  )
-                : null,
-            playing: song.id == playing,
-            data: SongRowData(
-              number: '${index + 1}',
-              title: song.name,
-              artist: ItemText.artist(song),
-              duration: formatDuration(song.duration),
-              image: images.itemImageOrNull(song, size: 80),
-              values: [song.albumName ?? ''],
-              favourite: song.userData.isFavorite,
-            ),
-            onPressed: () => unawaited(
-              ref
-                  .read(playbackProvider.notifier)
-                  .play(song, ordered, _playlist, sourceId: _id),
-            ),
-            onFavourite: () => unawaited(_likeSong(song)),
-            onMenu: (position) => unawaited(
-              showItemMenu(
-                context,
-                ref,
-                song,
-                position: position,
-                scope: ContextMenuScope.playlistPage,
-                onLike: _likeSong,
-                extra: [
-                  // The keyboard's way to reorder.
-                  if (reorderable && index > 0)
-                    DeskMenuItem(
-                      label: s.moveUp,
-                      icon: DeskIcons.arrowUp,
-                      onSelected: () => unawaited(_move(index, index - 1)),
-                    ),
-                  if (reorderable && index < shown.length - 1)
-                    DeskMenuItem(
-                      label: s.moveDown,
-                      icon: DeskIcons.arrowDown,
-                      onSelected: () => unawaited(_move(index, index + 1)),
-                    ),
-                  if (editable)
-                    DeskMenuItem(
-                      label: s.removeFromPlaylist,
-                      icon: DeskIcons.trash,
-                      onSelected: () => unawaited(_remove(song)),
-                    ),
-                ],
-              ),
-            ),
-            favouriteLabel: song.userData.isFavorite
-                ? s.removeFromFavourites
-                : s.addToFavourites,
-            menuLabel: s.optionsFor(song.name),
+                  ),
+                )
+              : null,
+          playing: song.id == playing,
+          data: SongRowData(
+            number: '${index + 1}',
+            title: song.name,
+            artist: ItemText.artist(song),
+            duration: formatDuration(song.duration),
+            image: images.itemImageOrNull(song, size: 80),
+            values: [
+              ItemText.artist(song),
+              ItemText.plays(song),
+              ItemText.format(song),
+            ],
+            favourite: song.userData.isFavorite,
+            downloaded: saved.contains(song.id),
           ),
+          onPressed: () => unawaited(
+            ref
+                .read(playbackProvider.notifier)
+                .play(song, ordered, _playlist, sourceId: _id),
+          ),
+          onFavourite: () => unawaited(_likeSong(song)),
+          onMenu: (position) => unawaited(
+            showItemMenu(
+              context,
+              ref,
+              song,
+              position: position,
+              scope: ContextMenuScope.playlistPage,
+              onLike: _likeSong,
+              extra: [
+                // The keyboard's way to reorder.
+                if (reorderable && index > 0)
+                  DeskMenuItem(
+                    label: s.moveUp,
+                    icon: DeskIcons.arrowUp,
+                    onSelected: () => unawaited(_move(index, index - 1)),
+                  ),
+                if (reorderable && index < shown.length - 1)
+                  DeskMenuItem(
+                    label: s.moveDown,
+                    icon: DeskIcons.arrowDown,
+                    onSelected: () => unawaited(_move(index, index + 1)),
+                  ),
+                if (editable)
+                  DeskMenuItem(
+                    label: s.removeFromPlaylist,
+                    icon: DeskIcons.trash,
+                    onSelected: () => unawaited(_remove(song)),
+                  ),
+              ],
+            ),
+          ),
+          favouriteLabel: song.userData.isFavorite
+              ? s.removeFromFavourites
+              : s.addToFavourites,
+          menuLabel: s.optionsFor(song.name),
         ),
       );
     }
@@ -595,12 +593,12 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
           titleLabel: s.title,
           columns: columns,
           grips: reorderable,
+          durationLabel: s.time,
         ),
       ),
-      const SliverToBoxAdapter(child: SizedBox(height: 6)),
       if (reorderable)
         SliverReorderableList(
-          itemExtent: 58,
+          itemExtent: SongRow.height,
           itemCount: shown.length,
           itemBuilder: row,
           onReorderItem: (from, to) => unawaited(_move(from, to)),
@@ -615,7 +613,7 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
         )
       else
         SliverFixedExtentList.builder(
-          itemExtent: 58,
+          itemExtent: SongRow.height,
           itemCount: shown.length,
           itemBuilder: row,
         ),
@@ -630,7 +628,7 @@ class _OrderSelect extends StatelessWidget {
   final ValueChanged<PlaylistSongOrder> onChanged;
 
   static String label(S s, PlaylistSongSort sort) => switch (sort) {
-    PlaylistSongSort.playlistOrder => s.playlistOrder,
+    PlaylistSongSort.playlistOrder => s.myOrder,
     PlaylistSongSort.title => s.title,
     PlaylistSongSort.artist => s.artist,
     PlaylistSongSort.album => s.album,
@@ -641,8 +639,9 @@ class _OrderSelect extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Builder(
-      builder: (anchor) => DeskSelect(
+      builder: (anchor) => QuietButton(
         label: label(s, order.sort),
+        icon: DeskIcons.sort,
         onPressed: () => unawaited(
           showDeskMenu(
             anchor,
@@ -716,7 +715,7 @@ class _SmartRow extends ConsumerWidget {
         spacing: 6,
         children: [
           Wrap(
-            spacing: 8,
+            spacing: 14,
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
@@ -728,7 +727,8 @@ class _SmartRow extends ConsumerWidget {
                 ),
               ],
               Builder(
-                builder: (anchor) => DeskSelect(
+                builder: (anchor) => QuietButton(
+                  trailing: DeskIcons.chevronDown,
                   label: s.updatesEvery(smartRefreshLabel(playlist.refresh)),
                   onPressed: () => unawaited(
                     showDeskMenu(
@@ -759,7 +759,7 @@ class _SmartRow extends ConsumerWidget {
                   ),
                 ),
               ),
-              PillButton(
+              QuietButton(
                 label: s.refreshNow,
                 icon: DeskIcons.refresh,
                 onPressed: refreshing ? null : onRefresh,

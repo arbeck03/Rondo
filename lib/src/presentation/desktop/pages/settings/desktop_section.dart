@@ -65,6 +65,10 @@ class DesktopSection extends ConsumerWidget {
         shortcutKeys(keys[DeskAction.volumeDown]!, mac: mac),
       ),
       (s.shortcutSearch, shortcutKeys(keys[DeskAction.search]!, mac: mac)),
+      (
+        s.newPlaylist,
+        shortcutKeys(keys[DeskAction.newPlaylist]!, mac: mac),
+      ),
       (s.lyrics, shortcutKeys(keys[DeskAction.lyrics]!, mac: mac)),
       (s.queue, shortcutKeys(keys[DeskAction.queue]!, mac: mac)),
       (s.stageView, shortcutKeys(keys[DeskAction.stage]!, mac: mac)),

@@ -23,6 +23,7 @@ enum DeskAction {
   downloads,
   stats,
   settings,
+  newPlaylist,
   back,
   forward;
 
@@ -56,6 +57,7 @@ Map<DeskAction, SingleActivator> defaultShortcuts({required bool mac}) {
     DeskAction.downloads: cmd(LogicalKeyboardKey.digit4),
     DeskAction.stats: cmd(LogicalKeyboardKey.digit5),
     DeskAction.settings: cmd(LogicalKeyboardKey.comma),
+    DeskAction.newPlaylist: cmd(LogicalKeyboardKey.keyN),
     DeskAction.back: const SingleActivator(
       LogicalKeyboardKey.arrowLeft,
       alt: true,
