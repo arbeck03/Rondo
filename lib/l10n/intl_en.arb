@@ -2321,5 +2321,139 @@
   "keepItIn": "Keep it in",
   "coversLoadAgain": "They load again as you browse",
   "addressAtHome": "Address at home",
-  "addressAway": "Address away"
+  "addressAway": "Address away",
+  "driftCalm": "Calm",
+  "driftLoud": "Loud",
+  "driftForgotten": "Forgotten",
+  "driftNeverPlayed": "Never played",
+  "driftEverything": "Everything",
+  "driftASong": "A song",
+  "driftAnArtist": "An artist",
+  "driftNothing": "No songs for this yet",
+  "driftUnavailable": "Your library isn’t ready yet. Try again in a moment.",
+  "driftUsual": "Usual",
+  "driftNotFound": "Nothing called “{query}”",
+  "@driftNotFound": {
+    "placeholders": {
+      "query": {}
+    }
+  },
+  "driftMoreLike": "More like this",
+  "driftMoreLikeDone": "Drift stays close to “{title}”",
+  "@driftMoreLikeDone": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "driftLess": "Less {name} today",
+  "@driftLess": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "driftLessDone": "Less {name} until tomorrow morning",
+  "@driftLessDone": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "driftNever": "Never play this song in Drift",
+  "driftNeverDone": "“{title}” won’t play in Drift",
+  "@driftNeverDone": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "driftWhySound": "It sounds like {name}",
+  "@driftWhySound": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "driftWhyTogether": "You’ve played it close to {name}",
+  "@driftWhyTogether": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "driftWhyArtistTogether": "You play {name} along with {other}",
+  "@driftWhyArtistTogether": {
+    "placeholders": {
+      "name": {},
+      "other": {}
+    }
+  },
+  "driftWhySimilarArtist": "{name} is like {other}",
+  "@driftWhySimilarArtist": {
+    "placeholders": {
+      "name": {},
+      "other": {}
+    }
+  },
+  "driftWhySameArtist": "Same artist as {name}",
+  "@driftWhySameArtist": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "driftWhyGenre": "{genre}, like {name}",
+  "@driftWhyGenre": {
+    "placeholders": {
+      "genre": {},
+      "name": {}
+    }
+  },
+  "driftWhyLoved": "It’s in your favourites",
+  "driftWhyPlayed": "You’ve played it {count} times",
+  "@driftWhyPlayed": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "driftWhyRarelySkipped": "You rarely skip {name}",
+  "@driftWhyRarelySkipped": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "driftWhyArtistPlayed": "You often play {name}",
+  "@driftWhyArtistPlayed": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "driftWhySoundTaste": "It sounds like much of what you like",
+  "driftWhyNotSince": "You haven’t played it since {month}",
+  "@driftWhyNotSince": {
+    "placeholders": {
+      "month": {}
+    }
+  },
+  "driftWhyNeverPlayed": "New to you",
+  "driftWhyCalm": "One of your calmer songs",
+  "driftWhyLoud": "One of your louder songs",
+  "driftWhyStart": "You started from this song",
+  "driftTuneResets": "Back to normal tomorrow morning.",
+  "howItFeels": "How it feels",
+  "whatIKnow": "What I know",
+  "newToMe": "New to me",
+  "onlyOnThisComputer": "Only saved songs",
+  "onlyOnThisComputerHint": "What is on this computer",
+  "comingUp": "Coming up",
+  "whyItsHere": "Why it’s here",
+  "driftChoosing": "Choosing songs…",
+  "driftNotOn": "Drift isn’t playing. Start it, and the next songs show here, each with its reason.",
+  "youQueuedIt": "You queued it",
+  "tuneDrift": "Tune Drift",
+  "tune": "Tune",
+  "findAnArtist": "Find an artist",
+  "findASong": "Find a song",
+  "removeName": "Remove {name}",
+  "@removeName": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "driftFromThisSong": "Drift from this song",
+  "driftFromThisArtist": "Drift from this artist"
 }

@@ -9,17 +9,15 @@ import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/item_list_providers.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
-import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
+import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_album_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_artist_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/search/search_page.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:optional_features/catalog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../provider_container.dart';
@@ -259,7 +257,7 @@ void main() {
   testWidgets('a catalogue artist shows its releases and the chosen panel', (
     tester,
   ) async {
-    final artist = CatalogArtist(
+    const artist = CatalogArtist(
       source: 'deezer',
       id: 'harbor-static',
       name: 'Harbor Static',
@@ -303,11 +301,11 @@ void main() {
             'low-voltage' => CatalogAlbumDetail(
               album: lowVoltage,
               tracks: [
-                CatalogTrack(
+                const CatalogTrack(
                   source: 'deezer',
                   id: 'static',
                   title: 'Static',
-                  duration: const Duration(minutes: 3),
+                  duration: Duration(minutes: 3),
                   hasPreview: true,
                 ),
               ],
@@ -315,11 +313,11 @@ void main() {
             'signals' => CatalogAlbumDetail(
               album: signals,
               tracks: [
-                CatalogTrack(
+                const CatalogTrack(
                   source: 'deezer',
                   id: 'ping',
                   title: 'Ping',
-                  duration: const Duration(minutes: 2),
+                  duration: Duration(minutes: 2),
                   hasPreview: true,
                 ),
               ],
@@ -327,11 +325,11 @@ void main() {
             _ => CatalogAlbumDetail(
               album: wireframe,
               tracks: [
-                CatalogTrack(
+                const CatalogTrack(
                   source: 'deezer',
                   id: 'signal-path',
                   title: 'Signal Path',
-                  duration: const Duration(minutes: 3, seconds: 12),
+                  duration: Duration(minutes: 3, seconds: 12),
                   hasPreview: true,
                 ),
               ],
@@ -356,8 +354,8 @@ void main() {
         child: MaterialApp(
           theme: Themes.of(ColorTheme.blackIce),
           localizationsDelegates: const [S.delegate],
-          home: Scaffold(
-            body: DeskCatalogueArtistPage(
+          home: const Scaffold(
+            body: const DeskCatalogueArtistPage(
               source: 'deezer',
               id: 'harbor-static',
               initial: artist,
@@ -409,11 +407,11 @@ void main() {
           (ref, key) async => CatalogAlbumDetail(
             album: album,
             tracks: [
-              CatalogTrack(
+              const CatalogTrack(
                 source: 'deezer',
                 id: 'signal-path',
                 title: 'Signal Path',
-                duration: const Duration(minutes: 3, seconds: 12),
+                duration: Duration(minutes: 3, seconds: 12),
                 hasPreview: true,
               ),
             ],

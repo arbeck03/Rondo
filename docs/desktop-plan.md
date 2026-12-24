@@ -920,3 +920,31 @@ On the boards, left out because there is nothing behind it:
 - *Why* on a skipped song: the player has no such notice.
 - Drawn menus in the tray and in system notifications: both belong to the
   system.
+
+Checks: analyzer 745 notes / 42 warnings / 0 errors, 2911 tests passed; the
+one failure is the phone's artist page screenshot (`artist_mobile_390.png`),
+which depends on the date and fails without these changes too. Android debug
+APK and Linux build fine.
+
+### Phase 6a, Drift, done 2026-12-24
+
+Data that exists: the library index, own plays and skips, the listening graph
+and taste profile, similar artists (ListenBrainz, already asked before).
+Missing:
+
+- The *sound* of songs, needed for Calm and Loud. Drift reads it from
+  `/rondo-sound/v1/` on the user's own music server when that is there (same
+  address, no new one). Without it Calm, Loud and the loudness slider are
+  hidden.
+- *Bring songs in from outside* (songs you don't own): the engine only mixes
+  the library. Left out.
+- *Remember this for today*: tuning always goes back the next morning at 5,
+  so the dialog says so instead of having a switch.
+
+The engine is the one of the Rondo v2 copy (`core/drift`, `data/sound`,
+`drift_provider`, `sound_provider`), so both apps drift alike. New here:
+`pages/home/home_top.dart` (ring, reason, chips), `tune_drift_dialog.dart`,
+`drift_text.dart`, *Drift from this song / artist* in the menus. Shared code
+that changed: queues know the kind `rondo:drift`, Infinite Play keeps count
+when others queue songs, skips are kept for Drift. The phone app has no way to
+start Drift and looks and works as before.

@@ -1,9 +1,7 @@
 import 'dart:async';
-import 'package:just_audio_media_kit/just_audio_media_kit.dart';
-import 'package:jplayer/src/presentation/desktop/system/audio_output.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/services.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
@@ -11,7 +9,9 @@ import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/settings_controls.dart';
+import 'package:jplayer/src/presentation/desktop/system/audio_output.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 
 /// Playback, lyrics and the full window player.
 class SoundSection extends ConsumerWidget {

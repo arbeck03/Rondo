@@ -1,21 +1,21 @@
 import 'dart:async';
 
-import 'package:jplayer/src/presentation/desktop/pages/catalog/on_the_way.dart';
-import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/presentation/desktop/design/menu.dart';
-import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
+import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/dialog.dart';
+import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/pages/catalog/on_the_way.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:optional_features/lidarr.dart';
 

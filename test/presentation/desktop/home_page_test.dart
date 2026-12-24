@@ -91,20 +91,20 @@ void main() {
         ),
       ],
       mixes: [
-        GeneratedPlaylist(
-          item: const LibraryItem(
+        const GeneratedPlaylist(
+          item: LibraryItem(
             id: 'mix-1',
             name: 'Indie mix',
             kind: ItemKind.playlist,
           ),
           coverSongs: [
-            const LibraryItem(
+            LibraryItem(
               id: 'a',
               name: 'A',
               kind: ItemKind.song,
               albumArtist: 'Vesper Unit',
             ),
-            const LibraryItem(
+            LibraryItem(
               id: 'b',
               name: 'B',
               kind: ItemKind.song,

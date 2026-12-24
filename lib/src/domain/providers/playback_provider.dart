@@ -1714,6 +1714,10 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     }
   }
 
+  /// Whether [songId] came with the set that was started, rather than being
+  /// queued by hand or added by Infinite Play.
+  bool isOfSet(String songId) => _setSongIds?.contains(songId) ?? true;
+
   /// Completes once the queue is no longer being filled in.
   Future<void> get queueFilled => _fill?._done.future ?? Future<void>.value();
 

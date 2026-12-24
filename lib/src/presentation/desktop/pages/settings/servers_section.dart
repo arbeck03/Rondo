@@ -1,12 +1,11 @@
 import 'dart:async';
-import 'package:jplayer/src/domain/models/models.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/storages/account_store.dart';
-import 'package:jplayer/src/domain/providers/octo_provider.dart';
+import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/brand.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
@@ -304,7 +303,6 @@ class _AccountRow extends ConsumerWidget {
           DeskIconButton(
             icon: DeskIcons.close,
             label: s.logOutOf(account.displayName),
-            size: 36,
             iconSize: 16,
             color: AppPalette.from(context).muted,
             onPressed: () => unawaited(confirmLogOut(context, ref, account)),

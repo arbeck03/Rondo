@@ -128,7 +128,6 @@ class _CoverView extends ConsumerWidget {
                   icon: favourite ? DeskIcons.heartFilled : DeskIcons.heart,
                   label: favourite ? s.removeFavourite : s.addFavourite,
                   size: 40,
-                  iconSize: 20,
                   color: favourite ? palette.favourite : palette.text,
                   toggled: favourite,
                   onPressed: song == null
@@ -150,7 +149,6 @@ class _CoverView extends ConsumerWidget {
                 icon: DeskIcons.pin,
                 label: s.keepMiniOnTop,
                 size: 40,
-                iconSize: 20,
                 toggled: onTop,
                 color: onTop ? palette.accent : palette.text,
                 onPressed: () => unawaited(
@@ -164,7 +162,6 @@ class _CoverView extends ConsumerWidget {
                 icon: DeskIcons.expand,
                 label: s.openRondo,
                 size: 40,
-                iconSize: 20,
                 onPressed: onOpen,
               ),
             ],

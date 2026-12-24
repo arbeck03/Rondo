@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:jplayer/src/presentation/desktop/pages/search/quick_search.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +14,7 @@ import 'package:jplayer/src/presentation/desktop/navigation/history.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/shortcuts.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/browse_toolbar.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/search/quick_search.dart';
 import 'package:jplayer/src/presentation/desktop/pages/search/search_dropdown.dart';
 import 'package:jplayer/src/presentation/desktop/shell/mini_player.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';

@@ -217,7 +217,6 @@ class _Row extends ConsumerWidget {
               icon: DeskIcons.more,
               label: s.optionsFor(album.title),
               size: 40,
-              iconSize: 20,
               color: palette.muted,
               onPressed: id == null && page == null
                   ? null

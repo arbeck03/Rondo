@@ -1,8 +1,8 @@
-import 'package:jplayer/src/presentation/desktop/pages/home/drift_ring.dart';
 import 'package:flutter/material.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/presentation/design/brand.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/pages/home/drift_ring.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
 /// The first start: the ring on the left, the step on the right. The two

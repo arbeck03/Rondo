@@ -93,7 +93,7 @@ void main() {
         formatWhen(s, DateTime(2026, 3, 3, 23, 59), now: now),
         'Yesterday, 23:59',
       );
-      expect(formatWhen(s, DateTime(2025, 12, 1), now: now), '1 December 2025');
+      expect(formatWhen(s, DateTime(2025, 12), now: now), '1 December 2025');
     });
   });
 

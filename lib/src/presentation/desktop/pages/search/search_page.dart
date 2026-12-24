@@ -1,9 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:jplayer/src/presentation/desktop/pages/search/search_dropdown.dart';
-import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
-import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,9 +18,12 @@ import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
 import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
+import 'package:jplayer/src/presentation/desktop/pages/search/search_dropdown.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/search_categories.dart';
 import 'package:jplayer/src/presentation/utils/toggle_favourite.dart';

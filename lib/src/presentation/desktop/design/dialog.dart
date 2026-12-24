@@ -1,5 +1,5 @@
-import 'package:jplayer/generated/l10n.dart';
 import 'package:flutter/material.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/motion.dart';
@@ -97,8 +97,6 @@ class DeskDialog extends StatelessWidget {
                         DeskIconButton(
                           icon: DeskIcons.close,
                           label: S.of(context).close,
-                          size: 36,
-                          iconSize: 20,
                           onPressed: onClose,
                         ),
                     ],

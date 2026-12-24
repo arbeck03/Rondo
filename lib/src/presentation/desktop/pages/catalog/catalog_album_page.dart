@@ -1,13 +1,10 @@
 import 'dart:async';
 
-import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
-import 'package:jplayer/src/presentation/desktop/pages/catalog/album_artist.dart';
-import 'package:jplayer/src/presentation/desktop/pages/catalog/on_the_way.dart';
-import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/external_playback_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
@@ -16,9 +13,12 @@ import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/pages/catalog/album_artist.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_widgets.dart';
+import 'package:jplayer/src/presentation/desktop/pages/catalog/on_the_way.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_hero.dart';
+import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -143,7 +143,6 @@ class DeskCatalogueAlbumPage extends ConsumerWidget {
                   icon: DeskIcons.external,
                   label: s.openOn(brand),
                   size: 44,
-                  iconSize: 20,
                   background: palette.raised,
                   onPressed: () =>
                       launchUrl(url, mode: LaunchMode.externalApplication),

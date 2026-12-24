@@ -50,8 +50,11 @@ class InfinitePlayNotifier extends StateNotifier<Set<String>> {
     _lastPlaying = playing;
 
     final key = '${next.album?.id}/${next.sourceId}';
+    // While songs are being added they are known here before they are queued.
     final fedGone =
-        state.isNotEmpty && !next.songs.any((song) => state.contains(song.id));
+        !_extending &&
+        state.isNotEmpty &&
+        !next.songs.any((song) => state.contains(song.id));
     if (key != _queueKey || fedGone || length == 0) {
       _queueKey = key;
       _exhaustedAt = null;
@@ -65,6 +68,8 @@ class InfinitePlayNotifier extends StateNotifier<Set<String>> {
 
   Future<void> _extend(PlaybackState playback) async {
     if (_extending || _exhaustedAt == playback.songs.length) return;
+    // Drift sees to its own queue.
+    if (EphemeralPlaylistId.isDrift(playback.sourceId)) return;
     if (!_ref.read(settingProvider(AppSetting.infinitePlayback))) return;
     final offline =
         _ref.read(isOfflineProvider) || _ref.read(manualOfflineProvider);

@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:jplayer/src/presentation/desktop/pages/downloads/storage_bar.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
@@ -15,6 +15,7 @@ import 'package:jplayer/src/presentation/desktop/design/dialog.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/downloads/downloads_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/downloads/storage_bar.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/refresh_home_sections.dart';

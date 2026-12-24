@@ -1,22 +1,22 @@
-import 'package:jplayer/src/presentation/desktop/design/fields.dart';
-import 'package:jplayer/src/presentation/desktop/design/content.dart';
-import 'package:jplayer/src/presentation/desktop/pages/settings/settings_index.dart';
-import 'package:jplayer/src/presentation/desktop/pages/settings/about_section.dart';
-import 'package:jplayer/src/presentation/desktop/pages/settings/desktop_section.dart';
-import 'package:jplayer/src/presentation/desktop/pages/settings/connections_section.dart';
-import 'package:jplayer/src/presentation/desktop/pages/settings/home_section.dart';
-import 'package:jplayer/src/presentation/desktop/pages/settings/look_section.dart';
-import 'package:jplayer/src/presentation/desktop/pages/settings/quality_section.dart';
-import 'package:jplayer/src/presentation/desktop/pages/settings/sound_section.dart';
-import 'package:jplayer/src/presentation/desktop/pages/settings/servers_section.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
+import 'package:jplayer/src/presentation/desktop/design/fields.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/settings/about_section.dart';
+import 'package:jplayer/src/presentation/desktop/pages/settings/connections_section.dart';
+import 'package:jplayer/src/presentation/desktop/pages/settings/desktop_section.dart';
+import 'package:jplayer/src/presentation/desktop/pages/settings/home_section.dart';
+import 'package:jplayer/src/presentation/desktop/pages/settings/look_section.dart';
+import 'package:jplayer/src/presentation/desktop/pages/settings/quality_section.dart';
+import 'package:jplayer/src/presentation/desktop/pages/settings/servers_section.dart';
+import 'package:jplayer/src/presentation/desktop/pages/settings/settings_index.dart';
+import 'package:jplayer/src/presentation/desktop/pages/settings/sound_section.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
 /// Settings: a search field and the pages on the left, the chosen page or
@@ -225,7 +225,6 @@ class _NavItem extends StatelessWidget {
     return DeskPressable(
       label: label,
       selected: current,
-      radius: DeskRadius.button,
       onPressed: onPressed,
       builder: (context, hovered) => Container(
         height: 42,

@@ -1,4 +1,3 @@
-import 'package:jplayer/src/presentation/desktop/pages/detail/detail_hero.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +13,7 @@ import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_widgets.dart';
+import 'package:jplayer/src/presentation/desktop/pages/detail/detail_hero.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -206,7 +206,6 @@ class _Hero extends ConsumerWidget {
             icon: DeskIcons.external,
             label: s.openOn(source),
             size: 44,
-            iconSize: 20,
             background: AppPalette.from(context).raised,
             onPressed: () =>
                 launchUrl(url, mode: LaunchMode.externalApplication),
@@ -349,7 +348,6 @@ class _AlbumPanel extends ConsumerWidget {
                             PillButton(
                               label: s.getThisAlbum,
                               icon: DeskIcons.plus,
-                              height: 36,
                               onPressed: () => showCatalogueLidarr(
                                 context,
                                 LidarrAlbumTarget(album),

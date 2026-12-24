@@ -1,8 +1,5 @@
 import 'dart:async';
 
-import 'package:jplayer/src/domain/providers/search_history_provider.dart';
-import 'package:jplayer/src/presentation/desktop/pages/search/search_page.dart';
-import 'package:jplayer/src/presentation/desktop/pages/search/search_dropdown.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -20,6 +17,8 @@ import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/fields.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/desktop_app.dart';
+import 'package:jplayer/src/presentation/desktop/pages/search/search_dropdown.dart';
+import 'package:jplayer/src/presentation/desktop/pages/search/search_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/settings_page.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';
 import 'package:jplayer/src/presentation/desktop/shell/sidebar.dart';
@@ -432,9 +431,7 @@ void main() {
     await pumpApp(tester);
     // As when the focused control is disposed: the focus falls back to the
     // route's scope, above the shortcuts.
-    FocusManager.instance.primaryFocus!.unfocus(
-      disposition: UnfocusDisposition.scope,
-    );
+    FocusManager.instance.primaryFocus!.unfocus();
     await tester.pumpAndSettle();
 
     await tester.sendKeyEvent(LogicalKeyboardKey.space);

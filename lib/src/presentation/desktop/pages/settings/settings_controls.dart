@@ -165,7 +165,6 @@ class DeskRowButton extends StatelessWidget {
   Widget build(BuildContext context) => PillButton(
     label: label,
     icon: icon,
-    height: 36,
     style: primary ? PillStyle.primary : PillStyle.neutral,
     onPressed: onPressed,
   );

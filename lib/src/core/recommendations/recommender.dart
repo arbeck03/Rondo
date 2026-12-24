@@ -12,6 +12,14 @@ import 'package:jplayer/src/domain/models/models.dart';
 /// A candidate song with its score; new songs fill the "new" share.
 typedef ScoredSong = ({LibraryItem song, double score, bool isNew});
 
+/// What ties two songs together, each part 0–1.
+typedef SongLink = ({
+  double sameArtist,
+  double together,
+  double similarArtist,
+  double style,
+});
+
 typedef _Traits = ({
   List<String> artists,
   GenreFamily? family,
@@ -87,6 +95,8 @@ class Recommender {
     this.similarArtists = const SimilarArtists(),
     this.model = ScoringModel.v2,
     this.weights = const SimilarityWeights(),
+    this.plays = const [],
+    this.skips = const [],
     math.Random? random,
     DateTime Function()? clock,
   }) : graph = graph ?? ListeningGraph.empty,
@@ -105,6 +115,10 @@ class Recommender {
   final SimilarArtists similarArtists;
   final ScoringModel model;
   final SimilarityWeights weights;
+
+  /// What [profile] was built from, for lists that need the hour of a play.
+  final List<PlayRecord> plays;
+  final List<SkipRecord> skips;
   final math.Random _random;
   final DateTime Function() _clock;
 
@@ -131,6 +145,8 @@ class Recommender {
   );
 
   String? _mainArtist(LibraryItem song) => _of(song).artists.firstOrNull;
+
+  String? mainArtistOf(LibraryItem song) => _mainArtist(song);
 
   // -------------------------------------------------------------------------
   // Scores.
@@ -184,6 +200,22 @@ class Recommender {
     }
     return style;
   }();
+
+  /// The parts [taste] adds up, for naming the one that weighed most.
+  ({double song, double artist, double style}) tasteParts(LibraryItem song) {
+    final traits = _of(song);
+    var artist = 0.0;
+    for (final (i, key) in traits.artists.indexed) {
+      artist = math.max(artist, artistAffinity(key) * (i == 0 ? 1 : 0.7));
+    }
+    return (
+      song: 0.3 * math.sqrt(profile.songByKey(traits.key)),
+      artist: 0.3 * artist,
+      style:
+          0.15 * profile.family(traits.family) +
+          0.08 * tokenCosine(_userStyle, library.styleOf(song)),
+    );
+  }
 
   double _tasteV2(LibraryItem song) {
     final traits = _of(song);
@@ -304,21 +336,52 @@ class Recommender {
     _Traits bTraits,
   ) {
     final w = weights;
+    final link = _linkOf(a, b, aTraits, bTraits);
+    var era = 0.0;
+    final aDecade = aTraits.decade;
+    final bDecade = bTraits.decade;
+    if (aDecade != null && bDecade != null) {
+      final gap = (aDecade - bDecade).abs();
+      era = gap == 0 ? 1 : (gap == 10 ? 0.5 : 0);
+    }
+    return (w.sameArtist * link.sameArtist +
+            w.colistening * link.together +
+            w.similarArtist * link.similarArtist +
+            w.style * link.style +
+            w.era * era) /
+        w._songPairs;
+  }
+
+  /// What ties [a] and [b] together, each part 0–1; null for the same song.
+  SongLink? linkOf(LibraryItem a, LibraryItem b) {
+    if (a.id == b.id) return null;
+    final aTraits = _of(a);
+    final bTraits = _of(b);
+    if (aTraits.key != null && aTraits.key == bTraits.key) return null;
+    return _linkOf(a, b, aTraits, bTraits);
+  }
+
+  SongLink _linkOf(
+    LibraryItem a,
+    LibraryItem b,
+    _Traits aTraits,
+    _Traits bTraits,
+  ) {
     final aArtists = aTraits.artists;
     final bArtists = bTraits.artists;
     final sameArtist = aArtists.any(bArtists.contains) ? 1.0 : 0.0;
 
-    var colistening = 0.0;
+    var together = 0.0;
     if (aTraits.key case final aKey?) {
       if (bTraits.key case final bKey?) {
-        colistening = graph.songLink(aKey, bKey);
+        together = graph.songLink(aKey, bKey);
       }
     }
     var similarArtist = 0.0;
     final aMain = aArtists.firstOrNull;
     final bMain = bArtists.firstOrNull;
     if (aMain != null && bMain != null && aMain != bMain) {
-      colistening = math.max(colistening, 0.6 * graph.artistLink(aMain, bMain));
+      together = math.max(together, 0.6 * graph.artistLink(aMain, bMain));
       similarArtist = similarArtists.of(aMain, bMain);
     }
 
@@ -330,20 +393,12 @@ class Recommender {
       style = math.max(style, 0.6);
     }
 
-    var era = 0.0;
-    final aDecade = aTraits.decade;
-    final bDecade = bTraits.decade;
-    if (aDecade != null && bDecade != null) {
-      final gap = (aDecade - bDecade).abs();
-      era = gap == 0 ? 1 : (gap == 10 ? 0.5 : 0);
-    }
-
-    return (w.sameArtist * sameArtist +
-            w.colistening * colistening +
-            w.similarArtist * similarArtist +
-            w.style * style +
-            w.era * era) /
-        w._songPairs;
+    return (
+      sameArtist: sameArtist,
+      together: together,
+      similarArtist: similarArtist,
+      style: style,
+    );
   }
 
   // -------------------------------------------------------------------------

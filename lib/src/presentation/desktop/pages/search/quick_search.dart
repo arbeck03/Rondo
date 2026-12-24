@@ -1,13 +1,13 @@
-import 'package:jplayer/src/core/recommendations/listening_graph.dart';
-import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
-import 'package:jplayer/src/data/backend/library_query.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/core/recommendations/listening_graph.dart';
 import 'package:jplayer/src/core/search/search_ranker.dart';
+import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
+import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 /// How long typing pauses before the server is asked.
 @visibleForTesting

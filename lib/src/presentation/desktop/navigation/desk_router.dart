@@ -1,5 +1,3 @@
-import 'package:jplayer/src/presentation/desktop/pages/catalog/on_the_way_page.dart';
-import 'package:jplayer/src/presentation/desktop/pages/catalog/on_the_way.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
@@ -12,6 +10,8 @@ import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/browse_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_album_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_artist_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/catalog/on_the_way.dart';
+import 'package:jplayer/src/presentation/desktop/pages/catalog/on_the_way_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/album_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/artist_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_item.dart';

@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
-import 'package:optional_features/optional_features.dart';
 
 /// An album's artist by what the album itself says.
 typedef AlbumArtistKey = ({String source, String name, String title});

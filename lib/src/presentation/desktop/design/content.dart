@@ -809,7 +809,6 @@ class DeskSettingsRow extends StatelessWidget {
     if (onPressed == null) return row();
     return DeskPressable(
       label: subtitle == null ? title : '$title, $subtitle',
-      radius: DeskRadius.button,
       onPressed: onPressed,
       builder: (context, hovered) =>
           row(color: hovered ? hoverFill(palette) : null),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
+import 'package:jplayer/src/core/drift/drift_engine.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
@@ -13,6 +14,7 @@ import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/browse_toolbar.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/home/tune_drift_dialog.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/playlist/add_to_playlist_dialog.dart';
 import 'package:jplayer/src/presentation/desktop/pages/playlist/cover_editor_dialog.dart';
@@ -219,6 +221,28 @@ List<DeskMenuEntry> deskItemMenuEntries(
     if (last != null && g != last) entries.add(const DeskMenuDivider());
     last = g;
     entries.add(row);
+  }
+  final artist = item.kind == ItemKind.artist;
+  if ((artist || item.kind == ItemKind.song && !item.isRadioStream) &&
+      !item.octoExternal &&
+      ref.read(driftShownProvider)) {
+    final s = S.of(context);
+    final divider = entries.indexWhere((entry) => entry is DeskMenuDivider);
+    entries.insert(
+      divider < 0 ? entries.length : divider,
+      DeskMenuItem(
+        label: artist ? s.driftFromThisArtist : s.driftFromThisSong,
+        icon: DeskIcons.mix,
+        onSelected: () => unawaited(
+          startDrift(
+            context,
+            ref,
+            artist ? DriftStart.artist : DriftStart.song,
+            from: item,
+          ),
+        ),
+      ),
+    );
   }
   return entries;
 }

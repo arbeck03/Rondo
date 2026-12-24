@@ -6,6 +6,7 @@ import 'package:jplayer/src/core/recommendations/session_feedback.dart';
 import 'package:jplayer/src/core/recommendations/skip_detector.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/drift_provider.dart';
 import 'package:jplayer/src/domain/providers/infinite_play_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
@@ -25,9 +26,14 @@ final skipRecorderProvider = Provider<SkipDetector>((ref) {
             song: end.song,
             outcome: end.outcome,
             at: end.at,
-            suggested: ref.read(infinitePlayProvider).contains(end.song.id),
+            suggested:
+                ref.read(infinitePlayProvider).contains(end.song.id) ||
+                ref.read(driftProvider).chose(end.song.id),
           ),
         );
+    if (end.outcome == ListenOutcome.skipped) {
+      unawaited(ref.read(driftProvider.notifier).onSkipped());
+    }
     if (end.outcome != ListenOutcome.skipped || end.song.octoExternal) return;
     debugPrint('[Recommendations] skipped ${end.song.id} at ${end.position}');
     unawaited(

@@ -1,12 +1,9 @@
 import 'dart:async';
 
-import 'package:jplayer/src/presentation/desktop/pages/downloads/storage_bar.dart';
-import 'package:go_router/go_router.dart';
-import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
-import 'package:jplayer/src/presentation/desktop/pages/catalog/on_the_way.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/downloads/download_folder.dart';
 import 'package:jplayer/src/core/downloads/download_paths.dart';
@@ -20,6 +17,8 @@ import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/pages/catalog/on_the_way.dart';
+import 'package:jplayer/src/presentation/desktop/pages/downloads/storage_bar.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
@@ -559,7 +558,6 @@ class _SavedRow extends ConsumerWidget {
           child: DeskIconButton(
             icon: DeskIcons.trash,
             label: s.removeDownloadLabel(item.name),
-            size: 36,
             iconSize: 18,
             color: palette.muted,
             onPressed: () => unawaited(_confirmDelete(context)),
@@ -711,7 +709,6 @@ class _ActiveCardState extends ConsumerState<_ActiveCard> {
                 icon: DeskIcons.close,
                 label: s.cancel,
                 size: 44,
-                iconSize: 20,
                 onPressed: () => unawaited(manager.cancelAll()),
               ),
             ],
@@ -887,7 +884,6 @@ class _StorageCardState extends ConsumerState<_StorageCard> {
               DeskIconButton(
                 icon: DeskIcons.folder,
                 label: s.openFolder,
-                size: 36,
                 iconSize: 19,
                 onPressed: root == null || moving
                     ? null

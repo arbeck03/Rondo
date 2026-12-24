@@ -1,7 +1,7 @@
-import 'package:jplayer/src/domain/providers/on_repeat_provider.dart';
 import 'package:intl/intl.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/on_repeat_provider.dart';
 
 /// The lines under an item's name, as the boards write them.
 abstract final class ItemText {

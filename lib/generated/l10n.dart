@@ -8631,6 +8631,456 @@ class S {
       args: [],
     );
   }
+
+  /// `Calm`
+  String get driftCalm {
+    return Intl.message('Calm', name: 'driftCalm', desc: '', args: []);
+  }
+
+  /// `Loud`
+  String get driftLoud {
+    return Intl.message('Loud', name: 'driftLoud', desc: '', args: []);
+  }
+
+  /// `Forgotten`
+  String get driftForgotten {
+    return Intl.message(
+      'Forgotten',
+      name: 'driftForgotten',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Never played`
+  String get driftNeverPlayed {
+    return Intl.message(
+      'Never played',
+      name: 'driftNeverPlayed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Everything`
+  String get driftEverything {
+    return Intl.message(
+      'Everything',
+      name: 'driftEverything',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A song`
+  String get driftASong {
+    return Intl.message('A song', name: 'driftASong', desc: '', args: []);
+  }
+
+  /// `An artist`
+  String get driftAnArtist {
+    return Intl.message('An artist', name: 'driftAnArtist', desc: '', args: []);
+  }
+
+  /// `No songs for this yet`
+  String get driftNothing {
+    return Intl.message(
+      'No songs for this yet',
+      name: 'driftNothing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your library isn’t ready yet. Try again in a moment.`
+  String get driftUnavailable {
+    return Intl.message(
+      'Your library isn’t ready yet. Try again in a moment.',
+      name: 'driftUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Usual`
+  String get driftUsual {
+    return Intl.message('Usual', name: 'driftUsual', desc: '', args: []);
+  }
+
+  /// `Nothing called “{query}”`
+  String driftNotFound(Object query) {
+    return Intl.message(
+      'Nothing called “$query”',
+      name: 'driftNotFound',
+      desc: '',
+      args: [query],
+    );
+  }
+
+  /// `More like this`
+  String get driftMoreLike {
+    return Intl.message(
+      'More like this',
+      name: 'driftMoreLike',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Drift stays close to “{title}”`
+  String driftMoreLikeDone(Object title) {
+    return Intl.message(
+      'Drift stays close to “$title”',
+      name: 'driftMoreLikeDone',
+      desc: '',
+      args: [title],
+    );
+  }
+
+  /// `Less {name} today`
+  String driftLess(Object name) {
+    return Intl.message(
+      'Less $name today',
+      name: 'driftLess',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Less {name} until tomorrow morning`
+  String driftLessDone(Object name) {
+    return Intl.message(
+      'Less $name until tomorrow morning',
+      name: 'driftLessDone',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Never play this song in Drift`
+  String get driftNever {
+    return Intl.message(
+      'Never play this song in Drift',
+      name: 'driftNever',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `“{title}” won’t play in Drift`
+  String driftNeverDone(Object title) {
+    return Intl.message(
+      '“$title” won’t play in Drift',
+      name: 'driftNeverDone',
+      desc: '',
+      args: [title],
+    );
+  }
+
+  /// `It sounds like {name}`
+  String driftWhySound(Object name) {
+    return Intl.message(
+      'It sounds like $name',
+      name: 'driftWhySound',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `You’ve played it close to {name}`
+  String driftWhyTogether(Object name) {
+    return Intl.message(
+      'You’ve played it close to $name',
+      name: 'driftWhyTogether',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `You play {name} along with {other}`
+  String driftWhyArtistTogether(Object name, Object other) {
+    return Intl.message(
+      'You play $name along with $other',
+      name: 'driftWhyArtistTogether',
+      desc: '',
+      args: [name, other],
+    );
+  }
+
+  /// `{name} is like {other}`
+  String driftWhySimilarArtist(Object name, Object other) {
+    return Intl.message(
+      '$name is like $other',
+      name: 'driftWhySimilarArtist',
+      desc: '',
+      args: [name, other],
+    );
+  }
+
+  /// `Same artist as {name}`
+  String driftWhySameArtist(Object name) {
+    return Intl.message(
+      'Same artist as $name',
+      name: 'driftWhySameArtist',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `{genre}, like {name}`
+  String driftWhyGenre(Object genre, Object name) {
+    return Intl.message(
+      '$genre, like $name',
+      name: 'driftWhyGenre',
+      desc: '',
+      args: [genre, name],
+    );
+  }
+
+  /// `It’s in your favourites`
+  String get driftWhyLoved {
+    return Intl.message(
+      'It’s in your favourites',
+      name: 'driftWhyLoved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You’ve played it {count} times`
+  String driftWhyPlayed(Object count) {
+    return Intl.message(
+      'You’ve played it $count times',
+      name: 'driftWhyPlayed',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `You rarely skip {name}`
+  String driftWhyRarelySkipped(Object name) {
+    return Intl.message(
+      'You rarely skip $name',
+      name: 'driftWhyRarelySkipped',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `You often play {name}`
+  String driftWhyArtistPlayed(Object name) {
+    return Intl.message(
+      'You often play $name',
+      name: 'driftWhyArtistPlayed',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `It sounds like much of what you like`
+  String get driftWhySoundTaste {
+    return Intl.message(
+      'It sounds like much of what you like',
+      name: 'driftWhySoundTaste',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You haven’t played it since {month}`
+  String driftWhyNotSince(Object month) {
+    return Intl.message(
+      'You haven’t played it since $month',
+      name: 'driftWhyNotSince',
+      desc: '',
+      args: [month],
+    );
+  }
+
+  /// `New to you`
+  String get driftWhyNeverPlayed {
+    return Intl.message(
+      'New to you',
+      name: 'driftWhyNeverPlayed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `One of your calmer songs`
+  String get driftWhyCalm {
+    return Intl.message(
+      'One of your calmer songs',
+      name: 'driftWhyCalm',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `One of your louder songs`
+  String get driftWhyLoud {
+    return Intl.message(
+      'One of your louder songs',
+      name: 'driftWhyLoud',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You started from this song`
+  String get driftWhyStart {
+    return Intl.message(
+      'You started from this song',
+      name: 'driftWhyStart',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Back to normal tomorrow morning.`
+  String get driftTuneResets {
+    return Intl.message(
+      'Back to normal tomorrow morning.',
+      name: 'driftTuneResets',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `How it feels`
+  String get howItFeels {
+    return Intl.message('How it feels', name: 'howItFeels', desc: '', args: []);
+  }
+
+  /// `What I know`
+  String get whatIKnow {
+    return Intl.message('What I know', name: 'whatIKnow', desc: '', args: []);
+  }
+
+  /// `New to me`
+  String get newToMe {
+    return Intl.message('New to me', name: 'newToMe', desc: '', args: []);
+  }
+
+  /// `Only saved songs`
+  String get onlyOnThisComputer {
+    return Intl.message(
+      'Only saved songs',
+      name: 'onlyOnThisComputer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What is on this computer`
+  String get onlyOnThisComputerHint {
+    return Intl.message(
+      'What is on this computer',
+      name: 'onlyOnThisComputerHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Coming up`
+  String get comingUp {
+    return Intl.message('Coming up', name: 'comingUp', desc: '', args: []);
+  }
+
+  /// `Why it’s here`
+  String get whyItsHere {
+    return Intl.message(
+      'Why it’s here',
+      name: 'whyItsHere',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choosing songs…`
+  String get driftChoosing {
+    return Intl.message(
+      'Choosing songs…',
+      name: 'driftChoosing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Drift isn’t playing. Start it, and the next songs show here, each with its reason.`
+  String get driftNotOn {
+    return Intl.message(
+      'Drift isn’t playing. Start it, and the next songs show here, each with its reason.',
+      name: 'driftNotOn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You queued it`
+  String get youQueuedIt {
+    return Intl.message(
+      'You queued it',
+      name: 'youQueuedIt',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tune Drift`
+  String get tuneDrift {
+    return Intl.message('Tune Drift', name: 'tuneDrift', desc: '', args: []);
+  }
+
+  /// `Tune`
+  String get tune {
+    return Intl.message('Tune', name: 'tune', desc: '', args: []);
+  }
+
+  /// `Find an artist`
+  String get findAnArtist {
+    return Intl.message(
+      'Find an artist',
+      name: 'findAnArtist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Find a song`
+  String get findASong {
+    return Intl.message('Find a song', name: 'findASong', desc: '', args: []);
+  }
+
+  /// `Remove {name}`
+  String removeName(Object name) {
+    return Intl.message(
+      'Remove $name',
+      name: 'removeName',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Drift from this song`
+  String get driftFromThisSong {
+    return Intl.message(
+      'Drift from this song',
+      name: 'driftFromThisSong',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Drift from this artist`
+  String get driftFromThisArtist {
+    return Intl.message(
+      'Drift from this artist',
+      name: 'driftFromThisArtist',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

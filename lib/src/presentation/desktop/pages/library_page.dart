@@ -1,15 +1,13 @@
 import 'dart:async';
 
-import 'package:jplayer/src/domain/providers/current_user_provider.dart';
-import 'package:jplayer/src/providers/image_service_provider.dart';
-import 'package:jplayer/src/data/providers/providers.dart';
-import 'package:jplayer/src/data/backend/library_query.dart';
-import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/data/backend/library_query.dart';
+import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/fields.dart';
@@ -21,6 +19,7 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
+import 'package:jplayer/src/providers/image_service_provider.dart';
 
 /// The newest albums of a library, for the covers beside its name.
 final AutoDisposeFutureProviderFamily<List<LibraryItem>, String>

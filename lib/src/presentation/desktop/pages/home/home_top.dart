@@ -3,15 +3,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/core/drift/drift_engine.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
+import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/home/drift_ring.dart';
+import 'package:jplayer/src/presentation/desktop/pages/home/drift_text.dart';
+import 'package:jplayer/src/presentation/desktop/pages/home/tune_drift_dialog.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
@@ -55,8 +59,9 @@ class HomeTop extends StatelessWidget {
   }
 }
 
-/// The ring and its words. It plays and pauses what plays; with nothing
-/// playing it shuffles the library.
+/// The ring and its words: Drift chooses from the listener's own taste, with
+/// a reason for the song that plays. While recommendations are switched off
+/// the ring plays and pauses what plays, or shuffles the library.
 class DriftPart extends ConsumerStatefulWidget {
   const DriftPart({super.key});
 
@@ -69,6 +74,7 @@ class _DriftPartState extends ConsumerState<DriftPart> {
   var _starting = false;
 
   Future<void> _press() async {
+    if (ref.read(driftShownProvider)) return _pressDrift();
     if (ref.read(barHasQueueProvider)) {
       return ref.read(barControlsProvider).togglePlay();
     }
@@ -102,12 +108,39 @@ class _DriftPartState extends ConsumerState<DriftPart> {
     }
   }
 
+  Future<void> _pressDrift() async {
+    final result = await ref.read(driftProvider.notifier).press();
+    if (!mounted || result == DriftResult.started) return;
+    final s = S.of(context);
+    showDeskToast(
+      context,
+      result == DriftResult.nothing ? s.driftNothing : s.driftUnavailable,
+    );
+  }
+
+  /// Everything, and the moods there are songs for. Calm and Loud need the
+  /// sound of the songs, which only some servers can tell.
+  List<DriftStart> _starts() {
+    final faces = ref.watch(driftFacesProvider).valueOrNull ?? const {};
+    final hasSound = !(ref.watch(soundProvider)?.isEmpty ?? true);
+    return [
+      DriftStart.everything,
+      if (hasSound) ...[DriftStart.calm, DriftStart.loud],
+      for (final start in const [DriftStart.forgotten, DriftStart.neverPlayed])
+        if (faces.containsKey(start)) start,
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     final palette = AppPalette.from(context);
-    final song = ref.watch(barSongProvider);
-    final playing = ref.watch(barPlayingProvider);
+    final shown = ref.watch(driftShownProvider);
+    final drift = ref.watch(driftProvider);
+    final on = ref.watch(driftOnProvider);
+    final song = !shown || on ? ref.watch(barSongProvider) : null;
+    final playing = ref.watch(barPlayingProvider) && (!shown || on);
+    final why = song == null ? null : drift.why[song.id]?.firstOrNull;
     final cover = song == null
         ? null
         : ref.watch(imageServiceProvider).itemImageOrNull(song, size: 160);
@@ -118,7 +151,7 @@ class _DriftPartState extends ConsumerState<DriftPart> {
           playing: playing,
           label: playing ? s.pause : s.playItem(s.drift),
           cover: cover,
-          onPressed: _starting ? null : () => unawaited(_press()),
+          onPressed: _starting || drift.busy ? null : () => unawaited(_press()),
         ),
         Expanded(
           child: Column(
@@ -144,7 +177,19 @@ class _DriftPartState extends ConsumerState<DriftPart> {
               ),
               const SizedBox(height: 2),
               Text(
-                song == null ? s.driftIdleHint : ItemText.artist(song),
+                song == null
+                    ? drift.busy
+                          ? s.driftChoosing
+                          : s.driftIdleHint
+                    : [
+                        ItemText.artist(song),
+                        if (on && why != null)
+                          driftReasonText(
+                            s,
+                            why,
+                            now: ref.watch(clockProvider)(),
+                          ),
+                      ].join('. '),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: DeskText.body.copyWith(
@@ -152,6 +197,35 @@ class _DriftPartState extends ConsumerState<DriftPart> {
                   color: palette.muted,
                 ),
               ),
+              if (shown) ...[
+                const SizedBox(height: 18),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final start in _starts())
+                      DeskChip(
+                        label: driftName(s, start),
+                        pressed: drift.start == start,
+                        onPressed: drift.busy
+                            ? null
+                            : () => unawaited(startDrift(context, ref, start)),
+                      ),
+                    if (drift.from case final from?)
+                      DeskChip(
+                        label: from.name,
+                        pressed: true,
+                        onPressed: () =>
+                            unawaited(showTuneDriftDialog(context)),
+                      ),
+                    PillButton(
+                      label: s.tune,
+                      style: PillStyle.ghost,
+                      onPressed: () => unawaited(showTuneDriftDialog(context)),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),

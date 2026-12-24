@@ -29,8 +29,8 @@ class _Downloads extends Mock implements DownloadManager {}
 
 /// Octo as it is once its endpoint passed the check.
 class _ReadyOcto extends OctoNotifier {
-  _ReadyOcto(Ref ref, {OctoStatus status = OctoStatus.ready})
-    : super(ref, supported: true) {
+  _ReadyOcto(super.ref, {OctoStatus status = OctoStatus.ready})
+    : super(supported: true) {
     state = OctoState(
       status: status,
       supported: true,

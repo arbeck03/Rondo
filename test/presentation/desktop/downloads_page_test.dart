@@ -1,5 +1,5 @@
-import 'package:jplayer/src/domain/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/presentation/desktop/pages/downloads/downloads_page.dart';
 
 void main() {
