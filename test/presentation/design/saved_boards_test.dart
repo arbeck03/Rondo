@@ -14,6 +14,7 @@ import 'package:jplayer/src/domain/providers/chosen_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/storage_use_provider.dart';
 import 'package:jplayer/src/domain/providers/trip_pack_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/downloads_page.dart';
 import 'package:jplayer/src/presentation/pages/saved/pack_page.dart';
 import 'package:jplayer/src/presentation/pages/saved/save_rules.dart';
@@ -286,6 +287,36 @@ void main() {
     await tester.pump();
     expect(find.text('24'), findsOneWidget);
     expect(find.textContaining('there is no more to pack'), findsOneWidget);
+  });
+
+  testWidgets('Pack leaves no empty strip above the bar', (tester) async {
+    const bar = 144.0;
+    await pumpBoard(
+      tester,
+      Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(padding: const EdgeInsets.only(bottom: bar)),
+          child: const PackPage(),
+        ),
+      ),
+      overrides: [
+        ..._phone(),
+        packPlanProvider.overrideWith(
+          (_, wish) => AsyncData(_plan(wish.hours)),
+        ),
+      ],
+    );
+    await settleBoard(tester);
+    final screen = tester.getRect(find.byType(PackPage)).bottom;
+    final button = tester.getRect(
+      find.ancestor(
+        of: find.text('Pack it'),
+        matching: find.byType(PrimaryButton),
+      ),
+    );
+    expect(screen - bar - button.bottom, inInclusiveRange(0, 40));
   });
 
   testWidgets('Pack does not start when it does not fit', (tester) async {

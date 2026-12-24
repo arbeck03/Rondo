@@ -60,11 +60,11 @@ class _PackPageState extends ConsumerState<PackPage> {
           children: [
             const BackHeader(),
             Expanded(
-              child: Center(
+              child: _FadedEnd(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 520),
                   child: ListView(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 28),
                     children: [
                       PageTitle(s.packForTrip),
                       Center(
@@ -152,6 +152,40 @@ class _PackPageState extends ConsumerState<PackPage> {
   }
 }
 
+/// The list runs out softly above the bag instead of at a hard edge.
+class _FadedEnd extends StatelessWidget {
+  const _FadedEnd({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final background = AppPalette.from(context).background;
+    return Stack(
+      children: [
+        Center(child: child),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 28,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [background.withValues(alpha: 0), background],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _Hours extends StatelessWidget {
   const _Hours({required this.hours});
 
@@ -222,10 +256,12 @@ class _Bag extends ConsumerWidget {
       _ when free == null => size(bag.bytes),
       _ => s.packSize(size(bag.bytes), size(free)),
     };
+    // The inset holds the bar and the system's edge already.
     return SafeArea(
       top: false,
+      bottom: false,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(24, 10, 24, 16 + barInset(context)),
+        padding: EdgeInsets.fromLTRB(24, 4, 24, barInset(context, gap: 30)),
         child: Row(
           spacing: 16,
           children: [

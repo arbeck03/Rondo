@@ -327,7 +327,8 @@ void main() {
         findsOneWidget,
       );
 
-      await widgetTester.longPress(find.byType(WallCover).first);
+      // The favourites come first.
+      await widgetTester.longPress(find.byType(WallCover).at(1));
       await widgetTester.pumpAndSettle();
       expect(find.text(album.name), findsOneWidget);
       handle.dispose();

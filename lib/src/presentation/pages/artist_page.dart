@@ -13,6 +13,8 @@ import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/fanart_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
+import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
+import 'package:jplayer/src/presentation/pages/artist/artist_parts.dart';
 import 'package:jplayer/src/presentation/pages/artist/mobile_artist_page.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
@@ -588,13 +590,12 @@ class _WideArtistPageState extends ConsumerState<WideArtistPage> {
 
   List<Widget> _albumsWidgets() {
     return [
-      for (final section in releaseTypeSections(_albums)) ...[
+      for (final section in _sections()) ...[
         _sectionHeading(section.label),
-        _albumGrid(section.albums),
+        _releaseGrid(section.releases),
       ],
       if (_appearsOn.isNotEmpty) _sectionHeading('Appears On'),
       _albumGrid(_appearsOn),
-      ..._missingAlbumsWidgets(),
       SliverToBoxAdapter(
         child: SimilarArtistsRow(
           artists: ref.watch(similarArtistsProvider(_catalogKey)),
@@ -616,6 +617,18 @@ class _WideArtistPageState extends ConsumerState<WideArtistPage> {
       gridDelegate: _albumGridDelegate,
       itemCount: albums.length,
       itemBuilder: (context, index) => _albumCard(albums[index]),
+    ),
+  );
+
+  Widget _releaseGrid(List<ArtistRelease> releases) => SliverPadding(
+    padding: _gridPadding,
+    sliver: SliverGrid.builder(
+      gridDelegate: _albumGridDelegate,
+      itemCount: releases.length,
+      itemBuilder: (context, index) => switch (releases[index].missing) {
+        final album? => _missingCard(album),
+        null => _albumCard(releases[index].owned!),
+      },
     ),
   );
 
@@ -657,52 +670,50 @@ class _WideArtistPageState extends ConsumerState<WideArtistPage> {
 
   double get _albumTileAspectRatio => _device.isMobile ? 175 / 225 : 120 / 163;
 
-  List<Widget> _missingAlbumsWidgets() {
-    if (!_discoveryEnabled) return const [];
-    final missing = ref.watch(missingAlbumsProvider(_catalogKey));
-    if (missing.isLoading) {
-      return [
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.only(
-              left: _device.isMobile ? 8 : _horizontalPadding,
-              top: 8,
-            ),
-            child: SectionHeaderShimmer(
-              width: 180,
-              height: _device.isMobile ? 20 : 24,
-            ),
-          ),
-        ),
-        SliverPadding(
-          padding: _gridPadding,
-          sliver: AlbumCardsGridShimmer(
-            device: _device,
-            count: 4,
-            gridDelegate: _albumGridDelegate,
-          ),
-        ),
-      ];
-    }
-    final albums = missing.valueOrNull ?? const <CatalogAlbum>[];
-    if (albums.isEmpty) return const [];
-    return [
-      _sectionHeading('Not in your library'),
-      SliverPadding(
-        padding: _gridPadding,
-        sliver: SliverGrid.builder(
-          gridDelegate: _albumGridDelegate,
-          itemCount: albums.length,
-          itemBuilder: (context, index) => CatalogAlbumCard(
-            album: albums[index],
-            showSource: true,
-            onTap: () => context.pushNamed(
-              branchAwareName(context, Routes.catalogAlbum),
-              extra: {'album': albums[index]},
-            ),
-          ),
-        ),
-      ),
+  /// The library's releases by kind, with the ones it lacks among them.
+  List<({String label, List<ArtistRelease> releases})> _sections() {
+    final lacking = _discoveryEnabled
+        ? ref.watch(missingAlbumsProvider(_catalogKey)).valueOrNull ??
+              const <CatalogAlbum>[]
+        : const <CatalogAlbum>[];
+    List<CatalogAlbum> of(String primary) => [
+      for (final album in lacking)
+        if ((album.releaseType == CatalogReleaseType.ep ? 'ep' : 'album') ==
+            primary)
+          album,
     ];
+    final sections = releaseTypeSections(_albums);
+    final taken = <String>{};
+    final result = <({String label, List<ArtistRelease> releases})>[];
+    void add(String label, List<LibraryItem> owned, String? primary) {
+      final missing = primary != null && taken.add(primary)
+          ? of(primary)
+          : const <CatalogAlbum>[];
+      if (owned.isEmpty && missing.isEmpty) return;
+      result.add((label: label, releases: mergedReleases(owned, missing)));
+    }
+
+    for (final primary in ['album', 'ep']) {
+      final label = primary == 'ep' ? 'EPs' : 'Albums';
+      final mine = sections.where((section) => section.primary == primary);
+      final plain = mine.where((section) => section.label == label).firstOrNull;
+      add(label, plain?.albums ?? const [], primary);
+      for (final section in mine) {
+        if (section != plain) add(section.label, section.albums, null);
+      }
+    }
+    for (final section in sections) {
+      if (section.primary == 'album' || section.primary == 'ep') continue;
+      add(section.label, section.albums, null);
+    }
+    return result;
   }
+
+  Widget _missingCard(CatalogAlbum album) => CatalogAlbumCard(
+    album: album,
+    onTap: () => context.pushNamed(
+      branchAwareName(context, Routes.catalogAlbum),
+      extra: {'album': album},
+    ),
+  );
 }

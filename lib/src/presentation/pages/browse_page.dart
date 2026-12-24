@@ -52,6 +52,9 @@ class _BrowsePageState extends ConsumerState<BrowsePage> {
   final GlobalKey _listKey = GlobalKey();
   Timer? _letterDebounce;
   int _jumpSequence = 0;
+
+  /// Entries before the first item of the list: the favourites.
+  int _leading = 0;
   String? _startingSongs;
 
   late DeviceType _device;
@@ -85,6 +88,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage> {
     final notifier = ref.read(setPlaybackProvider.notifier);
     try {
       final result = await switch (view) {
+        _ when isLikedSongsId(item.id) => notifier.playFavouriteSongs(item),
         ItemList.albums => notifier.playAlbum(item),
         ItemList.artists => notifier.playArtist(item),
         ItemList.genres => notifier.playGenre(item),
@@ -181,6 +185,26 @@ class _BrowsePageState extends ConsumerState<BrowsePage> {
     }
   }
 
+  void _openFavourites(LibraryItem _) =>
+      context.pushNamed(branchAwareName(context, Routes.favouriteSongs));
+
+  /// The favourite songs, which stand first among the albums. Null when there
+  /// are none, or while the list is narrowed.
+  LibraryItem? _favourites(ItemList view) {
+    if (view != ItemList.albums) return null;
+    if (ref.watch(libraryFilterProvider(view)).active) return null;
+    if (_favouriteCount == 0) return null;
+    return ref
+        .watch(likedSongsPlaylistProvider)
+        ?.copyWith(name: S.of(context).favourites);
+  }
+
+  /// How many songs are favourites; null while that isn't known.
+  int? get _favouriteCount {
+    final page = ref.watch(favouriteSongsProvider).valueOrNull;
+    return page == null ? null : max(page.totalRecordCount, page.items.length);
+  }
+
   /// Space between the screen's edge and the content.
   double get _edge => _device.isMobile
       ? 20
@@ -223,8 +247,9 @@ class _BrowsePageState extends ConsumerState<BrowsePage> {
         _currentView.value != view) {
       return;
     }
+    final lead = _leading;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && sequence == _jumpSequence) _scrollToIndex(index);
+      if (mounted && sequence == _jumpSequence) _scrollToIndex(index + lead);
     });
   }
 
@@ -647,14 +672,18 @@ class _BrowsePageState extends ConsumerState<BrowsePage> {
   );
 
   Widget _content(ItemList view, BrowseLayout layout, PagedItems list) {
+    final favourites = _favourites(view);
+    final lead = _leading = favourites == null ? 0 : 1;
     if (view == ItemList.songs) return _songs(list);
     if (layout == BrowseLayout.rows) {
       return SliverFixedExtentList.builder(
         key: _listKey,
         itemExtent: _rowExtent(view),
-        itemCount: list.length,
+        itemCount: list.length + lead,
         itemBuilder: (context, index) {
-          final item = _itemAt(view, list, index);
+          final item = index < lead
+              ? favourites
+              : _itemAt(view, list, index - lead);
           if (item == null) return SongRowShimmer(device: _device);
           return _row(view, item);
         },
@@ -663,9 +692,11 @@ class _BrowsePageState extends ConsumerState<BrowsePage> {
     return SliverGrid.builder(
       key: _listKey,
       gridDelegate: _gridDelegate(layout),
-      itemCount: list.length,
+      itemCount: list.length + lead,
       itemBuilder: (context, index) {
-        final item = _itemAt(view, list, index);
+        final item = index < lead
+            ? favourites
+            : _itemAt(view, list, index - lead);
         if (item == null) {
           return layout == BrowseLayout.wall
               ? const ShimmerBox(radius: 6)
@@ -674,14 +705,14 @@ class _BrowsePageState extends ConsumerState<BrowsePage> {
         return layout == BrowseLayout.wall
             ? WallCover(
                 item: item,
-                onTap: () => _open(item),
+                onTap: () => _openerOf(item)(item),
                 actionsBuilder: (context) => _optionsFor(context, item, view),
               )
             : AlbumView(
                 album: item,
                 radius: 12,
                 subtitle: _subtitleOf(item),
-                onTap: _open,
+                onTap: _openerOf(item),
                 onPlayPressed: (item) => _onPlaySetPressed(item, view),
                 optionsBuilder: (context) => _optionsFor(context, item, view),
               );
@@ -712,6 +743,10 @@ class _BrowsePageState extends ConsumerState<BrowsePage> {
 
   String? _subtitleOf(LibraryItem item) {
     final s = S.of(context);
+    if (isLikedSongsId(item.id)) {
+      final count = _favouriteCount;
+      return count == null ? '' : s.songCount(count);
+    }
     return switch (item.kind) {
       ItemKind.artist =>
         item.albumCount == null ? null : s.albumCount(item.albumCount!),
@@ -727,6 +762,10 @@ class _BrowsePageState extends ConsumerState<BrowsePage> {
     };
   }
 
+  /// Opens [item], the favourites on their own page.
+  void Function(LibraryItem) _openerOf(LibraryItem item) =>
+      isLikedSongsId(item.id) ? _openFavourites : _open;
+
   Set<String> get _savedPlaylists =>
       ref.watch(savedItemIdsProvider(ItemList.playlists)).valueOrNull ??
       const {};
@@ -741,7 +780,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage> {
       item: item,
       coverSize: view == ItemList.albums ? 46 : 56,
       subtitle: _subtitleOf(item),
-      onTap: _open,
+      onTap: _openerOf(item),
       optionsBuilder: (context) => _optionsFor(context, item, view),
       trailing: view != ItemList.albums
           ? null

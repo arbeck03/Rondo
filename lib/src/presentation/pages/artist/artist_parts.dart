@@ -145,6 +145,50 @@ class ArtistReleaseTile extends StatelessWidget {
   }
 }
 
+/// [releaseMeta] for a release the library lacks.
+String catalogReleaseMeta(CatalogAlbum album) => [
+  ?album.releaseDate?.year.toString(),
+  ?switch (album.releaseType) {
+    CatalogReleaseType.ep => 'EP',
+    CatalogReleaseType.single => 'Single',
+    CatalogReleaseType.compilation => 'Compilation',
+    CatalogReleaseType.live => 'Live',
+    CatalogReleaseType.album || CatalogReleaseType.other => null,
+  },
+].join(' · ');
+
+ImageProvider? catalogReleaseImage(WidgetRef ref, CatalogAlbum album) =>
+    switch (album.coverUrl) {
+      final url? =>
+        ref.read(imageServiceProvider).artworkImageOrNull(Uri.tryParse(url)),
+      null => null,
+    };
+
+/// Add to Lidarr, and with Octo what a library album offers.
+void showCatalogReleaseMenu(
+  BuildContext context,
+  WidgetRef ref,
+  CatalogAlbum album,
+) {
+  final actions = [
+    if (ref.read(octoProvider).isReady)
+      ...externalAlbumActions(context, ref, album),
+    ...catalogItemActions(context, LidarrAlbumTarget(album)),
+  ];
+  if (actions.isEmpty) return;
+  unawaited(
+    showLongPressContextMenuSheet(
+      context,
+      actions: actions,
+      header: ContextMenuHeader(
+        title: album.title,
+        subtitle: album.releaseDate?.year.toString(),
+        image: catalogReleaseImage(ref, album),
+      ),
+    ),
+  );
+}
+
 /// The small source logo in the corner of a cover the library lacks.
 class CatalogCoverMark extends StatelessWidget {
   const CatalogCoverMark({required this.source, this.size = 22, super.key});
@@ -275,54 +319,18 @@ class CatalogReleaseTile extends ConsumerWidget {
   /// what a library album offers.
   final bool menu;
 
-  List<ContextMenuAction> _actions(BuildContext context, WidgetRef ref) => [
-    if (ref.read(octoProvider).isReady)
-      ...externalAlbumActions(context, ref, album),
-    ...catalogItemActions(context, LidarrAlbumTarget(album)),
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cover = album.coverUrl;
-    final type = switch (album.releaseType) {
-      CatalogReleaseType.ep => 'EP',
-      CatalogReleaseType.single => 'Single',
-      CatalogReleaseType.compilation => 'Compilation',
-      CatalogReleaseType.live => 'Live',
-      CatalogReleaseType.album || CatalogReleaseType.other => null,
-    };
     return Stack(
       children: [
         CoverTile(
           title: album.title,
-          subtitle: [?album.releaseDate?.year.toString(), ?type].join(' · '),
+          subtitle: catalogReleaseMeta(album),
           size: size,
-          image: cover == null
-              ? null
-              : ref
-                    .read(imageServiceProvider)
-                    .artworkImageOrNull(Uri.tryParse(cover)),
+          image: catalogReleaseImage(ref, album),
           onTap: () => openCatalogAlbum(context, album),
           onLongPress: menu
-              ? () {
-                  final actions = _actions(context, ref);
-                  if (actions.isEmpty) return;
-                  unawaited(
-                    showLongPressContextMenuSheet(
-                      context,
-                      actions: actions,
-                      header: ContextMenuHeader(
-                        title: album.title,
-                        subtitle: album.releaseDate?.year.toString(),
-                        image: cover == null
-                            ? null
-                            : ref
-                                  .read(imageServiceProvider)
-                                  .artworkImageOrNull(Uri.tryParse(cover)),
-                      ),
-                    ),
-                  );
-                }
+              ? () => showCatalogReleaseMenu(context, ref, album)
               : null,
         ),
         if (showSource)

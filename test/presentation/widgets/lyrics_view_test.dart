@@ -124,8 +124,49 @@ void main() {
       expect(inactive.fontWeight, FontWeight.w600);
       expect(inactive.color, palette.muted);
       expect(styleOf(tester, 'first line').color, palette.chevron);
-      // The line being sung is the larger one.
-      expect(active.fontSize! / inactive.fontSize!, closeTo(30 / 25, 0.001));
+      // Only the colour tells them apart.
+      expect(active.fontSize, inactive.fontSize);
+      expect(active.letterSpacing, inactive.letterSpacing);
+    });
+
+    testWidgets('- no line moves or wraps anew when the next one starts', (
+      tester,
+    ) async {
+      const long = 'And every single light along the harbour wall went out';
+      final song = LyricsDTO.fromJson({
+        'Metadata': {'IsSynced': true},
+        'Lyrics': [
+          for (final (i, text) in [long, 'short', '$long again'].indexed)
+            {'Text': text, 'Start': i * 100000000},
+        ],
+      }).toLyrics();
+      await pumpLyricsView(
+        tester,
+        state: _stateAt(Duration.zero),
+        lyrics: song,
+      );
+      List<Rect> places() {
+        final first = tester.getTopLeft(find.text(long));
+        return [
+          for (final line in song.lines)
+            tester.getRect(find.text(line.text)).shift(-first),
+        ];
+      }
+
+      final before = places();
+      for (final second in [12, 22]) {
+        playback.state = _stateAt(Duration(seconds: second));
+        // Halfway through the change too.
+        for (final step in [0, 100, 150, 400]) {
+          await tester.pump(Duration(milliseconds: step));
+          expect(places(), before);
+        }
+        await tester.pumpAndSettle();
+      }
+      expect(
+        styleOf(tester, '$long again').color,
+        AppPalette.from(tester.element(find.text('short'))).text,
+      );
     });
 
     testWidgets('- leaves unsynced lyrics solid white with no active line', (
@@ -217,7 +258,7 @@ void main() {
       );
       expect(
         styleOf(tester, 'second line').fontSize,
-        moreOrLessEquals(normal * 1.5 * 30 / 25),
+        moreOrLessEquals(normal * 1.5),
       );
       expect(
         tester.getSize(find.text('third line')).height,

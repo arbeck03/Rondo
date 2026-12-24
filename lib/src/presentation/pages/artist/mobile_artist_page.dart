@@ -169,7 +169,8 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
     ),
   );
 
-  static const _albumsShown = 6;
+  static const _albumsShown = 12;
+  static const _singlesShown = 4;
   static const _songsShown = 5;
 
   @override
@@ -200,7 +201,6 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
       for (final artist in similar.valueOrNull ?? const <SimilarArtist>[])
         if (artist.owned == null) artist,
     ];
-    final newest = deezer.valueOrNull?.firstOrNull;
 
     final content = <Widget>[
       if (loaded.isLoading && albums.isEmpty)
@@ -215,13 +215,8 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
           ),
         ),
       if (albums.isNotEmpty || missing.isNotEmpty)
-        ..._albumRows(albums, missing.length),
+        ..._releaseRows(albums, missing),
       ..._mostPlayed(songs ?? const []),
-      // One that is in the library already heads the albums above.
-      if (newest != null &&
-          loaded.hasValue &&
-          libraryCopyOf(newest, albums) == null)
-        SliverToBoxAdapter(child: CatalogLatestReleaseCard(album: newest)),
       ...popularTrackSlivers(
         context,
         popular: ref.watch(artistPopularProvider(_key)),
@@ -526,68 +521,117 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
 
   // ---- albums --------------------------------------------------------------
 
-  List<Widget> _albumRows(List<LibraryItem> albums, int missing) {
+  /// The library's releases and the ones it lacks, together.
+  List<Widget> _releaseRows(
+    List<LibraryItem> albums,
+    List<CatalogAlbum> missing,
+  ) {
     final s = S.of(context);
-    final covers = ref.watch(artistReleaseCoversProvider(_key));
-    final playing = ref.watch(barSongProvider.select((song) => song?.albumId));
-    final shown = albums.take(_albumsShown).toList();
+    final all = mergedReleases(albums, missing);
+    bool short(ArtistRelease release) =>
+        ReleaseGroup.singles ==
+        switch (release.missing) {
+          final album? => ReleaseGroup.ofCatalog(album),
+          null => ReleaseGroup.of(release.owned!),
+        };
+    final long = [
+      for (final release in all)
+        if (!short(release)) release,
+    ];
+    final singles = [
+      for (final release in all)
+        if (short(release)) release,
+    ];
+    final cut = long.length > _albumsShown || singles.length > _singlesShown;
     return [
-      SliverToBoxAdapter(
-        child: SectionHeader(
-          s.albums,
-          actionLabel: missing > 0 ? s.missingCount(missing) : s.seeAll,
-          onAction: () => _openDiscography(missing > 0 ? missingFilter : null),
+      if (long.isNotEmpty) ...[
+        SliverToBoxAdapter(
+          child: SectionHeader(
+            s.albums,
+            actionLabel: s.seeAll,
+            onAction: _openDiscography,
+          ),
         ),
-      ),
-      SliverList.builder(
-        itemCount: shown.length,
-        itemBuilder: (context, index) {
-          final album = shown[index];
-          final image = releaseImage(ref, album, covers[album.id]);
-          return ListRow(
-            title: album.name,
-            subtitle: _albumLine(s, album, playing: playing == album.id),
-            leading: CoverArt(size: 64, radius: 10, image: image),
-            minHeight: 84,
-            onTap: () => openArtistAlbum(
-              context,
-              album,
-              artist: widget.artist,
-            ),
-            onLongPress: () => unawaited(
-              showLongPressContextMenuSheet(
-                context,
-                actions: contextMenuActions(
-                  context,
-                  ref,
-                  album,
-                  scope: ContextMenuScope.browse,
-                  onLike: _onAlbumLike,
-                ),
-                header: ContextMenuHeader(
-                  title: album.name,
-                  subtitle: releaseMeta(album),
-                  image: image,
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-      if (albums.length > shown.length)
+        _releaseList(long.take(_albumsShown).toList()),
+      ],
+      if (singles.isNotEmpty) ...[
+        SliverToBoxAdapter(
+          child: SectionHeader(
+            ReleaseGroup.singles.label,
+            actionLabel: s.seeAll,
+            onAction: () => _openDiscography(ReleaseGroup.singles.name),
+          ),
+        ),
+        _releaseList(singles.take(_singlesShown).toList()),
+      ],
+      if (cut)
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Align(
               alignment: Alignment.centerLeft,
               child: TextAction(
-                label: s.allReleases(albums.length),
+                label: s.allReleases(all.length),
                 onPressed: _openDiscography,
               ),
             ),
           ),
         ),
     ];
+  }
+
+  Widget _releaseList(List<ArtistRelease> releases) => SliverList.builder(
+    itemCount: releases.length,
+    itemBuilder: (context, index) {
+      final release = releases[index];
+      return switch (release.missing) {
+        final album? => _missingRow(album),
+        null => _ownedRow(release.owned!),
+      };
+    },
+  );
+
+  Widget _missingRow(CatalogAlbum album) => ListRow(
+    title: album.title,
+    subtitle: catalogReleaseMeta(album).replaceAll(' · ', ', '),
+    leading: CoverArt(
+      size: 64,
+      radius: 10,
+      image: catalogReleaseImage(ref, album),
+    ),
+    minHeight: 84,
+    onTap: () => openCatalogAlbum(context, album),
+    onLongPress: () => showCatalogReleaseMenu(context, ref, album),
+  );
+
+  Widget _ownedRow(LibraryItem album) {
+    final covers = ref.watch(artistReleaseCoversProvider(_key));
+    final playing = ref.watch(barSongProvider.select((song) => song?.albumId));
+    final image = releaseImage(ref, album, covers[album.id]);
+    return ListRow(
+      title: album.name,
+      subtitle: _albumLine(S.of(context), album, playing: playing == album.id),
+      leading: CoverArt(size: 64, radius: 10, image: image),
+      minHeight: 84,
+      onTap: () => openArtistAlbum(context, album, artist: widget.artist),
+      onLongPress: () => unawaited(
+        showLongPressContextMenuSheet(
+          context,
+          actions: contextMenuActions(
+            context,
+            ref,
+            album,
+            scope: ContextMenuScope.browse,
+            onLike: _onAlbumLike,
+          ),
+          header: ContextMenuHeader(
+            title: album.name,
+            subtitle: releaseMeta(album),
+            image: image,
+          ),
+        ),
+      ),
+    );
   }
 
   /// "2019, last played in May", "2025, EP, never played".

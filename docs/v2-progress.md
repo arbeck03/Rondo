@@ -341,3 +341,16 @@ Ticked when built and compared with its board.
 - [x] `TabletHome` (look): Tablet, Home
 - [x] `TabletNow` (look): Tablet, player
 - [x] `Widgets` (new): Home screen widgets and notification
+
+## After trying it on the phone (2026-12-24)
+
+- **Favourites in Library:** the favourite songs are the first album in Albums (covers, wall and rows), with their
+  own cover and count, and open the favourite songs. Not shown without favourites or while the list is narrowed. The
+  heart button still opens Favourites with albums, artists and playlists.
+- **Lyrics:** every line has one size (28); only colour and blur change, so no word jumps to another row. This leaves
+  the boards' larger current line (30 against 25). Sideways, the middle line keeps one size and place for the whole
+  song. The scroll takes 500 ms, and nothing moves with reduced motion.
+- **Artist:** albums I own and albums I lack are one list, newest first, without a source mark; singles and EPs have
+  their own list below. "Missing N" and the separate "Latest release" card are gone from the page of a library artist.
+  See all still has the "Missing" filter. The wide artist page does the same.
+- **Pack:** the bar's height was counted twice under the button, which left the black strip.

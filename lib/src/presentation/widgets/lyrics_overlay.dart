@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
@@ -80,6 +81,10 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
     with SingleTickerProviderStateMixin {
   static const _maxExtrapolation = Duration(milliseconds: 1500);
   static const _userScrollCooldown = Duration(seconds: 5);
+
+  /// Every line has this size, the one being sung too: a line that grows
+  /// wraps differently, and its words jump to the next row.
+  static const _lineSize = 28.0;
 
   final _clock = ValueNotifier<Duration>(Duration.zero);
   final _scrollController = ScrollController();
@@ -187,15 +192,18 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
       Scrollable.ensureVisible(
         lineContext,
         alignment: 0.4,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOutCubic,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 500),
+        curve: Curves.easeInOutCubic,
       ).whenComplete(() => _autoScrolls--),
     );
   }
 
   void _lookAgain() => ref.invalidate(lyricsProvider(widget.songId));
 
-  /// Just heard, now and next, the current line as large as fits.
+  /// Just heard, now and next. The middle line keeps one size and one place
+  /// for the whole song: the largest at which its longest line fits.
   Widget _stage(List<LyricLine> lines, Lyrics lyrics, double scale) {
     final p = AppPalette.from(context);
     String at(int index) {
@@ -232,19 +240,14 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
         // Two single lines and the gaps around the middle one.
         final room =
             constraints.maxHeight - 2 * scaler.scale(26 * scale) * 1.25 - 36;
-        var size = 50.0 * scale;
-        final painter = TextPainter(
-          textDirection: TextDirection.ltr,
-          textScaler: scaler,
+        final (size, height) = _stageFit(
+          [for (var i = 0; i < lines.length; i++) at(i)],
+          style,
+          scaler: scaler,
+          largest: 50.0 * scale,
+          width: constraints.maxWidth,
+          room: room,
         );
-        while (size > 18) {
-          painter
-            ..text = TextSpan(text: now, style: style(size))
-            ..layout(maxWidth: constraints.maxWidth);
-          if (painter.height <= room) break;
-          size -= 2;
-        }
-        painter.dispose();
         return Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -258,9 +261,11 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
                   duration: MediaQuery.disableAnimationsOf(context)
                       ? Duration.zero
                       : const Duration(milliseconds: 200),
-                  child: SizedBox(
+                  child: Container(
                     key: ValueKey(_activeLine),
                     width: double.infinity,
+                    height: height,
+                    alignment: Alignment.center,
                     child: Text(now, textAlign: _textAlign, style: style(size)),
                   ),
                 ),
@@ -271,6 +276,53 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
         );
       },
     );
+  }
+
+  (Object, (double, double))? _fit;
+
+  /// The size for the middle line, and the height of the tallest one at it.
+  (double, double) _stageFit(
+    List<String> texts,
+    TextStyle Function(double size) style, {
+    required TextScaler scaler,
+    required double largest,
+    required double width,
+    required double room,
+  }) {
+    final key = (
+      texts.length,
+      scaler,
+      largest,
+      width,
+      room,
+      style(largest).fontFamily,
+    );
+    if (_fit case (final known, final fit) when known == key) return fit;
+    final painter = TextPainter(
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    );
+    double heightOf(String text, double size) {
+      painter
+        ..text = TextSpan(text: text, style: style(size))
+        ..layout(maxWidth: width);
+      return painter.height;
+    }
+
+    var size = largest;
+    for (final text in texts) {
+      while (size > 18 && heightOf(text, size) > room) {
+        size -= 2;
+      }
+    }
+    var height = 0.0;
+    for (final text in texts) {
+      height = max(height, heightOf(text, size));
+    }
+    painter.dispose();
+    final fit = (size, height);
+    _fit = (key, fit);
+    return fit;
   }
 
   TextAlign get _textAlign => switch (ref.watch(lyricsAlignmentProvider)) {
@@ -378,7 +430,8 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
         : index < _activeLine
         ? p.chevron
         : p.muted;
-    final size = (isActive ? 30 : 25) * scale;
+    final size = _lineSize * scale;
+    final still = MediaQuery.disableAnimationsOf(context);
 
     return Padding(
       key: _lineKeys[index],
@@ -394,8 +447,8 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
           behavior: HitTestBehavior.opaque,
           child: TweenAnimationBuilder<double>(
             tween: Tween(end: blurSigma),
-            duration: const Duration(milliseconds: 350),
-            curve: Curves.easeOutCubic,
+            duration: still ? Duration.zero : const Duration(milliseconds: 500),
+            curve: Curves.easeInOutCubic,
             builder: (context, sigma, child) => sigma < 0.05
                 ? child!
                 : ImageFiltered(
@@ -403,7 +456,9 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
                     child: child,
                   ),
             child: AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 200),
+              duration: still
+                  ? Duration.zero
+                  : const Duration(milliseconds: 300),
               curve: Curves.easeOut,
               textAlign: textAlign,
               style: TextStyle(

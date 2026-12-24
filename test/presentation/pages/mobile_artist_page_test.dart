@@ -152,11 +152,6 @@ final _deezer = [
   ),
 ];
 
-const _months = [
-  'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', //
-  'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
-];
-
 void main() {
   late MediaServerClient client;
   late User user;
@@ -248,7 +243,6 @@ void main() {
     expect(find.text('Read more'), findsOneWidget);
     for (final title in [
       'Popular tracks',
-      'Latest release',
       'Albums',
       'You play these most',
       'About',
@@ -256,14 +250,11 @@ void main() {
     ]) {
       expect(find.text(title), findsOneWidget, reason: title);
     }
-    // Six of the seven, then a link to all; what the library lacks is a tap
-    // away.
+    // What the library has and what it lacks, in one list.
     expect(find.text('Glass Harbor'), findsWidgets);
-    expect(find.text('All 7 releases'), findsOneWidget);
-    expect(find.text('Missing 2'), findsOneWidget);
+    expect(find.textContaining('Missing'), findsNothing);
+    expect(find.text('Latest release'), findsNothing);
     expect(find.text('Not in your library'), findsNothing);
-    final day = '${_newest.day} ${_months[_newest.month - 1]} ${_newest.year}';
-    expect(find.text('NEW · $day'), findsOneWidget);
     expect(find.text('Tidewater'), findsWidgets);
     // Owned in another edition: not listed again.
     expect(find.text('Glass Harbor (Deluxe Edition)'), findsNothing);
@@ -284,8 +275,8 @@ void main() {
 
     expect(find.byType(ArtistTopBar), findsNothing);
     expect(find.text('Marlow Vance'), findsWidgets);
-    expect(find.text('You play these most'), findsOneWidget);
-    expect(find.text('All 7 releases'), findsOneWidget);
+    expect(find.text('Albums'), findsOneWidget);
+    expect(find.text('Tidewater'), findsOneWidget);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/artist_tablet_1280.png'),
