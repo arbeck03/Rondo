@@ -23,12 +23,12 @@ import 'package:jplayer/src/presentation/desktop/pages/favourites_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/gallery_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/home_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/journal/journal_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/library_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/placeholder_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/search/search_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/settings_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/sign_in_page.dart';
-import 'package:jplayer/src/presentation/desktop/pages/stats/stats_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/welcome_layout.dart';
 import 'package:jplayer/src/presentation/desktop/shell/bare_window.dart';
 import 'package:jplayer/src/presentation/desktop/shell/desktop_shell.dart';
@@ -122,7 +122,7 @@ GoRouter deskRouter({
       route(DeskSection.favourites.path, (_) => const DeskFavouritesPage()),
       route(likedSongsPath, (_) => const DeskFavouriteSongsPage()),
       route(DeskSection.downloads.path, (_) => const DeskDownloadsPage()),
-      route(DeskSection.stats.path, (_) => const DeskStatsPage()),
+      route(DeskSection.stats.path, (_) => const DeskJournalPage()),
       for (final section in DeskSection.values)
         if (section != DeskSection.browse &&
             section != DeskSection.home &&

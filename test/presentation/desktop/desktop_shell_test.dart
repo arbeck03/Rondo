@@ -252,7 +252,7 @@ void main() {
     await pumpApp(tester);
 
     await chord(tester, LogicalKeyboardKey.digit5);
-    expect(title('Journal'), findsOneWidget);
+    expect(iconButton('Day before'), findsOneWidget);
     await chord(tester, LogicalKeyboardKey.digit4);
     expect(title('On this computer'), findsOneWidget);
     await chord(tester, LogicalKeyboardKey.digit3);
@@ -515,7 +515,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     verify(controls.togglePlay).called(1);
     await chord(tester, LogicalKeyboardKey.digit5);
-    expect(title('Journal'), findsOneWidget);
+    expect(iconButton('Day before'), findsOneWidget);
     await chord(tester, LogicalKeyboardKey.keyL);
     expect(container.read(nowPanelProvider), NowTab.lyrics);
   });

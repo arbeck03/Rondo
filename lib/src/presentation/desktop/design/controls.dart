@@ -207,7 +207,14 @@ class DeskChip extends StatelessWidget {
           spacing: 6,
           children: [
             if (icon != null) DeskIcon(icon!, size: 17, color: ink),
-            Text(label, style: DeskText.chip.copyWith(color: ink)),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: DeskText.chip.copyWith(color: ink),
+              ),
+            ),
             if (trailing != null) DeskIcon(trailing!, size: 14, color: ink),
           ],
         ),

@@ -7,7 +7,7 @@ import 'package:jplayer/src/core/listenbrainz/listenbrainz_stats.dart';
 import 'package:jplayer/src/domain/providers/listenbrainz_account_provider.dart';
 import 'package:jplayer/src/domain/providers/listenbrainz_stats_provider.dart';
 import 'package:jplayer/src/domain/providers/listening_time_provider.dart';
-import 'package:jplayer/src/presentation/desktop/pages/stats/stats_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/stats/listenbrainz_section.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -91,7 +91,7 @@ void main() {
         child: MaterialApp(
           theme: Themes.of(ColorTheme.blackIce),
           localizationsDelegates: const [S.delegate],
-          home: const Material(child: DeskStatsPage()),
+          home: const Material(child: SingleChildScrollView(child: ListenBrainzSection())),
         ),
       ),
     );

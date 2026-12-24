@@ -35,7 +35,7 @@ class HomeTop extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         // Beside each other while Drift's own part keeps room for its words.
-        final beside = constraints.maxWidth >= 760;
+        final beside = constraints.maxWidth >= 860;
         if (!drift) {
           return const LeftOff(wide: true);
         }

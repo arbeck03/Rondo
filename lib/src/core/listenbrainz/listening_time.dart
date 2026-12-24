@@ -11,6 +11,7 @@ class HistoryListen {
     required this.artists,
     this.duration,
     this.trackName,
+    this.albumName,
     this.recordingMbid,
     this.artistCredit,
   });
@@ -22,6 +23,7 @@ class HistoryListen {
   final Duration? duration;
   final List<CreditedArtist> artists;
   final String? trackName;
+  final String? albumName;
 
   /// The credit as sent, such as "A feat. B".
   final String? artistCredit;
@@ -44,6 +46,7 @@ class HistoryListen {
       duration: _duration(info is Map ? info : const {}),
       artists: artists,
       trackName: _string(metadata['track_name']),
+      albumName: _string(metadata['release_name']),
       artistCredit: _string(metadata['artist_name']),
       recordingMbid:
           (mapping is Map ? _string(mapping['recording_mbid']) : null) ??

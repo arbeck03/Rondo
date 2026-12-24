@@ -2455,5 +2455,123 @@
     }
   },
   "driftFromThisSong": "Drift from this song",
-  "driftFromThisArtist": "Drift from this artist"
+  "driftFromThisArtist": "Drift from this artist",
+  "spanDay": "Day",
+  "spanWeek": "Week",
+  "spanMonth": "Month",
+  "spanYear": "Year",
+  "dayBefore": "Day before",
+  "dayAfter": "Day after",
+  "weekBefore": "Week before",
+  "weekAfter": "Week after",
+  "monthBefore": "Month before",
+  "monthAfter": "Month after",
+  "hoursPadded": "{hours} h {minutes}",
+  "@hoursPadded": {
+    "placeholders": {
+      "hours": {},
+      "minutes": {}
+    }
+  },
+  "hoursOnly": "{hours} h",
+  "@hoursOnly": {
+    "placeholders": {
+      "hours": {}
+    }
+  },
+  "albumsAndSongs": "{albums}, {songs}",
+  "@albumsAndSongs": {
+    "placeholders": {
+      "albums": {},
+      "songs": {}
+    }
+  },
+  "lastSevenDays": "The last seven days",
+  "dayRingLabel": "Listening through the day on a 24 hour ring, {time} in all",
+  "@dayRingLabel": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "spanRingLabel": "{time} of listening, longer where you played more",
+  "@spanRingLabel": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "dayBarLabel": "{day}, {time}",
+  "@dayBarLabel": {
+    "placeholders": {
+      "day": {},
+      "time": {}
+    }
+  },
+  "onNow": "On now",
+  "firstThingPlayed": "First thing you played",
+  "startToFinish": "Start to finish",
+  "someOfSongs": "{count} of {total} songs",
+  "@someOfSongs": {
+    "placeholders": {
+      "count": {},
+      "total": {}
+    }
+  },
+  "fromListenBrainz": "From ListenBrainz",
+  "journalNote": "Each colour comes from the album you played. The journal stays on this computer. What you play on your phone comes in through ListenBrainz.",
+  "monthColours": "Each month takes its colour from the album you played most.",
+  "countedSince": "Counted since {date}.",
+  "@countedSince": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "nothingPlayedThen": "Nothing played",
+  "nothingPlayedThenText": "Songs you listen to on this computer show up here.",
+  "listened": "listened",
+  "cameBackMost": "Came back most",
+  "playedThroughTimes": "{count, plural, =1{Played through once} other{Played through {count} times}}",
+  "@playedThroughTimes": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "alwaysInTheEvening": "Always in the evening",
+  "playsOfSong": "{count, plural, =1{1 play} other{{count} plays}} of {song}",
+  "@playsOfSong": {
+    "placeholders": {
+      "count": {},
+      "song": {}
+    }
+  },
+  "playsShort": "{count, plural, =1{1 play} other{{count} plays}}",
+  "@playsShort": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "stillUnopened": "Still unopened",
+  "hearThem": "Hear them",
+  "journalCounts": "Counts from ListenBrainz and this computer, {songs} in all.",
+  "@journalCounts": {
+    "placeholders": {
+      "songs": {}
+    }
+  },
+  "journalCountsHere": "Counts from this computer, {songs} in all.",
+  "@journalCountsHere": {
+    "placeholders": {
+      "songs": {}
+    }
+  },
+  "shareAsPicture": "Share as a picture",
+  "pictureSaved": "Picture saved",
+  "couldNotSavePicture": "Couldn’t save the picture",
+  "yourYear": "Your {year}",
+  "@yourYear": {
+    "placeholders": {
+      "year": {}
+    }
+  },
+  "heatmapLabel": "Listening by hour and weekday",
+  "connectListenBrainz": "Connect ListenBrainz"
 }

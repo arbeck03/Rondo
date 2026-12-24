@@ -948,3 +948,35 @@ The engine is the one of the Rondo v2 copy (`core/drift`, `data/sound`,
 that changed: queues know the kind `rondo:drift`, Infinite Play keeps count
 when others queue songs, skips are kept for Drift. The phone app has no way to
 start Drift and looks and works as before.
+
+Checks: analyzer 662 notes / 42 warnings / 0 errors; 2975 tests, failing only
+the date-dependent phone screenshot and two shell tests where Drift's chips
+ran out of room beside *Where you left off* (fixed with 6b). Android debug
+APK and Linux build fine.
+
+### Phase 6b, Journal and Your year, done 2026-12-24
+
+Data that exists: every song played on this computer with its time (the local
+`SongPlays` table), and all listens of the ListenBrainz account when one is
+connected (downloaded once per run, as for the listening time before).
+Missing:
+
+- On which speaker or device something played: *Kitchen speaker* and *On your
+  phone* aren't stored. What only ListenBrainz knows says *From ListenBrainz*.
+- Plays from before the app kept its own history: without ListenBrainz the
+  year says *Counted since …*.
+- Colours of albums that aren't in the library: they are grey.
+
+A listen both sides know counts once (`mergePlayed`, within five minutes).
+*Week* and *Month* aren't drawn; they use the year's ring with a part per day
+and the lists of the year. *Share as a picture* saves a PNG: the desktop has
+no share sheet.
+
+The old Stats page is now the part *From ListenBrainz* below the year
+(`pages/stats/listenbrainz_section.dart`), with everything it had: the four
+periods, totals, activity, when you listen, top artists, albums and songs,
+countries, the link to the site. Top songs are also in the year itself, from
+both sources. Hidden without an account, apart from the way to connect one.
+
+Shared code: `core/history` and `listening_history_provider` (from the v2
+copy, extended), `albumName` of a listen, `coverColorProvider`.

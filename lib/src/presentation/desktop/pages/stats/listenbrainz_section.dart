@@ -31,13 +31,13 @@ import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// `D-Stats`: the signed-in ListenBrainz user's statistics, the same data
-/// the phone's Stats page shows, laid out in cards.
-class DeskStatsPage extends ConsumerStatefulWidget {
-  const DeskStatsPage({super.key});
+/// The signed-in ListenBrainz user's statistics, the same data the phone's
+/// Stats page shows, laid out in cards below the year.
+class ListenBrainzSection extends ConsumerStatefulWidget {
+  const ListenBrainzSection({super.key});
 
   @override
-  ConsumerState<DeskStatsPage> createState() => _DeskStatsPageState();
+  ConsumerState<ListenBrainzSection> createState() => _ListenBrainzSectionState();
 }
 
 /// The gap between the page's cards.
@@ -76,7 +76,7 @@ const _days = [
   'Sunday',
 ];
 
-class _DeskStatsPageState extends ConsumerState<DeskStatsPage> {
+class _ListenBrainzSectionState extends ConsumerState<ListenBrainzSection> {
   var _allArtists = false;
   var _allAlbums = false;
   var _allSongs = false;
@@ -119,51 +119,68 @@ class _DeskStatsPageState extends ConsumerState<DeskStatsPage> {
     final site = _siteUrl(account, range);
     final updated = loaded?.lastUpdated;
     final subtitle = [
-      'ListenBrainz',
       ?account.userName,
       if (updated != null) s.updatedAgo(_ago(updated)),
     ].join(' · ');
     final connected = account.userName != null;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(
-        DeskMetrics.contentSide,
-        DeskMetrics.contentTop,
-        DeskMetrics.contentSide,
-        DeskMetrics.contentBottom,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DeskPageHeader(
-            title: s.journal,
-            subtitle: subtitle,
-            actions: [
-              if (connected) ...[
-                DeskIconButton(
-                  icon: DeskIcons.refresh,
-                  label: s.refreshStats,
-                  onPressed: stats.isLoading ? null : _refresh,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          runSpacing: 10,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    s.fromListenBrainz,
+                    style: DeskText.sectionTitle.copyWith(
+                      color: AppPalette.from(context).text,
+                    ),
+                  ),
                 ),
-                DeskSegmented<StatsRange>(
-                  segments: {
-                    StatsRange.thisWeek: s.thisWeek,
-                    StatsRange.thisMonth: s.thisMonth,
-                    StatsRange.thisYear: s.thisYear,
-                    StatsRange.allTime: s.allTime,
-                  },
-                  value: range,
-                  height: 32,
-                  onChanged: (value) =>
-                      ref.read(statsRangeProvider.notifier).state = value,
-                ),
+                if (subtitle.isNotEmpty)
+                  Text(
+                    subtitle,
+                    style: DeskText.caption.copyWith(
+                      color: AppPalette.from(context).muted,
+                    ),
+                  ),
               ],
-            ],
-          ),
-          const SizedBox(height: 24),
-          ..._body(account, stats, site),
-        ],
-      ),
+            ),
+            if (connected)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  DeskIconButton(
+                    icon: DeskIcons.refresh,
+                    label: s.refreshStats,
+                    onPressed: stats.isLoading ? null : _refresh,
+                  ),
+                  DeskChips<StatsRange>(
+                    options: {
+                      StatsRange.thisWeek: s.thisWeek,
+                      StatsRange.thisMonth: s.thisMonth,
+                      StatsRange.thisYear: s.thisYear,
+                      StatsRange.allTime: s.allTime,
+                    },
+                    value: range,
+                    onChanged: (value) =>
+                        ref.read(statsRangeProvider.notifier).state = value,
+                  ),
+                ],
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        ..._body(account, stats, site),
+      ],
     );
   }
 
@@ -173,13 +190,10 @@ class _DeskStatsPageState extends ConsumerState<DeskStatsPage> {
     Uri? site,
   ) {
     final s = S.of(context);
-    Widget message(Widget child) =>
-        Padding(padding: const EdgeInsets.only(top: 80), child: child);
     if (account.status == ListenBrainzStatus.loading) return const [];
     if (account.userName == null) {
       return [
-        message(
-          DeskEmptyState(
+        DeskEmptyState(
             icon: DeskIcons.stats,
             title: s.connectListenBrainzForStats,
             message: s.connectListenBrainzForStatsMessage,
@@ -191,14 +205,12 @@ class _DeskStatsPageState extends ConsumerState<DeskStatsPage> {
               ),
             ),
           ),
-        ),
       ];
     }
     return stats.when(
       skipLoadingOnRefresh: false,
       loading: () => [
-        message(
-          Center(
+        Center(
             child: SizedBox.square(
               dimension: 28,
               child: CircularProgressIndicator(
@@ -207,11 +219,9 @@ class _DeskStatsPageState extends ConsumerState<DeskStatsPage> {
               ),
             ),
           ),
-        ),
       ],
       error: (_, _) => [
-        message(
-          DeskEmptyState(
+        DeskEmptyState(
             icon: DeskIcons.offline,
             title: ref.watch(isOfflineProvider)
                 ? s.youAreOffline
@@ -220,18 +230,15 @@ class _DeskStatsPageState extends ConsumerState<DeskStatsPage> {
             actionLabel: s.retry,
             onAction: _refresh,
           ),
-        ),
       ],
       data: (data) {
         if (data == null || data.isEmpty) {
           return [
-            message(
-              DeskEmptyState(
+            DeskEmptyState(
                 icon: DeskIcons.stats,
                 title: s.noStatsYet,
                 message: s.noStatsYetMessage,
               ),
-            ),
           ];
         }
         final chart = activityChart(data.range, data.activity);

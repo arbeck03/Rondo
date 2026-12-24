@@ -184,6 +184,37 @@ const _seedSampleSize = 64;
 final _coverSchemes = <String, ColorScheme>{};
 Future<void> _seedQueue = Future.value();
 
+final _coverColors = <String, Color>{};
+
+/// The main colour of a cover, for the rings of the journal; null while it
+/// isn't known. Lifted or lowered so that it stands out on [Brightness].
+final AutoDisposeFutureProviderFamily<Color?, (LibraryItem, Brightness)>
+coverColorProvider = FutureProvider.autoDispose
+    .family<Color?, (LibraryItem, Brightness)>((ref, key) async {
+      final (item, brightness) = key;
+      var color = _coverColors[item.id];
+      if (color == null) {
+        try {
+          final image = ref.read(imageServiceProvider).itemImage(item);
+          final seed = await _serialSeed(() => _coverSeed(image));
+          if (seed == null) return null;
+          color = _coverColors[item.id] = Color(seed);
+        } on Object {
+          return null;
+        }
+      }
+      return standOut(color, brightness);
+    });
+
+/// [color] with enough light or shade to be seen on a page of [brightness].
+Color standOut(Color color, Brightness brightness) {
+  final hsl = HSLColor.fromColor(color);
+  final light = brightness == Brightness.dark
+      ? hsl.lightness.clamp(0.45, 0.85)
+      : hsl.lightness.clamp(0.25, 0.5);
+  return hsl.withLightness(light).toColor();
+}
+
 Future<T> _serialSeed<T>(Future<T> Function() task) {
   final result = _seedQueue.then((_) => task());
   _seedQueue = result.then<void>((_) {}, onError: (Object _) {});

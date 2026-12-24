@@ -9081,6 +9081,370 @@ class S {
       args: [],
     );
   }
+
+  /// `Day`
+  String get spanDay {
+    return Intl.message('Day', name: 'spanDay', desc: '', args: []);
+  }
+
+  /// `Week`
+  String get spanWeek {
+    return Intl.message('Week', name: 'spanWeek', desc: '', args: []);
+  }
+
+  /// `Month`
+  String get spanMonth {
+    return Intl.message('Month', name: 'spanMonth', desc: '', args: []);
+  }
+
+  /// `Year`
+  String get spanYear {
+    return Intl.message('Year', name: 'spanYear', desc: '', args: []);
+  }
+
+  /// `Day before`
+  String get dayBefore {
+    return Intl.message('Day before', name: 'dayBefore', desc: '', args: []);
+  }
+
+  /// `Day after`
+  String get dayAfter {
+    return Intl.message('Day after', name: 'dayAfter', desc: '', args: []);
+  }
+
+  /// `Week before`
+  String get weekBefore {
+    return Intl.message('Week before', name: 'weekBefore', desc: '', args: []);
+  }
+
+  /// `Week after`
+  String get weekAfter {
+    return Intl.message('Week after', name: 'weekAfter', desc: '', args: []);
+  }
+
+  /// `Month before`
+  String get monthBefore {
+    return Intl.message(
+      'Month before',
+      name: 'monthBefore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Month after`
+  String get monthAfter {
+    return Intl.message('Month after', name: 'monthAfter', desc: '', args: []);
+  }
+
+  /// `{hours} h {minutes}`
+  String hoursPadded(Object hours, Object minutes) {
+    return Intl.message(
+      '$hours h $minutes',
+      name: 'hoursPadded',
+      desc: '',
+      args: [hours, minutes],
+    );
+  }
+
+  /// `{hours} h`
+  String hoursOnly(Object hours) {
+    return Intl.message('$hours h', name: 'hoursOnly', desc: '', args: [hours]);
+  }
+
+  /// `{albums}, {songs}`
+  String albumsAndSongs(Object albums, Object songs) {
+    return Intl.message(
+      '$albums, $songs',
+      name: 'albumsAndSongs',
+      desc: '',
+      args: [albums, songs],
+    );
+  }
+
+  /// `The last seven days`
+  String get lastSevenDays {
+    return Intl.message(
+      'The last seven days',
+      name: 'lastSevenDays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Listening through the day on a 24 hour ring, {time} in all`
+  String dayRingLabel(Object time) {
+    return Intl.message(
+      'Listening through the day on a 24 hour ring, $time in all',
+      name: 'dayRingLabel',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `{time} of listening, longer where you played more`
+  String spanRingLabel(Object time) {
+    return Intl.message(
+      '$time of listening, longer where you played more',
+      name: 'spanRingLabel',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `{day}, {time}`
+  String dayBarLabel(Object day, Object time) {
+    return Intl.message(
+      '$day, $time',
+      name: 'dayBarLabel',
+      desc: '',
+      args: [day, time],
+    );
+  }
+
+  /// `On now`
+  String get onNow {
+    return Intl.message('On now', name: 'onNow', desc: '', args: []);
+  }
+
+  /// `First thing you played`
+  String get firstThingPlayed {
+    return Intl.message(
+      'First thing you played',
+      name: 'firstThingPlayed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start to finish`
+  String get startToFinish {
+    return Intl.message(
+      'Start to finish',
+      name: 'startToFinish',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} of {total} songs`
+  String someOfSongs(Object count, Object total) {
+    return Intl.message(
+      '$count of $total songs',
+      name: 'someOfSongs',
+      desc: '',
+      args: [count, total],
+    );
+  }
+
+  /// `From ListenBrainz`
+  String get fromListenBrainz {
+    return Intl.message(
+      'From ListenBrainz',
+      name: 'fromListenBrainz',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Each colour comes from the album you played. The journal stays on this computer. What you play on your phone comes in through ListenBrainz.`
+  String get journalNote {
+    return Intl.message(
+      'Each colour comes from the album you played. The journal stays on this computer. What you play on your phone comes in through ListenBrainz.',
+      name: 'journalNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Each month takes its colour from the album you played most.`
+  String get monthColours {
+    return Intl.message(
+      'Each month takes its colour from the album you played most.',
+      name: 'monthColours',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Counted since {date}.`
+  String countedSince(Object date) {
+    return Intl.message(
+      'Counted since $date.',
+      name: 'countedSince',
+      desc: '',
+      args: [date],
+    );
+  }
+
+  /// `Nothing played`
+  String get nothingPlayedThen {
+    return Intl.message(
+      'Nothing played',
+      name: 'nothingPlayedThen',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Songs you listen to on this computer show up here.`
+  String get nothingPlayedThenText {
+    return Intl.message(
+      'Songs you listen to on this computer show up here.',
+      name: 'nothingPlayedThenText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `listened`
+  String get listened {
+    return Intl.message('listened', name: 'listened', desc: '', args: []);
+  }
+
+  /// `Came back most`
+  String get cameBackMost {
+    return Intl.message(
+      'Came back most',
+      name: 'cameBackMost',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{Played through once} other{Played through {count} times}}`
+  String playedThroughTimes(num count) {
+    return Intl.plural(
+      count,
+      one: 'Played through once',
+      other: 'Played through $count times',
+      name: 'playedThroughTimes',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Always in the evening`
+  String get alwaysInTheEvening {
+    return Intl.message(
+      'Always in the evening',
+      name: 'alwaysInTheEvening',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 play} other{{count} plays}} of {song}`
+  String playsOfSong(num count, Object song) {
+    return Intl.message(
+      '${Intl.plural(count, one: '1 play', other: '$count plays')} of $song',
+      name: 'playsOfSong',
+      desc: '',
+      args: [count, song],
+    );
+  }
+
+  /// `{count, plural, =1{1 play} other{{count} plays}}`
+  String playsShort(num count) {
+    return Intl.plural(
+      count,
+      one: '1 play',
+      other: '$count plays',
+      name: 'playsShort',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Still unopened`
+  String get stillUnopened {
+    return Intl.message(
+      'Still unopened',
+      name: 'stillUnopened',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hear them`
+  String get hearThem {
+    return Intl.message('Hear them', name: 'hearThem', desc: '', args: []);
+  }
+
+  /// `Counts from ListenBrainz and this computer, {songs} in all.`
+  String journalCounts(Object songs) {
+    return Intl.message(
+      'Counts from ListenBrainz and this computer, $songs in all.',
+      name: 'journalCounts',
+      desc: '',
+      args: [songs],
+    );
+  }
+
+  /// `Counts from this computer, {songs} in all.`
+  String journalCountsHere(Object songs) {
+    return Intl.message(
+      'Counts from this computer, $songs in all.',
+      name: 'journalCountsHere',
+      desc: '',
+      args: [songs],
+    );
+  }
+
+  /// `Share as a picture`
+  String get shareAsPicture {
+    return Intl.message(
+      'Share as a picture',
+      name: 'shareAsPicture',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Picture saved`
+  String get pictureSaved {
+    return Intl.message(
+      'Picture saved',
+      name: 'pictureSaved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn’t save the picture`
+  String get couldNotSavePicture {
+    return Intl.message(
+      'Couldn’t save the picture',
+      name: 'couldNotSavePicture',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your {year}`
+  String yourYear(Object year) {
+    return Intl.message('Your $year', name: 'yourYear', desc: '', args: [year]);
+  }
+
+  /// `Listening by hour and weekday`
+  String get heatmapLabel {
+    return Intl.message(
+      'Listening by hour and weekday',
+      name: 'heatmapLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Connect ListenBrainz`
+  String get connectListenBrainz {
+    return Intl.message(
+      'Connect ListenBrainz',
+      name: 'connectListenBrainz',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {
