@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First run: sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;background:#000}
+a{color:inherit;text-decoration:none}a:hover{color:#FFFFFF}
+button{border:0;padding:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #7FD6FF;outline-offset:2px}
+.sc{scrollbar-width:none}.sc::-webkit-scrollbar{display:none}
+input{color-scheme:dark;font-family:inherit}input::placeholder{color:#A9B2BA}
+.nav:hover,.row:hover{background:#14171A}.ic:hover{background:#22272C}
+.card .go{opacity:0}.card:hover .go,.card:focus-visible .go,.card.on .go{opacity:1}
+.sw{appearance:none;flex:none;width:44px;height:26px;margin:0;border-radius:13px;background:#343B41;position:relative;cursor:pointer}
+.sw::after{content:"";position:absolute;left:4px;top:4px;width:18px;height:18px;border-radius:50%;background:#F3F6F8}
+.sw:checked{background:#7FD6FF}.sw:checked::after{left:22px;background:#03202E}
+@keyframes turn{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.turn{animation:none!important}}
+</style>
+</helmet>
+<div style="position: relative; height: 100vh; min-height: 700px; min-width: 1120px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #000000; color: #F3F6F8; font-family: Onest, system-ui, sans-serif">
+<header style="flex: none; display: flex; align-items: center; height: 60px"><div style="flex: 1; padding-left: 26px; display: flex; align-items: center; gap: 10px"><svg aria-hidden="true" width="28" height="28" viewBox="8 8 84 84" fill="none" style="flex: none"><path d="M50 18a32 32 0 1 0 32 32" stroke="#F3F6F8" stroke-width="13" stroke-linecap="round"/><circle cx="76" cy="24" r="12" fill="#F3F6F8"/></svg><span style="font-size: 19px; font-weight: 600; letter-spacing: -0.02em">Rondo</span></div><div style="flex: none; display: flex; align-self: stretch"><button type="button" class="ic" aria-label="Minimise" style="width: 46px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button><button type="button" class="ic" aria-label="Maximise" style="width: 46px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 5h14v14H5z"/></svg></button><button type="button" class="ic" aria-label="Close" style="width: 46px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div></header><main style="flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 110px; padding: 0 80px 60px"><div style="position: relative; flex: none; width: 400px; height: 400px"><span style="position: absolute; inset: 0; -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 158.2px, #000 159.0px 199.0px, transparent 199.8px), conic-gradient(#000 0 16deg, transparent 16deg 74deg, #000 74deg); mask-image: radial-gradient(circle at 50% 50%, transparent 158.2px, #000 159.0px 199.0px, transparent 199.8px), conic-gradient(#000 0 16deg, transparent 16deg 74deg, #000 74deg); -webkit-mask-composite: source-in; mask-composite: intersect"><span style="position: absolute; inset: -4px; background: conic-gradient(#7FD6FF, #4B5BD6, #B44CC8, #FF7A59, #FBB917, #7FD6FF)"></span></span><span style="position: absolute; inset: 0; -webkit-mask-image: radial-gradient(circle 22.4px at 249.2px 28.3px, #000 19.6px, transparent 20.4px), radial-gradient(circle 22.4px at 371.7px 150.8px, #000 19.6px, transparent 20.4px); mask-image: radial-gradient(circle 22.4px at 249.2px 28.3px, #000 19.6px, transparent 20.4px), radial-gradient(circle 22.4px at 371.7px 150.8px, #000 19.6px, transparent 20.4px)"><span style="position: absolute; inset: -4px; background: conic-gradient(#7FD6FF, #4B5BD6, #B44CC8, #FF7A59, #FBB917, #7FD6FF)"></span></span><span style="position: absolute; left: 300.8px; top: 48.2px; width: 51.0px; height: 51.0px; border-radius: 50%; overflow: hidden; background: #F3F6F8"></span></div><div style="flex: 1; max-width: 480px"><h1 style="margin: 0; font-size: 56px; font-weight: 600; line-height: 1.1; letter-spacing: -0.04em">Sign in</h1><p style="margin: 14px 0 0; font-size: 17px; color: #A9B2BA">Navidrome at 192.168.1.22. Same name and password as on the server.</p><label style="display: block; margin-top: 18px; font-size: 14px; color: #A9B2BA">Name<input type="text" value="anna" style="display: block; width: 100%; height: 56px; box-sizing: border-box; margin-top: 8px; padding: 0 20px; border: 0; border-radius: 20px; background: #22272C; color: #F3F6F8; font-size: 17px"></label><label style="display: block; margin-top: 18px; font-size: 14px; color: #A9B2BA">Password<input type="password" value="example" style="display: block; width: 100%; height: 56px; box-sizing: border-box; margin-top: 8px; padding: 0 20px; border: 0; border-radius: 20px; background: #22272C; color: #F3F6F8; font-size: 17px"></label><div style="margin-top: 14px"><div class="row" style="display: flex; align-items: center; gap: 14px; min-height: 60px; box-sizing: border-box; padding: 0 10px; margin: 0 -10px; border-radius: 16px"><span style="flex: 1; min-width: 0; line-height: 1.35"><span style="display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Stay signed in on this computer</span><span style="display: block; margin-top: 1px; font-size: 13px; color: #A9B2BA">Kept in the system’s own password store</span></span><input type="checkbox" class="sw" aria-label="Stay signed in" checked></div></div><div style="display: flex; gap: 10px; margin-top: 20px"><a href="PickLib.dc.html" style="flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 24px; background: #F3F6F8; color: #000000; font-size: 15px; font-weight: 600; white-space: nowrap">Sign in</a><a href="Connect.dc.html" style="flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px; border-radius: 24px; background: #22272C; color: #F3F6F8; font-size: 15px; font-weight: 600; white-space: nowrap">Back</a></div></div></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

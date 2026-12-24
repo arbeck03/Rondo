@@ -584,3 +584,185 @@ without the flash of the previous line on tap, a sharper top-right logo, then ev
   (`stagePanelTheme` swaps the palette's surfaces).
 - **Info tab** was centred: the panel's `AnimatedSwitcher` now stacks tabs with `StackFit.expand`.
 - Local checks: PulseAudio with a null sink (`module-null-sink`) lets mpv play on this VM.
+
+## Redesign (2026-12-24)
+
+Status: **approved 2026-12-24.** Phase 1 in progress.
+
+Branch `desktop/redesign`, cut from `desktop/app` (`a512255`). `main` is not merged in. Boards: `design/desktop-v2/`
+(49 boards and `canvas.json`, artifact version `1798125593-3af2`). They replace `design/desktop/` as the reference; the
+old folder stays for history. `StageWords` ("Not chosen") is ignored. Covers on the boards are not in the copies (they
+live in the artifact), and names, numbers and `[bracketed]` text are samples.
+
+This is a restyle. Providers, player, casting, downloads, routing and shortcut logic stay. Paths below are under
+`lib/src/presentation/desktop/` unless they start with `lib/`.
+
+### Decisions taken over from the brief
+
+- Full-window player: `Stage.dc.html` only, no setting. Solid dark tone from the cover; right side is the existing
+  Queue / Lyrics / About panel, still resizable.
+- "Where you left off" returns to Home. This reverses the removal of Jump back in (2026-12-17).
+- Favourites returns to the sidebar: Ctrl/⌘ 1–5 are Home, Library, Favourites, On this computer, Journal. This reverses
+  the change of 2026-12-19. Liked songs stays the first card of Playlists.
+- Browse → Library, Downloads → On this computer, Stats → Journal and Your year. Only labels and layout change: the
+  routes `/browse`, `/downloads` and `/stats` keep their paths, so saved start pages and history keep working.
+- The Drift ring is drawn in phase 2 as play/pause for the current song, or shuffle of the library when nothing plays.
+  Chips, Tune and reasons stay hidden until 6a.
+- 6a reuses the Drift engine of the Rondo v2 copy (`86b1bcb`); its sound server stays optional.
+- No new network calls: no Lidarr history ("Arrived this month"), no `artwork.m8tec.top` ("Let covers move").
+- Onest is the default font. `deskFontProvider` already falls back only when no font was chosen, so a chosen font stays.
+- Below 1280 px the side panel floats. At 1120×700 the sidebar is a 72 px icon rail.
+
+### Tokens
+
+| Token | Now | New (measured on the boards) |
+|---|---|---|
+| Title bar / sidebar / rail | 44 / 248 / – | 60 / 232 / 72, one black surface, no dividers |
+| Player bar | 84, radius 20 | 84, radius 28, 12 from the edges, content no longer runs under it |
+| Side panel | 372 with margins | 372, radius 28, margin 12 right and below |
+| Search field | 520 | 420×40, radius 20 (580 on Results) |
+| Content padding | 28 / 32 / 112 | 14 top, 32 right, 48 bottom, 24 left, 44 px fade at the bottom |
+| Page title | 32/800 | 36/600, −0.04em (album 44–46, artist 68) |
+| Section title | 20/800 | 19–20/600 |
+| Body / second line | 14 / 12 | 15/600 and 13 |
+| Buttons | radius 10 | pills: 36, 40 and 44 high, 14–15/600 |
+| Cards, dialogs, popovers | 16 / 22 / 14 | 28, with a 1 px line and one deep shadow |
+| Rows / covers | 10 / 12, 6 | 16 / 16–20 large, 7–10 small |
+| Switch | – | 44×26, 18 px thumb |
+
+Colours, as a **desktop override of Black & Ice** (`deskPalette(AppPalette)`, installed by `desktop_app.dart`;
+`app_palette.dart` and the phone are untouched):
+
+| Role | Phone value | Desktop value |
+|---|---|---|
+| `surface` (bars, panels, menus, dialogs, cards) | `#101214` | `#14171A` |
+| `raised` (fields, quiet buttons) | `#212529` | `#22272C` |
+| `muted` (second lines) | `#9AA3AB` | `#A9B2BA` |
+| line, off-switch and slider track | `#212529` / `#3A4047` | `#2B3136`, `#343B41` |
+| `selection`, `accent`, `onAccent`, `error` | – | unchanged |
+
+- The main button is `text` on `background` (white on black, dark on the light schemes), a new role in the tokens.
+- All **15** schemes stay. The board draws nine; the six true-black ones (Amber, Lilac, Jade, Rose, Volt, Bone) are kept.
+  A new test checks contrast of every new pair in all 15: 4.5:1 for text, 3:1 for focus ring, icons and switches.
+  A scheme that fails gets a desktop value, not a change in the shared palette.
+- Ink & Volt and Cloud & Grape have own colours for shuffle, favourite and downloaded. They keep them.
+- `style_rules_test` (no hard-coded colours) stays as it is. The Drift ring's rainbow and the cover-maker swatches go
+  into tokens or come from the shared cover palettes.
+
+### Boards
+
+| Board | Existing file | What changes | Phase |
+|---|---|---|---|
+| Tokens and components (all boards) | `design/*` | Values above. New: main pill, icon pill, chip row, hover play button on cards, mosaic cover, progress ring, bottom fade. Focus rings, labels and reduced motion stay in `DeskPressable` and `DeskMotion`. | 1 |
+| TitleBars | `shell/title_bar.dart`, `window/desktop_window.dart` | 60 px. Logo moves in from the sidebar; on macOS the traffic lights take its place. Linux follows the desktop's button order (read from GTK's `decoration-layout`) or uses the system bar. Windows Snap hit-test is adjusted to the new height. | 1 |
+| Main, sidebar and player bar | `shell/sidebar.dart`, `shell/player_bar.dart`, `shell/desktop_shell.dart`, `navigation/desk_routes.dart`, `navigation/shortcuts.dart` | Five sections, no sub-rows. Pins become clickable links with a "Pin something" button. Server button and settings icon at the foot. Bar: song, heart, transport, seek, tools in one row. | 1 |
+| Narrow | `shell/desktop_shell.dart`, `shell/sidebar.dart` | Icon rail with tooltips and labels at small widths; floating panel stays as built. Volume slider gives way first. | 1 |
+| Switcher | `shell/server_switcher.dart` | Opens upward from the foot. Library chips and the Offline switch move in. | 1 |
+| Main, HomeFull | `pages/home_page.dart`, `pages/continue_card.dart` | Drift header (play/pause only until 6a), Where you left off from `jumpBackInProvider`, the "Continue from another device" card kept, six-column rows, four-column Recent releases, Arrange Home button. | 2 |
+| Library, Artists, Playlists, Songs, Genres | `pages/browse/*` | Tabs become chips, sort and genre become quiet buttons, count line, letter ruler restyled. Playlists gets "Keep themselves up to date". Songs gets the floating selection bar. | 2 |
+| Album | `pages/detail/album_page.dart`, `detail_hero.dart`, `detail_parts.dart`, `design/song_table.dart` | New header and song table, play button in accent only while this album plays, About and More from on the right. | 2 |
+| Artist | `pages/detail/artist_page.dart` | 330 px banner fading to the page, two-column top part, Albums with missing ones, Appears on. | 2 |
+| Playlist | `pages/detail/playlist_page.dart` | New header, search and order on one row, same table. | 2 |
+| Smart | **new** `pages/playlist/rules_editor_dialog.dart` | Desktop editor on the phone's rules, evaluator and live preview (`lib/src/core/smart_playlists`). Reverses Q9. | 2 |
+| CoverEdit | `pages/playlist/cover_editor_dialog.dart` | New dialog; all shapes, palettes, icon and size options stay. | 2 |
+| Favourites | `pages/favourites_page.dart`, `pages/favourite_songs_page.dart` | Section page with Play and Shuffle; albums, songs beside artists, playlists kept. | 2 |
+| PanelQueue, PanelLyrics, PanelFile | `shell/now_panel.dart`, `shell/now/*` | Chips and close button, new rows. Info becomes About, with a "You hear the original" line only when true. | 3 |
+| Stage | `shell/stage_view.dart` | Rebuilt on the solid cover tone, 600 px cover, panel on the right, transport below. | 3 |
+| PlayOn | `shell/play_on_popover.dart` | New popover, Group and Edit as pills. | 3 |
+| Sleep | `shell/sleep_timer_popover.dart` | Slider and presets; "When this song ends" and "When the album ends". | 3 |
+| AddTo | `pages/playlist/add_to_playlist_dialog.dart` | New dialog, "has 1 of these", skip switch, one button for several playlists. | 3 |
+| Search | `pages/search/search_dropdown.dart` | Results while typing join filters and history. | 4 |
+| Results | `pages/search/search_page.dart` | Type chips on top, best match card, filters on the right. | 4 |
+| GetAlbum | `pages/catalog/catalog_album_page.dart`, `catalog_artist_page.dart`, `lidarr_dialog.dart` | New header and dialog on the existing Lidarr calls. | 4 |
+| OnTheWay | **new** `pages/catalog/on_the_way_page.dart` | List from the Lidarr client's `queue()`, which already exists. | 4 |
+| OnComputer | `pages/downloads/downloads_page.dart` | Two cards, chips, table with size and "kept by". | 4 |
+| Offline | `pages/offline_banner.dart`, `pages/home_page.dart` | New banner with the number of waiting changes (`pendingChangesProvider`). | 4 |
+| Settings, SetSound, SetQuality, SetLook, SetHome, SetConnections, SetDesktop, SetAbout | `pages/settings/*` | New shell with a search field and ten sections. See the mapping below. | 5 |
+| SetPrivacy, SetHealth | **new** sections | Left out of the menu until they exist. | 6d |
+| Connect, SignIn, PickLib | `pages/sign_in_page.dart`, `pages/library_page.dart`, `pages/welcome_layout.dart` | Address first, then login, then libraries. "Found on your network" shows only servers that answer the existing discovery; see below. | 5 |
+| Mini | `shell/mini_player.dart`, `system/system_host.dart` | New compact and tall layouts, tray order. | 5 |
+| States | `design/dialog.dart`, `design/notices.dart`, `design/content.dart` | Dialogs, toasts with Undo where an action can be undone, empty pages. The base styles come in phase 1. | 5 |
+| DriftTune | **new** | Tune panel, chips, reasons. | 6a |
+| Journal, Year | `pages/stats/stats_page.dart` | Day, Week, Month, Year. Countries and top songs lower on Your year. | 6b |
+| Pack | **new** dialog | – | 6c |
+
+Settings mapping: Servers → Servers. Player → Sound. Connection → Quality and storage. Interface → Look.
+Home → Home. Integrations → Connections. Desktop → Desktop. Support and About → About.
+
+### Working features that are not drawn
+
+All are kept and restyled:
+
+- **Player and panel:** Rate stars; history of played songs above the queue; Save queue as playlist; Shuffle queue;
+  Move up / Move down for the keyboard; "Not in library" marks; bit depth, sample rate, last played; mini player and
+  Play on from the full-window player; Repeat one; −5/+5 steps in the sleep timer; "Playing on …" in the bar.
+- **Menus:** the phone's full item menu (instant mix, resume, pin, MusicBrainz and other links, add to Lidarr, preview,
+  add to library, show full album, download missing songs to server, delete from server, delete playlist, edit cover).
+- **Library:** Downloaded filter (drawn as "On this computer"), ascending and descending, Album artists / All artists,
+  letter ruler, rows view, genre page with its genre mix, multi-select with Ctrl and Shift.
+- **Home:** Recently played with mixes, On Repeat, refresh, update banner, "Continue on another device" offer.
+- **Artist and album:** newest release, singles, EPs, live and compilations, Deezer-only releases, disc groups, Resume,
+  download the rest, "You may also like", "Put back" for replaced songs.
+- **Playlists:** drag to reorder, search inside, smart refresh row, Save as playlist, public switch.
+- **Search:** recently opened, sound-alike mix, catalogue artists and albums, reset filters.
+- **On this computer:** pause and cancel all, change folder, download the rest, followed playlists.
+- **Settings:** streaming, cache and download quality; content update interval; offline switch visibility; pins and how
+  long they last; hide ratings; match button colours; default library tab; letter index; own fanart.tv keys; all
+  Lidarr options; Octo; queue sync; keep likes; clear caches; save the log; changelog; queue cache.
+- **Stats:** all-time and other ranges, listens per day, countries, top songs, Play all, link to ListenBrainz.
+
+### Fixes that must survive
+
+From "Fixes from the user's test run" and the rounds after it. Their tests stay:
+
+1. `DeskShortcuts` takes the focus back; keys work after any page change and inside the full-window player.
+2. A click on the player bar outside its controls opens the full-window player.
+3. ⌘/Ctrl L and J act on the full-window player's panel while it is open; Escape leaves it.
+4. The search drop-down stays open on click (`TextFieldTapRegion`, `keepOpenWhile`).
+5. Both panels are resizable, each with its own remembered width; double-click resets. Tabs are top-aligned.
+6. Covers: `ServerCoverImage` with the Deezer fallback and the grey disc; empty playlists show no server logo.
+7. Lyrics: tap does not flash the old line; one layout size per line; lines snap on a jump.
+8. Song titles in the bar fade through without overlap; the player background keeps its last colour between songs.
+9. Skips wait for a song still being found; media keys use the same path; downloads start without a silent server.
+10. No dashed boxes; toasts have a `Material` parent; Linux runs without Impeller.
+
+### Where data is missing
+
+Rule: hidden, never invented. In phases 2 to 5:
+
+- **Home:** the reasons under Made for you show only where the mix has one today.
+- **Artist:** "Listening since 2021" needs play history that far back; shown only when it exists.
+- **On the way:** time left, percent and state come from Lidarr's queue. "Arrived this month" needs Lidarr's history,
+  a call Rondo does not make yet, on the user's own Lidarr address. Left out.
+- **On this computer:** "Kept by" is You or Recent listening; free disk space needs a small platform call. "Rules" needs
+  "Save new matches", which smart playlists don't have; both the tab and that switch stay out until then.
+- **Search:** lyrics hits and plain-word search are phase 6d; the field's hint says "Songs, albums, artists" until then.
+- **Server rows:** "answers in 8 ms" is measured on calls Rondo already makes, not with extra pings.
+- **Between songs:** no Crossfade row until 6e is settled.
+- **First run:** the existing discovery listens for servers that announce themselves, which Navidrome doesn't do.
+  The "Found on your network" card shows only when one answers; scanning the network for Navidrome is not planned.
+- **Let covers move** (SetLook): the desktop doesn't show animated covers today, and turning them on would make it call
+  `artwork.m8tec.top`, a new address for this app. Left out.
+
+Phase 6, first look. Each item gets its own report before work starts:
+
+| Item | Exists | Missing |
+|---|---|---|
+| 6a Drift | Recommender with taste, similarity and session feedback; infinite playback; Octo songs. | A reason per song (the scores are not kept), a session of its own, Calm and Loud (only ReplayGain and genre to go on). |
+| 6b Journal, Year | `SongPlays`: song, time, source. Song snapshots with album and length. ListenBrainz listens and stats. | How long a song really played, which speaker or phone, plays from before the table existed. Years before that need ListenBrainz. |
+| 6c Pack | Download service, resume points, play counts, sizes. | Trip records, "remove when I'm home", free disk space, picking to a time budget. |
+| 6d Privacy | About 12 known services, most behind a setting already. | A log of last contact per address, off switches for MusicBrainz and update hosts. |
+| 6d Check-up | Song metadata from the server for most checks. | A scan of the library; some gaps can't be told apart from bonus tracks. |
+| 6d Rows, size, words, lyrics search | Row height is one token. Lyrics are stored for downloads only. | Scaling, a parser, and lyrics of everything else: Subsonic has no lyrics search, so only saved lyrics can be searched. |
+| 6e Crossfade | mpv with prefetch and gapless on one playlist. | One mpv instance can't overlap two playlist entries, so it likely needs a second player. Expected outcome: left out. |
+
+### Checks per phase
+
+Baseline on `a512255`: `flutter analyze` 720 issues (43 warnings, 677 info); neither may grow. Tests: 2867 pass, 25 skipped,
+1 fails (`mobile_artist_page_test`, the phone artist page golden).
+Every phase: analyzer, all tests, debug APK, screenshots at 1440×900 and 1120×700 beside the rendered boards, one
+commit, then stop. Nothing is pushed or tagged without asking.
+
+- The uncommitted change in `lib/src/data/storages/linux_keyring_storage.dart` (no keyring on this VM) was there before.
+  It is only for screenshot runs and is never committed.
+- macOS and Windows title bars can only be checked by CI builds and by the user.
