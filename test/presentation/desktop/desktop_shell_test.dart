@@ -477,6 +477,14 @@ void main() {
     container.read(stageViewProvider.notifier).state = true;
     await tester.pumpAndSettle();
     expect(find.byType(DeskStageView), findsOneWidget);
+    // Its Close and Mini player buttons sit where the logo would be.
+    expect(
+      find.descendant(
+        of: find.byType(DeskStageView),
+        matching: find.text('Rondo'),
+      ),
+      findsNothing,
+    );
     // Kept, but hidden while Stage covers the window.
     expect(find.byType(DeskSidebar), findsNothing);
 

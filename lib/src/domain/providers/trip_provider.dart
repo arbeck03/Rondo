@@ -440,7 +440,8 @@ class TripPacker extends StateNotifier<Trip?> {
       if (!mounted || !(state?.albums.containsKey(id) ?? false)) return;
       if (await database.isAlbumDownloaded(id) && packed.songIds.isEmpty) {
         // Saved by hand in the meantime: not the trip's to delete.
-        return _drop(id);
+        await _drop(id);
+        return;
       }
       final free = await _ref.read(diskSpaceReaderProvider)();
       if (!mounted) return;

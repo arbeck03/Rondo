@@ -1061,3 +1061,11 @@ taught about two of them: queue, seek, repeat, sleep timer, casting, system
 controls, scrobbling, next songs kept ready. That risks gapless, the one thing
 it may not break. So Settings › Sound has no *Crossfade*, and *Between songs*
 stays as it is.
+
+Found while taking the last screenshots: the logo that phase 5 added to the
+sign-in title bar also showed in the full-window player, under *Close* and
+*Mini player*. Fixed, with a test.
+
+Checks for 6d: analyzer 698 notes / 44 warnings / 0 errors; 3047 tests,
+failing only the date-dependent phone screenshot. Android debug APK and Linux
+build fine. Two of the warnings were new and are fixed.

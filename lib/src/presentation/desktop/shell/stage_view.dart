@@ -223,7 +223,9 @@ class _Header extends ConsumerWidget {
       child: Stack(
         children: [
           if (window.style != TitleBarStyleKind.system)
-            Positioned.fill(child: DeskTitleBar.bare(window: window)),
+            Positioned.fill(
+              child: DeskTitleBar.bare(window: window, brand: false),
+            ),
           Positioned(
             left: 24 + DeskTitleBar.leftButtons(window),
             top: 0,

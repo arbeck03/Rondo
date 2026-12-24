@@ -23,7 +23,6 @@ class NoCoverException implements Exception {
 /// without a photo it sends a white star on grey: a lossy WebP of a few
 /// hundred bytes (546 at 300×300). Real covers come back resized as JPEG or
 /// PNG, and no real picture of 128 px or more fits in a kilobyte.
-@visibleForTesting
 bool isServerPlaceholderCover(Uint8List bytes) {
   if (bytes.length < 30) return false;
   bool tag(int at, String text) {

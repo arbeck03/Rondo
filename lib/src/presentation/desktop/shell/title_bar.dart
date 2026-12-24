@@ -23,10 +23,11 @@ class DeskTitleBar extends StatelessWidget {
     required this.shortcutHint,
     this.onClear,
     super.key,
-  });
+  }) : brand = true;
 
-  /// The bar of the windows before sign-in: no history and no search.
-  const DeskTitleBar.bare({required this.window, super.key})
+  /// The bar without history and search: before sign-in, and over the
+  /// full-window player, which has its own buttons in the logo's place.
+  const DeskTitleBar.bare({required this.window, this.brand = true, super.key})
     : history = null,
       searchController = null,
       searchFocus = null,
@@ -35,6 +36,9 @@ class DeskTitleBar extends StatelessWidget {
       shortcutHint = const [];
 
   final DesktopWindow window;
+
+  /// Whether the logo shows.
+  final bool brand;
   final NavigationHistory? history;
   final TextEditingController? searchController;
   final FocusNode? searchFocus;
@@ -83,7 +87,7 @@ class DeskTitleBar extends StatelessWidget {
                 onDoubleTap: window.toggleMaximise,
               ),
             ),
-          if (history == null)
+          if (history == null && brand)
             Positioned(
               left: left > 0 ? left + 18 : 26,
               top: 0,
