@@ -35,7 +35,7 @@ void main() {
     expect(find.text('1.0.0, build 1'), findsOneWidget);
     expect(find.text('What changed in each version'), findsOneWidget);
     expect(find.text('Palette settings'), findsNothing);
-    expect(find.text('Send the app log'), findsNothing);
+    expect(find.text('Send the app log'), findsOneWidget);
     expect(find.textContaining('analytics'), findsNothing);
     expect(find.text('A fork of JellyBox Player, AGPL-3.0'), findsOneWidget);
     expect(find.text('Source code'), findsOneWidget);

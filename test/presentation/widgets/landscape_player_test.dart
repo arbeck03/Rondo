@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,6 +44,9 @@ final _state = PlaybackState(
 );
 
 void main() {
+  // For every test: a stream of the one before may still be cancelled later.
+  setUp(stubScreenPlugins);
+
   setUpAll(() async {
     registerFallbackValue(_song);
     await loadDesignFonts();

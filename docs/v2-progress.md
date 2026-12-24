@@ -219,6 +219,7 @@ Every entry of `ContextMenuEntry` stays. Drawn rows come first, the others below
 - The last circle behind a play button (newest release of an artist I don't own) is gone.
 - Removed as unused: `PinnedItemsButton`, `OfflineModeButton`, `LibrarySelectorButton`, `RoundIconButton`, `AccentPlayButton`. What they did is on Home, in the switcher and in the menus.
 - `test/app_routes_test.dart` starts the whole app with its own router and walks through the pages.
+- "Send the app log" is back in About, and "See the log" is on the page that didn't load, as the boards draw them. An earlier version had taken the row out. Passwords and keys in addresses are blanked before anything is written.
 - Not done: older texts in stats, search filters, the taste page and a few menus are still written in the code, not in `intl_en.arb`. New texts are all in the file.
 
 ## Left out
