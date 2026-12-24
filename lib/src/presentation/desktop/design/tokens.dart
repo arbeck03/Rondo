@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show Brightness;
 
 import 'package:flutter/animation.dart';
@@ -22,6 +23,75 @@ AppPalette deskPalette(ColorTheme theme) {
     divider: const Color(0xFF2B3136),
     dim: const Color(0xFF343B41),
   );
+}
+
+/// How well [text] reads on [ground], as WCAG counts it: 1 to 21.
+double contrastOf(Color text, Color ground) {
+  final a = text.computeLuminance();
+  final b = ground.computeLuminance();
+  return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05);
+}
+
+/// The full-window player's colours: always a dark ground with light text,
+/// whatever the cover and the colour scheme.
+abstract final class StageTones {
+  static const _text = Color(0xFFF3F6F8);
+
+  /// Without a cover to take a colour from.
+  static const plain = Color(0xFF14171A);
+
+  /// A solid dark tone of [cover]: its hue, darkened until light text reads
+  /// well on it, also for a white or yellow cover.
+  static Color ground(Color? cover) {
+    if (cover == null) return plain;
+    final hsl = HSLColor.fromColor(cover.withValues(alpha: 1));
+    final saturation = math.min(hsl.saturation, 0.55);
+    var lightness = 0.23;
+    var tone = hsl
+        .withSaturation(saturation)
+        .withLightness(lightness)
+        .toColor();
+    // The second lines are softer than the text, so they set the measure.
+    while (lightness > 0.08 && contrastOf(softOn(tone), tone) < 6.5) {
+      lightness -= 0.01;
+      tone = hsl.withSaturation(saturation).withLightness(lightness).toColor();
+    }
+    return tone;
+  }
+
+  static Color softOn(Color ground) => Color.lerp(ground, _text, 0.76)!;
+
+  /// [palette] with the stage's own surfaces, so panels, menus of the panel
+  /// and buttons sit on the ground's colour.
+  static AppPalette palette(AppPalette palette, Color ground) {
+    Color shade(double alpha) =>
+        Color.alphaBlend(_text.withValues(alpha: alpha), ground);
+    // The scheme's accent, lighter where it would sink into the ground.
+    Color bright(Color color) {
+      var hsl = HSLColor.fromColor(color);
+      while (contrastOf(hsl.toColor(), ground) < 4.5 && hsl.lightness < 0.95) {
+        hsl = hsl.withLightness(math.min(1, hsl.lightness + 0.04));
+      }
+      return hsl.toColor();
+    }
+
+    final accent = bright(palette.accent);
+    return palette.copyWith(
+      background: ground,
+      surface: ground,
+      elevated: shade(0.07),
+      raised: shade(0.13),
+      dim: shade(0.22),
+      divider: shade(0.14),
+      text: _text,
+      muted: softOn(ground),
+      accent: accent,
+      onAccent: contrastOf(ground, accent) >= 4.5 ? ground : plain,
+      favourite: bright(palette.favourite),
+      downloaded: bright(palette.downloaded),
+      error: bright(palette.error),
+    );
+  }
 }
 
 /// Sizes of the desktop design, measured on the boards in `design/desktop-v2`.

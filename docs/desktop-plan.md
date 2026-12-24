@@ -822,3 +822,30 @@ Differences that remain:
 Checks (run together with phase 3): analyzer 671 notes and 43 warnings, none new; every test passes except the picture
 test `artist_mobile_390.png`, which failed before the redesign because it depends on today's date.
 
+### Phase 3, done 2026-12-24
+
+Built: side panel (Queue, Lyrics, About), full-window player, Play on, Sleep, Add to playlists, menu wording ("Save on
+this computer", "Pin").
+
+Choices the boards don't settle:
+
+- **Full window ground:** `StageTones` takes the cover's hue and darkens it until the soft text has a contrast of 6.5:1.
+  `stage_tones_test.dart` checks eight covers, white and yellow among them, in all fifteen schemes. With "tint from the
+  cover" off, the ground is plain dark grey.
+- **Full window without a side:** clicking the lit Queue or Lyrics button hides the right side; the song then stands under
+  the cover. Mini player sits beside the way out. Add to playlist stays beside the heart.
+- **Queue:** songs already played stay above, dimmed. Save as playlist and Shuffle stay in a bar at the bottom. The grip and
+  the menu take the place of the time while a row is hovered or focused.
+- **Sleep:** one slider replaces the plus and minus buttons, and works with the arrow keys. "When the album ends" shows
+  only when more songs of that album follow.
+- **Play on:** Edit shows a group's members, their volumes and the way to take one out.
+- **Add to playlists:** "Skip songs already there" is on, as drawn, and is remembered. It reads the playlist first; a
+  playlist that can't be read takes every song. Only the desktop does this.
+
+Differences that remain:
+
+- "Fades out over the last minute" is left out: Rondo's timer pauses at once, on the phone too.
+- About hides rows the server gives no data for, and has "Last played" as an extra row.
+- Lyrics keep the chosen alignment, so they can be centred where the board shows them on the left.
+
+Checks: as phase 2; Linux and Android debug builds work.

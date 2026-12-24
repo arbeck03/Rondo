@@ -14,6 +14,9 @@ import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/browse_toolbar.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
+import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
+import 'package:jplayer/src/presentation/desktop/shell/player_bar.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
@@ -31,11 +34,13 @@ final queueAddedProvider = Provider<Set<String>>(
 
 /// Sizes of the Queue tab, from the board.
 abstract final class QueueMetrics {
-  static const row = 52.0;
-  static const header = 35.0;
-  static const headerWithAction = 46.0;
-  static const card = 71.0;
-  static const footer = 61.0;
+  static const row = 56.0;
+
+  /// The song that plays has a larger cover.
+  static const playing = 64.0;
+  static const header = 40.0;
+  static const next = 56.0;
+  static const footer = 52.0;
 }
 
 /// The Queue tab of the Now panel: what played, what plays now, what comes
@@ -122,7 +127,6 @@ class _DeskQueueTabState extends ConsumerState<DeskQueueTab> {
         index: index,
         playing: index == playing,
         played: index < playing,
-        added: divider != null && index >= divider,
         onPlay: () => unawaited(ref.read(barControlsProvider).skipTo(index)),
         extra: [
           if (index > 0)
@@ -148,163 +152,146 @@ class _DeskQueueTabState extends ConsumerState<DeskQueueTab> {
       );
     }
 
-    return Stack(
+    return Column(
       children: [
-        ReorderableListView.builder(
-          scrollController: _scroll,
-          padding: const EdgeInsets.fromLTRB(
-            8,
-            0,
-            8,
-            QueueMetrics.footer + 12,
-          ),
-          buildDefaultDragHandles: false,
-          proxyDecorator: (child, _, _) => Material(
-            color: Colors.transparent,
-            child: child,
-          ),
-          footer: divider == null
-              ? const _InfiniteCard(key: ValueKey('infinite'))
-              : null,
-          itemCount: songs.length,
-          onReorderItem: (from, to) => unawaited(_move(from, to)),
-          itemBuilder: (context, index) => Column(
-            key: keys[index],
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (index == 0 && playing > 0) _Header(s.queuePlayed),
-              if (index == playing) _Header(s.queueNowPlaying),
-              if (index == playing + 1 && hasUpcoming)
-                _Header(
-                  fromName == null || fromName.isEmpty
-                      ? s.queueUpNext
-                      : s.queueNextFrom(fromName),
-                  action: _ClearButton(
-                    onPressed: () => unawaited(_clearUpcoming(songs[playing])),
-                  ),
-                ),
-              if (index == divider) const _InfiniteCard(),
-              row(index),
-            ],
-          ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: Container(
-            height: QueueMetrics.footer,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: palette.surface,
-              borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(DeskRadius.panel),
-              ),
-              border: Border(top: BorderSide(color: palette.divider)),
+        Expanded(
+          child: ReorderableListView.builder(
+            scrollController: _scroll,
+            padding: const EdgeInsets.fromLTRB(
+              10,
+              0,
+              10,
+              12,
             ),
-            child: Row(
-              spacing: 8,
+            buildDefaultDragHandles: false,
+            proxyDecorator: (child, _, _) => Material(
+              color: Colors.transparent,
+              child: child,
+            ),
+            footer: divider == null
+                ? const _InfiniteCard(key: ValueKey('infinite'))
+                : null,
+            itemCount: songs.length,
+            onReorderItem: (from, to) => unawaited(_move(from, to)),
+            itemBuilder: (context, index) => Column(
+              key: keys[index],
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: PillButton(
-                    label: s.saveAsPlaylist,
-                    icon: DeskIcons.save,
-                    expand: true,
-                    onPressed: () => unawaited(
-                      showNewPlaylistDialog(
-                        context,
-                        ref,
-                        songIds: [for (final song in songs) song.id],
-                      ),
+                if (index == 0 && playing > 0) _Header(s.queuePlayed),
+                if (index == playing + 1 && hasUpcoming)
+                  _Header(
+                    fromName == null || fromName.isEmpty
+                        ? s.queueUpNext
+                        : s.queueNextFrom(fromName),
+                    detail: _left(s, songs.sublist(playing + 1, upcomingEnd)),
+                    action: QuietButton(
+                      label: s.clearUpcoming,
+                      tooltip: s.clearUpcomingLabel,
+                      onPressed: () =>
+                          unawaited(_clearUpcoming(songs[playing])),
                     ),
                   ),
-                ),
-                DeskIconButton(
-                  icon: DeskIcons.shuffle,
-                  label: s.shuffleQueue,
-                  iconSize: 18,
-                  toggled: shuffle,
-                  color: shuffle ? palette.onShuffle : palette.text,
-                  background: shuffle ? palette.shuffle : palette.divider,
-                  onPressed: () => unawaited(
-                    ref.read(barControlsProvider).setShuffle(enabled: !shuffle),
-                  ),
-                ),
+                if (index == divider) const _InfiniteCard(),
+                row(index),
               ],
             ),
+          ),
+        ),
+        Container(
+          height: QueueMetrics.footer,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: palette.divider)),
+          ),
+          child: Row(
+            children: [
+              QuietButton(
+                label: s.saveAsPlaylist,
+                icon: DeskIcons.save,
+                onPressed: () => unawaited(
+                  showNewPlaylistDialog(
+                    context,
+                    ref,
+                    songIds: [for (final song in songs) song.id],
+                  ),
+                ),
+              ),
+              const Spacer(),
+              DeskIconButton(
+                icon: DeskIcons.shuffle,
+                label: s.shuffleQueue,
+                iconSize: 18,
+                toggled: shuffle,
+                color: shuffle ? palette.accent : palette.text,
+                onPressed: () => unawaited(
+                  ref.read(barControlsProvider).setShuffle(enabled: !shuffle),
+                ),
+              ),
+            ],
           ),
         ),
       ],
     );
   }
+
+  /// "10 songs, 42 min left".
+  static String _left(S s, List<LibraryItem> songs) => s.songsAndTimeLeft(
+    s.songCount(songs.length),
+    ItemText.length(
+      s,
+      songs.fold(Duration.zero, (total, song) => total + song.duration),
+    ),
+  );
 }
 
 class _Header extends StatelessWidget {
-  const _Header(this.label, {this.action});
+  const _Header(this.label, {this.detail, this.action});
 
   final String label;
+  final String? detail;
   final Widget? action;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
     return SizedBox(
-      height: action == null
-          ? QueueMetrics.header
-          : QueueMetrics.headerWithAction,
+      height: detail == null ? QueueMetrics.header : QueueMetrics.next,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         child: Row(
           children: [
             Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  label.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: DeskText.overline.copyWith(color: palette.muted),
-                ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DeskText.sectionTitle.copyWith(
+                        fontSize: 17,
+                        letterSpacing: 0,
+                        color: palette.text,
+                      ),
+                    ),
+                  ),
+                  if (detail case final detail?)
+                    Text(
+                      detail,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: DeskText.caption.copyWith(color: palette.muted),
+                    ),
+                ],
               ),
             ),
+            const SizedBox(width: 8),
             ?action,
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ClearButton extends StatelessWidget {
-  const _ClearButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.from(context);
-    final s = S.of(context);
-    return DeskPressable(
-      label: s.clearUpcomingLabel,
-      radius: 13,
-      onPressed: onPressed,
-      builder: (context, hovered) => Container(
-        height: 26,
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: hovered ? palette.raised : Colors.transparent,
-          borderRadius: BorderRadius.circular(13),
-        ),
-        child: ExcludeSemantics(
-          child: Text(
-            s.clearUpcoming,
-            style: DeskText.chip.copyWith(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: palette.text,
-            ),
-          ),
         ),
       ),
     );
@@ -319,33 +306,28 @@ class _InfiniteCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.from(context);
     final s = S.of(context);
-    final on = ref.watch(settingProvider(AppSetting.infinitePlayback));
     return Container(
-      height: QueueMetrics.card - 12,
-      margin: const EdgeInsets.fromLTRB(8, 12, 8, 0),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      margin: const EdgeInsets.fromLTRB(10, 10, 10, 4),
+      padding: const EdgeInsets.only(top: 14, bottom: 6),
       decoration: BoxDecoration(
-        color: palette.background,
-        borderRadius: BorderRadius.circular(DeskRadius.menu),
+        border: Border(top: BorderSide(color: palette.divider)),
       ),
       child: Row(
-        spacing: 10,
+        spacing: 14,
         children: [
           Expanded(
             child: ExcludeSemantics(
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 1,
                 children: [
                   Text(
                     s.infinitePlayback,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: DeskText.bodyStrong.copyWith(color: palette.text),
+                    style: DeskText.body.copyWith(color: palette.text),
                   ),
                   Text(
                     s.infinitePlaybackHint,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: DeskText.caption.copyWith(color: palette.muted),
                   ),
@@ -354,7 +336,7 @@ class _InfiniteCard extends ConsumerWidget {
             ),
           ),
           DeskSwitch(
-            value: on,
+            value: ref.watch(settingProvider(AppSetting.infinitePlayback)),
             label: s.infinitePlayback,
             onChanged: (value) => ref
                 .read(appSettingsProvider.notifier)
@@ -366,13 +348,12 @@ class _InfiniteCard extends ConsumerWidget {
   }
 }
 
-class _QueueRow extends ConsumerWidget {
+class _QueueRow extends ConsumerStatefulWidget {
   const _QueueRow({
     required this.song,
     required this.index,
     required this.playing,
     required this.played,
-    required this.added,
     required this.onPlay,
     required this.extra,
   });
@@ -381,9 +362,19 @@ class _QueueRow extends ConsumerWidget {
   final int index;
   final bool playing;
   final bool played;
-  final bool added;
   final VoidCallback onPlay;
   final List<DeskMenuEntry> extra;
+
+  @override
+  ConsumerState<_QueueRow> createState() => _QueueRowState();
+}
+
+class _QueueRowState extends ConsumerState<_QueueRow> {
+  /// The pointer is over the row, or the focus is on something in it.
+  var _over = false;
+  var _focused = false;
+
+  LibraryItem get song => widget.song;
 
   Future<void> _menu(BuildContext context, WidgetRef ref, Offset position) =>
       showItemMenu(
@@ -400,104 +391,168 @@ class _QueueRow extends ConsumerWidget {
             showDeskToast(context, S.of(context).needsConnection);
           }
         },
-        extra: extra,
+        extra: widget.extra,
       );
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
     final s = S.of(context);
     final images = ref.watch(imageServiceProvider);
+    final active = _over || _focused;
+    final size = widget.playing ? 52.0 : 44.0;
+    final progress = widget.playing ? ref.watch(barProgressProvider) : null;
+    final time = progress != null && progress.duration > Duration.zero
+        ? '-${playerTime(progress.remaining)}'
+        : formatDuration(song.duration);
 
-    return Opacity(
-      opacity: played ? 0.6 : (added ? 0.85 : 1),
-      child: DeskPressable(
-        label: '${song.name}, ${song.artistLabel}',
-        selected: playing,
-        onPressed: onPlay,
-        onSecondaryTap: (position) => unawaited(_menu(context, ref, position)),
-        builder: (context, hovered) => Container(
-          height: QueueMetrics.row,
-          padding: const EdgeInsets.fromLTRB(6, 0, 10, 0),
-          decoration: BoxDecoration(
-            color: playing || hovered ? palette.elevated : Colors.transparent,
-            borderRadius: BorderRadius.circular(DeskRadius.button),
-          ),
-          child: Row(
-            spacing: 10,
+    return MouseRegion(
+      onEnter: (_) => setState(() => _over = true),
+      onExit: (_) => setState(() => _over = false),
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onFocusChange: (focused) => setState(() => _focused = focused),
+        child: Opacity(
+          opacity: widget.played ? 0.6 : 1,
+          child: Stack(
             children: [
-              ReorderableDragStartListener(
-                index: index,
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.grab,
-                  child: Tooltip(
-                    message: s.dragToReorder(song.name),
-                    child: DeskIcon(
-                      DeskIcons.grip,
-                      size: 15,
-                      color: palette.dim,
-                    ),
+              DeskPressable(
+                label: '${song.name}, ${song.artistLabel}',
+                selected: widget.playing,
+                onPressed: widget.onPlay,
+                onSecondaryTap: (position) =>
+                    unawaited(_menu(context, ref, position)),
+                builder: (context, hovered) => Container(
+                  height: widget.playing
+                      ? QueueMetrics.playing
+                      : QueueMetrics.row,
+                  padding: EdgeInsets.fromLTRB(10, 0, active ? 80 : 60, 0),
+                  decoration: BoxDecoration(
+                    color: active ? palette.raised : null,
+                    borderRadius: BorderRadius.circular(DeskRadius.button),
                   ),
-                ),
-              ),
-              DeskCover(
-                size: 38,
-                radius: DeskRadius.smallCover,
-                image: images.itemImage(song),
-              ),
-              Expanded(
-                child: ExcludeSemantics(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
+                    spacing: 14,
                     children: [
-                      Text(
-                        song.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: DeskText.menu.copyWith(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: playing ? palette.accent : palette.text,
-                        ),
+                      DeskCover(
+                        size: size,
+                        radius: widget.playing ? 10 : 8,
+                        image: images.itemImageOrNull(song, size: 156),
                       ),
-                      Row(
-                        spacing: 6,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              song.artistLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: DeskText.caption.copyWith(
-                                color: palette.muted,
+                      Expanded(
+                        child: ExcludeSemantics(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 1,
+                            children: [
+                              Text(
+                                song.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: DeskText.body.copyWith(
+                                  color: widget.playing
+                                      ? palette.accent
+                                      : palette.text,
+                                ),
                               ),
-                            ),
+                              Row(
+                                spacing: 6,
+                                children: [
+                                  Flexible(
+                                    child: Text(
+                                      song.artistLabel,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: DeskText.caption.copyWith(
+                                        color: palette.muted,
+                                      ),
+                                    ),
+                                  ),
+                                  if (song.octoExternal)
+                                    const NotInLibraryBadge(fontSize: 9),
+                                ],
+                              ),
+                            ],
                           ),
-                          if (song.octoExternal)
-                            const NotInLibraryBadge(fontSize: 9),
-                        ],
+                        ),
                       ),
                     ],
                   ),
                 ),
               ),
-              Builder(
-                builder: (button) => DeskIconButton(
-                  icon: DeskIcons.more,
-                  label: s.optionsFor(song.name),
-                  size: 28,
-                  iconSize: 16,
-                  onPressed: () {
-                    final box = button.findRenderObject()! as RenderBox;
-                    unawaited(
-                      _menu(
-                        context,
-                        ref,
-                        box.localToGlobal(box.size.bottomRight(Offset.zero)),
+              if (!active)
+                Positioned(
+                  right: 10,
+                  top: 0,
+                  bottom: 0,
+                  child: IgnorePointer(
+                    child: Center(
+                      child: Text(
+                        time,
+                        style: DeskText.time.copyWith(
+                          fontSize: 14,
+                          color: palette.muted,
+                        ),
                       ),
-                    );
-                  },
+                    ),
+                  ),
+                ),
+              // In the place of the time while the row is in use: the grip
+              // that moves it and its menu.
+              Positioned(
+                right: 6,
+                top: 0,
+                bottom: 0,
+                child: Opacity(
+                  opacity: active ? 1 : 0,
+                  alwaysIncludeSemantics: true,
+                  child: Row(
+                    spacing: 6,
+                    children: [
+                      ReorderableDragStartListener(
+                        index: widget.index,
+                        child: MouseRegion(
+                          cursor: SystemMouseCursors.grab,
+                          child: Tooltip(
+                            message: s.dragToReorder(song.name),
+                            child: SizedBox(
+                              width: 30,
+                              height: 32,
+                              child: Center(
+                                child: DeskIcon(
+                                  DeskIcons.drag,
+                                  size: 18,
+                                  color: palette.muted,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Builder(
+                        builder: (button) => DeskIconButton(
+                          icon: DeskIcons.more,
+                          label: s.optionsFor(song.name),
+                          size: 32,
+                          iconSize: 18,
+                          onPressed: () {
+                            final box = button.findRenderObject()! as RenderBox;
+                            unawaited(
+                              _menu(
+                                context,
+                                ref,
+                                box.localToGlobal(
+                                  box.size.bottomRight(Offset.zero),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

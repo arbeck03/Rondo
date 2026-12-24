@@ -12,28 +12,34 @@ import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/lyrics_overlay.dart';
 
-/// The fade of the other lines on the boards: the next lines fade out
-/// faster than the sung one's neighbours.
+/// The fade of the other lines on the board: bright around the sung line,
+/// quieter further on.
 double deskLyricsFade(int distance) => switch (distance) {
-  -1 => 0.5,
-  -2 => 0.35,
-  1 => 0.55,
-  2 => 0.4,
-  3 => 0.3,
-  0 => 0.4,
-  _ => 0.22,
+  -1 => 0.7,
+  -2 => 0.55,
+  0 || 1 => 0.75,
+  2 => 0.65,
+  3 => 0.55,
+  4 => 0.47,
+  _ => 0.4,
 };
 
 /// The Lyrics tab of the Now panel.
 class DeskLyricsTab extends ConsumerWidget {
   const DeskLyricsTab({super.key});
 
-  static const look = LyricsLook(
-    size: 20,
-    gap: 18,
-    unsyncedGap: 18,
+  /// The lines in [fontFamily], the app's chosen font.
+  static LyricsLook lookIn(String? fontFamily) => LyricsLook(
+    size: 25,
+    activeSize: 25,
+    gap: 22,
+    unsyncedGap: 14,
+    height: 1.25,
+    letterSpacing: -0.38,
     fade: deskLyricsFade,
     scrollAlignment: 0.3,
+    fontFamily: fontFamily,
+    fontWeight: FontWeight.w700,
   );
 
   @override
@@ -43,14 +49,14 @@ class DeskLyricsTab extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Padding(
-          padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 0),
           child: LyricsToolbar(),
         ),
         Expanded(
           child: LyricsView(
-            padding: const EdgeInsets.fromLTRB(22, 31, 22, 40),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
             color: palette.text,
-            look: look,
+            look: lookIn(DefaultTextStyle.of(context).style.fontFamily),
           ),
         ),
       ],
@@ -58,15 +64,9 @@ class DeskLyricsTab extends ConsumerWidget {
   }
 }
 
-/// "Synced · From your server", then alignment and text size. The Stage
-/// view shows the first half only.
+/// "Follows the song, from your server", then alignment and text size.
 class LyricsToolbar extends ConsumerWidget {
-  const LyricsToolbar({this.controls = true, this.sourceLabel, super.key});
-
-  final bool controls;
-
-  /// Replaces the source line, as Stage view's plain "Lyrics".
-  final String? sourceLabel;
+  const LyricsToolbar({super.key});
 
   static String? sourceOf(S s, Lyrics lyrics) =>
       switch (lyricsSourceOf[lyrics]) {
@@ -84,7 +84,8 @@ class LyricsToolbar extends ConsumerWidget {
     final lyrics = song == null
         ? null
         : ref.watch(lyricsProvider(song.id)).valueOrNull;
-    final source = lyrics == null ? null : sourceLabel ?? sourceOf(s, lyrics);
+    final source = lyrics == null ? null : sourceOf(s, lyrics);
+    final synced = lyrics?.isSynced ?? false;
     final alignment = ref.watch(lyricsAlignmentProvider);
     final size = ref.watch(lyricsTextSizeProvider);
     final settings = ref.read(appSettingsProvider.notifier);
@@ -95,26 +96,27 @@ class LyricsToolbar extends ConsumerWidget {
     );
 
     return SizedBox(
-      height: 30,
+      height: 32,
       child: Row(
-        spacing: 6,
+        spacing: 2,
         children: [
-          if (lyrics != null && lyrics.isSynced) SyncedBadge(s.lyricsSynced),
-          if (source != null)
+          if (lyrics != null)
             Expanded(
               child: Text(
-                source,
+                switch (source) {
+                  null when synced => s.lyricsFollow,
+                  null => '',
+                  final source when synced => s.lyricsFollowFrom(source),
+                  final source => source,
+                },
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: DeskText.caption.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: palette.muted,
-                ),
+                style: DeskText.caption.copyWith(color: palette.muted),
               ),
             )
           else
             const Spacer(),
-          if (controls) ...[
+          ...[
             DeskIconButton(
               icon: DeskIcons.lines,
               label: s.lyricsAlignmentButton(switch (alignment) {
@@ -122,8 +124,8 @@ class LyricsToolbar extends ConsumerWidget {
                 LyricsAlignment.center => s.alignCentre,
                 LyricsAlignment.right => s.alignRight,
               }),
-              size: 30,
-              iconSize: 16,
+              size: 32,
+              iconSize: 17,
               color: palette.muted,
               onPressed: () => settings.setValue(
                 AppSetting.lyricsAlignment,
@@ -136,11 +138,13 @@ class LyricsToolbar extends ConsumerWidget {
             ),
             _TextButton(
               text: 'A−',
+              size: 13,
               label: s.smallerLyrics,
               onPressed: size > lyricsTextSizeMin ? () => resize(-10) : null,
             ),
             _TextButton(
               text: 'A+',
+              size: 16,
               label: s.largerLyrics,
               onPressed: size < lyricsTextSizeMax ? () => resize(10) : null,
             ),
@@ -151,44 +155,16 @@ class LyricsToolbar extends ConsumerWidget {
   }
 }
 
-/// The accent "SYNCED" tag.
-class SyncedBadge extends StatelessWidget {
-  const SyncedBadge(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.from(context);
-    return Container(
-      height: 18,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: palette.accent.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(5),
-      ),
-      child: Text(
-        text.toUpperCase(),
-        style: DeskText.badge.copyWith(
-          fontSize: 10,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0.4,
-          color: palette.accent,
-        ),
-      ),
-    );
-  }
-}
-
 class _TextButton extends StatelessWidget {
   const _TextButton({
     required this.text,
+    required this.size,
     required this.label,
     required this.onPressed,
   });
 
   final String text;
+  final double size;
   final String label;
   final VoidCallback? onPressed;
 
@@ -198,21 +174,20 @@ class _TextButton extends StatelessWidget {
     return DeskPressable(
       label: label,
       tooltip: label,
-      radius: 15,
       onPressed: onPressed,
       builder: (context, hovered) => Container(
-        height: 30,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        height: 32,
+        width: 32,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: hovered ? palette.raised : Colors.transparent,
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: ExcludeSemantics(
           child: Text(
             text,
             style: DeskText.button.copyWith(
-              fontSize: 13,
+              fontSize: size,
               color: onPressed == null ? palette.muted : palette.text,
             ),
           ),

@@ -19,6 +19,7 @@ class DesktopSettings {
     this.miniOnTop = true,
     this.systemControls = true,
     this.notifySongChange = false,
+    this.skipDuplicates = true,
   });
 
   final CloseAction closeAction;
@@ -33,6 +34,9 @@ class DesktopSettings {
 
   /// Off by default, as on the board.
   final bool notifySongChange;
+
+  /// Add to playlists leaves out the songs a playlist has already.
+  final bool skipDuplicates;
 
   static const _prefix = 'desktop.';
 
@@ -50,6 +54,7 @@ class DesktopSettings {
       miniOnTop: flag('miniOnTop', true),
       systemControls: flag('systemControls', true),
       notifySongChange: flag('notifySongChange', false),
+      skipDuplicates: flag('skipDuplicates', true),
     );
   }
 
@@ -90,6 +95,8 @@ class DesktopSettingsNotifier extends StateNotifier<DesktopSettings> {
       _set('systemControls', value);
   Future<void> setNotifySongChange({required bool value}) =>
       _set('notifySongChange', value);
+  Future<void> setSkipDuplicates({required bool value}) =>
+      _set('skipDuplicates', value);
 }
 
 /// Overridden in `desktopMain` with the preferences it already read.

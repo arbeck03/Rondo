@@ -1968,5 +1968,102 @@
   "coverLetters": "Letters",
   "whereItSits": "Where it sits",
   "coverMiddle": "Middle",
-  "noTitle": "No title"
+  "noTitle": "No title",
+  "songsAndTimeLeft": "{songs}, {time} left",
+  "@songsAndTimeLeft": {
+    "placeholders": {
+      "songs": {},
+      "time": {}
+    }
+  },
+  "lyricsFollow": "Follows the song",
+  "lyricsFollowFrom": "Follows the song, {source}",
+  "@lyricsFollowFrom": {
+    "placeholders": {
+      "source": {}
+    }
+  },
+  "infoBits": "{bits} bit",
+  "@infoBits": {
+    "placeholders": {
+      "bits": {}
+    }
+  },
+  "infoLoudness": "Loudness",
+  "infoPlaysFrom": "Plays from",
+  "infoFromComputer": "This computer, saved copy",
+  "infoFromServer": "Your server",
+  "infoOnServer": "On your server",
+  "infoPlayed": "Played",
+  "timesPlayed": "{count, plural, =0{Never} =1{Once} other{{count} times}}",
+  "@timesPlayed": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "hearOriginal": "You hear the original.",
+  "hearOriginalHint": "Rondo plays the file as it is, without converting it.",
+  "hearConverted": "You hear {format}.",
+  "@hearConverted": {
+    "placeholders": {
+      "format": {}
+    }
+  },
+  "hearConvertedHint": "Your server converts the file before it sends it. Settings, Sound, chooses when.",
+  "formatFromComputer": "{format}, from this computer",
+  "@formatFromComputer": {
+    "placeholders": {
+      "format": {}
+    }
+  },
+  "formatFromServer": "{format}, from your server",
+  "@formatFromServer": {
+    "placeholders": {
+      "format": {}
+    }
+  },
+  "sleepMinutesUnit": "minutes",
+  "sleepSongsUnit": "{count, plural, =1{song} other{songs}}",
+  "@sleepSongsUnit": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "sleepWillStopAt": "Stops at {time}",
+  "@sleepWillStopAt": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "sleepFromNow": "{time} from now",
+  "@sleepFromNow": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "sleepWhenSongEnds": "When this song ends",
+  "sleepWhenAlbumEnds": "When the album ends",
+  "timeLeft": "{time} left",
+  "@timeLeft": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "startTimer": "Start timer",
+  "playingHere": "Playing here",
+  "group": "Group",
+  "editGroup": "Change the volume and speakers of this group",
+  "newButton": "New",
+  "skipSongsThere": "Skip songs already there",
+  "songsHasSome": "{songs}, has {count} of these",
+  "@songsHasSome": {
+    "placeholders": {
+      "songs": {},
+      "count": {}
+    }
+  },
+  "saveOnComputer": "Save on this computer",
+  "removeFromComputer": "Remove from this computer",
+  "pin": "Pin",
+  "noPlaylistsYet": "No playlists yet"
 }

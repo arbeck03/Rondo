@@ -387,14 +387,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(container.read(stageViewProvider), isTrue);
-    expect(find.byType(DeskNowPanel), findsOneWidget);
-    expect(container.read(stagePanelProvider), NowTab.lyrics);
-
-    await chord(tester, LogicalKeyboardKey.keyJ);
+    expect(find.byType(NowTabView), findsOneWidget);
     expect(container.read(stagePanelProvider), NowTab.queue);
+
+    await chord(tester, LogicalKeyboardKey.keyL);
+    expect(container.read(stagePanelProvider), NowTab.lyrics);
     expect(container.read(nowPanelProvider), isNull);
     await chord(tester, LogicalKeyboardKey.keyJ);
-    expect(find.byType(DeskNowPanel), findsNothing);
+    expect(container.read(stagePanelProvider), NowTab.queue);
+    await chord(tester, LogicalKeyboardKey.keyJ);
+    expect(find.byType(NowTabView), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

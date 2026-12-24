@@ -881,6 +881,13 @@ abstract class ContextMenuHost {
     LibraryItem item,
   ) => _pickOnePlaylist(context);
 
+  /// Which of [songs] go into [playlistId]; the phone adds them all.
+  Future<List<LibraryItem>> songsToAdd(
+    WidgetRef ref,
+    String playlistId,
+    List<LibraryItem> songs,
+  ) async => songs;
+
   /// Opens the cover editor for [playlist]; the phone's is a sheet.
   Future<void> editCover(BuildContext context, LibraryItem playlist) =>
       showPlaylistCoverEditor(context, playlist);
@@ -1075,7 +1082,9 @@ class _ContextMenuActions {
       for (final playlist in playlists) {
         var addedHere = 0;
         try {
-          for (final songs in batches) {
+          for (final batch in batches) {
+            final songs =
+                await host?.songsToAdd(ref, playlist.id, batch) ?? batch;
             if (songs.isEmpty) continue;
             if (songs.any((song) => song.octoExternal)) {
               // One at a time, to keep the order; each may need copying first.

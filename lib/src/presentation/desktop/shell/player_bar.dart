@@ -353,7 +353,7 @@ class _Extras extends ConsumerWidget {
         tab(DeskIcons.queue, s.queue, NowTab.queue),
         const _PlayOnButton(),
         const _SleepButton(),
-        _Volume(folded: narrow),
+        DeskVolume(folded: narrow),
         DeskIconButton(
           icon: DeskIcons.expand,
           label: s.stageView,
@@ -368,16 +368,19 @@ class _Extras extends ConsumerWidget {
 
 /// Mute and the volume slider. [folded], the slider shows only while the
 /// pointer, the keyboard focus or a drag is on them.
-class _Volume extends ConsumerStatefulWidget {
-  const _Volume({required this.folded});
+class DeskVolume extends ConsumerStatefulWidget {
+  const DeskVolume({required this.folded, this.size = 40, super.key});
+
+  /// The mute button's.
+  final double size;
 
   final bool folded;
 
   @override
-  ConsumerState<_Volume> createState() => _VolumeState();
+  ConsumerState<DeskVolume> createState() => _DeskVolumeState();
 }
 
-class _VolumeState extends ConsumerState<_Volume> {
+class _DeskVolumeState extends ConsumerState<DeskVolume> {
   var _hovered = false;
   var _focused = false;
   var _dragging = false;

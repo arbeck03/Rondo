@@ -302,14 +302,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
         // was instead of building it again.
         child: _StageLayer(
           shown: stage,
-          stage: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (window.style != TitleBarStyleKind.system)
-                DeskTitleBar.bare(window: window),
-              const Expanded(child: DeskStageView()),
-            ],
-          ),
+          stage: const DeskStageView(),
           window: Column(
             children: [
               DeskTitleBar(

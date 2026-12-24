@@ -4,13 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/providers/shared_preferences_provider.dart';
+import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now/info_tab.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now/lyrics_tab.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now/queue_tab.dart';
+import 'package:jplayer/src/presentation/desktop/shell/player_bar.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/providers/image_service_provider.dart';
 
 enum NowTab { queue, lyrics, info }
 
@@ -35,10 +39,10 @@ final nowPanelProvider = NotifierProvider<NowPanelNotifier, NowTab?>(
   NowPanelNotifier.new,
 );
 
-/// The side panel of Stage view, apart from the window's: it opens on the
-/// lyrics.
+/// What the full-window player shows beside the cover, apart from the
+/// window's panel: it opens on the queue.
 final stagePanelProvider = NotifierProvider<NowPanelNotifier, NowTab?>(
-  () => NowPanelNotifier(initial: NowTab.lyrics),
+  () => NowPanelNotifier(initial: NowTab.queue),
 );
 
 /// The Now panel's width with its margins, as the user dragged it; kept
@@ -96,7 +100,7 @@ const stagePanelMax = 1100.0;
 final stagePanelWidthProvider = NotifierProvider<NowPanelWidthNotifier, double>(
   () => NowPanelWidthNotifier(
     key: 'desktop.stagePanelWidth',
-    standard: 420,
+    standard: 624,
     max: stagePanelMax,
   ),
 );
@@ -116,24 +120,14 @@ class DeskNowPanel extends ConsumerWidget {
   const DeskNowPanel({
     required this.tab,
     required this.width,
-    this.provider,
-    this.color,
     this.floating = false,
     super.key,
   });
 
   final NowTab tab;
 
-  /// The panel's fill; the palette's surface when null. Stage view gives
-  /// it the stage's colour.
-  final Color? color;
-
   /// Over the content instead of beside it: outlined, with a shadow.
   final bool floating;
-
-  /// Whose tab it shows: the window's ([nowPanelProvider]) by default, or
-  /// Stage view's.
-  final NotifierProvider<NowPanelNotifier, NowTab?>? provider;
 
   /// With the margins, as [nowPanelWidthProvider] gives it.
   final double width;
@@ -142,7 +136,7 @@ class DeskNowPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.from(context);
     final s = S.of(context);
-    final panel = ref.read((provider ?? nowPanelProvider).notifier);
+    final panel = ref.read(nowPanelProvider.notifier);
 
     return Semantics(
       container: true,
@@ -151,7 +145,7 @@ class DeskNowPanel extends ConsumerWidget {
       child: Container(
         width: width - 2 * DeskMetrics.floatGap,
         decoration: BoxDecoration(
-          color: color ?? palette.surface,
+          color: palette.surface,
           borderRadius: BorderRadius.circular(DeskRadius.panel),
           border: floating ? Border.all(color: palette.divider) : null,
           boxShadow: floating ? DeskShadow.floating(palette) : null,
@@ -159,55 +153,113 @@ class DeskNowPanel extends ConsumerWidget {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
               child: Row(
-                spacing: 8,
                 children: [
                   Expanded(
-                    child: DeskSegmented(
-                      expand: true,
-                      value: tab,
-                      onChanged: panel.show,
-                      segments: {
-                        NowTab.queue: s.queue,
-                        NowTab.lyrics: s.lyrics,
-                        NowTab.info: s.songInfo,
-                      },
-                    ),
+                    child: NowTabs(tab: tab, onChanged: panel.show),
                   ),
                   DeskIconButton(
                     icon: DeskIcons.close,
                     label: s.closePanel,
-                    size: 32,
-                    iconSize: 16,
+                    iconSize: 18,
                     onPressed: panel.close,
                   ),
                 ],
               ),
             ),
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: DeskMotion.quick,
-                switchInCurve: DeskMotion.curve,
-                switchOutCurve: DeskMotion.curve,
-                // Each tab fills the panel from the top: the default stack
-                // centres a short one (song info) in the middle.
-                layoutBuilder: (current, previous) => Stack(
-                  fit: StackFit.expand,
-                  children: [...previous, ?current],
-                ),
-                child: KeyedSubtree(
-                  key: ValueKey(tab),
-                  child: switch (tab) {
-                    NowTab.queue => const DeskQueueTab(),
-                    NowTab.lyrics => const DeskLyricsTab(),
-                    NowTab.info => const DeskInfoTab(),
-                  },
-                ),
-              ),
-            ),
+            Expanded(child: NowTabView(tab: tab)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Queue, Lyrics, About: the parts of the side panel and of the full-window
+/// player.
+class NowTabs extends StatelessWidget {
+  const NowTabs({
+    required this.tab,
+    required this.onChanged,
+    this.height = 32,
+    super.key,
+  });
+
+  final NowTab? tab;
+  final ValueChanged<NowTab> onChanged;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return DeskChips<NowTab?>(
+      value: tab,
+      height: height,
+      onChanged: (value) => onChanged(value!),
+      options: {
+        NowTab.queue: s.queue,
+        NowTab.lyrics: s.lyrics,
+        NowTab.info: s.about,
+      },
+    );
+  }
+}
+
+/// What a tab shows, 20 px in from the panel's sides.
+class NowTabView extends StatelessWidget {
+  const NowTabView({required this.tab, super.key});
+
+  final NowTab tab;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: DeskMotion.quick,
+    switchInCurve: DeskMotion.curve,
+    switchOutCurve: DeskMotion.curve,
+    // Each tab fills the panel from the top: the default stack centres a
+    // short one in the middle.
+    layoutBuilder: (current, previous) => Stack(
+      fit: StackFit.expand,
+      children: [...previous, ?current],
+    ),
+    child: KeyedSubtree(
+      key: ValueKey(tab),
+      child: switch (tab) {
+        NowTab.queue => const DeskQueueTab(),
+        NowTab.lyrics => const DeskLyricsTab(),
+        NowTab.info => const DeskInfoTab(),
+      },
+    ),
+  );
+}
+
+/// The song that plays, on top of the Queue and About tabs, with the time it
+/// has left.
+class NowSongRow extends ConsumerWidget {
+  const NowSongRow({this.onSecondaryTap, super.key});
+
+  final void Function(Offset position)? onSecondaryTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = AppPalette.from(context);
+    final song = ref.watch(barSongProvider);
+    if (song == null) return const SizedBox.shrink();
+    final progress = ref.watch(barProgressProvider);
+    final total = progress.duration > Duration.zero
+        ? progress.remaining
+        : song.duration;
+    return DeskMediaRow(
+      title: song.name,
+      subtitle: song.artistLabel,
+      size: 52,
+      playing: true,
+      image: ref.watch(imageServiceProvider).itemImageOrNull(song, size: 156),
+      onSecondaryTap: onSecondaryTap,
+      trailing: Text(
+        '-${playerTime(total)}',
+        style: DeskText.time.copyWith(fontSize: 14, color: palette.muted),
       ),
     );
   }

@@ -3,8 +3,8 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
@@ -49,7 +49,13 @@ class LyricsLook {
     this.dimColor,
     this.fade = phoneFade,
     this.scrollAlignment = 0.4,
+    this.fontFamily,
+    this.fontWeight = FontWeight.w800,
   });
+
+  /// The system's font when null.
+  final String? fontFamily;
+  final FontWeight fontWeight;
 
   final double size;
   final double activeSize;
@@ -655,7 +661,8 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
                       ? widget.color
                       : dim.withValues(alpha: fade),
                   fontSize: (isSynced ? layoutSize : look.size) * scale,
-                  fontWeight: FontWeight.w800,
+                  fontFamily: look.fontFamily,
+                  fontWeight: look.fontWeight,
                   height: look.height,
                   letterSpacing: look.letterSpacing,
                 ),

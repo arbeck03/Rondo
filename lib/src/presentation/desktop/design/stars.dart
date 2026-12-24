@@ -15,7 +15,9 @@ class DeskStars extends StatelessWidget {
   });
 
   final int rating;
-  final ValueChanged<int> onChanged;
+
+  /// Null while it can't be changed, such as offline.
+  final ValueChanged<int>? onChanged;
   final double size;
 
   @override
@@ -31,7 +33,9 @@ class DeskStars extends StatelessWidget {
         children: [
           for (var star = 1; star <= 5; star++)
             DeskPressable(
-              onPressed: () => onChanged(star == 1 && rating == 1 ? 0 : star),
+              onPressed: onChanged == null
+                  ? null
+                  : () => onChanged!(star == 1 && rating == 1 ? 0 : star),
               label: s.rateStars(star),
               selected: star <= rating,
               radius: 6,

@@ -7032,6 +7032,321 @@ class S {
   String get noTitle {
     return Intl.message('No title', name: 'noTitle', desc: '', args: []);
   }
+
+  /// `{songs}, {time} left`
+  String songsAndTimeLeft(Object songs, Object time) {
+    return Intl.message(
+      '$songs, $time left',
+      name: 'songsAndTimeLeft',
+      desc: '',
+      args: [songs, time],
+    );
+  }
+
+  /// `Follows the song`
+  String get lyricsFollow {
+    return Intl.message(
+      'Follows the song',
+      name: 'lyricsFollow',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Follows the song, {source}`
+  String lyricsFollowFrom(Object source) {
+    return Intl.message(
+      'Follows the song, $source',
+      name: 'lyricsFollowFrom',
+      desc: '',
+      args: [source],
+    );
+  }
+
+  /// `{bits} bit`
+  String infoBits(Object bits) {
+    return Intl.message('$bits bit', name: 'infoBits', desc: '', args: [bits]);
+  }
+
+  /// `Loudness`
+  String get infoLoudness {
+    return Intl.message('Loudness', name: 'infoLoudness', desc: '', args: []);
+  }
+
+  /// `Plays from`
+  String get infoPlaysFrom {
+    return Intl.message(
+      'Plays from',
+      name: 'infoPlaysFrom',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `This computer, saved copy`
+  String get infoFromComputer {
+    return Intl.message(
+      'This computer, saved copy',
+      name: 'infoFromComputer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your server`
+  String get infoFromServer {
+    return Intl.message(
+      'Your server',
+      name: 'infoFromServer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On your server`
+  String get infoOnServer {
+    return Intl.message(
+      'On your server',
+      name: 'infoOnServer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Played`
+  String get infoPlayed {
+    return Intl.message('Played', name: 'infoPlayed', desc: '', args: []);
+  }
+
+  /// `{count, plural, =0{Never} =1{Once} other{{count} times}}`
+  String timesPlayed(num count) {
+    return Intl.plural(
+      count,
+      zero: 'Never',
+      one: 'Once',
+      other: '$count times',
+      name: 'timesPlayed',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `You hear the original.`
+  String get hearOriginal {
+    return Intl.message(
+      'You hear the original.',
+      name: 'hearOriginal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rondo plays the file as it is, without converting it.`
+  String get hearOriginalHint {
+    return Intl.message(
+      'Rondo plays the file as it is, without converting it.',
+      name: 'hearOriginalHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You hear {format}.`
+  String hearConverted(Object format) {
+    return Intl.message(
+      'You hear $format.',
+      name: 'hearConverted',
+      desc: '',
+      args: [format],
+    );
+  }
+
+  /// `Your server converts the file before it sends it. Settings, Sound, chooses when.`
+  String get hearConvertedHint {
+    return Intl.message(
+      'Your server converts the file before it sends it. Settings, Sound, chooses when.',
+      name: 'hearConvertedHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{format}, from this computer`
+  String formatFromComputer(Object format) {
+    return Intl.message(
+      '$format, from this computer',
+      name: 'formatFromComputer',
+      desc: '',
+      args: [format],
+    );
+  }
+
+  /// `{format}, from your server`
+  String formatFromServer(Object format) {
+    return Intl.message(
+      '$format, from your server',
+      name: 'formatFromServer',
+      desc: '',
+      args: [format],
+    );
+  }
+
+  /// `minutes`
+  String get sleepMinutesUnit {
+    return Intl.message(
+      'minutes',
+      name: 'sleepMinutesUnit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{song} other{songs}}`
+  String sleepSongsUnit(num count) {
+    return Intl.plural(
+      count,
+      one: 'song',
+      other: 'songs',
+      name: 'sleepSongsUnit',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Stops at {time}`
+  String sleepWillStopAt(Object time) {
+    return Intl.message(
+      'Stops at $time',
+      name: 'sleepWillStopAt',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `{time} from now`
+  String sleepFromNow(Object time) {
+    return Intl.message(
+      '$time from now',
+      name: 'sleepFromNow',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `When this song ends`
+  String get sleepWhenSongEnds {
+    return Intl.message(
+      'When this song ends',
+      name: 'sleepWhenSongEnds',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `When the album ends`
+  String get sleepWhenAlbumEnds {
+    return Intl.message(
+      'When the album ends',
+      name: 'sleepWhenAlbumEnds',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{time} left`
+  String timeLeft(Object time) {
+    return Intl.message('$time left', name: 'timeLeft', desc: '', args: [time]);
+  }
+
+  /// `Start timer`
+  String get startTimer {
+    return Intl.message('Start timer', name: 'startTimer', desc: '', args: []);
+  }
+
+  /// `Playing here`
+  String get playingHere {
+    return Intl.message(
+      'Playing here',
+      name: 'playingHere',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Group`
+  String get group {
+    return Intl.message('Group', name: 'group', desc: '', args: []);
+  }
+
+  /// `Change the volume and speakers of this group`
+  String get editGroup {
+    return Intl.message(
+      'Change the volume and speakers of this group',
+      name: 'editGroup',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `New`
+  String get newButton {
+    return Intl.message('New', name: 'newButton', desc: '', args: []);
+  }
+
+  /// `Skip songs already there`
+  String get skipSongsThere {
+    return Intl.message(
+      'Skip songs already there',
+      name: 'skipSongsThere',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{songs}, has {count} of these`
+  String songsHasSome(Object songs, Object count) {
+    return Intl.message(
+      '$songs, has $count of these',
+      name: 'songsHasSome',
+      desc: '',
+      args: [songs, count],
+    );
+  }
+
+  /// `Save on this computer`
+  String get saveOnComputer {
+    return Intl.message(
+      'Save on this computer',
+      name: 'saveOnComputer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove from this computer`
+  String get removeFromComputer {
+    return Intl.message(
+      'Remove from this computer',
+      name: 'removeFromComputer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pin`
+  String get pin {
+    return Intl.message('Pin', name: 'pin', desc: '', args: []);
+  }
+
+  /// `No playlists yet`
+  String get noPlaylistsYet {
+    return Intl.message(
+      'No playlists yet',
+      name: 'noPlaylistsYet',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

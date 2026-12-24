@@ -49,6 +49,9 @@ class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
   SpeakerGroupsNotifier? _household;
   CastDevicesNotifier? _cast;
 
+  /// Whether the group that plays shows its members.
+  var _editing = false;
+
   /// The target being connected to.
   String? _connecting;
 
@@ -230,14 +233,14 @@ class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
     ];
 
     return Container(
-      width: 400,
+      width: 380,
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height - 140,
       ),
-      padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
+      padding: const EdgeInsets.fromLTRB(10, 20, 10, 16),
       decoration: BoxDecoration(
         color: palette.elevated,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(DeskRadius.panel),
         border: Border.all(color: palette.divider),
         boxShadow: DeskShadow.floating(palette),
       ),
@@ -249,7 +252,7 @@ class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.only(left: 6, bottom: 8),
+                padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
                 child: Row(
                   children: [
                     Expanded(
@@ -258,7 +261,7 @@ class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
                         child: Text(
                           s.playOn,
                           style: DeskText.dialogTitle.copyWith(
-                            fontSize: 18,
+                            fontSize: 20,
                             color: palette.text,
                           ),
                         ),
@@ -266,7 +269,7 @@ class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
                     ),
                     if (scanning)
                       SizedBox.square(
-                        dimension: 32,
+                        dimension: 36,
                         child: Center(
                           child: SizedBox.square(
                             dimension: 16,
@@ -281,8 +284,7 @@ class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
                       DeskIconButton(
                         icon: DeskIcons.refresh,
                         label: s.scanAgain,
-                        size: 32,
-                        iconSize: 16,
+                        iconSize: 18,
                         color: palette.muted,
                         onPressed: () {
                           _cast?.refresh();
@@ -294,48 +296,51 @@ class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
                   ],
                 ),
               ),
-              Builder(
-                builder: (anchor) => _TargetRow(
-                  icon: DeskIcons.monitor,
-                  title: s.thisComputer,
-                  subtitle: s.outputAndChange(
-                    outputs.automatic
-                        ? s.systemDefaultOutput
-                        : audioOutputName(outputs.current),
-                  ),
-                  selected: local,
-                  onPressed: local
-                      ? () => unawaited(_pickOutput(anchor))
-                      : _selectLocal,
-                  action: local
-                      ? null
-                      : DeskIconButton(
-                          icon: DeskIcons.chevronDown,
-                          label: s.changeOutput,
-                          size: 30,
-                          iconSize: 16,
-                          onPressed: () => unawaited(_pickOutput(anchor)),
-                        ),
-                ),
+              _TargetRow(
+                icon: DeskIcons.monitor,
+                title: s.thisComputer,
+                subtitle: local ? s.playingHere : null,
+                selected: local,
+                onPressed: local ? _close : _selectLocal,
               ),
               if (local) const _VolumeRow(),
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 14, 8, 6),
+                padding: const EdgeInsets.fromLTRB(68, 0, 10, 8),
+                child: Builder(
+                  builder: (anchor) => Semantics(
+                    label: s.changeOutput,
+                    child: DeskSelect(
+                      label: outputs.automatic
+                          ? s.systemDefaultOutput
+                          : audioOutputName(outputs.current),
+                      width: 282,
+                      onPressed: () => unawaited(_pickOutput(anchor)),
+                    ),
+                  ),
+                ),
+              ),
+              Container(
+                height: 1,
+                margin: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                color: palette.divider,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
                 child: Row(
                   spacing: 8,
                   children: [
                     Text(
-                      s.onYourNetwork.toUpperCase(),
-                      style: DeskText.overline.copyWith(color: palette.muted),
+                      s.onYourNetwork,
+                      style: DeskText.caption.copyWith(color: palette.muted),
                     ),
-                    DeskBadge(s.beta, accent: true),
+                    DeskBadge(s.beta),
                   ],
                 ),
               ),
               ...network,
               if (renderers.isEmpty && cast.devices.isEmpty && !scanning)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
+                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
                   child: Text(
                     s.noCastOrDlnaDevices,
                     style: DeskText.caption.copyWith(color: palette.muted),
@@ -380,9 +385,9 @@ class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
                 ? _close
                 : () => unawaited(_selectCluster(cluster)),
             action: activeId != null && !isActive
-                ? _GroupButton(
+                ? _GroupPill(
+                    text: s.group,
                     label: s.addToGroup(renderer.name),
-                    icon: DeskIcons.plus,
                     onPressed: () => unawaited(notifier.join(renderer.id)),
                   )
                 : null,
@@ -393,19 +398,17 @@ class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
     }
     final names = cluster.members.map((r) => r.name).toList();
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 2),
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: EdgeInsets.only(bottom: isActive ? 6 : 0),
       decoration: BoxDecoration(
-        color: isActive ? palette.selection : null,
-        border: isActive ? null : Border.all(color: palette.divider),
-        borderRadius: BorderRadius.circular(DeskRadius.card - 4),
+        color: isActive ? palette.raised.withValues(alpha: 0.5) : null,
+        borderRadius: BorderRadius.circular(DeskRadius.button),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _TargetRow(
             icon: DeskIcons.playOn,
-            title: names.join(' + '),
+            title: names.join(', '),
             subtitle: s.dlnaSpeakerGroup,
             selected: isActive,
             busy: cluster.members.any(
@@ -416,17 +419,25 @@ class _PlayOnPopoverState extends ConsumerState<PlayOnPopover> {
                 : isActive
                 ? _close
                 : () => unawaited(_selectCluster(cluster)),
+            action: isActive
+                ? _GroupPill(
+                    text: _editing ? s.done : s.edit,
+                    label: s.editGroup,
+                    onPressed: () => setState(() => _editing = !_editing),
+                  )
+                : null,
           ),
           if (isActive) ...[
             _VolumeRow(label: s.groupVolume),
-            for (final member in cluster.members)
-              _MemberVolume(
-                renderer: member,
-                volume: household.volumes[member.id],
-                onLeave: member.id == activeId
-                    ? null
-                    : () => unawaited(notifier.leave(member.id)),
-              ),
+            if (_editing)
+              for (final member in cluster.members)
+                _MemberVolume(
+                  renderer: member,
+                  volume: household.volumes[member.id],
+                  onLeave: member.id == activeId
+                      ? null
+                      : () => unawaited(notifier.leave(member.id)),
+                ),
           ],
         ],
       ),
@@ -463,28 +474,27 @@ class _TargetRow extends StatelessWidget {
       onPressed: onPressed,
       selected: selected,
       label: [title, ?subtitle].join(', '),
-      radius: 12,
       builder: (context, hovered) => Container(
-        height: 60,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        height: 58,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
           color: hovered && enabled ? hoverFill(palette) : null,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(DeskRadius.button),
         ),
         child: Row(
-          spacing: 12,
+          spacing: 14,
           children: [
             Container(
-              width: 36,
-              height: 36,
+              width: 44,
+              height: 44,
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: palette.raised,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(DeskRadius.button),
               ),
               child: DeskIcon(
                 icon,
-                size: 18,
+                size: 21,
                 color: selected ? palette.accent : palette.text,
               ),
             ),
@@ -497,7 +507,7 @@ class _TargetRow extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: DeskText.bodyStrong.copyWith(
+                    style: DeskText.body.copyWith(
                       color: selected
                           ? palette.accent
                           : enabled
@@ -526,7 +536,7 @@ class _TargetRow extends StatelessWidget {
             else if (action != null)
               action!
             else if (selected)
-              DeskIcon(DeskIcons.check, size: 18, color: palette.accent),
+              DeskIcon(DeskIcons.check, size: 20, color: palette.accent),
           ],
         ),
       ),
@@ -548,7 +558,7 @@ class _VolumeRow extends ConsumerWidget {
     final notifier = ref.read(deviceVolumeProvider.notifier);
     return _SliderRow(
       label: label ?? s.volume,
-      labelColor: label == null ? palette.muted : palette.text,
+      labelColor: label == null ? null : palette.text,
       value: volume.effectiveLevel,
       onChanged: (value) => unawaited(notifier.setLevel(value, settle: false)),
       onChangeEnd: (value) => unawaited(notifier.setLevel(value)),
@@ -596,16 +606,18 @@ class _MemberVolume extends ConsumerWidget {
 class _SliderRow extends StatelessWidget {
   const _SliderRow({
     required this.label,
-    required this.labelColor,
     required this.value,
     required this.onChanged,
+    this.labelColor,
     this.onChangeEnd,
     this.enabled = true,
     this.trailing,
   });
 
   final String label;
-  final Color labelColor;
+
+  /// Null shows a speaker in place of the words.
+  final Color? labelColor;
   final double value;
   final ValueChanged<double> onChanged;
   final ValueChanged<double>? onChangeEnd;
@@ -613,34 +625,59 @@ class _SliderRow extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 26,
-    child: Padding(
-      padding: const EdgeInsets.only(left: 56, right: 8),
-      child: Row(
-        spacing: 12,
-        children: [
-          SizedBox(
-            width: 102,
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: DeskText.caption.copyWith(fontSize: 13, color: labelColor),
-            ),
-          ),
-          Expanded(
-            child: DeskSlider(
-              value: value.clamp(0, 1),
-              label: label,
-              onChanged: enabled ? onChanged : null,
-              onChangeEnd: onChangeEnd,
-            ),
-          ),
-          SizedBox(width: 24, child: trailing),
-        ],
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    final slider = DeskSlider(
+      value: value.clamp(0, 1),
+      label: label,
+      color: palette.text,
+      onChanged: enabled ? onChanged : null,
+      onChangeEnd: onChangeEnd,
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(68, 0, 10, 6),
+      child: SizedBox(
+        height: 32,
+        child: Row(
+          spacing: 12,
+          children: [
+            if (labelColor == null)
+              DeskIcon(DeskIcons.volume, size: 17, color: palette.muted)
+            else
+              SizedBox(
+                width: 102,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: DeskText.caption.copyWith(color: labelColor),
+                ),
+              ),
+            Expanded(child: slider),
+            ?trailing,
+          ],
+        ),
       ),
-    ),
+    );
+  }
+}
+
+/// "Group" and "Edit" on a speaker's row.
+class _GroupPill extends StatelessWidget {
+  const _GroupPill({
+    required this.text,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String text;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: label,
+    child: PillButton(label: text, height: 34, onPressed: onPressed),
   );
 }
 

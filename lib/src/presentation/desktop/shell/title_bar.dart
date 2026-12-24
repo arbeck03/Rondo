@@ -49,11 +49,11 @@ class DeskTitleBar extends StatelessWidget {
   static double leadFor(DesktopWindow window, double windowWidth) {
     final sidebar = DeskMetrics.sidebarFor(windowWidth);
     final rail = sidebar == DeskMetrics.railWidth;
-    return math.max(rail ? sidebar + 8 : sidebar, _leftButtons(window) + 8);
+    return math.max(rail ? sidebar + 8 : sidebar, leftButtons(window) + 8);
   }
 
   /// The room window buttons on the left take, traffic lights included.
-  static double _leftButtons(DesktopWindow window) => switch (window.style) {
+  static double leftButtons(DesktopWindow window) => switch (window.style) {
     TitleBarStyleKind.mac => 76,
     TitleBarStyleKind.linux when window.buttons.left.isNotEmpty =>
       16 + _WindowButtons.roundWidth(window.buttons.left.length),
@@ -67,7 +67,7 @@ class DeskTitleBar extends StatelessWidget {
     final ownBar = window.style != TitleBarStyleKind.system;
     final windowWidth = MediaQuery.sizeOf(context).width;
     final rail = DeskMetrics.sidebarFor(windowWidth) == DeskMetrics.railWidth;
-    final left = _leftButtons(window);
+    final left = leftButtons(window);
     final lead = leadFor(window, windowWidth);
 
     return Container(

@@ -315,9 +315,11 @@ class DeskChips<T> extends StatelessWidget {
     required this.options,
     required this.value,
     required this.onChanged,
+    this.height = 36,
     super.key,
   });
 
+  final double height;
   final Map<T, String> options;
   final T value;
   final ValueChanged<T> onChanged;
@@ -333,17 +335,17 @@ class DeskChips<T> extends StatelessWidget {
           DeskPressable(
             onPressed: () => onChanged(key),
             selected: key == value,
-            radius: 18,
+            radius: height / 2,
             builder: (context, hovered) => Container(
-              height: 36,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              height: height,
+              padding: EdgeInsets.symmetric(horizontal: height / 2 - 2),
               decoration: BoxDecoration(
                 color: key == value
                     ? palette.text
                     : hovered
                     ? Color.alphaBlend(hoverFill(palette), palette.raised)
                     : palette.raised,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(height / 2),
               ),
               child: Center(
                 widthFactor: 1,
@@ -449,6 +451,7 @@ class QuietButton extends StatelessWidget {
     required this.onPressed,
     this.icon,
     this.trailing,
+    this.tooltip,
     super.key,
   });
 
@@ -457,11 +460,16 @@ class QuietButton extends StatelessWidget {
   final DeskIcons? icon;
   final DeskIcons? trailing;
 
+  /// Says more than [label], and names the button when given.
+  final String? tooltip;
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
     return DeskPressable(
       onPressed: onPressed,
+      label: tooltip,
+      tooltip: tooltip,
       radius: 10,
       builder: (context, hovered) {
         final ink = onPressed == null
@@ -524,7 +532,6 @@ class DeskIconSegmented<T> extends StatelessWidget {
               selected: key == value,
               label: label,
               tooltip: label,
-              radius: 16,
               builder: (context, hovered) => Container(
                 width: 40,
                 height: 32,
@@ -559,6 +566,7 @@ class DeskSlider extends StatefulWidget {
     this.onChangeEnd,
     this.color,
     this.knob = 12,
+    this.showKnob = false,
     this.track = 5,
     this.trackColor,
     this.step = 0.05,
@@ -575,6 +583,9 @@ class DeskSlider extends StatefulWidget {
   final ValueChanged<double>? onChangeEnd;
   final Color? color;
   final double knob;
+
+  /// Always; otherwise with the pointer or the focus.
+  final bool showKnob;
 
   /// The bar's thickness, and its colour behind the filled part.
   final double track;
@@ -681,7 +692,11 @@ class _DeskSliderState extends State<DeskSlider> {
                     ),
                     // The boards draw plain bars: the knob comes with the
                     // pointer, the keyboard or a drag.
-                    if (enabled && (_hovered || _focused || _dragging != null))
+                    if (enabled &&
+                        (widget.showKnob ||
+                            _hovered ||
+                            _focused ||
+                            _dragging != null))
                       Positioned(
                         left: width * value - knob / 2,
                         child: Container(

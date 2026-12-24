@@ -192,8 +192,6 @@ class _CoverEditorDialogState extends ConsumerState<CoverEditorDialog> {
                       DeskIconButton(
                         icon: DeskIcons.close,
                         label: s.close,
-                        size: 36,
-                        iconSize: 20,
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     ],
@@ -440,7 +438,6 @@ class _ShapeTile extends StatelessWidget {
       label: label,
       tooltip: label,
       selected: selected,
-      radius: 16,
       builder: (context, hovered) => Container(
         width: 60,
         height: 60,

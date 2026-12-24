@@ -83,9 +83,11 @@ class SongSelectionBar extends ConsumerWidget {
       final client = ref.read(mediaServerClientProvider);
       try {
         for (final playlist in playlists) {
+          final adding = await skipSongsThere(ref, playlist.id, songs);
+          if (adding.isEmpty) continue;
           await client.addPlaylistItems(
             playlistId: playlist.id,
-            itemIds: [for (final song in songs) song.id],
+            itemIds: [for (final song in adding) song.id],
           );
           ref.read(downloadSyncProvider).syncPlaylist(playlist.id);
         }

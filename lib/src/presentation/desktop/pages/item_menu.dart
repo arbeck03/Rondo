@@ -55,6 +55,13 @@ class _DeskHost extends ContextMenuHost {
   );
 
   @override
+  Future<List<LibraryItem>> songsToAdd(
+    WidgetRef ref,
+    String playlistId,
+    List<LibraryItem> songs,
+  ) => skipSongsThere(ref, playlistId, songs);
+
+  @override
   Future<void> editCover(BuildContext context, LibraryItem playlist) =>
       showCoverEditorDialog(context, playlist);
 
@@ -130,15 +137,18 @@ DeskIcons _iconOf(ContextMenuEntry entry, {required bool active}) =>
     };
 
 /// The text of a phone action, whose label may be a live widget.
-String? _labelOf(WidgetRef ref, LibraryItem item, ContextMenuAction action) {
+String? _labelOf(
+  S s,
+  WidgetRef ref,
+  LibraryItem item,
+  ContextMenuAction action,
+) {
   if (action.label case Text(:final data?)) return data;
   return switch (action.entry) {
     ContextMenuEntry.pin =>
-      ref.read(pinsProvider.notifier).isPinned(item.id)
-          ? 'Unpin from home'
-          : 'Pin to home',
+      ref.read(pinsProvider.notifier).isPinned(item.id) ? s.unpin : s.pin,
     ContextMenuEntry.download =>
-      _downloaded(ref, item) ? 'Remove download' : 'Download',
+      _downloaded(ref, item) ? s.removeFromComputer : s.saveOnComputer,
     _ => null,
   };
 }
@@ -165,7 +175,7 @@ List<DeskMenuEntry> deskItemMenuEntries(
   );
 
   DeskMenuItem? toItem(ContextMenuAction action) {
-    final label = _labelOf(ref, item, action);
+    final label = _labelOf(S.of(context), ref, item, action);
     if (label == null) return null;
     final active = switch (action.entry) {
       ContextMenuEntry.download => _downloaded(ref, item),

@@ -66,20 +66,22 @@ void main() {
       );
 
       expect(songFacts(s, song, now: now), [
-        ('Format', 'FLAC · 16-bit'),
+        ('Format', 'FLAC, 16 bit, 44.1 kHz'),
         ('Bitrate', '1011 kbps'),
-        ('Sample rate', '44.1 kHz'),
-        ('ReplayGain', '−6.2 dB track · −5.8 dB album'),
-        ('Plays', '22'),
-        ('Last played', 'Yesterday, 22:14'),
+        ('Loudness', '−6.2 dB track, −5.8 dB album'),
+        (
+          'On your server',
+          'Marlow Vance/Low Tide Signals/02 Harbour Lights.flac',
+        ),
         ('Added', '3 March 2024'),
-        ('Path', 'Marlow Vance/Low Tide Signals/02 Harbour Lights.flac'),
+        ('Played', '22 times'),
+        ('Last played', 'Yesterday, 22:14'),
       ]);
     });
 
     test('leave out what the server did not send', () {
       final facts = songFacts(s, _song('Bare'), now: now);
-      expect(facts, [('Plays', '0')]);
+      expect(facts, [('Played', 'Never')]);
     });
 
     test('name today and yesterday, and dates further back', () {
@@ -108,7 +110,7 @@ void main() {
         [
           for (final d in [-2, -1, 1, 2, 3, 4, 8]) deskLyricsFade(d),
         ],
-        [0.35, 0.5, 0.55, 0.4, 0.3, 0.22, 0.22],
+        [0.55, 0.7, 0.75, 0.65, 0.55, 0.47, 0.4],
       );
     });
   });
@@ -222,16 +224,15 @@ void main() {
         added: {'Fern Line'},
       );
 
-      expect(find.text('PLAYED'), findsOneWidget);
-      expect(find.text('NOW PLAYING'), findsOneWidget);
-      expect(find.text('NEXT FROM LOW TIDE SIGNALS'), findsOneWidget);
+      expect(find.text('Played'), findsOneWidget);
+      expect(find.text('Next from Low Tide Signals'), findsOneWidget);
       expect(find.text('Infinite playback'), findsOneWidget);
       expect(find.text('Save as playlist'), findsOneWidget);
       expect(find.bySemanticsLabel('Shuffle queue'), findsOneWidget);
 
       double top(String text) => tester.getTopLeft(find.text(text)).dy;
-      expect(top('Breakwater'), lessThan(top('NOW PLAYING')));
-      expect(top('NOW PLAYING'), lessThan(top('Harbour Lights')));
+      expect(top('Breakwater'), lessThan(top('Harbour Lights')));
+      expect(top('Harbour Lights'), lessThan(top('Undertow')));
       expect(top('Undertow'), lessThan(top('Infinite playback')));
       expect(top('Infinite playback'), lessThan(top('Fern Line')));
     });
@@ -244,7 +245,10 @@ void main() {
         findsOneWidget,
       );
       // Nothing comes next, so there is nothing to clear.
-      expect(find.text('Clear'), findsNothing);
+      expect(
+        find.bySemanticsLabel('Clear the songs after this one'),
+        findsNothing,
+      );
     });
   });
 }

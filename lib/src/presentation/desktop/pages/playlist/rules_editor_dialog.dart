@@ -903,7 +903,6 @@ class _GroupBox extends StatelessWidget {
               DeskIconButton(
                 icon: DeskIcons.close,
                 iconSize: 16,
-                size: 36,
                 label: s.removeGroup,
                 onPressed: onRemove,
               ),
@@ -984,7 +983,6 @@ class _RuleRow extends ConsumerWidget {
         DeskIconButton(
           icon: DeskIcons.close,
           iconSize: 16,
-          size: 36,
           label: s.removeRule,
           onPressed: onRemove,
         ),

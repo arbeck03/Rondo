@@ -15,6 +15,7 @@ import 'package:jplayer/src/presentation/desktop/design/dialog.dart';
 import 'package:jplayer/src/presentation/desktop/design/fields.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/system/desktop_settings.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
@@ -34,7 +35,28 @@ playlistSongIdsProvider = FutureProvider.autoDispose
 bool playlistTakesSongs(LibraryItem playlist) =>
     !playlist.readOnly && !EphemeralPlaylistId.isSmart(playlist.id);
 
-/// `D-AddToPlaylist`: pick one or more playlists, or create one on the spot.
+/// The [songs] to put in [playlistId]: all, or without the ones it has when
+/// the dialog's switch says so. A playlist that can't be read takes all.
+Future<List<LibraryItem>> skipSongsThere(
+  WidgetRef ref,
+  String playlistId,
+  List<LibraryItem> songs,
+) async {
+  if (!ref.read(desktopSettingsProvider).skipDuplicates) return songs;
+  try {
+    final there = {
+      ...await ref.read(playlistSongIdsProvider(playlistId).future),
+    };
+    return [
+      for (final song in songs)
+        if (!there.contains(song.id)) song,
+    ];
+  } on Object {
+    return songs;
+  }
+}
+
+/// Pick one or more playlists, or create one on the spot.
 /// Returns the chosen playlists, or null when cancelled. [songIds] is the
 /// song being added, when it is one, so rows can say they already have it.
 Future<List<LibraryItem>?> showAddToPlaylistDialog(
@@ -71,6 +93,9 @@ class _AddToPlaylistDialogState extends ConsumerState<AddToPlaylistDialog> {
   /// A playlist made here, ticked once the list shows it.
   String? _created;
   var _creating = false;
+
+  /// Whether the new playlist's name field is open.
+  var _naming = false;
   String? _error;
 
   @override
@@ -111,6 +136,7 @@ class _AddToPlaylistDialogState extends ConsumerState<AddToPlaylistDialog> {
       setState(() {
         _creating = false;
         _created = id;
+        _naming = false;
         _name.clear();
       });
     } on Object {
@@ -167,9 +193,9 @@ class _AddToPlaylistDialogState extends ConsumerState<AddToPlaylistDialog> {
           explicitChildNodes: true,
           child: Container(
             width: 520,
-            height: 640,
+            constraints: const BoxConstraints(maxHeight: 620),
             margin: const EdgeInsets.all(24),
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+            padding: const EdgeInsets.fromLTRB(28, 26, 28, 28),
             decoration: BoxDecoration(
               color: palette.surface,
               borderRadius: BorderRadius.circular(DeskRadius.dialog),
@@ -179,6 +205,7 @@ class _AddToPlaylistDialogState extends ConsumerState<AddToPlaylistDialog> {
             child: Material(
               type: MaterialType.transparency,
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
@@ -189,8 +216,8 @@ class _AddToPlaylistDialogState extends ConsumerState<AddToPlaylistDialog> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: DeskText.dialogTitle.copyWith(
-                            fontSize: 22,
-                            letterSpacing: -0.22,
+                            fontSize: 24,
+                            letterSpacing: -0.72,
                             color: palette.text,
                           ),
                         ),
@@ -199,38 +226,64 @@ class _AddToPlaylistDialogState extends ConsumerState<AddToPlaylistDialog> {
                       DeskIconButton(
                         icon: DeskIcons.close,
                         label: s.close,
-                        size: 34,
-                        iconSize: 16,
-                        background: palette.raised,
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     ],
                   ),
                   const SizedBox(height: 18),
-                  _FindField(controller: _find, hint: s.findPlaylist),
-                  const SizedBox(height: 12),
-                  _NewPlaylistBox(
-                    controller: _name,
-                    busy: _creating,
-                    onCreate: () => unawaited(_create()),
+                  Row(
+                    spacing: 10,
+                    children: [
+                      Expanded(
+                        child: DeskFilterField(
+                          hint: s.findPlaylist,
+                          controller: _find,
+                          autofocus: true,
+                          width: double.infinity,
+                          height: 44,
+                          onChanged: (_) {},
+                        ),
+                      ),
+                      PillButton(
+                        label: s.newButton,
+                        icon: DeskIcons.plus,
+                        height: 44,
+                        onPressed: () => setState(() => _naming = !_naming),
+                      ),
+                    ],
                   ),
+                  if (_naming) ...[
+                    const SizedBox(height: 12),
+                    _NewPlaylistBox(
+                      controller: _name,
+                      busy: _creating,
+                      onCreate: () => unawaited(_create()),
+                    ),
+                  ],
                   if (_error case final error?) ...[
                     const SizedBox(height: 8),
                     DeskErrorLine(error),
                   ],
-                  Expanded(
+                  const SizedBox(height: 14),
+                  Flexible(
                     child: loading
-                        ? const SizedBox.shrink()
-                        : shown.isEmpty && query.isNotEmpty
-                        ? Center(
-                            child: Text(
-                              s.noPlaylistMatches(_find.text.trim()),
-                              style: DeskText.menu.copyWith(
-                                color: palette.muted,
+                        ? const SizedBox(height: 128)
+                        : shown.isEmpty
+                        ? SizedBox(
+                            height: 128,
+                            child: Center(
+                              child: Text(
+                                query.isEmpty
+                                    ? s.noPlaylistsYet
+                                    : s.noPlaylistMatches(_find.text.trim()),
+                                style: DeskText.menu.copyWith(
+                                  color: palette.muted,
+                                ),
                               ),
                             ),
                           )
                         : ListView.builder(
+                            shrinkWrap: true,
                             itemCount: shown.length,
                             itemBuilder: (context, index) {
                               final playlist = shown[index];
@@ -245,19 +298,34 @@ class _AddToPlaylistDialogState extends ConsumerState<AddToPlaylistDialog> {
                             },
                           ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 18),
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    spacing: 10,
+                    spacing: 12,
                     children: [
-                      PillButton(
-                        label: s.cancel,
-                        height: 40,
-                        onPressed: () => Navigator.of(context).pop(),
+                      DeskSwitch(
+                        value: ref.watch(
+                          desktopSettingsProvider.select(
+                            (d) => d.skipDuplicates,
+                          ),
+                        ),
+                        label: s.skipSongsThere,
+                        onChanged: (value) => ref
+                            .read(desktopSettingsProvider.notifier)
+                            .setSkipDuplicates(value: value),
+                      ),
+                      Expanded(
+                        child: ExcludeSemantics(
+                          child: Text(
+                            s.skipSongsThere,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: DeskText.menu.copyWith(color: palette.text),
+                          ),
+                        ),
                       ),
                       PillButton(
                         label: s.addToPlaylists(_chosen.length),
-                        height: 40,
+                        height: 44,
                         style: PillStyle.primary,
                         onPressed: _chosen.isEmpty
                             ? null
@@ -277,55 +345,6 @@ class _AddToPlaylistDialogState extends ConsumerState<AddToPlaylistDialog> {
   }
 }
 
-class _FindField extends StatelessWidget {
-  const _FindField({required this.controller, required this.hint});
-
-  final TextEditingController controller;
-  final String hint;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.from(context);
-    final style = DeskText.body.copyWith(color: palette.text);
-    return Container(
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: palette.raised,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        spacing: 8,
-        children: [
-          DeskIcon(DeskIcons.search, size: 16, color: palette.muted),
-          Expanded(
-            child: Semantics(
-              label: hint,
-              textField: true,
-              child: TextField(
-                controller: controller,
-                autofocus: true,
-                style: style,
-                cursorColor: palette.accent,
-                decoration: InputDecoration(
-                  isCollapsed: true,
-                  contentPadding: EdgeInsets.zero,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  filled: false,
-                  hintText: hint,
-                  hintStyle: style.copyWith(color: palette.muted),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _NewPlaylistBox extends StatelessWidget {
   const _NewPlaylistBox({
     required this.controller,
@@ -340,69 +359,24 @@ class _NewPlaylistBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final palette = AppPalette.from(context);
-    final style = DeskText.body.copyWith(color: palette.text);
     final ready = !busy && controller.text.trim().isNotEmpty;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(DeskRadius.menu),
-        border: Border.all(color: palette.raised),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 10,
-        children: [
-          Row(
-            spacing: 10,
-            children: [
-              DeskIcon(DeskIcons.plus, size: 16, color: palette.accent),
-              Text(s.newPlaylist, style: DeskText.bodyStrong),
-            ],
+    return Row(
+      spacing: 10,
+      children: [
+        Expanded(
+          child: DeskTextField(
+            label: s.playlistName,
+            controller: controller,
+            autofocus: true,
+            onSubmitted: (_) => onCreate(),
           ),
-          Row(
-            spacing: 8,
-            children: [
-              Expanded(
-                child: Container(
-                  height: 38,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  alignment: Alignment.centerLeft,
-                  decoration: BoxDecoration(
-                    color: palette.raised,
-                    borderRadius: BorderRadius.circular(DeskRadius.button),
-                  ),
-                  child: Semantics(
-                    label: s.playlistName,
-                    textField: true,
-                    child: TextField(
-                      controller: controller,
-                      onSubmitted: (_) => onCreate(),
-                      style: style,
-                      cursorColor: palette.accent,
-                      decoration: InputDecoration(
-                        isCollapsed: true,
-                        contentPadding: EdgeInsets.zero,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        filled: false,
-                        hintText: s.playlistName,
-                        hintStyle: style.copyWith(color: palette.muted),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              PillButton(
-                label: s.create,
-                height: 38,
-                onPressed: ready ? onCreate : null,
-              ),
-            ],
-          ),
-        ],
-      ),
+        ),
+        PillButton(
+          label: s.create,
+          height: 44,
+          onPressed: ready ? onCreate : null,
+        ),
+      ],
     );
   }
 }
@@ -432,8 +406,11 @@ class _PlaylistRow extends ConsumerWidget {
       subtitle = s.smartPlaylistsFillThemselves;
     } else if (ref.watch(playlistSongIdsProvider(playlist.id)).valueOrNull
         case final ids?) {
-      subtitle = songIds.length == 1 && ids.contains(songIds.single)
+      final there = songIds.where(ids.toSet().contains).length;
+      subtitle = there > 0 && songIds.length == 1
           ? s.alreadyHasSong
+          : there > 0
+          ? s.songsHasSome(s.songCount(ids.length), there)
           : s.songCount(ids.length);
     }
     return Opacity(
@@ -442,24 +419,23 @@ class _PlaylistRow extends ConsumerWidget {
         onPressed: onToggle,
         label: playlist.name,
         checked: chosen,
-        radius: 12,
         builder: (context, hovered) => Container(
-          height: 56,
+          height: 64,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
             color: hovered && !smart ? palette.raised : null,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(DeskRadius.button),
           ),
           child: Row(
-            spacing: 12,
+            spacing: 14,
             children: [
               DeskCover(
-                size: 40,
-                radius: 8,
+                size: 48,
+                radius: 9,
                 fallback: smart ? DeskIcons.filter : DeskIcons.lines,
                 image: ref
                     .watch(imageServiceProvider)
-                    .itemImageOrNull(playlist, size: 80),
+                    .itemImageOrNull(playlist, size: 144),
               ),
               Expanded(
                 child: Column(
@@ -470,7 +446,7 @@ class _PlaylistRow extends ConsumerWidget {
                       playlist.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: DeskText.bodyStrong.copyWith(color: palette.text),
+                      style: DeskText.body.copyWith(color: palette.text),
                     ),
                     if (subtitle != null)
                       Text(
