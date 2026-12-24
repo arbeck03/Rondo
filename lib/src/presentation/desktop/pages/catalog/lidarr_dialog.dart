@@ -1,5 +1,10 @@
 import 'dart:async';
 
+import 'package:jplayer/src/presentation/desktop/pages/catalog/on_the_way.dart';
+import 'package:go_router/go_router.dart';
+import 'package:jplayer/src/presentation/desktop/design/menu.dart';
+import 'package:jplayer/src/presentation/desktop/design/content.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
@@ -14,7 +19,8 @@ import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:optional_features/lidarr.dart';
 
-/// The Add to Lidarr dialog: the phone's sheet, in the desktop's card.
+/// Asks Lidarr for an album or artist: which version, in what quality, and
+/// whether to follow the artist from now on.
 Future<void> showDeskLidarrDialog(
   BuildContext context,
   LidarrTarget target,
@@ -110,6 +116,7 @@ class _LidarrAddDialogState extends ConsumerState<_LidarrAddDialog> {
       final name = plan.albums.isNotEmpty
           ? plan.albums[_selected].title
           : plan.artists[_selected].name;
+      final router = GoRouter.maybeOf(context);
       Navigator.of(context).pop();
       showDeskToast(
         context,
@@ -117,6 +124,8 @@ class _LidarrAddDialogState extends ConsumerState<_LidarrAddDialog> {
           LidarrAddOutcome.added => s.lidarrAdded(name),
           LidarrAddOutcome.alreadyAdded => s.lidarrAlreadyAdded(name),
         },
+        actionLabel: router == null ? null : s.onTheWay,
+        onAction: () => router?.go(onTheWayPath),
       );
     } on Object catch (error) {
       if (!mounted) return;
@@ -176,22 +185,29 @@ class _LidarrAddDialogState extends ConsumerState<_LidarrAddDialog> {
         : null;
 
     final close = PillButton(
-      label: s.close,
+      label: plan == null || plan.candidateCount == 0 || inLidarr
+          ? s.close
+          : s.cancel,
+      height: 44,
       onPressed: _submitting ? null : () => Navigator.of(context).pop(),
     );
 
     return DeskDialog(
-      title: widget.target.title,
-      icon: DeskIcons.plus,
-      width: 460,
+      title: _confirmingMonitor
+          ? s.lidarrMonitorArtist
+          : s.getItem(widget.target.title),
+      onClose: _submitting ? null : () => Navigator.of(context).pop(),
+      width: 500,
       actions: _confirmingMonitor
           ? [
               PillButton(
                 label: s.goBack,
+                height: 44,
                 onPressed: () => setState(() => _confirmingMonitor = false),
               ),
               PillButton(
                 label: s.confirm,
+                height: 44,
                 style: PillStyle.primary,
                 onPressed: _confirmMonitor,
               ),
@@ -205,6 +221,7 @@ class _LidarrAddDialogState extends ConsumerState<_LidarrAddDialog> {
               close,
               PillButton(
                 label: s.lidarrMonitor,
+                height: 44,
                 style: PillStyle.primary,
                 onPressed: _submitting
                     ? null
@@ -216,7 +233,8 @@ class _LidarrAddDialogState extends ConsumerState<_LidarrAddDialog> {
           : [
               close,
               PillButton(
-                label: s.add,
+                label: s.sendToLidarr,
+                height: 44,
                 style: PillStyle.primary,
                 onPressed: _submitting || placement.valueOrNull == null
                     ? null
@@ -238,15 +256,16 @@ class _LidarrAddDialogState extends ConsumerState<_LidarrAddDialog> {
   ) {
     final muted = DeskText.menu.copyWith(
       color: palette.muted,
-      fontWeight: FontWeight.w500,
-      height: 1.5,
+      fontWeight: FontWeight.w400,
+      fontSize: 15,
+      height: 1.45,
     );
     if (!connected) return Text(s.lidarrConnectFirst, style: muted);
     if (_confirmingMonitor) {
       final artist = plan?.albums[_selected].artist?.name;
       return Text(
         '${s.lidarrMonitorArtistHint}. '
-        '${s.lidarrAllAlbums}${artist == null ? '' : ' · $artist'}',
+        '${s.lidarrAllAlbums}${artist == null ? '' : ', $artist'}',
         style: muted,
       );
     }
@@ -291,55 +310,67 @@ class _LidarrAddDialogState extends ConsumerState<_LidarrAddDialog> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (plan.candidateCount > 1) ...[
-          Text(s.lidarrPick, style: muted),
-          const SizedBox(height: 8),
-          for (final (index, row) in _candidates(plan, s).indexed)
-            _CandidateRow(
-              title: row.title,
-              subtitle: row.subtitle,
-              selected: index == _selected,
-              onPressed: _submitting
-                  ? null
-                  : () => setState(() => _selected = index),
-            ),
-        ] else
-          Text(
-            '${s.lidarrWillAdd} ${_candidates(plan, s).single.title}',
-            style: muted,
-          ),
-        if (_artistIsNew(plan)) ...[
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      s.lidarrMonitorArtist,
-                      style: DeskText.body.copyWith(color: palette.text),
-                    ),
-                    Text(
-                      s.lidarrMonitorArtistHint,
-                      style: DeskText.caption.copyWith(color: palette.muted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              DeskSwitch(
-                value: _monitorArtist,
-                label: s.lidarrMonitorArtist,
-                onChanged: _submitting
-                    ? null
-                    : (value) => setState(() => _monitorArtist = value),
-              ),
-            ],
-          ),
-        ],
+        Text(
+          plan.candidateCount > 1
+              ? s.lidarrFoundVersions(plan.candidateCount)
+              : s.lidarrFoundOne,
+          style: muted,
+        ),
         const SizedBox(height: 14),
-        Text(_placementSummary(s, placement, plan), style: muted),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 240),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (index, row) in _candidates(plan, s).indexed)
+                  _CandidateRow(
+                    title: row.title,
+                    subtitle: row.subtitle,
+                    cover: index == 0 || plan.exact ? _cover : null,
+                    circle: plan.albums.isEmpty,
+                    selected: index == _selected,
+                    onPressed: _submitting
+                        ? null
+                        : () => setState(() => _selected = index),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        Container(
+          height: 1,
+          margin: const EdgeInsets.symmetric(vertical: 12),
+          color: palette.divider,
+        ),
+        if (_artistIsNew(plan))
+          _Line(
+            title: s.getNewAlbumsToo,
+            detail: s.lidarrWatches(
+              plan.albums[_selected].artist?.name ?? s.artist,
+            ),
+            trailing: DeskSwitch(
+              value: _monitorArtist,
+              label: s.getNewAlbumsToo,
+              onChanged: _submitting
+                  ? null
+                  : (value) => setState(() => _monitorArtist = value),
+            ),
+          ),
+        _Line(
+          title: s.quality,
+          detail: _placementSummary(s, placement, plan),
+          trailing: placement.valueOrNull?.qualityProfile == null
+              ? const SizedBox.shrink()
+              : Builder(
+                  builder: (anchor) => DeskSelect(
+                    label: placement.valueOrNull!.qualityProfile!.name,
+                    onPressed: _submitting
+                        ? null
+                        : () => unawaited(_pickQuality(anchor, placement)),
+                  ),
+                ),
+        ),
         if (_error case final error?) ...[
           const SizedBox(height: 10),
           Text(
@@ -347,6 +378,38 @@ class _LidarrAddDialogState extends ConsumerState<_LidarrAddDialog> {
             style: DeskText.caption.copyWith(color: palette.error),
           ),
         ],
+      ],
+    );
+  }
+
+  /// The catalogue's cover of what is asked for.
+  String? get _cover => switch (widget.target) {
+    LidarrAlbumTarget(:final album) => album.coverUrl,
+    LidarrArtistTarget(:final artist) => artist.pictureUrl,
+  };
+
+  /// The choice is Lidarr's quality in Settings, so it holds next time too.
+  Future<void> _pickQuality(
+    BuildContext anchor,
+    AsyncValue<LidarrPlacement?> placement,
+  ) async {
+    final options = ref.read(lidarrOptionsProvider).valueOrNull;
+    if (options == null) return;
+    await showDeskMenu(
+      anchor,
+      position: menuAnchorBelow(anchor),
+      entries: [
+        for (final profile in options.qualityProfiles)
+          DeskMenuItem(
+            label: profile.name,
+            checked: profile.id == placement.valueOrNull?.qualityProfile?.id,
+            onSelected: () {
+              ref
+                  .read(appSettingsProvider.notifier)
+                  .setValue(AppSetting.lidarrQualityProfile, '${profile.id}');
+              ref.invalidate(lidarrPlacementProvider);
+            },
+          ),
       ],
     );
   }
@@ -385,8 +448,9 @@ class _LidarrAddDialogState extends ConsumerState<_LidarrAddDialog> {
           ?album.artist?.name,
           ?album.albumType,
           if (album.releaseDate case final date?) '${date.year}',
+          if (album.trackCount > 0) s.songCount(album.trackCount),
           if (album.isAdded) s.lidarrAlreadyAdded(album.title),
-        ].join(' · '),
+        ].join(', '),
       ),
     for (final artist in plan.artists)
       (
@@ -394,7 +458,7 @@ class _LidarrAddDialogState extends ConsumerState<_LidarrAddDialog> {
         subtitle: [
           ?artist.disambiguation,
           if (artist.isAdded) s.lidarrAlreadyAdded(artist.name),
-        ].join(' · '),
+        ].join(', '),
       ),
   ];
 
@@ -408,17 +472,53 @@ class _LidarrAddDialogState extends ConsumerState<_LidarrAddDialog> {
       AsyncError() => s.lidarrCouldNotReadFolders,
       AsyncData() when value == null => s.lidarrChooseRootFolder,
       AsyncData() => [
-        s.lidarrRootFolder(value!.rootFolder.label),
-        s.lidarrQuality(value.qualityProfile?.name ?? '?'),
-        switch (widget.target) {
-          LidarrArtistTarget() => s.lidarrAllAlbums,
-          LidarrAlbumTarget() when _artistIsNew(plan) && _monitorArtist =>
-            s.lidarrAllAlbums,
-          LidarrAlbumTarget() => s.lidarrOnlyThisAlbum,
-        },
-      ].join(' · '),
+        s.lidarrGoesTo(value!.rootFolder.path),
+        if (widget.target is LidarrArtistTarget) s.lidarrAllAlbums,
+      ].join(', '),
       _ => s.lidarrReadingSettings,
     };
+  }
+}
+
+/// A setting of the dialog: what it does, and its control.
+class _Line extends StatelessWidget {
+  const _Line({
+    required this.title,
+    required this.detail,
+    required this.trailing,
+  });
+
+  final String title;
+  final String detail;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 60),
+      child: Row(
+        spacing: 14,
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: DeskText.body.copyWith(color: palette.text)),
+                Text(
+                  detail,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: DeskText.caption.copyWith(color: palette.muted),
+                ),
+              ],
+            ),
+          ),
+          trailing,
+        ],
+      ),
+    );
   }
 }
 
@@ -426,81 +526,79 @@ class _CandidateRow extends StatelessWidget {
   const _CandidateRow({
     required this.title,
     required this.subtitle,
+    required this.cover,
+    required this.circle,
     required this.selected,
     required this.onPressed,
   });
 
   final String title;
   final String subtitle;
+  final String? cover;
+  final bool circle;
   final bool selected;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
-      child: DeskPressable(
-        onPressed: onPressed,
-        selected: selected,
-        builder: (context, hovered) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected
-                ? palette.selection
-                : hovered
-                ? hoverFill(palette)
-                : null,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Row(
-            spacing: 10,
-            children: [
-              Container(
-                width: 16,
-                height: 16,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: selected ? palette.accent : palette.dim,
-                    width: 1.5,
+    return DeskPressable(
+      onPressed: onPressed,
+      selected: selected,
+      radius: DeskRadius.item,
+      label: subtitle.isEmpty ? title : '$title, $subtitle',
+      builder: (context, hovered) => Container(
+        constraints: const BoxConstraints(minHeight: 72),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: selected
+              ? palette.raised
+              : hovered
+              ? hoverFill(palette)
+              : null,
+          borderRadius: BorderRadius.circular(DeskRadius.item),
+        ),
+        child: Row(
+          spacing: 14,
+          children: [
+            DeskCover(
+              size: 56,
+              circle: circle,
+              image: cover == null ? null : CachedNetworkImageProvider(cover!),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 1,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: DeskText.body.copyWith(color: palette.text),
                   ),
-                ),
-                child: selected
-                    ? Center(
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: palette.accent,
-                          ),
-                        ),
-                      )
-                    : null,
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+                  if (subtitle.isNotEmpty)
                     Text(
-                      title,
+                      subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: DeskText.body.copyWith(color: palette.text),
+                      style: DeskText.caption.copyWith(color: palette.muted),
                     ),
-                    if (subtitle.isNotEmpty)
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: DeskText.caption.copyWith(color: palette.muted),
-                      ),
-                  ],
+                ],
+              ),
+            ),
+            Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected ? palette.accent : palette.dim,
+                  width: selected ? 7 : 2,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

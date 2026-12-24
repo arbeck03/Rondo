@@ -134,7 +134,7 @@ abstract final class DeskMetrics {
 
   static const searchWidth = 420.0;
   static const searchWidthNarrow = 360.0;
-  static const searchDropdownWidth = 520.0;
+  static const searchDropdownWidth = 620.0;
 
   /// From the content's left edge to the search field: Back and Forward.
   static const searchInset = 90.0;

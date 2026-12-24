@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:jplayer/src/presentation/desktop/pages/search/quick_search.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,6 +66,9 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
   var _searchOpen = false;
   var _highlight = -1;
 
+  /// The words the search panel shows finds for.
+  var _typed = '';
+
   /// True while a menu opened from the search panel is up.
   var _searchMenu = false;
 
@@ -75,6 +79,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
   void initState() {
     super.initState();
     _history = NavigationHistory(widget.router);
+    _search.addListener(_onSearchText);
     _searchFocus
       ..onKeyEvent = _onSearchKey
       ..addListener(_onSearchFocus);
@@ -86,6 +91,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
     if (open == _searchOpen || !open && _searchMenu) return;
     setState(() {
       _searchOpen = open;
+      _typed = _search.text;
       _highlight = -1;
     });
   }
@@ -100,10 +106,25 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
     super.dispose();
   }
 
-  /// The rows the arrows walk: recent searches, then opened items.
+  /// The words changed: the panel shows what they find.
+  void _onSearchText() {
+    if (!mounted || !_searchOpen || _search.text == _typed) return;
+    setState(() {
+      _typed = _search.text;
+      _highlight = -1;
+    });
+  }
+
+  /// What the arrows walk in the search panel.
   List<Object> _quickEntries() {
-    final history = ref.read(searchHistoryProvider);
-    return [...history.queries, ...history.opened];
+    final query = _search.text;
+    return DeskSearchDropdown.entriesOf(
+      query.trim().isEmpty
+          ? const []
+          : ref.read(quickResultsProvider(query)).valueOrNull ?? const [],
+      ref.read(searchHistoryProvider),
+      query,
+    );
   }
 
   KeyEventResult _onSearchKey(FocusNode node, KeyEvent event) {
@@ -183,6 +204,9 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
   }
 
   void _openFromSearch(LibraryItem item) {
+    if (_typed.trim().isNotEmpty) {
+      ref.read(searchPicksProvider.notifier).add(_typed.trim(), item);
+    }
     ref.read(searchHistoryProvider.notifier).addOpened(item);
     _closeSearch();
     openItem(context, item);
@@ -402,6 +426,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                               scale: 0.97,
                               duration: DeskMotion.quick,
                               child: DeskSearchDropdown(
+                                query: _typed,
                                 highlighted: _highlight,
                                 onRunQuery: _runQuery,
                                 onFillQuery: _fillQuery,

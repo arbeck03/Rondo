@@ -1,3 +1,4 @@
+import 'package:jplayer/src/presentation/desktop/pages/detail/detail_hero.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,7 +15,6 @@ import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_widgets.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
-import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// `D-Catalogue`: an artist the library doesn't have, their releases and the
@@ -79,18 +79,18 @@ class _DeskCatalogueArtistPageState
         releases.firstOrNull;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.only(bottom: DeskMetrics.contentBottom),
+      padding: const EdgeInsets.fromLTRB(
+        DeskMetrics.contentSide,
+        DeskMetrics.contentTop,
+        DeskMetrics.contentSide + DeskMetrics.contentEndExtra,
+        DeskMetrics.contentBottom,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _Hero(artist: artist),
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              DeskMetrics.contentSide,
-              24,
-              DeskMetrics.contentSide,
-              0,
-            ),
+            padding: const EdgeInsets.only(top: 26),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -98,21 +98,17 @@ class _DeskCatalogueArtistPageState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (types.isNotEmpty)
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
+                      if (chosen != null)
+                        DeskChips<CatalogReleaseType>(
+                          value: chosen,
+                          onChanged: (type) => setState(() {
+                            _type = type;
+                            _albumKey = null;
+                          }),
+                          options: {
                             for (final type in types)
-                              _ReleaseTab(
-                                label: _releaseLabel(s, type),
-                                selected: type == chosen,
-                                onPressed: () => setState(() {
-                                  _type = type;
-                                  _albumKey = null;
-                                }),
-                              ),
-                          ],
+                              type: _releaseLabel(s, type),
+                          },
                         ),
                       const SizedBox(height: 20),
                       if (selected == null && albums.isEmpty)
@@ -124,7 +120,7 @@ class _DeskCatalogueArtistPageState
                           ),
                         ),
                       Wrap(
-                        spacing: 24,
+                        spacing: 20,
                         runSpacing: 24,
                         children: [
                           for (final album in releases)
@@ -142,7 +138,7 @@ class _DeskCatalogueArtistPageState
                 if (selected != null) ...[
                   const SizedBox(width: 24),
                   SizedBox(
-                    width: 424,
+                    width: 380,
                     child: _AlbumPanel(
                       album: selected,
                       key: ValueKey(selected.key),
@@ -175,169 +171,47 @@ class _Hero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
-    final palette = AppPalette.from(context);
     final source = catalogueSourceName(ref, artist.source);
     final url = artist.url;
-    final addVisible = ref.watch(lidarrAddVisibleProvider);
-    return SizedBox(
-      height: 276,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color.alphaBlend(
-                    palette.accent.withValues(alpha: 0.28),
-                    palette.background,
-                  ),
-                  palette.background,
-                ],
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: CustomPaint(
-                painter: _RingsPainter(palette.accent.withValues(alpha: 0.45)),
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                DeskMetrics.contentSide,
-                34,
-                DeskMetrics.contentSide,
-                28,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  DeskBadge(s.notInYourLibrary.toUpperCase(), onArt: true),
-                  const SizedBox(height: 10),
-                  Text(
-                    artist.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 56,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -1.4,
-                      height: 1.1,
-                    ).copyWith(color: palette.text),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    artist.fans > 0
-                        ? s.catalogueFans(formatFans(artist.fans), source)
-                        : source,
-                    style: DeskText.menu.copyWith(
-                      color: palette.text.withValues(alpha: 0.7),
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    spacing: 10,
-                    children: [
-                      if (addVisible)
-                        PillButton(
-                          label: s.addToLidarr,
-                          icon: DeskIcons.plus,
-                          height: 40,
-                          style: PillStyle.primary,
-                          onPressed: () => showCatalogueLidarr(
-                            context,
-                            LidarrArtistTarget(artist),
-                          ),
-                        ),
-                      if (url != null)
-                        PillButton(
-                          label: s.openOn(source),
-                          icon: DeskIcons.external,
-                          height: 40,
-                          onPressed: () => launchUrl(
-                            url,
-                            mode: LaunchMode.externalApplication,
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+    final picture = artist.pictureUrl;
+    return DetailHero(
+      title: artist.name,
+      cover: DeskCover(
+        size: 208,
+        circle: true,
+        image: picture == null ? null : CachedNetworkImageProvider(picture),
       ),
-    );
-  }
-}
-
-class _RingsPainter extends CustomPainter {
-  const _RingsPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width * 0.84, size.height * 0.5);
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-    for (var i = 1; i <= 4; i++) {
-      canvas.drawCircle(center, i * size.height / 7, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_RingsPainter oldDelegate) => oldDelegate.color != color;
-}
-
-class _ReleaseTab extends StatelessWidget {
-  const _ReleaseTab({
-    required this.label,
-    required this.selected,
-    required this.onPressed,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.from(context);
-    return DeskPressable(
-      onPressed: onPressed,
-      selected: selected,
-      radius: 18,
-      builder: (context, hovered) => Container(
-        height: 36,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        decoration: BoxDecoration(
-          color: selected
-              ? palette.accent
-              : hovered
-              ? hoverFill(palette)
-              : palette.raised,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Center(
-          widthFactor: 1,
-          child: Text(
-            label,
-            style: DeskText.chip.copyWith(
-              color: selected ? palette.onAccent : palette.text,
-            ),
-          ),
+      above: Text(
+        artist.fans > 0
+            ? s.catalogueFans(formatFans(artist.fans), source)
+            : source,
+        style: DeskText.body.copyWith(
+          fontWeight: FontWeight.w400,
+          color: AppPalette.from(context).muted,
         ),
       ),
+      meta: '${s.notInYourLibrary}.',
+      actions: [
+        if (ref.watch(lidarrAddVisibleProvider))
+          PillButton(
+            label: s.addToLidarr,
+            icon: DeskIcons.plus,
+            height: 44,
+            style: PillStyle.primary,
+            onPressed: () =>
+                showCatalogueLidarr(context, LidarrArtistTarget(artist)),
+          ),
+        if (url != null)
+          DeskIconButton(
+            icon: DeskIcons.external,
+            label: s.openOn(source),
+            size: 44,
+            iconSize: 20,
+            background: AppPalette.from(context).raised,
+            onPressed: () =>
+                launchUrl(url, mode: LaunchMode.externalApplication),
+          ),
+      ],
     );
   }
 }
@@ -374,26 +248,17 @@ class _ReleaseCard extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(DeskRadius.cover + 2),
                 border: Border.all(
-                  color: selected ? palette.accent : Colors.transparent,
+                  color: selected ? palette.text : Colors.transparent,
                   width: 1.5,
                 ),
               ),
               child: Opacity(
                 opacity: hovered ? 0.85 : 1,
-                child: Stack(
-                  children: [
-                    DeskCover(
-                      size: 168,
-                      image: cover == null
-                          ? null
-                          : CachedNetworkImageProvider(cover),
-                    ),
-                    const Positioned(
-                      left: 8,
-                      bottom: 8,
-                      child: CatalogNotInLibraryBadge(onCover: true),
-                    ),
-                  ],
+                child: DeskCover(
+                  size: 168,
+                  image: cover == null
+                      ? null
+                      : CachedNetworkImageProvider(cover),
                 ),
               ),
             ),
@@ -435,13 +300,12 @@ class _AlbumPanel extends ConsumerWidget {
     final subtitle = [
       ?album.artistName,
       if (year != null) '$year',
-    ].join(' · ');
+    ].join(', ');
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: palette.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: palette.raised),
+        borderRadius: BorderRadius.circular(DeskRadius.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -476,10 +340,6 @@ class _AlbumPanel extends ConsumerWidget {
                         style: DeskText.caption.copyWith(color: palette.muted),
                       ),
                     ],
-                    if (octo) ...[
-                      const SizedBox(height: 6),
-                      const NotInLibraryBadge(),
-                    ],
                     if (addVisible || octo) ...[
                       const SizedBox(height: 12),
                       Row(
@@ -487,16 +347,16 @@ class _AlbumPanel extends ConsumerWidget {
                         children: [
                           if (addVisible)
                             PillButton(
-                              label: s.addToLidarr,
+                              label: s.getThisAlbum,
                               icon: DeskIcons.plus,
-                              height: 32,
+                              height: 36,
                               onPressed: () => showCatalogueLidarr(
                                 context,
                                 LidarrAlbumTarget(album),
                               ),
                             ),
                           if (octo)
-                            ExternalAlbumMenuButton(album: album, size: 32),
+                            ExternalAlbumMenuButton(album: album, size: 36),
                         ],
                       ),
                     ],

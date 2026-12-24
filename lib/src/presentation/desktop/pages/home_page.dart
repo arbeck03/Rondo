@@ -172,6 +172,7 @@ class _DeskHomePageState extends ConsumerState<DeskHomePage> {
               onOpen: _open,
               onPlay: _play,
               onMenu: _itemMenu,
+              onSeeAll: () => context.go(DeskSection.downloads.path),
               onRetry: () => ref
                 ..invalidate(downloadedPlaylistsProvider)
                 ..invalidate(downloadedAlbumsProvider),
@@ -185,32 +186,19 @@ class _DeskHomePageState extends ConsumerState<DeskHomePage> {
             DeskMetrics.contentBottom,
           ),
           children: [
-            if (manualOffline) ...[
-              const DeskOfflineBanner(),
-              const SizedBox(height: 24),
-            ],
             if (offline) ...[
-              DeskPageHeader(title: s.tabHome, subtitle: s.showingDownloads),
-              if (!manualOffline) ...[
-                const SizedBox(height: 20),
-                DeskNotice(
-                  icon: DeskIcons.offline,
-                  message: s.homeOffline,
-                  actionLabel: s.onThisComputer,
-                  onAction: () => context.go(DeskSection.downloads.path),
-                ),
-              ],
+              const DeskOfflineBanner(),
               saved(
-                s.downloadedPlaylists,
-                ref
-                    .watch(downloadedPlaylistsProvider)
-                    .whenData((list) => [for (final p in list) p.item]),
-              ),
-              saved(
-                s.downloadedAlbums,
+                s.albumsOnComputer,
                 ref
                     .watch(downloadedAlbumsProvider)
                     .whenData((list) => [for (final a in list) a.item]),
+              ),
+              saved(
+                s.playlistsOnComputer,
+                ref
+                    .watch(downloadedPlaylistsProvider)
+                    .whenData((list) => [for (final p in list) p.item]),
               ),
             ] else ...[
               const DeskUpdateBanner(),

@@ -777,3 +777,32 @@ class DeskSettingsRow extends StatelessWidget {
     );
   }
 }
+
+/// How far something is: a thin white line on a dark one.
+class DeskProgressBar extends StatelessWidget {
+  const DeskProgressBar({required this.value, super.key});
+
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(3),
+      child: SizedBox(
+        height: 5,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ColoredBox(color: palette.dim),
+            FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: value.clamp(0.0, 1.0),
+              child: ColoredBox(color: palette.text),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/data/providers/pending_changes_provider.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
-/// `D-Offline`: the banner while offline mode is on, with Go online.
+/// Home without the server: why, how many changes wait for it, and the way
+/// back when the user chose to be offline.
 class DeskOfflineBanner extends ConsumerWidget {
   const DeskOfflineBanner({super.key});
 
@@ -15,51 +17,57 @@ class DeskOfflineBanner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.from(context);
     final s = S.of(context);
+    final chosen = ref.watch(manualOfflineProvider);
+    final waiting = ref.watch(pendingChangesProvider).length;
     return Semantics(
       container: true,
       liveRegion: true,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        constraints: const BoxConstraints(minHeight: 72),
+        padding: const EdgeInsets.fromLTRB(22, 14, 18, 14),
         decoration: BoxDecoration(
-          color: palette.selection,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: palette.selectionLine),
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(DeskRadius.card),
         ),
         child: Row(
-          spacing: 14,
+          spacing: 18,
           children: [
-            DeskIcon(DeskIcons.offline, size: 22, color: palette.accent),
+            DeskIcon(DeskIcons.download, size: 24, color: palette.text),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
                 children: [
                   Text(
-                    s.offlineModeOn,
-                    style: DeskText.bodyStrong.copyWith(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: palette.text,
-                    ),
+                    chosen ? s.youAreOffline : s.serverAway,
+                    style: DeskText.playing.copyWith(color: palette.text),
                   ),
                   Text(
-                    s.offlineModeMessage,
+                    s.offlineExplained,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: DeskText.menu.copyWith(
-                      fontWeight: FontWeight.w500,
-                      color: palette.text.withValues(alpha: 0.75),
-                    ),
+                    style: DeskText.caption.copyWith(color: palette.muted),
                   ),
                 ],
               ),
             ),
-            PillButton(
-              label: s.goOnline,
-              style: PillStyle.primary,
-              onPressed: () => ref
-                  .read(appSettingsProvider.notifier)
-                  .setEnabled(AppSetting.manualOffline, value: false),
-            ),
+            if (waiting > 0)
+              Text(
+                s.changesWaiting(waiting),
+                style: DeskText.menu.copyWith(
+                  fontWeight: FontWeight.w400,
+                  color: palette.muted,
+                ),
+              ),
+            if (chosen)
+              PillButton(
+                label: s.goOnline,
+                style: PillStyle.primary,
+                height: 40,
+                onPressed: () => ref
+                    .read(appSettingsProvider.notifier)
+                    .setEnabled(AppSetting.manualOffline, value: false),
+              ),
           ],
         ),
       ),

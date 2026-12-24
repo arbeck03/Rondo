@@ -2065,5 +2065,142 @@
   "saveOnComputer": "Save on this computer",
   "removeFromComputer": "Remove from this computer",
   "pin": "Pin",
-  "noPlaylistsYet": "No playlists yet"
+  "noPlaylistsYet": "No playlists yet",
+  "enoughFor": "enough for {time}",
+  "@enoughFor": {
+    "placeholders": {
+      "time": {}
+    }
+  },
+  "hoursCount": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@hoursCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "lastSaved": "Last saved",
+  "size": "Size",
+  "keptBy": "Kept by",
+  "keptByYou": "You",
+  "keptByPlaylist": "A playlist",
+  "savingItem": "Saving {name}",
+  "@savingItem": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "savingProgress": "Song {song} of {total}.",
+  "@savingProgress": {
+    "placeholders": {
+      "song": {},
+      "total": {}
+    }
+  },
+  "savingSongs": "Saving {count} songs",
+  "@savingSongs": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "savingPaused": "Paused",
+  "hideSongs": "Hide the songs",
+  "showSongs": "Show the songs",
+  "savedByYou": "Saved by you",
+  "savedByPlaylists": "From playlists",
+  "serverAway": "Your server is away",
+  "offlineExplained": "Playing what’s on this computer. Changes you make wait here and go to your server later.",
+  "changesWaiting": "{count, plural, =1{1 change waiting} other{{count} changes waiting}}",
+  "@changesWaiting": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "albumsOnComputer": "Albums on this computer",
+  "playlistsOnComputer": "Playlists on this computer",
+  "columnTitle": "Title",
+  "sortedBy": "Sorted by {order}",
+  "@sortedBy": {
+    "placeholders": {
+      "order": {}
+    }
+  },
+  "searching": "Searching…",
+  "searchedBefore": "Searched before",
+  "searchKeysHint": "Enter shows everything that matches. The arrow keys pick a row.",
+  "enterKey": "Enter",
+  "yearLabel": "Year",
+  "removeItem": "Remove {name}",
+  "@removeItem": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "songsIDontOwn": "Songs I don’t own",
+  "getThisAlbum": "Get this album",
+  "searchingShort": "searching",
+  "onTheWayShort": "on the way",
+  "onTheWay": "On the way",
+  "onTheWayExplained": "What Lidarr is fetching for your server",
+  "openLidarr": "Open Lidarr",
+  "openInLidarr": "Open in Lidarr",
+  "lidarrUnreachable": "Lidarr doesn’t answer",
+  "lidarrNotConnected": "Lidarr isn’t connected",
+  "nothingOnTheWay": "Nothing on the way",
+  "nothingOnTheWayMessage": "Albums you get through Lidarr show here until they are on your server.",
+  "lookingForCopy": "Looking for a copy",
+  "waitingToDownload": "Waiting to download",
+  "downloadingNow": "Downloading",
+  "downloadingMinutesLeft": "Downloading, about {count} min left",
+  "@downloadingMinutesLeft": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "downloadingHoursLeft": "Downloading, about {count} h left",
+  "@downloadingHoursLeft": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "downloadPaused": "Paused",
+  "addingToServer": "Adding it to your server",
+  "lidarrNeedsYou": "Lidarr needs your help with this one",
+  "lidarrLooksAgain": "Lidarr looks for {name} again",
+  "@lidarrLooksAgain": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "searchAgain": "Search again",
+  "getItem": "Get {name}",
+  "@getItem": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "sendToLidarr": "Send to Lidarr",
+  "lidarrFoundVersions": "Lidarr found {count} versions. Pick the one you want.",
+  "@lidarrFoundVersions": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "lidarrFoundOne": "Lidarr found it.",
+  "getNewAlbumsToo": "Get their new albums too",
+  "lidarrWatches": "Lidarr will watch {artist} from now on",
+  "@lidarrWatches": {
+    "placeholders": {
+      "artist": {}
+    }
+  },
+  "lidarrGoesTo": "Goes to {folder} on your server",
+  "@lidarrGoesTo": {
+    "placeholders": {
+      "folder": {}
+    }
+  },
+  "quality": "Quality",
+  "playsThroughOcto": "Songs play in full through Octo",
+  "timeLabel": "Time",
+  "offlineLabel": "Offline"
 }

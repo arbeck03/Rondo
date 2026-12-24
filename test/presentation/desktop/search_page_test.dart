@@ -31,24 +31,6 @@ class _EmptyList extends ItemListNotifier {
   Future<PagedItems> build(ItemList arg) async => PagedItems.of(const []);
 }
 
-LibraryItem _song(
-  String name, {
-  String album = 'Low Tide Signals',
-  bool favourite = false,
-  int track = 1,
-}) => LibraryItem(
-  id: name,
-  name: name,
-  kind: ItemKind.song,
-  indexNumber: track,
-  duration: const Duration(minutes: 3, seconds: 42),
-  albumName: album,
-  albumArtist: 'Marlow Vance',
-  genres: const ['Indie', 'Folk'],
-  audioSources: const [AudioSourceInfo(codec: 'flac')],
-  userData: PlaybackUserData(isFavorite: favourite),
-);
-
 void main() {
   const album = LibraryItem(
     id: 'glass-harbor',
@@ -185,8 +167,9 @@ void main() {
   ) async {
     await pump(tester, const DeskSearchPage(query: 'harbor'));
 
-    expect(find.text('Results for “harbor”'), findsOneWidget);
-    expect(find.text('6 results'), findsOneWidget);
+    expect(find.text('harbor'), findsOneWidget);
+    expect(find.text('Songs 2'), findsOneWidget);
+    expect(find.text('Albums 3'), findsOneWidget);
     expect(find.text('Albums'), findsWidgets);
     expect(find.text('Artists'), findsWidgets);
     expect(find.text('Songs'), findsWidgets);
@@ -194,7 +177,9 @@ void main() {
     expect(find.text('Marlow Vance'), findsWidgets);
     expect(find.text('Breakwater'), findsOneWidget);
     expect(find.text('Harbour Lights'), findsOneWidget);
-    expect(find.byType(DeskMediaCard), findsNWidgets(4));
+    // The likeliest album is the large card; the rest are small ones.
+    expect(find.bySemanticsLabel('Play Glass Harbor'), findsOneWidget);
+    expect(find.byType(DeskMediaCard), findsNWidgets(3));
   });
 
   testWidgets('a search that names a song puts songs above albums', (
@@ -214,16 +199,29 @@ void main() {
     expect(song, lessThan(album));
   });
 
-  testWidgets('by default albums and artists lead', (tester) async {
+  testWidgets('the likeliest result is the large card, once', (tester) async {
+    await pump(
+      tester,
+      const DeskSearchPage(query: 'harbor'),
+      scores: const {ItemList.albums: 3},
+    );
+    expect(find.text('Glass Harbor'), findsOneWidget);
+    expect(find.bySemanticsLabel('Play Glass Harbor'), findsOneWidget);
+  });
+
+  testWidgets('by default an album leads and songs stand beside it', (
+    tester,
+  ) async {
     await pump(tester, const DeskSearchPage(query: 'harbor'));
-    final song = tester.getTopLeft(find.text('Breakwater')).dy;
-    final album = tester.getTopLeft(find.text('Glass Harbor')).dy;
-    expect(album, lessThan(song));
+    expect(find.bySemanticsLabel('Play Glass Harbor'), findsOneWidget);
+    final song = tester.getTopLeft(find.text('Breakwater'));
+    final others = tester.getTopLeft(find.text('Low Tide Signals').last);
+    expect(song.dy, lessThan(others.dy));
   });
 
   testWidgets('the type rail narrows the page to one list', (tester) async {
     await pump(tester, const DeskSearchPage(query: 'harbor'));
-    await tester.tap(find.text('Songs').first);
+    await tester.tap(find.text('Songs 2'));
     await tester.pumpAndSettle();
 
     expect(find.byType(DeskMediaCard), findsNothing);
@@ -239,7 +237,7 @@ void main() {
       findsNothing,
     );
 
-    await tester.tap(find.byType(DeskSwitch).at(2));
+    await tester.tap(find.byType(DeskSwitch).at(1));
     await tester.pumpAndSettle();
 
     expect(find.text('Breakwater'), findsNothing);

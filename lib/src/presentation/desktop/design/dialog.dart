@@ -1,3 +1,4 @@
+import 'package:jplayer/generated/l10n.dart';
 import 'package:flutter/material.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
@@ -28,6 +29,7 @@ class DeskDialog extends StatelessWidget {
     this.icon,
     this.message,
     this.child,
+    this.onClose,
     this.width = 420,
     super.key,
   });
@@ -38,6 +40,9 @@ class DeskDialog extends StatelessWidget {
   final Widget? child;
   final List<Widget> actions;
   final double width;
+
+  /// Shows a close button beside the title.
+  final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -78,9 +83,25 @@ class DeskDialog extends StatelessWidget {
                         child: DeskIcon(icon!, size: 22, color: palette.text),
                       ),
                     ),
-                  Text(
-                    title,
-                    style: DeskText.dialogTitle.copyWith(color: palette.text),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: DeskText.dialogTitle.copyWith(
+                            color: palette.text,
+                          ),
+                        ),
+                      ),
+                      if (onClose != null)
+                        DeskIconButton(
+                          icon: DeskIcons.close,
+                          label: S.of(context).close,
+                          size: 36,
+                          iconSize: 20,
+                          onPressed: onClose,
+                        ),
+                    ],
                   ),
                   if (message != null) ...[
                     const SizedBox(height: 8),

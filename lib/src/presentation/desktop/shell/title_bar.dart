@@ -133,15 +133,31 @@ class DeskTitleBar extends StatelessWidget {
             Positioned(
               left: lead + DeskMetrics.searchInset,
               top: 10,
-              width: rail
-                  ? DeskMetrics.searchWidthNarrow
-                  : DeskMetrics.searchWidth,
-              child: _SearchField(
-                controller: searchController,
-                focusNode: searchFocus!,
-                onSubmitted: onSearch!,
-                onClear: onClear,
-                hint: shortcutHint,
+              // As wide as its panel while it is in use.
+              child: ListenableBuilder(
+                listenable: Listenable.merge([searchController, searchFocus]),
+                builder: (context, child) => AnimatedContainer(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : DeskMotion.quick,
+                  curve: Curves.easeOutCubic,
+                  width: searchFocus!.hasFocus || searchController.text != ''
+                      ? math.min(
+                          DeskMetrics.searchDropdownWidth,
+                          windowWidth - lead - DeskMetrics.searchInset - 170,
+                        )
+                      : rail
+                      ? DeskMetrics.searchWidthNarrow
+                      : DeskMetrics.searchWidth,
+                  child: child,
+                ),
+                child: _SearchField(
+                  controller: searchController,
+                  focusNode: searchFocus!,
+                  onSubmitted: onSearch!,
+                  onClear: onClear,
+                  hint: shortcutHint,
+                ),
               ),
             ),
           if (window.style == TitleBarStyleKind.windows)

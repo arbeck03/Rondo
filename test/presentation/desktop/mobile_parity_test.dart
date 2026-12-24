@@ -236,8 +236,9 @@ void main() {
       ],
     );
 
-    // The header and the one track the library lacks.
-    expect(find.text('Not in library'), findsNWidgets(2));
+    // The one track the library lacks, and the album as a whole.
+    expect(find.text('Not in library'), findsOneWidget);
+    expect(find.textContaining('Not in your library.'), findsOneWidget);
     expect(find.text('Play'), findsOneWidget);
     expect(find.bySemanticsLabel('Options for Low Tide Signals'), findsOne);
     expect(
@@ -265,7 +266,7 @@ void main() {
     );
 
     expect(find.text('Not in library'), findsNothing);
-    expect(find.text('NOT IN YOUR LIBRARY'), findsOneWidget);
+    expect(find.textContaining('Not in your library.'), findsOneWidget);
     expect(find.text('Play'), findsNothing);
   });
 

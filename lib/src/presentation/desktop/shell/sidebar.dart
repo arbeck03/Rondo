@@ -142,7 +142,8 @@ class _ServerButton extends ConsumerWidget {
         .firstOrNull;
     // Keeps the libraries loaded for the switcher.
     ref.watch(librariesProvider);
-    final offline = ref.watch(isOfflineProvider);
+    final offline =
+        ref.watch(isOfflineProvider) || ref.watch(manualOfflineProvider);
     final name = account?.displayName ?? s.noServer;
     final dot = Container(
       width: 8,
@@ -183,7 +184,7 @@ class _ServerButton extends ConsumerWidget {
                     dot,
                     Expanded(
                       child: Text(
-                        name,
+                        offline && account != null ? s.offlineLabel : name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: DeskText.menu.copyWith(color: palette.muted),

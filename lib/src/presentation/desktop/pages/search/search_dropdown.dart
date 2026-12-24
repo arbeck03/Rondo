@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
+import 'package:jplayer/src/presentation/desktop/pages/search/quick_search.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
@@ -14,10 +16,11 @@ import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
-/// The panel under the search field (`D-SearchDrop`): quick filters, recent
-/// searches and what was opened from them.
+/// The panel under the search field: filters, what the words find while
+/// they are typed (or what was opened before), and earlier searches.
 class DeskSearchDropdown extends ConsumerWidget {
   const DeskSearchDropdown({
+    required this.query,
     required this.highlighted,
     required this.onRunQuery,
     required this.onFillQuery,
@@ -27,7 +30,10 @@ class DeskSearchDropdown extends ConsumerWidget {
     super.key,
   });
 
-  /// The row the keyboard is on: recent searches, then opened items, or -1.
+  /// The words in the field.
+  final String query;
+
+  /// The row the keyboard is on, counted over [entriesOf], or -1.
   final int highlighted;
 
   /// Runs the query: sets the field, remembers it and opens the results.
@@ -42,6 +48,16 @@ class DeskSearchDropdown extends ConsumerWidget {
   /// though the menu takes the focus from the search field.
   final Future<void> Function(Future<void> Function() menu) keepOpenWhile;
 
+  /// What the arrows walk: the rows, then the earlier searches.
+  static List<Object> entriesOf(
+    List<LibraryItem> found,
+    SearchHistory history,
+    String query,
+  ) => [
+    if (query.trim().isEmpty) ...history.opened else ...found,
+    ...history.queries,
+  ];
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
@@ -50,7 +66,11 @@ class DeskSearchDropdown extends ConsumerWidget {
     final filters = ref.watch(searchFiltersProvider);
     final notifier = ref.read(searchHistoryProvider.notifier);
     final images = ref.watch(imageServiceProvider);
-    final empty = history.isEmpty;
+    final typing = query.trim().isNotEmpty;
+    final results = typing ? ref.watch(quickResultsProvider(query)) : null;
+    final rows = typing
+        ? results?.valueOrNull ?? const <LibraryItem>[]
+        : history.opened;
 
     void setFilters(SearchFilters next) =>
         ref.read(searchFiltersProvider.notifier).state = next;
@@ -67,126 +87,125 @@ class DeskSearchDropdown extends ConsumerWidget {
           border: Border.all(color: palette.divider),
           boxShadow: DeskShadow.floating(palette),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Semantics(
+                label: s.searchOnlyIn,
+                explicitChildNodes: true,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    _Label(s.searchOnlyIn),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        DeskChip(
-                          label: s.downloaded,
-                          icon: DeskIcons.download,
-                          pressed: filters.downloaded,
-                          onPressed: () => setFilters(
-                            filters.copyWith(
-                              downloaded: !filters.downloaded,
-                            ),
-                          ),
-                        ),
-                        DeskChip(
-                          label: s.lossless,
-                          pressed: filters.lossless,
-                          onPressed: () => setFilters(
-                            filters.copyWith(lossless: !filters.lossless),
-                          ),
-                        ),
-                        DeskChip(
-                          label: s.favourites,
-                          pressed: filters.favourites,
-                          onPressed: () => setFilters(
-                            filters.copyWith(favourites: !filters.favourites),
-                          ),
-                        ),
-                        _GenreChip(
-                          keepOpenWhile: keepOpenWhile,
-                          selected: filters.genre,
-                          onChanged: (genre) =>
-                              setFilters(filters.copyWith(genre: () => genre)),
-                        ),
-                      ],
+                    DeskChip(
+                      label: s.onThisComputer,
+                      pressed: filters.downloaded,
+                      onPressed: () => setFilters(
+                        filters.copyWith(downloaded: !filters.downloaded),
+                      ),
                     ),
-                    if (!empty) ...[
-                      if (history.queries.isNotEmpty) ...[
-                        const SizedBox(height: 14),
-                        _Header(
-                          label: s.recentSearches,
-                          clearLabel: s.clearAll,
-                          onClear: notifier.clearQueries,
-                        ),
-                        for (final query in history.queries)
-                          _QueryRow(
-                            query: query,
-                            highlighted: ++index == highlighted,
-                            onRun: () => onRunQuery(query),
-                            onFill: () => onFillQuery(query),
-                            onRemove: () => notifier.removeQuery(query),
-                          ),
-                      ],
-                      if (history.opened.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        _Header(
-                          label: s.recentlyOpened,
-                          clearLabel: s.clearAll,
-                          onClear: notifier.clearOpened,
-                        ),
-                        for (final item in history.opened)
-                          _OpenedRow(
-                            item: item,
-                            highlighted: ++index == highlighted,
-                            image: images.itemImageOrNull(item, size: 80),
-                            onOpen: () => onOpenItem(item),
-                            onRemove: () => notifier.removeOpened(item),
-                          ),
-                      ],
-                    ] else ...[
-                      const SizedBox(height: 18),
-                      const SizedBox(height: 150, child: _EmptyHistory()),
-                    ],
+                    DeskChip(
+                      label: s.lossless,
+                      pressed: filters.lossless,
+                      onPressed: () => setFilters(
+                        filters.copyWith(lossless: !filters.lossless),
+                      ),
+                    ),
+                    DeskChip(
+                      label: s.favourites,
+                      pressed: filters.favourites,
+                      onPressed: () => setFilters(
+                        filters.copyWith(favourites: !filters.favourites),
+                      ),
+                    ),
+                    _GenreChip(
+                      keepOpenWhile: keepOpenWhile,
+                      selected: filters.genre,
+                      onChanged: (genre) =>
+                          setFilters(filters.copyWith(genre: () => genre)),
+                    ),
+                    _YearChip(
+                      keepOpenWhile: keepOpenWhile,
+                      selected: filters.released,
+                      onChanged: (released) =>
+                          setFilters(filters.copyWith(released: released)),
+                    ),
                   ],
                 ),
               ),
-            ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: palette.divider)),
-              ),
-              child: Row(
-                spacing: 6,
+              const SizedBox(height: 8),
+              if (!typing && rows.isNotEmpty)
+                _Header(
+                  label: s.recentlyOpened,
+                  clearLabel: s.clearAll,
+                  onClear: notifier.clearOpened,
+                ),
+              for (final item in rows)
+                _ItemRow(
+                  item: item,
+                  highlighted: ++index == highlighted,
+                  image: images.itemImageOrNull(item, size: 132),
+                  onOpen: () => onOpenItem(item),
+                  onRemove: typing ? null : () => notifier.removeOpened(item),
+                ),
+              if (typing && rows.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  child: Text(
+                    results?.isLoading ?? false
+                        ? s.searching
+                        : s.searchNothingFound,
+                    style: DeskText.menu.copyWith(color: palette.muted),
+                  ),
+                ),
+              if (!typing && history.isEmpty)
+                const SizedBox(height: 150, child: _EmptyHistory()),
+              if (history.queries.isNotEmpty) ...[
+                Container(
+                  height: 1,
+                  margin: const EdgeInsets.symmetric(vertical: 10),
+                  color: palette.divider,
+                ),
+                _Header(
+                  label: s.searchedBefore,
+                  clearLabel: s.clearAll,
+                  onClear: notifier.clearQueries,
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final query in history.queries)
+                      _QueryChip(
+                        query: query,
+                        highlighted: ++index == highlighted,
+                        keepOpenWhile: keepOpenWhile,
+                        onRun: () => onRunQuery(query),
+                        onFill: () => onFillQuery(query),
+                        onRemove: () => notifier.removeQuery(query),
+                      ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 14),
+              Row(
+                spacing: 12,
                 children: [
-                  const KeyCap('↑'),
-                  const KeyCap('↓'),
-                  Text(
-                    s.searchMove,
-                    style: DeskText.caption.copyWith(color: palette.muted),
-                  ),
-                  const SizedBox(width: 6),
-                  const KeyCap('Enter'),
-                  Text(
-                    s.searchOpen,
-                    style: DeskText.caption.copyWith(color: palette.muted),
-                  ),
-                  const SizedBox(width: 6),
-                  const KeyCap('Esc'),
-                  Text(
-                    s.close,
-                    style: DeskText.caption.copyWith(color: palette.muted),
+                  DeskIcon(DeskIcons.search, size: 18, color: palette.muted),
+                  Expanded(
+                    child: Text(
+                      s.searchKeysHint,
+                      style: DeskText.caption.copyWith(color: palette.muted),
+                    ),
                   ),
                 ],
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -247,7 +266,6 @@ class _GenreChip extends ConsumerWidget {
     return Builder(
       builder: (anchor) => DeskChip(
         label: selected ?? s.genre,
-        trailing: DeskIcons.chevronDown,
         pressed: selected != null,
         onPressed: () => unawaited(
           keepOpenWhile(
@@ -276,20 +294,52 @@ class _GenreChip extends ConsumerWidget {
   }
 }
 
-class _Label extends StatelessWidget {
-  const _Label(this.text);
+class _YearChip extends StatelessWidget {
+  const _YearChip({
+    required this.keepOpenWhile,
+    required this.selected,
+    required this.onChanged,
+  });
 
-  final String text;
+  final Future<void> Function(Future<void> Function() menu) keepOpenWhile;
+  final ReleaseDecade selected;
+  final ValueChanged<ReleaseDecade> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final palette = AppPalette.from(context);
-    return Text(
-      text,
-      style: DeskText.overline.copyWith(color: palette.muted),
+    final s = S.of(context);
+    return Builder(
+      builder: (anchor) => DeskChip(
+        label: selected == ReleaseDecade.any
+            ? s.yearLabel
+            : decadeLabel(s, selected),
+        pressed: selected != ReleaseDecade.any,
+        onPressed: () => unawaited(
+          keepOpenWhile(
+            () => showDeskMenu(
+              anchor,
+              position: menuAnchorBelow(anchor),
+              entries: [
+                for (final decade in ReleaseDecade.values)
+                  DeskMenuItem(
+                    label: decadeLabel(s, decade),
+                    checked: decade == selected,
+                    onSelected: () => onChanged(decade),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
+
+String decadeLabel(S s, ReleaseDecade decade) => switch (decade) {
+  ReleaseDecade.any => s.anyLabel,
+  ReleaseDecade.older => s.older,
+  _ => decade.label,
+};
 
 class _Header extends StatelessWidget {
   const _Header({
@@ -303,36 +353,27 @@ class _Header extends StatelessWidget {
   final VoidCallback onClear;
 
   @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.from(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(2, 6, 2, 4),
-      child: Row(
-        children: [
-          Expanded(child: _Label(label)),
-          DeskPressable(
-            onPressed: onClear,
-            radius: 6,
-            builder: (context, hovered) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              child: Text(
-                clearLabel,
-                style: DeskText.caption.copyWith(
-                  color: hovered ? palette.text : palette.muted,
-                ),
-              ),
-            ),
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          label,
+          style: DeskText.caption.copyWith(
+            color: AppPalette.from(context).muted,
           ),
-        ],
+        ),
       ),
-    );
-  }
+      QuietButton(label: clearLabel, onPressed: onClear),
+    ],
+  );
 }
 
-class _QueryRow extends StatelessWidget {
-  const _QueryRow({
+/// An earlier search. A right click changes or forgets it.
+class _QueryChip extends StatelessWidget {
+  const _QueryChip({
     required this.query,
     required this.highlighted,
+    required this.keepOpenWhile,
     required this.onRun,
     required this.onFill,
     required this.onRemove,
@@ -340,6 +381,7 @@ class _QueryRow extends StatelessWidget {
 
   final String query;
   final bool highlighted;
+  final Future<void> Function(Future<void> Function() menu) keepOpenWhile;
   final VoidCallback onRun;
   final VoidCallback onFill;
   final VoidCallback onRemove;
@@ -348,70 +390,59 @@ class _QueryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final palette = AppPalette.from(context);
-    return Container(
-      height: 40,
-      decoration: BoxDecoration(
-        color: highlighted ? hoverFill(palette) : null,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: DeskPressable(
-              onPressed: onRun,
-              label: query,
-              radius: 8,
-              builder: (context, hovered) => Container(
-                height: 40,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  color: hovered && !highlighted ? hoverFill(palette) : null,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  spacing: 10,
-                  children: [
-                    DeskIcon(DeskIcons.clock, size: 17, color: palette.muted),
-                    Expanded(
-                      child: Text(
-                        query,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: DeskText.menu.copyWith(color: palette.text),
-                      ),
-                    ),
-                  ],
-                ),
+    return DeskPressable(
+      onPressed: onRun,
+      onSecondaryTap: (position) => unawaited(
+        keepOpenWhile(
+          () => showDeskMenu(
+            context,
+            position: position,
+            width: 170,
+            entries: [
+              DeskMenuItem(
+                label: s.edit,
+                icon: DeskIcons.edit,
+                onSelected: onFill,
               ),
-            ),
+              DeskMenuItem(
+                label: s.remove,
+                icon: DeskIcons.close,
+                onSelected: onRemove,
+              ),
+            ],
           ),
-          DeskIconButton(
-            icon: DeskIcons.useQuery,
-            label: s.edit,
-            size: 32,
-            iconSize: 15,
-            radius: 6,
-            color: palette.muted,
-            onPressed: onFill,
+        ),
+      ),
+      builder: (context, hovered) => Container(
+        height: 32,
+        constraints: const BoxConstraints(maxWidth: 260),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: hovered || highlighted
+              ? Color.alphaBlend(hoverFill(palette), palette.raised)
+              : palette.raised,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: highlighted ? palette.accent : Colors.transparent,
+            width: 1.5,
           ),
-          DeskIconButton(
-            icon: DeskIcons.close,
-            label: s.remove,
-            size: 32,
-            iconSize: 14,
-            radius: 6,
-            color: palette.muted,
-            onPressed: onRemove,
+        ),
+        child: Center(
+          widthFactor: 1,
+          child: Text(
+            query,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: DeskText.chip.copyWith(color: palette.text),
           ),
-          const SizedBox(width: 2),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _OpenedRow extends StatelessWidget {
-  const _OpenedRow({
+class _ItemRow extends StatelessWidget {
+  const _ItemRow({
     required this.item,
     required this.highlighted,
     required this.image,
@@ -423,90 +454,61 @@ class _OpenedRow extends StatelessWidget {
   final bool highlighted;
   final ImageProvider? image;
   final VoidCallback onOpen;
-  final VoidCallback onRemove;
+
+  /// Null for a find: only what was opened before can be forgotten.
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     final palette = AppPalette.from(context);
-    final kind = switch (item.kind) {
-      ItemKind.album => s.album,
-      ItemKind.artist => s.artist,
-      ItemKind.playlist => s.playlist,
-      ItemKind.song => s.song,
-      _ => '',
-    };
-    final detail = [
-      kind,
-      if (item.kind == ItemKind.song)
-        item.artistLabel
-      else if (item.albumArtist case final artist? when artist.isNotEmpty)
-        artist,
-    ].where((part) => part.isNotEmpty).join(' · ');
-    return Container(
-      height: 52,
+    final song = item.kind == ItemKind.song;
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: highlighted ? hoverFill(palette) : null,
-        borderRadius: BorderRadius.circular(8),
+        color: highlighted ? palette.raised : null,
+        borderRadius: BorderRadius.circular(DeskRadius.button),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: DeskPressable(
-              onPressed: onOpen,
-              label: item.name,
-              radius: 8,
-              builder: (context, hovered) => Container(
-                height: 52,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  color: hovered && !highlighted ? hoverFill(palette) : null,
-                  borderRadius: BorderRadius.circular(8),
+      child: DeskMediaRow(
+        title: item.name,
+        subtitle: searchDetail(s, item),
+        image: image,
+        circle: item.kind == ItemKind.artist,
+        onPressed: onOpen,
+        trailing: onRemove != null
+            ? DeskIconButton(
+                icon: DeskIcons.close,
+                label: s.removeItem(item.name),
+                size: 32,
+                iconSize: 14,
+                color: palette.muted,
+                onPressed: onRemove,
+              )
+            : highlighted || song
+            ? Text(
+                highlighted ? s.enterKey : formatDuration(item.duration),
+                style: DeskText.time.copyWith(
+                  fontSize: highlighted ? 12 : 14,
+                  color: palette.muted,
                 ),
-                child: Row(
-                  spacing: 10,
-                  children: [
-                    DeskCover(size: 32, image: image),
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: DeskText.menu.copyWith(color: palette.text),
-                          ),
-                          if (detail.isNotEmpty)
-                            Text(
-                              detail,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: DeskText.caption.copyWith(
-                                color: palette.muted,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          DeskIconButton(
-            icon: DeskIcons.close,
-            label: s.remove,
-            size: 32,
-            iconSize: 14,
-            radius: 6,
-            color: palette.muted,
-            onPressed: onRemove,
-          ),
-          const SizedBox(width: 2),
-        ],
+              )
+            : null,
       ),
     );
   }
 }
+
+/// "Album, Marlow Vance, 2019".
+String searchDetail(S s, LibraryItem item, {bool year = false}) => [
+  switch (item.kind) {
+    ItemKind.album => s.album,
+    ItemKind.artist => s.artist,
+    ItemKind.playlist => s.playlist,
+    ItemKind.song => s.song,
+    _ => '',
+  },
+  if (item.kind == ItemKind.song)
+    item.artistLabel
+  else if (item.kind == ItemKind.album)
+    item.albumArtist ?? item.artistLabel,
+  if (year && (item.productionYear ?? 0) > 0) '${item.productionYear}',
+].where((part) => part.isNotEmpty).join(', ');

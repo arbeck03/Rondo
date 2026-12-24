@@ -7347,6 +7347,535 @@ class S {
       args: [],
     );
   }
+
+  /// `enough for {time}`
+  String enoughFor(Object time) {
+    return Intl.message(
+      'enough for $time',
+      name: 'enoughFor',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `{count, plural, =1{1 hour} other{{count} hours}}`
+  String hoursCount(num count) {
+    return Intl.plural(
+      count,
+      one: '1 hour',
+      other: '$count hours',
+      name: 'hoursCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Last saved`
+  String get lastSaved {
+    return Intl.message('Last saved', name: 'lastSaved', desc: '', args: []);
+  }
+
+  /// `Size`
+  String get size {
+    return Intl.message('Size', name: 'size', desc: '', args: []);
+  }
+
+  /// `Kept by`
+  String get keptBy {
+    return Intl.message('Kept by', name: 'keptBy', desc: '', args: []);
+  }
+
+  /// `You`
+  String get keptByYou {
+    return Intl.message('You', name: 'keptByYou', desc: '', args: []);
+  }
+
+  /// `A playlist`
+  String get keptByPlaylist {
+    return Intl.message(
+      'A playlist',
+      name: 'keptByPlaylist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Saving {name}`
+  String savingItem(Object name) {
+    return Intl.message(
+      'Saving $name',
+      name: 'savingItem',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Song {song} of {total}.`
+  String savingProgress(Object song, Object total) {
+    return Intl.message(
+      'Song $song of $total.',
+      name: 'savingProgress',
+      desc: '',
+      args: [song, total],
+    );
+  }
+
+  /// `Saving {count} songs`
+  String savingSongs(Object count) {
+    return Intl.message(
+      'Saving $count songs',
+      name: 'savingSongs',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Paused`
+  String get savingPaused {
+    return Intl.message('Paused', name: 'savingPaused', desc: '', args: []);
+  }
+
+  /// `Hide the songs`
+  String get hideSongs {
+    return Intl.message(
+      'Hide the songs',
+      name: 'hideSongs',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show the songs`
+  String get showSongs {
+    return Intl.message(
+      'Show the songs',
+      name: 'showSongs',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Saved by you`
+  String get savedByYou {
+    return Intl.message('Saved by you', name: 'savedByYou', desc: '', args: []);
+  }
+
+  /// `From playlists`
+  String get savedByPlaylists {
+    return Intl.message(
+      'From playlists',
+      name: 'savedByPlaylists',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your server is away`
+  String get serverAway {
+    return Intl.message(
+      'Your server is away',
+      name: 'serverAway',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Playing what’s on this computer. Changes you make wait here and go to your server later.`
+  String get offlineExplained {
+    return Intl.message(
+      'Playing what’s on this computer. Changes you make wait here and go to your server later.',
+      name: 'offlineExplained',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 change waiting} other{{count} changes waiting}}`
+  String changesWaiting(num count) {
+    return Intl.plural(
+      count,
+      one: '1 change waiting',
+      other: '$count changes waiting',
+      name: 'changesWaiting',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Albums on this computer`
+  String get albumsOnComputer {
+    return Intl.message(
+      'Albums on this computer',
+      name: 'albumsOnComputer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Playlists on this computer`
+  String get playlistsOnComputer {
+    return Intl.message(
+      'Playlists on this computer',
+      name: 'playlistsOnComputer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Title`
+  String get columnTitle {
+    return Intl.message('Title', name: 'columnTitle', desc: '', args: []);
+  }
+
+  /// `Sorted by {order}`
+  String sortedBy(Object order) {
+    return Intl.message(
+      'Sorted by $order',
+      name: 'sortedBy',
+      desc: '',
+      args: [order],
+    );
+  }
+
+  /// `Searching…`
+  String get searching {
+    return Intl.message('Searching…', name: 'searching', desc: '', args: []);
+  }
+
+  /// `Searched before`
+  String get searchedBefore {
+    return Intl.message(
+      'Searched before',
+      name: 'searchedBefore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter shows everything that matches. The arrow keys pick a row.`
+  String get searchKeysHint {
+    return Intl.message(
+      'Enter shows everything that matches. The arrow keys pick a row.',
+      name: 'searchKeysHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enter`
+  String get enterKey {
+    return Intl.message('Enter', name: 'enterKey', desc: '', args: []);
+  }
+
+  /// `Year`
+  String get yearLabel {
+    return Intl.message('Year', name: 'yearLabel', desc: '', args: []);
+  }
+
+  /// `Remove {name}`
+  String removeItem(Object name) {
+    return Intl.message(
+      'Remove $name',
+      name: 'removeItem',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Songs I don’t own`
+  String get songsIDontOwn {
+    return Intl.message(
+      'Songs I don’t own',
+      name: 'songsIDontOwn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Get this album`
+  String get getThisAlbum {
+    return Intl.message(
+      'Get this album',
+      name: 'getThisAlbum',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `searching`
+  String get searchingShort {
+    return Intl.message(
+      'searching',
+      name: 'searchingShort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `on the way`
+  String get onTheWayShort {
+    return Intl.message(
+      'on the way',
+      name: 'onTheWayShort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On the way`
+  String get onTheWay {
+    return Intl.message('On the way', name: 'onTheWay', desc: '', args: []);
+  }
+
+  /// `What Lidarr is fetching for your server`
+  String get onTheWayExplained {
+    return Intl.message(
+      'What Lidarr is fetching for your server',
+      name: 'onTheWayExplained',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open Lidarr`
+  String get openLidarr {
+    return Intl.message('Open Lidarr', name: 'openLidarr', desc: '', args: []);
+  }
+
+  /// `Open in Lidarr`
+  String get openInLidarr {
+    return Intl.message(
+      'Open in Lidarr',
+      name: 'openInLidarr',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Lidarr doesn’t answer`
+  String get lidarrUnreachable {
+    return Intl.message(
+      'Lidarr doesn’t answer',
+      name: 'lidarrUnreachable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Lidarr isn’t connected`
+  String get lidarrNotConnected {
+    return Intl.message(
+      'Lidarr isn’t connected',
+      name: 'lidarrNotConnected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nothing on the way`
+  String get nothingOnTheWay {
+    return Intl.message(
+      'Nothing on the way',
+      name: 'nothingOnTheWay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Albums you get through Lidarr show here until they are on your server.`
+  String get nothingOnTheWayMessage {
+    return Intl.message(
+      'Albums you get through Lidarr show here until they are on your server.',
+      name: 'nothingOnTheWayMessage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Looking for a copy`
+  String get lookingForCopy {
+    return Intl.message(
+      'Looking for a copy',
+      name: 'lookingForCopy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Waiting to download`
+  String get waitingToDownload {
+    return Intl.message(
+      'Waiting to download',
+      name: 'waitingToDownload',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Downloading`
+  String get downloadingNow {
+    return Intl.message(
+      'Downloading',
+      name: 'downloadingNow',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Downloading, about {count} min left`
+  String downloadingMinutesLeft(Object count) {
+    return Intl.message(
+      'Downloading, about $count min left',
+      name: 'downloadingMinutesLeft',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Downloading, about {count} h left`
+  String downloadingHoursLeft(Object count) {
+    return Intl.message(
+      'Downloading, about $count h left',
+      name: 'downloadingHoursLeft',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Paused`
+  String get downloadPaused {
+    return Intl.message('Paused', name: 'downloadPaused', desc: '', args: []);
+  }
+
+  /// `Adding it to your server`
+  String get addingToServer {
+    return Intl.message(
+      'Adding it to your server',
+      name: 'addingToServer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Lidarr needs your help with this one`
+  String get lidarrNeedsYou {
+    return Intl.message(
+      'Lidarr needs your help with this one',
+      name: 'lidarrNeedsYou',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Lidarr looks for {name} again`
+  String lidarrLooksAgain(Object name) {
+    return Intl.message(
+      'Lidarr looks for $name again',
+      name: 'lidarrLooksAgain',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Search again`
+  String get searchAgain {
+    return Intl.message(
+      'Search again',
+      name: 'searchAgain',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Get {name}`
+  String getItem(Object name) {
+    return Intl.message('Get $name', name: 'getItem', desc: '', args: [name]);
+  }
+
+  /// `Send to Lidarr`
+  String get sendToLidarr {
+    return Intl.message(
+      'Send to Lidarr',
+      name: 'sendToLidarr',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Lidarr found {count} versions. Pick the one you want.`
+  String lidarrFoundVersions(Object count) {
+    return Intl.message(
+      'Lidarr found $count versions. Pick the one you want.',
+      name: 'lidarrFoundVersions',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Lidarr found it.`
+  String get lidarrFoundOne {
+    return Intl.message(
+      'Lidarr found it.',
+      name: 'lidarrFoundOne',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Get their new albums too`
+  String get getNewAlbumsToo {
+    return Intl.message(
+      'Get their new albums too',
+      name: 'getNewAlbumsToo',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Lidarr will watch {artist} from now on`
+  String lidarrWatches(Object artist) {
+    return Intl.message(
+      'Lidarr will watch $artist from now on',
+      name: 'lidarrWatches',
+      desc: '',
+      args: [artist],
+    );
+  }
+
+  /// `Goes to {folder} on your server`
+  String lidarrGoesTo(Object folder) {
+    return Intl.message(
+      'Goes to $folder on your server',
+      name: 'lidarrGoesTo',
+      desc: '',
+      args: [folder],
+    );
+  }
+
+  /// `Quality`
+  String get quality {
+    return Intl.message('Quality', name: 'quality', desc: '', args: []);
+  }
+
+  /// `Songs play in full through Octo`
+  String get playsThroughOcto {
+    return Intl.message(
+      'Songs play in full through Octo',
+      name: 'playsThroughOcto',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Time`
+  String get timeLabel {
+    return Intl.message('Time', name: 'timeLabel', desc: '', args: []);
+  }
+
+  /// `Offline`
+  String get offlineLabel {
+    return Intl.message('Offline', name: 'offlineLabel', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

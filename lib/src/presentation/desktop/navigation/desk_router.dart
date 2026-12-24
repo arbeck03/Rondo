@@ -1,3 +1,5 @@
+import 'package:jplayer/src/presentation/desktop/pages/catalog/on_the_way_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/catalog/on_the_way.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
@@ -139,6 +141,10 @@ GoRouter deskRouter({
         '/search',
         (context, state) =>
             DeskSearchPage(query: state.uri.queryParameters['q'] ?? ''),
+      ),
+      stateRoute(
+        onTheWayPath,
+        (context, state) => const DeskOnTheWayPage(),
       ),
       stateRoute(
         '/catalog/artist/:source/:id',

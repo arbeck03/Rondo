@@ -65,7 +65,7 @@ class CatalogueTrackList extends ConsumerWidget {
         : null;
     final playing = octo ? ref.watch(barSongProvider) : null;
     final note = octo
-        ? null
+        ? s.playsThroughOcto
         : previews
         ? (tracks.isEmpty
               ? ''
@@ -74,7 +74,7 @@ class CatalogueTrackList extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (note != null)
+        if (note.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(
@@ -82,6 +82,7 @@ class CatalogueTrackList extends ConsumerWidget {
               style: DeskText.caption.copyWith(color: palette.muted),
             ),
           ),
+        if (tracks.isNotEmpty) const _TrackHeader(),
         for (final (index, track) in tracks.indexed)
           if (octo)
             _TrackRow(
@@ -120,6 +121,35 @@ class CatalogueTrackList extends ConsumerWidget {
               ),
             ),
       ],
+    );
+  }
+}
+
+class _TrackHeader extends StatelessWidget {
+  const _TrackHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final palette = AppPalette.from(context);
+    final style = DeskText.columnHeader.copyWith(color: palette.muted);
+    return Container(
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: palette.divider)),
+      ),
+      child: Row(
+        spacing: 20,
+        children: [
+          SizedBox(
+            width: 24,
+            child: Text('#', textAlign: TextAlign.right, style: style),
+          ),
+          Expanded(child: Text(s.columnTitle, style: style)),
+          Text(s.timeLabel, style: style),
+        ],
+      ),
     );
   }
 }
@@ -171,46 +201,31 @@ class _TrackRow extends StatelessWidget {
           : s.playPreview,
       builder: (context, hovered) => Container(
         height: 46,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(
-          color: playing
-              ? palette.selection
-              : hovered
-              ? hoverFill(palette)
-              : null,
-          borderRadius: BorderRadius.circular(DeskRadius.button),
+          color: hovered ? palette.surface : null,
+          borderRadius: BorderRadius.circular(DeskRadius.item),
         ),
         child: Row(
-          spacing: 10,
+          spacing: 20,
           children: [
-            SizedBox.square(
-              dimension: 28,
-              child: loading
-                  ? const Padding(
-                      padding: EdgeInsets.all(6),
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: playable ? palette.accent : palette.dim,
-                        ),
-                      ),
-                      child: Center(
-                        child: DeskIcon(
-                          playing && !full ? DeskIcons.pause : DeskIcons.play,
-                          size: 10,
-                          color: playable ? palette.accent : palette.dim,
-                        ),
-                      ),
-                    ),
-            ),
             SizedBox(
-              width: 20,
-              child: Text(
-                '$position',
-                style: DeskText.caption.copyWith(color: palette.muted),
+              width: 24,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: playing && full
+                    ? DeskIcon(
+                        DeskIcons.bars,
+                        size: 18,
+                        color: palette.accent,
+                      )
+                    : Text(
+                        '$position',
+                        style: DeskText.menu.copyWith(
+                          fontWeight: FontWeight.w400,
+                          color: palette.muted,
+                        ),
+                      ),
               ),
             ),
             Expanded(
@@ -222,12 +237,8 @@ class _TrackRow extends StatelessWidget {
                     track.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: DeskText.menu.copyWith(
-                      color: playing
-                          ? palette.accent
-                          : playable
-                          ? palette.text
-                          : palette.muted,
+                    style: DeskText.body.copyWith(
+                      color: playing ? palette.accent : palette.text,
                     ),
                   ),
                   if (showArtist && track.artistName != null || external)
@@ -253,9 +264,28 @@ class _TrackRow extends StatelessWidget {
               ),
             ),
             if (songId case final id?) SongDownloadMark(songId: id),
-            Text(
-              formatDuration(track.duration),
-              style: DeskText.caption.copyWith(color: palette.muted),
+            SizedBox.square(
+              dimension: 18,
+              child: loading
+                  ? const CircularProgressIndicator(strokeWidth: 2)
+                  : !playable
+                  ? null
+                  : DeskIcon(
+                      playing && !full ? DeskIcons.pause : DeskIcons.play,
+                      size: 18,
+                      color: hovered || playing ? palette.text : palette.muted,
+                    ),
+            ),
+            SizedBox(
+              width: 44,
+              child: Text(
+                formatDuration(track.duration),
+                textAlign: TextAlign.right,
+                style: DeskText.time.copyWith(
+                  fontSize: 14,
+                  color: palette.muted,
+                ),
+              ),
             ),
             if (menu != null)
               Builder(
@@ -281,7 +311,11 @@ class _TrackRow extends StatelessWidget {
 
 /// The ⋯ of a catalogue album that plays through Octo.
 class ExternalAlbumMenuButton extends ConsumerWidget {
-  const ExternalAlbumMenuButton({required this.album, this.size = 40, super.key});
+  const ExternalAlbumMenuButton({
+    required this.album,
+    this.size = 40,
+    super.key,
+  });
 
   final CatalogAlbum album;
   final double size;

@@ -256,6 +256,7 @@ class LidarrQueueItem {
     this.albumId,
     this.size = 0,
     this.sizeLeft = 0,
+    this.timeLeft,
     this.status,
     this.downloadState,
   });
@@ -268,6 +269,7 @@ class LidarrQueueItem {
         albumId: (json['albumId'] as num?)?.toInt(),
         size: (json['size'] as num?)?.toDouble() ?? 0,
         sizeLeft: (json['sizeleft'] as num?)?.toDouble() ?? 0,
+        timeLeft: parseLidarrTime(json['timeleft']),
         status: json['status'] as String?,
         downloadState: json['trackedDownloadState'] as String?,
       );
@@ -278,8 +280,27 @@ class LidarrQueueItem {
   final int? albumId;
   final double size;
   final double sizeLeft;
+
+  /// What the download client expects; null when it doesn't say.
+  final Duration? timeLeft;
   final String? status;
   final String? downloadState;
 
   double get progress => size <= 0 ? 0 : ((size - sizeLeft) / size).clamp(0, 1);
+}
+
+/// A .NET time span as Lidarr writes it: "00:06:12", or "1.02:00:00" with
+/// days.
+Duration? parseLidarrTime(Object? value) {
+  final match = value is String
+      ? RegExp(r'^(?:(\d+)\.)?(\d+):(\d+):(\d+)').firstMatch(value)
+      : null;
+  if (match == null) return null;
+  int part(int group) => int.parse(match.group(group) ?? '0');
+  return Duration(
+    days: part(1),
+    hours: part(2),
+    minutes: part(3),
+    seconds: part(4),
+  );
 }

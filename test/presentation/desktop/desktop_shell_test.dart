@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:jplayer/src/domain/providers/search_history_provider.dart';
+import 'package:jplayer/src/presentation/desktop/pages/search/search_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/search/search_dropdown.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -281,7 +284,7 @@ void main() {
   ) async {
     await pumpApp(tester);
     await chord(tester, LogicalKeyboardKey.keyK);
-    expect(find.text('Search only in'), findsOneWidget);
+    expect(find.byType(DeskSearchDropdown), findsOneWidget);
     expect(find.text('Search everything'), findsOneWidget);
 
     container.read(searchHistoryProvider.notifier).addQuery('harbor');
@@ -293,8 +296,22 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
 
-    expect(find.text('Results for “harbor”'), findsOneWidget);
-    expect(find.text('Search only in'), findsNothing);
+    expect(find.byType(DeskSearchPage), findsOneWidget);
+    expect(find.byType(DeskSearchDropdown), findsNothing);
+  });
+
+  test('the arrows walk the finds, then the earlier searches', () {
+    const found = LibraryItem(id: 'a', name: 'Found', kind: ItemKind.album);
+    const opened = LibraryItem(id: 'b', name: 'Opened', kind: ItemKind.album);
+    const history = SearchHistory(queries: ['tide'], opened: [opened]);
+    expect(DeskSearchDropdown.entriesOf([found], history, 'fo'), [
+      found,
+      'tide',
+    ]);
+    expect(DeskSearchDropdown.entriesOf(const [], history, ' '), [
+      opened,
+      'tide',
+    ]);
   });
 
   testWidgets('Escape closes the search dropdown and the field', (
@@ -302,12 +319,12 @@ void main() {
   ) async {
     await pumpApp(tester);
     await chord(tester, LogicalKeyboardKey.keyK);
-    expect(find.text('Search only in'), findsOneWidget);
+    expect(find.byType(DeskSearchDropdown), findsOneWidget);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
 
-    expect(find.text('Search only in'), findsNothing);
+    expect(find.byType(DeskSearchDropdown), findsNothing);
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.focusNode!.hasFocus, isFalse);
   });
@@ -547,7 +564,7 @@ void main() {
 
     await tester.tap(find.text('harbor'), kind: PointerDeviceKind.mouse);
     await tester.pumpAndSettle();
-    expect(find.text('Results for “harbor”'), findsOneWidget);
+    expect(find.byType(DeskSearchPage), findsOneWidget);
   });
 
   testWidgets('a filter chip leaves the search dropdown open', (tester) async {
@@ -555,7 +572,7 @@ void main() {
     await chord(tester, LogicalKeyboardKey.keyK);
     await tester.tap(find.text('Lossless'), kind: PointerDeviceKind.mouse);
     await tester.pumpAndSettle();
-    expect(find.text('Search only in'), findsOneWidget);
+    expect(find.byType(DeskSearchDropdown), findsOneWidget);
     expect(container.read(searchFiltersProvider).lossless, isTrue);
   });
 

@@ -849,3 +849,31 @@ Differences that remain:
 - Lyrics keep the chosen alignment, so they can be centred where the board shows them on the left.
 
 Checks: as phase 2; Linux and Android debug builds work.
+
+### Phase 4, done 2026-12-24
+
+Built: the live search panel, results, the catalogue pages and Get an album, On the way, On this computer, offline.
+
+Choices the boards don't settle:
+
+- **Search panel:** while typing it asks the user's own server only, after a pause of 220 ms; the catalogue waits for
+  the results page. With an empty field it shows what was opened before. A right click on an earlier search edits or
+  removes it. The field is as wide as the panel while it is in use.
+- **Results:** the likeliest result of the kind that ranks first is the large card. The sound mix card, the note about
+  hidden results, playlists and artists keep their place, though no board draws them.
+- **Get an album:** the quality picked there is the one in Settings, so it holds next time. The dialog keeps the step
+  that explains following an artist, and the states for albums Lidarr already has.
+- **On the way** opens from On this computer and from the notice after sending an album. Rows update every 15 seconds
+  while they show. The only calls are to the user's own Lidarr: its queue, album details and covers.
+- **On this computer:** an album is kept by "You" when it was saved itself, or by "A playlist". The songs being saved, each
+  with its progress, open under the card. Artist pages of the catalogue follow the other headers.
+- **Offline** shows the same page whether offline mode is on or the server is away; only the first has Go online.
+
+Differences that remain:
+
+- "In the lyrics", "Lyrics" and the plain-words hint come with 6d, Pack for a trip with 6c.
+- "Of 12 GB", "Recent listening", "Last played", the download speed and Rules on On this computer need data Rondo doesn't
+  keep, so the bar divides what is saved, not the disk.
+- "Remember it" on Get an album is left out: there is no list of remembered albums.
+- "Arrived this month" on On the way is left out (see above). The page was tested with made-up queue entries only; the test
+  server has no Lidarr.
