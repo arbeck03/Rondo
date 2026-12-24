@@ -22,7 +22,10 @@ import 'package:jplayer/src/domain/providers/home_sections_provider.dart';
 import 'package:jplayer/src/domain/providers/libraries_provider.dart';
 import 'package:jplayer/src/domain/providers/on_repeat_provider.dart';
 import 'package:jplayer/src/domain/providers/todays_playlists_provider.dart';
+import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/pages/home/left_off.dart';
 import 'package:jplayer/src/presentation/pages/home_page.dart';
+import 'package:jplayer/src/presentation/widgets/server_in_use.dart';
 import 'package:jplayer/src/presentation/widgets/horizontal_scroll_region.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/color_scheme_provider.dart';
@@ -61,6 +64,18 @@ class FakeTodaysPlaylistsNotifier extends TodaysPlaylistsNotifier {
 
   @override
   Future<void> regenerate() async => regenerateCount++;
+}
+
+class _SomeHistory extends ListeningHistoryNotifier {
+  @override
+  Future<ListeningHistory> build() async => ListeningHistory(
+    plays: [
+      (
+        song: const LibraryItem(id: 's', name: 's', kind: ItemKind.song),
+        at: DateTime(2026),
+      ),
+    ],
+  );
 }
 
 String _kindLabel(ItemKind kind) => switch (kind) {
@@ -151,6 +166,23 @@ void main() {
             ).overrideWithValue(true),
           for (final setting in hidden)
             settingProvider(setting).overrideWithValue(true),
+          // Off until switched on in Settings, Home.
+          for (final setting in {
+            AppSetting.recentReleasesHidden,
+            AppSetting.recentlyPlayedHidden,
+            AppSetting.favouritesHidden,
+            AppSetting.homePlaylistsHidden,
+            AppSetting.frequentlyPlayedHidden,
+          }.difference({
+            ...hidden,
+            if (recentReleasesHidden) AppSetting.recentReleasesHidden,
+          }))
+            settingProvider(setting).overrideWithValue(false),
+          clockProvider.overrideWithValue(() => DateTime(2026, 12, 22, 20)),
+          listeningHistoryProvider.overrideWith(_SomeHistory.new),
+          leftOffProvider.overrideWith((_) async => const []),
+          comesBackProvider.overrideWith((_) async => const []),
+          downloadedAlbumsProvider.overrideWith((_) async => const []),
           recentReleasesProvider.overrideWith(
             (_) async =>
                 recentReleases ??
@@ -344,8 +376,8 @@ void main() {
       await pumpHome(widgetTester);
 
       expect(find.text('Recently played'), findsOneWidget);
-      expect(find.text('Made for you'), findsOneWidget);
-      expect(find.text('Recently added'), findsOneWidget);
+      expect(find.text('Mixed from your library'), findsOneWidget);
+      expect(find.text('New in your library'), findsOneWidget);
       expect(find.text('Favourites'), findsOneWidget);
       expect(find.text('Playlists'), findsOneWidget);
       expect(find.text('Frequently played'), findsOneWidget);
@@ -391,7 +423,7 @@ void main() {
         },
       );
 
-      expect(find.text('Recently added'), findsNothing);
+      expect(find.text('New in your library'), findsNothing);
       expect(find.text('Playlists'), findsNothing);
       expect(find.text('Frequently played'), findsNothing);
       expect(find.text('Recent releases'), findsOneWidget);
@@ -405,7 +437,7 @@ void main() {
       final cards = find.byType(ReleaseCard);
       final first = widgetTester.getRect(cards.first);
       final second = widgetTester.getRect(cards.at(1));
-      expect(first.left, 30);
+      expect(first.left, 24);
       expect(first.width, ReleaseCardStrip.columnWidth);
       expect(second.left, first.left);
       expect(second.top, greaterThan(first.bottom));
@@ -456,18 +488,19 @@ void main() {
       expect(fetches, 1);
     });
 
-    testWidgets('- orders the sections with frequently played last', (
+    testWidgets('- keeps the usual order until it is changed', (
       widgetTester,
     ) async {
       await pumpHome(widgetTester);
 
       final titles = [
-        'Recently added',
-        'Made for you',
+        'New in your library',
+        'Mixed from your library',
+        'Playlists',
         'Recently played',
         'Favourites',
-        'Playlists',
         'Frequently played',
+        'Recent releases',
       ].map((title) => widgetTester.getTopLeft(find.text(title)).dy).toList();
 
       for (var i = 1; i < titles.length; i++) {
@@ -486,7 +519,7 @@ void main() {
 
       expect(find.text('Recently played'), findsNothing);
       expect(find.text('Frequently played'), findsNothing);
-      expect(find.text('Recently added'), findsOneWidget);
+      expect(find.text('New in your library'), findsOneWidget);
       expect(find.text('Playlists'), findsOneWidget);
     });
 
@@ -504,8 +537,8 @@ void main() {
         );
 
         expect(find.text('Recently played'), findsNothing);
-        expect(find.text('Made for you'), findsNothing);
-        expect(find.text('Recently added'), findsNothing);
+        expect(find.text('Mixed from your library'), findsNothing);
+        expect(find.text('New in your library'), findsNothing);
         expect(find.text('Frequently played'), findsNothing);
         expect(find.text('Favourites'), findsNothing);
 
@@ -605,7 +638,7 @@ void main() {
 
       expect(find.byType(LoadTrouble), findsOneWidget);
       expect(find.byType(ItemCarousel), findsNothing);
-      expect(find.text('Recently added'), findsNothing);
+      expect(find.text('New in your library'), findsNothing);
     });
 
     testWidgets(
@@ -617,7 +650,7 @@ void main() {
 
         final seeAll = find.text('See all');
         expect(seeAll, findsNWidgets(3));
-        for (final title in ['Recently added', 'Favourites', 'Playlists']) {
+        for (final title in ['New in your library', 'Favourites', 'Playlists']) {
           expect(
             find.ancestor(
               of: seeAll,
@@ -635,7 +668,7 @@ void main() {
       await pumpHome(widgetTester, devTools: true);
 
       final button = find.descendant(
-        of: find.widgetWithText(ItemCarousel, 'Made for you'),
+        of: find.widgetWithText(ItemCarousel, 'Mixed from your library'),
         matching: find.byIcon(Icons.refresh),
       );
       expect(button, findsOneWidget);
@@ -652,10 +685,10 @@ void main() {
     ) async {
       await pumpHome(widgetTester, generated: const [], devTools: true);
 
-      expect(find.text('Made for you'), findsOneWidget);
+      expect(find.text('Mixed from your library'), findsOneWidget);
       expect(
         find.descendant(
-          of: find.widgetWithText(ItemCarousel, 'Made for you'),
+          of: find.widgetWithText(ItemCarousel, 'Mixed from your library'),
           matching: find.byIcon(Icons.refresh),
         ),
         findsOneWidget,
@@ -671,18 +704,20 @@ void main() {
         generatedDisabled: true,
       );
 
-      expect(find.text('Made for you'), findsNothing);
+      expect(find.text('Mixed from your library'), findsNothing);
       expect(find.byIcon(Icons.refresh), findsNothing);
       expect(find.text('Recently played'), findsOneWidget);
     });
 
-    testWidgets('- keeps the library selector in the top bar', (
+    testWidgets('- names the server, which opens the switcher', (
       widgetTester,
     ) async {
       await pumpHome(widgetTester);
 
-      expect(find.byType(LibrarySelectorButton), findsOneWidget);
-      expect(find.text(mockLibrary.name), findsOneWidget);
+      expect(find.text('Tuesday evening'), findsOneWidget);
+      expect(find.byType(ServerInUse), findsOneWidget);
+      expect(find.byTooltip('Journal'), findsOneWidget);
+      expect(find.byTooltip('Settings'), findsOneWidget);
     });
   });
 

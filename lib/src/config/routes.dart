@@ -29,6 +29,9 @@ enum Routes {
   instantMix('instant-mix'),
   generatedPlaylist('generated-playlist'),
   stats('stats'),
+  comesBack('comes-back'),
+  journal('journal'),
+  year('year'),
   search('/search');
 
   const Routes(this.path);
@@ -76,6 +79,9 @@ const contentRoutes = {
   Routes.onRepeat,
   Routes.onTheWay,
   Routes.stats,
+  Routes.comesBack,
+  Routes.journal,
+  Routes.year,
   Routes.favourites,
   Routes.favouriteSongs,
 };

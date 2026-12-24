@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
+import 'package:jplayer/src/presentation/themes/themes.dart';
 
+/// Which rows Home has, and in what order (board `HomeRows`).
 class HomeSettings extends ConsumerWidget {
   const HomeSettings({super.key});
 
@@ -15,47 +19,158 @@ class HomeSettings extends ConsumerWidget {
     PinLongevity.infinite: 'Infinite',
   };
 
-  /// The rows of the Home page, in their order there; each switch shows
-  /// the row when on.
-  static const _rows = [
-    (AppSetting.recentlyAddedHidden, 'Recently added'),
-    (AppSetting.recentReleasesHidden, 'Recent releases'),
-    (AppSetting.generatedPlaylistsDisabled, 'Made for you'),
-    (AppSetting.recentlyPlayedHidden, 'Recently played'),
-    (AppSetting.favouritesHidden, 'Favourites'),
-    (AppSetting.homePlaylistsHidden, 'Playlists'),
-    (AppSetting.frequentlyPlayedHidden, 'Frequently played'),
-  ];
+  static (String, String?) _label(S s, HomeRow row) => switch (row) {
+    HomeRow.leftOff => (s.whereYouLeftOff, s.rowLeftOffNote),
+    HomeRow.comesBack => (s.comesBack, s.rowComesBackNote),
+    HomeRow.newInLibrary => (s.newInLibrary, s.rowNewNote),
+    HomeRow.mixes => (s.mixedFromLibrary, s.rowMixesNote),
+    HomeRow.onTheWay => (s.onTheWay, s.rowOnTheWayNote),
+    HomeRow.kept => (s.keptOnHome, s.rowKeptNote),
+    HomeRow.genres => (s.genres, null),
+    HomeRow.playlists => (s.playlists, null),
+    HomeRow.recentlyPlayed => (s.recentlyPlayedRow, null),
+    HomeRow.favourites => (s.favourites, null),
+    HomeRow.frequentlyPlayed => (s.frequentlyPlayedRow, null),
+    HomeRow.recentReleases => (s.recentReleases, s.rowReleasesNote),
+  };
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: 4,
-    children: [
-      const GroupLabel('Show on Home'),
-      for (final (setting, label) in _rows)
-        SettingCheckbox(setting: setting, label: label, inverted: true),
-      const GroupLabel('Recent releases'),
-      const SettingNote(
-        'Albums ordered by release year, so new music stays visible '
-        'when older albums are added to the library.',
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    final order = ref.watch(homeRowOrderProvider);
+    final settings = ref.read(appSettingsProvider.notifier);
+
+    /// Moves the row at [from] to stand at [to]; the first stays first.
+    void move(int from, int to) {
+      if (from == 0 || to < 1 || to >= order.length || from == to) return;
+      final rows = [...order];
+      rows.insert(to, rows.removeAt(from));
+      settings.setHomeRowOrder(rows);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ReorderableListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          buildDefaultDragHandles: false,
+          itemCount: order.length,
+          onReorder: (from, to) => move(from, to > from ? to - 1 : to),
+          proxyDecorator: (child, _, _) => Material(
+            color: AppPalette.from(context).raised,
+            borderRadius: BorderRadius.circular(16),
+            child: child,
+          ),
+          itemBuilder: (_, index) {
+            final row = order[index];
+            final (title, note) = _label(s, row);
+            return _HomeRowTile(
+              key: ValueKey(row),
+              index: index,
+              title: title,
+              note: note,
+              shown: ref.watch(homeRowShownProvider(row)),
+              onChanged: (value) => settings.showHomeRow(row, shown: value),
+              onUp: index > 1 ? () => move(index, index - 1) : null,
+              onDown: index > 0 && index < order.length - 1
+                  ? () => move(index, index + 1)
+                  : null,
+            );
+          },
+        ),
+        if (ref.watch(homeRowShownProvider(HomeRow.recentReleases))) ...[
+          GroupLabel(s.recentReleases),
+          const SettingCheckbox(
+            setting: AppSetting.recentReleasesTinted,
+            label: 'Colour cards from cover art',
+          ),
+        ],
+        GroupLabel(s.keptOnHome),
+        SettingsEnumDropdown<PinLongevity>(
+          label: 'Pins longevity',
+          setting: AppSetting.pinLongevity,
+          value: pinLongevityProvider,
+          options: _pinLongevityLabels,
+        ),
+        const SettingNote('Auto expire pins to keep it always fresh.'),
+      ],
+    );
+  }
+}
+
+class _HomeRowTile extends StatelessWidget {
+  const _HomeRowTile({
+    required this.index,
+    required this.title,
+    required this.note,
+    required this.shown,
+    required this.onChanged,
+    required this.onUp,
+    required this.onDown,
+    super.key,
+  });
+
+  final int index;
+  final String title;
+  final String? note;
+  final bool shown;
+  final ValueChanged<bool> onChanged;
+  final VoidCallback? onUp;
+  final VoidCallback? onDown;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final p = AppPalette.from(context);
+    final movable = onUp != null || onDown != null;
+    return Material(
+      type: MaterialType.transparency,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 70),
+        child: Row(
+          children: [
+            const SizedBox(width: 10),
+            // The first row stays first, so it has nothing to take hold of.
+            if (movable)
+              Semantics(
+                label: s.moveRow(title),
+                customSemanticsActions: {
+                  if (onUp case final up?)
+                    CustomSemanticsAction(label: s.moveRowUp(title)): up,
+                  if (onDown case final down?)
+                    CustomSemanticsAction(label: s.moveRowDown(title)): down,
+                },
+                child: ReorderableDragStartListener(
+                  index: index,
+                  child: SizedBox.square(
+                    dimension: 48,
+                    child: Center(
+                      child: RondoIcon(
+                        RondoIcons.dragHandle,
+                        size: 22,
+                        color: p.muted,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            else
+              const SizedBox(width: 48),
+            Expanded(
+              child: SettingsSwitch(
+                title: title,
+                subtitle: note,
+                value: shown,
+                onChanged: onChanged,
+                horizontalPadding: 6,
+              ),
+            ),
+            const SizedBox(width: 14),
+          ],
+        ),
       ),
-      const SettingCheckbox(
-        setting: AppSetting.recentReleasesTinted,
-        label: 'Colour cards from cover art',
-      ),
-      const GroupLabel('Pins'),
-      const SettingCheckbox(
-        setting: AppSetting.pinsEnabled,
-        label: 'Enable pins',
-      ),
-      SettingsEnumDropdown<PinLongevity>(
-        label: 'Pins longevity',
-        setting: AppSetting.pinLongevity,
-        value: pinLongevityProvider,
-        options: _pinLongevityLabels,
-      ),
-      const SettingNote('Auto expire pins to keep it always fresh.'),
-    ],
-  );
+    );
+  }
 }

@@ -303,6 +303,18 @@ String? mixSlugOf(String playlistId) {
   return id?.kind == EphemeralPlaylistKind.dailyMix ? id?.key : null;
 }
 
+/// What the mixes are made with, once the listening history is read.
+final mixMakerProvider = Provider<MixMaker?>((ref) {
+  final recommender = ref.watch(recommenderProvider).valueOrNull;
+  return recommender == null
+      ? null
+      : MixMaker(recommender, clock: ref.watch(clockProvider));
+});
+
+/// Where the sliders of a mix stand.
+final StateProviderFamily<MixTuning, String> mixTuningProvider =
+    StateProvider.family((ref, playlistId) => const MixTuning());
+
 /// Today's mixes as Home shows them: only the one for this time of day.
 final AutoDisposeProvider<AsyncValue<List<GeneratedPlaylist>>>
 homeMixesProvider = Provider.autoDispose((ref) {

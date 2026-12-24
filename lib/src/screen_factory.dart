@@ -229,6 +229,33 @@ class ScreenFactory {
     );
   }
 
+  Page<void> comesBackPage(
+    BuildContext context,
+    GoRouterState router,
+  ) {
+    return const CupertinoPage(
+      child: ComesBackPage(),
+    );
+  }
+
+  Page<void> journalPage(
+    BuildContext context,
+    GoRouterState router,
+  ) {
+    return const CupertinoPage(
+      child: JournalPage(),
+    );
+  }
+
+  Page<void> yearPage(
+    BuildContext context,
+    GoRouterState router,
+  ) {
+    return const CupertinoPage(
+      child: YearPage(),
+    );
+  }
+
   Page<void> homePage(
     BuildContext context,
     GoRouterState router,

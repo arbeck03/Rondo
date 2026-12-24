@@ -26,8 +26,10 @@ class ItemCarousel extends StatelessWidget {
     this.onRetry,
     this.onRefresh,
     this.onTitleTap,
+    this.titleAction,
     this.trailing,
     this.coverBuilder,
+    this.subtitleBuilder,
     this.horizontalPadding = 0,
     super.key,
   });
@@ -42,9 +44,15 @@ class ItemCarousel extends StatelessWidget {
   final VoidCallback? onRetry;
   final Future<void> Function()? onRefresh;
   final VoidCallback? onTitleTap;
+
+  /// The words that do [onTitleTap]; "See all" when null.
+  final String? titleAction;
   final Widget? trailing;
   final Widget? Function(LibraryItem)? coverBuilder;
   final double horizontalPadding;
+
+  /// The second line of a card; the artist when null.
+  final String? Function(LibraryItem)? subtitleBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +61,7 @@ class ItemCarousel extends StatelessWidget {
       data: (list) => switch (list) {
         [] when trailing == null => null,
         [] => _message(theme, 'Nothing here yet.'),
-        _ => _list(list),
+        _ => _list(context, list),
       },
       error: (error, stackTrace) => _message(
         theme,
@@ -71,7 +79,9 @@ class ItemCarousel extends StatelessWidget {
         SectionHeader(
           title,
           horizontalPadding: horizontalPadding,
-          actionLabel: onTitleTap == null ? null : S.of(context).seeAll,
+          actionLabel: onTitleTap == null
+              ? null
+              : titleAction ?? S.of(context).seeAll,
           onAction: onTitleTap,
           trailing: trailing,
         ),
@@ -81,7 +91,7 @@ class ItemCarousel extends StatelessWidget {
     );
   }
 
-  Widget _list(List<LibraryItem> list) {
+  Widget _list(BuildContext context, List<LibraryItem> list) {
     final region = HorizontalScrollRegion(
       controlsHeight: AlbumCardMetrics.carouselWidth(device),
       controlsInset: horizontalPadding / 2,
@@ -96,7 +106,10 @@ class ItemCarousel extends StatelessWidget {
     final refresh = onRefresh;
 
     return SizedBox(
-      height: AlbumCardMetrics.carouselHeight(device),
+      height: AlbumCardMetrics.carouselHeight(
+        device,
+        MediaQuery.textScalerOf(context),
+      ),
       child: refresh == null
           ? region
           : VinylPullToRefresh(
@@ -115,6 +128,7 @@ class ItemCarousel extends StatelessWidget {
       coverOverride: coverBuilder?.call(item),
       onTap: onItemTap,
       onPlayPressed: onPlayPressed,
+      subtitle: subtitleBuilder?.call(item),
       optionsBuilder: builder == null
           ? null
           : (context) => builder(context, item),

@@ -28,7 +28,7 @@ final _library = [
     ('Morning One', 'Metal', -11.0),
     ('Morning Two', 'Metal', -10.0),
     ('Unheard One', 'Metal', -9.0),
-    ('Unheard Two', 'Ambient', -4.0),
+    ('Unheard Two', 'Ambient', -1.0),
     ('Unheard Three', 'Jazz', null),
   ])
     for (var i = 0; i < 10; i++) _song(artist, i, genre, gain: gain),
@@ -116,12 +116,12 @@ void main() {
     final forgotten = maker.songs(
       'steady-ambient',
       tuning: const MixTuning(forgotten: 1),
-      count: 8,
+      count: 4,
     );
     final known = maker.songs(
       'steady-ambient',
       tuning: const MixTuning(forgotten: 0),
-      count: 8,
+      count: 4,
     );
     expect(_of(known, 'Unheard'), 0);
     expect(_of(forgotten, 'Unheard'), greaterThan(0));

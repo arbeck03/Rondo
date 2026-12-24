@@ -9,8 +9,8 @@ Read this first after losing context. The brief is `docs/v2-brief.md`; the board
 - [x] 3 Library, playlists, artist, album
 - [x] 4 Search and music I don't own
 - [x] 5 First run and Octo
-- [ ] 6 Settings, states, tablet, widgets
-- [ ] 7 Home
+- [ ] 6 Settings, states, tablet, widgets (only the widgets are left; they need what Home works out)
+- [x] 7 Home
 - [ ] 8 On this phone and library check-up
 
 ## Baseline (commit 34ea431, before any change)
@@ -172,7 +172,36 @@ Every entry of `ContextMenuEntry` stays. Drawn rows come first, the others below
 - Adding a second server shows the Octo and library steps too. Before, it took the first library.
 - New hosts: `demo.navidrome.org` and `www.navidrome.org`, both only after a tap.
 
+### Phase 6
+
+- Quality keeps all seven steps, each with MB per hour. The offline switch is in the switcher. Another server's libraries can be picked after switching to it.
+- Logging out of one server deletes the songs saved from it; "Log out, but keep saved songs" and logging out of every server keep them.
+- The app icon can be picked in Look (six icons, or the one of the colours). The extra colour palettes stay.
+- "Cut everything but my server" keeps the sign-ins, so switching it back needs no typing. Privacy also lists coverartarchive.org.
+- The notice for a new version has only "Look"; Later is in the sheet it opens. The signed-out notice is for the other servers.
+- With one server address the text leaves out "at home or away".
+- Tablet: the queue panel is off until Queue is tapped, and only where it fits. Smaller tablets get a narrow rail. Shuffle, repeat, like and the sleep timer moved from the bar to the full player, which starts with lyrics if there are any, else the queue.
+
+### Phase 7
+
+- Comes back: made once a day and then kept; up to two albums that go with today's listening join when there is something to go by. A single (under 4 songs) never comes back. A replaced file gets a new id, so its old plays are matched by artist and title. "A year ago today" is only said on the day itself, else "A year ago this week". "Bought, never finished" became "Never finished": Rondo doesn't know what was bought. Seasons turn around in southern countries, by the phone's region.
+- "In winter" also needs three of four plays to be in that season.
+- Rows of Home: the drawn ones are on. Playlists, Recently played, Favourites, Frequently played and Recent releases, which used to be on, are now off until switched on in Settings, Home, because the board has them off or doesn't draw them. Anyone who changed such a switch keeps their choice.
+- The library name, pins and offline buttons left the top of Home: the server name opens the switcher (library, offline), pins are the row "Kept on Home".
+- Offline, Home shows what was left off, what is saved, and Comes back, each only with whole saved albums.
+- Mixes: "Evening hours" and the like from what plays at that time of day, the genre skipped least, and "Never played" with the real number. The board's names "Quiet hours" and "Loud ones" would claim something the app doesn't know. Daily Mix, Rediscover and the ListenBrainz ones come after them; "Discover" is the same as "Never played" and gave way to it.
+- Mix: Calm to Loud needs ReplayGain in most files and is hidden without it. "Never played" has no Known to Forgotten. Songs show the largest part of their score as the reason.
+- Journal: hours are the added lengths of the played songs. Week and Month use the ring of Your year. The ListenBrainz page opens from the bottom of it. Pick a day uses the calendar of the system.
+- Your year: "Hear them" plays the unopened albums. The picture is shared through the package that is already in the app.
+- Play buttons on covers lost their circle.
+
 ## Left out
+
+- Journal, where something was played ("Kitchen speaker", "Bus"): the history doesn't record it.
+- Mix, "Same key as the last song": the server sends no keys.
+- Crossfade, and choosing whether headphones that come out stop the music (they always do).
+- Skip buttons, mobile data used this month, choosing where files go, a limit for all saved music, "Send the app log": none of it exists, and the app keeps no log.
+- Larger covers in lists: "Show albums as" does this.
 
 - NewList, "Start from a mix": there is no saved mix to start from.
 - Smart, "N left, cleared since" and "Up to 2 GB": Rondo doesn't know the first
@@ -204,15 +233,15 @@ Ticked when built and compared with its board.
 - [x] `FileInfo` (new): About this file
 - [x] `Land` (look): Landscape
 - [x] `LandLyrics` (look): Landscape lyrics
-- [ ] `Home` (look): Home
-- [ ] `ComesBack` (new): Comes back
-- [ ] `Journal` (new): Journal
-- [ ] `Year` (new): Your year
-- [ ] `Switcher` (look): Server and library
-- [ ] `HomeOffline` (look): Home with no server
-- [ ] `HomeNew` (new): Home on day one
-- [ ] `Mix` (new): A mix that explains itself
-- [ ] `Update` (look): New version
+- [x] `Home` (look): Home
+- [x] `ComesBack` (new): Comes back
+- [x] `Journal` (new): Journal
+- [x] `Year` (new): Your year
+- [x] `Switcher` (look): Server and library
+- [x] `HomeOffline` (look): Home with no server
+- [x] `HomeNew` (new): Home on day one
+- [x] `Mix` (new): A mix that explains itself
+- [x] `Update` (look): New version
 - [x] `Playlist` (look): Playlist
 - [x] `PlaylistEdit` (look): Playlist, editing
 - [x] `AddTo` (look): Add to a playlist
@@ -260,29 +289,29 @@ Ticked when built and compared with its board.
 - [x] `OctoPassword` (new): Octo, password refused
 - [x] `PickLib` (look): Pick libraries
 - [x] `NoServer` (new): No server yet
-- [ ] `Settings` (look): Settings
-- [ ] `Servers` (look): Servers
-- [ ] `EditAddress` (look): Away address
-- [ ] `LogOut` (look): Log out
-- [ ] `Sound` (look): Sound
-- [ ] `Quality` (look): Quality and data
-- [ ] `Storage` (look): Storage
-- [ ] `ClearCache` (look): Clear recent listening
-- [ ] `Look` (look): Look
-- [ ] `HomeRows` (look): Arrange Home
-- [ ] `Integrations` (look): Connections
-- [ ] `OctoSet` (look): Octo settings
-- [ ] `Connect` (look): Connect a service
-- [ ] `Privacy` (new): Who Rondo talks to
+- [x] `Settings` (look): Settings
+- [x] `Servers` (look): Servers
+- [x] `EditAddress` (look): Away address
+- [x] `LogOut` (look): Log out
+- [x] `Sound` (look): Sound
+- [x] `Quality` (look): Quality and data
+- [x] `Storage` (look): Storage
+- [x] `ClearCache` (look): Clear recent listening
+- [x] `Look` (look): Look
+- [x] `HomeRows` (look): Arrange Home
+- [x] `Integrations` (look): Connections
+- [x] `OctoSet` (look): Octo settings
+- [x] `Connect` (look): Connect a service
+- [x] `Privacy` (new): Who Rondo talks to
 - [ ] `Health` (new): Library check-up
 - [ ] `HealthFix` (new): Check-up, missing covers
-- [ ] `About` (look): About
-- [ ] `Loading` (look): Loading, no spinner
-- [ ] `NoServerNow` (look): Server unreachable
-- [ ] `NotSaved` (new): Album not on phone
-- [ ] `Broken` (look): Something failed
-- [ ] `Notices` (look): Notices and undo
-- [ ] `TabletHome` (look): Tablet, Home
-- [ ] `TabletNow` (look): Tablet, player
+- [x] `About` (look): About
+- [x] `Loading` (look): Loading, no spinner
+- [x] `NoServerNow` (look): Server unreachable
+- [x] `NotSaved` (new): Album not on phone
+- [x] `Broken` (look): Something failed
+- [x] `Notices` (look): Notices and undo
+- [x] `TabletHome` (look): Tablet, Home
+- [x] `TabletNow` (look): Tablet, player
 - [ ] `Widgets` (new): Home screen widgets and notification
 

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:jplayer/src/presentation/themes/app_colors.dart';
+import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 
+/// Play or pause on a cover: the plain symbol, without a circle behind it.
 class CirclePlayButton extends StatefulWidget {
   const CirclePlayButton({
     required this.size,
@@ -35,26 +37,26 @@ class _CirclePlayButtonState extends State<CirclePlayButton> {
         curve: Curves.easeOut,
         child: SizedBox.square(
           dimension: size,
-          child: MaterialButton(
+          child: IconButton(
             onPressed: widget.isLoading ? null : widget.onPressed,
-            mouseCursor: WidgetStateMouseCursor.clickable,
-            color: AppColors.from(context).accent,
-            disabledColor: AppColors.from(context).accent,
-            shape: const CircleBorder(),
+            tooltip: widget.isPlaying
+                ? S.of(context).pause
+                : S.of(context).play,
             padding: EdgeInsets.zero,
-            elevation: _isHovered ? 8 : 4,
-            child: widget.isLoading
-                ? SizedBox.square(
-                    dimension: size * 0.4,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppColors.from(context).onAccent,
-                    ),
-                  )
+            style: IconButton.styleFrom(
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: widget.isLoading
+                ? WaitingRing(size: size * 0.7, color: Colors.white)
                 : Icon(
                     widget.isPlaying ? Icons.pause : Icons.play_arrow_outlined,
-                    size: size * 0.65,
-                    color: AppColors.from(context).onAccent,
+                    size: size * 0.9,
+                    // On a cover, in its own colours.
+                    color: Colors.white,
+                    shadows: const [
+                      Shadow(blurRadius: 10),
+                      Shadow(blurRadius: 3),
+                    ],
                   ),
           ),
         ),

@@ -126,12 +126,12 @@ class _OnTheWayPageState extends ConsumerState<OnTheWayPage> {
   }
 }
 
-ImageProvider? _coverOf(WantedAlbum album) => switch (album.catalog?.coverUrl) {
+ImageProvider? wantedCover(WantedAlbum album) => switch (album.catalog?.coverUrl) {
   final url? => CachedNetworkImageProvider(url),
   null => null,
 };
 
-void _open(BuildContext context, WantedAlbum album) {
+void openWanted(BuildContext context, WantedAlbum album) {
   final catalog = album.catalog;
   if (catalog == null) return;
   unawaited(
@@ -170,6 +170,32 @@ class _ListingRow extends StatelessWidget {
 
 /// One album asked for: what is happening to it, over the four steps it goes
 /// through.
+/// How far [album] is, in words.
+String wayState(S s, WantedAlbum album, LidarrQueueItem? queued) {
+    if (album.stage != WayStage.arrived && (queued?.hasProblem ?? false)) {
+      return s.wayProblem;
+    }
+    return switch (album.stage) {
+      WayStage.asked => _isNew(album) ? s.wayAskedNow : s.wayNothingYet,
+      WayStage.found => s.wayWaiting,
+      WayStage.downloading => [
+        s.wayPercent('${((queued?.progress ?? 0) * 100).round()}'),
+        if (queued?.timeLeft case final left?)
+          left.inMinutes >= 90
+              ? s.wayHoursLeft((left.inMinutes / 60).round())
+              : s.wayMinutesLeft(left.inMinutes < 1 ? 1 : left.inMinutes),
+      ].join(', '),
+      WayStage.arrived => s.wayArrived(
+        whenLabel(s, album.arrivedAt ?? DateTime.now()),
+      ),
+    };
+  }
+
+/// Lidarr's first search takes a minute or two.
+bool _isNew(WantedAlbum album) =>
+    DateTime.now().difference(album.since) < const Duration(minutes: 3);
+
+/// An album on its way, with its steps.
 class RequestRow extends ConsumerStatefulWidget {
   const RequestRow({required this.album, super.key});
 
@@ -223,7 +249,7 @@ class _RequestRowState extends ConsumerState<RequestRow> {
         header: SheetItemHeader(
           title: _album.title,
           subtitle: _album.artist,
-          leading: CoverArt(size: 46, radius: 8, image: _coverOf(_album)),
+          leading: CoverArt(size: 46, radius: 8, image: wantedCover(_album)),
         ),
         actions: [
           SheetAction(
@@ -237,30 +263,6 @@ class _RequestRowState extends ConsumerState<RequestRow> {
     );
   }
 
-  String _state(S s, LidarrQueueItem? queued) {
-    if (_album.stage != WayStage.arrived && (queued?.hasProblem ?? false)) {
-      return s.wayProblem;
-    }
-    return switch (_album.stage) {
-      WayStage.asked => _isNew ? s.wayAskedNow : s.wayNothingYet,
-      WayStage.found => s.wayWaiting,
-      WayStage.downloading => [
-        s.wayPercent('${((queued?.progress ?? 0) * 100).round()}'),
-        if (queued?.timeLeft case final left?)
-          left.inMinutes >= 90
-              ? s.wayHoursLeft((left.inMinutes / 60).round())
-              : s.wayMinutesLeft(left.inMinutes < 1 ? 1 : left.inMinutes),
-      ].join(', '),
-      WayStage.arrived => s.wayArrived(
-        whenLabel(s, _album.arrivedAt ?? DateTime.now()),
-      ),
-    };
-  }
-
-  /// Lidarr's first search takes a minute or two.
-  bool get _isNew =>
-      DateTime.now().difference(_album.since) < const Duration(minutes: 3);
-
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -268,8 +270,8 @@ class _RequestRowState extends ConsumerState<RequestRow> {
     final queued = ref.watch(
       onTheWayProgressProvider.select((all) => all[_album.lidarrId]),
     );
-    final state = _state(s, queued);
-    final waiting = _album.stage == WayStage.asked && !_isNew;
+    final state = wayState(s, _album, queued);
+    final waiting = _album.stage == WayStage.asked && !_isNew(_album);
     final trailing = switch (_album.stage) {
       WayStage.asked when waiting => SecondaryButton(
         label: s.tryAgain,
@@ -297,7 +299,7 @@ class _RequestRowState extends ConsumerState<RequestRow> {
       _ => null,
     };
     return InkWell(
-      onTap: _album.catalog == null ? null : () => _open(context, _album),
+      onTap: _album.catalog == null ? null : () => openWanted(context, _album),
       onLongPress: _options,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 20),
@@ -309,7 +311,7 @@ class _RequestRowState extends ConsumerState<RequestRow> {
           children: [
             Row(
               children: [
-                CoverArt(size: 60, radius: 10, image: _coverOf(_album)),
+                CoverArt(size: 60, radius: 10, image: wantedCover(_album)),
                 const SizedBox(width: 14),
                 Expanded(
                   child: TitleLines(
@@ -411,11 +413,11 @@ class _RememberedRow extends ConsumerWidget {
           if (album.year case final year?) '$year',
         ].join(', '),
         minHeight: 76,
-        leading: CoverArt(size: 56, radius: 10, image: _coverOf(album)),
+        leading: CoverArt(size: 56, radius: 10, image: wantedCover(album)),
         trailing: ref.watch(lidarrAddVisibleProvider)
             ? GetAlbumTrailing(album: catalog)
             : null,
-        onTap: () => _open(context, album),
+        onTap: () => openWanted(context, album),
       ),
     );
   }

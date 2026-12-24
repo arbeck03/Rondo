@@ -39,6 +39,7 @@ enum SettingsSection {
   /// What the page says under its title.
   String? note(S s) => switch (this) {
     connections => s.connectionsNote,
+    home => s.homeRowsNote,
     privacy => s.fullListNote,
     _ => null,
   };

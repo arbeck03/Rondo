@@ -22,8 +22,15 @@ class AlbumCardMetrics {
 
   static double carouselSpacing(DeviceType device) => device.isMobile ? 14 : 20;
 
-  static double carouselHeight(DeviceType device) =>
-      height(carouselWidth(device));
+  /// Two lines of text under the cover, at the reader's size.
+  static double carouselHeight(
+    DeviceType device, [
+    TextScaler text = TextScaler.noScaling,
+  ]) {
+    final width = carouselWidth(device);
+    final lines = height(width) - width - AlbumView.coverTextSpacing;
+    return height(width) - lines + lines * text.scale(14) / 14;
+  }
 
   static double height(double width) =>
       width +

@@ -10686,6 +10686,1228 @@ class S {
       args: [],
     );
   }
+
+  /// `{day} morning`
+  String homeMorning(String day) {
+    return Intl.message(
+      '$day morning',
+      name: 'homeMorning',
+      desc: 'Title of Home: Tuesday morning.',
+      args: [day],
+    );
+  }
+
+  /// `{day} afternoon`
+  String homeAfternoon(String day) {
+    return Intl.message(
+      '$day afternoon',
+      name: 'homeAfternoon',
+      desc: 'Title of Home.',
+      args: [day],
+    );
+  }
+
+  /// `{day} evening`
+  String homeEvening(String day) {
+    return Intl.message(
+      '$day evening',
+      name: 'homeEvening',
+      desc: 'Title of Home.',
+      args: [day],
+    );
+  }
+
+  /// `{day} night`
+  String homeNight(String day) {
+    return Intl.message(
+      '$day night',
+      name: 'homeNight',
+      desc: 'Title of Home.',
+      args: [day],
+    );
+  }
+
+  /// `Journal`
+  String get journal {
+    return Intl.message('Journal', name: 'journal', desc: 'Journal', args: []);
+  }
+
+  /// `Where you left off`
+  String get whereYouLeftOff {
+    return Intl.message(
+      'Where you left off',
+      name: 'whereYouLeftOff',
+      desc: 'Where you left off',
+      args: [],
+    );
+  }
+
+  /// `Carry on playing`
+  String get carryOnPlaying {
+    return Intl.message(
+      'Carry on playing',
+      name: 'carryOnPlaying',
+      desc: 'Carry on playing',
+      args: [],
+    );
+  }
+
+  /// `Song {number} of {total}`
+  String songOfSongs(int number, String total) {
+    return Intl.message(
+      'Song $number of $total',
+      name: 'songOfSongs',
+      desc: 'How far into an album: Song 2 of 11.',
+      args: [number, total],
+    );
+  }
+
+  /// `Comes back`
+  String get comesBack {
+    return Intl.message(
+      'Comes back',
+      name: 'comesBack',
+      desc: 'Comes back',
+      args: [],
+    );
+  }
+
+  /// `Albums from your library that are due another listen.`
+  String get comesBackNote {
+    return Intl.message(
+      'Albums from your library that are due another listen.',
+      name: 'comesBackNote',
+      desc: 'Albums from your library that are due another listen.',
+      args: [],
+    );
+  }
+
+  /// `Only albums you can play right now.`
+  String get comesBackOffline {
+    return Intl.message(
+      'Only albums you can play right now.',
+      name: 'comesBackOffline',
+      desc: 'Only albums you can play right now.',
+      args: [],
+    );
+  }
+
+  /// `Worked out on this phone, from what you played and when.`
+  String get comesBackPageNote {
+    return Intl.message(
+      'Worked out on this phone, from what you played and when.',
+      name: 'comesBackPageNote',
+      desc: 'Worked out on this phone, from what you played and when.',
+      args: [],
+    );
+  }
+
+  /// `Nothing is due yet`
+  String get comesBackEmpty {
+    return Intl.message(
+      'Nothing is due yet',
+      name: 'comesBackEmpty',
+      desc: 'Nothing is due yet',
+      args: [],
+    );
+  }
+
+  /// `This fills up as you listen: albums from a year ago, albums you stopped halfway, albums you used to play a lot.`
+  String get comesBackEmptyText {
+    return Intl.message(
+      'This fills up as you listen: albums from a year ago, albums you stopped halfway, albums you used to play a lot.',
+      name: 'comesBackEmptyText',
+      desc:
+          'This fills up as you listen: albums from a year ago, albums you stopped halfway, albums you used to play a lot.',
+      args: [],
+    );
+  }
+
+  /// `What this uses`
+  String get whatThisUses {
+    return Intl.message(
+      'What this uses',
+      name: 'whatThisUses',
+      desc: 'What this uses',
+      args: [],
+    );
+  }
+
+  /// `Play one of these at random`
+  String get playOneAtRandom {
+    return Intl.message(
+      'Play one of these at random',
+      name: 'playOneAtRandom',
+      desc: 'Play one of these at random',
+      args: [],
+    );
+  }
+
+  /// `A year ago today`
+  String get yearAgoToday {
+    return Intl.message(
+      'A year ago today',
+      name: 'yearAgoToday',
+      desc: 'A year ago today',
+      args: [],
+    );
+  }
+
+  /// `{count} years ago today`
+  String yearsAgoToday(int count) {
+    return Intl.message(
+      '$count years ago today',
+      name: 'yearsAgoToday',
+      desc: 'Reason why an album comes back.',
+      args: [count],
+    );
+  }
+
+  /// `A year ago this week`
+  String get yearAgoThisWeek {
+    return Intl.message(
+      'A year ago this week',
+      name: 'yearAgoThisWeek',
+      desc: 'A year ago this week',
+      args: [],
+    );
+  }
+
+  /// `{count} years ago this week`
+  String yearsAgoThisWeek(int count) {
+    return Intl.message(
+      '$count years ago this week',
+      name: 'yearsAgoThisWeek',
+      desc: 'Reason why an album comes back.',
+      args: [count],
+    );
+  }
+
+  /// `You played it on {date}`
+  String playedItOn(String date) {
+    return Intl.message(
+      'You played it on $date',
+      name: 'playedItOn',
+      desc: 'Detail under a reason: You played it on 22 December.',
+      args: [date],
+    );
+  }
+
+  /// `You played it twice in one evening`
+  String get playedTwiceThatEvening {
+    return Intl.message(
+      'You played it twice in one evening',
+      name: 'playedTwiceThatEvening',
+      desc: 'You played it twice in one evening',
+      args: [],
+    );
+  }
+
+  /// `You played it {count} times that day`
+  String playedTimesThatDay(int count) {
+    return Intl.message(
+      'You played it $count times that day',
+      name: 'playedTimesThatDay',
+      desc: 'Detail under a reason.',
+      args: [count],
+    );
+  }
+
+  /// `Not since {when}`
+  String notSince(String when) {
+    return Intl.message(
+      'Not since $when',
+      name: 'notSince',
+      desc: 'Reason: Not since June.',
+      args: [when],
+    );
+  }
+
+  /// `{count} plays before that`
+  String playsBeforeThat(int count) {
+    return Intl.message(
+      '$count plays before that',
+      name: 'playsBeforeThat',
+      desc: 'Detail under a reason.',
+      args: [count],
+    );
+  }
+
+  /// `{count} times in {month}, not since`
+  String burstShort(int count, String month) {
+    return Intl.message(
+      '$count times in $month, not since',
+      name: 'burstShort',
+      desc: 'Reason on Home: 9 times in May, not since.',
+      args: [count, month],
+    );
+  }
+
+  /// `{count} times in {month}, then never`
+  String burstLong(int count, String month) {
+    return Intl.message(
+      '$count times in $month, then never',
+      name: 'burstLong',
+      desc: 'Reason: 9 times in May, then never.',
+      args: [count, month],
+    );
+  }
+
+  /// `Too much, or just enough?`
+  String get burstNote {
+    return Intl.message(
+      'Too much, or just enough?',
+      name: 'burstNote',
+      desc: 'Too much, or just enough?',
+      args: [],
+    );
+  }
+
+  /// `You always play it in winter`
+  String get alwaysInWinter {
+    return Intl.message(
+      'You always play it in winter',
+      name: 'alwaysInWinter',
+      desc: 'You always play it in winter',
+      args: [],
+    );
+  }
+
+  /// `You always play it in spring`
+  String get alwaysInSpring {
+    return Intl.message(
+      'You always play it in spring',
+      name: 'alwaysInSpring',
+      desc: 'You always play it in spring',
+      args: [],
+    );
+  }
+
+  /// `You always play it in summer`
+  String get alwaysInSummer {
+    return Intl.message(
+      'You always play it in summer',
+      name: 'alwaysInSummer',
+      desc: 'You always play it in summer',
+      args: [],
+    );
+  }
+
+  /// `You always play it in autumn`
+  String get alwaysInAutumn {
+    return Intl.message(
+      'You always play it in autumn',
+      name: 'alwaysInAutumn',
+      desc: 'You always play it in autumn',
+      args: [],
+    );
+  }
+
+  /// `{count} winters so far`
+  String wintersSoFar(int count) {
+    return Intl.message(
+      '$count winters so far',
+      name: 'wintersSoFar',
+      desc: 'Detail under a reason.',
+      args: [count],
+    );
+  }
+
+  /// `{count} springs so far`
+  String springsSoFar(int count) {
+    return Intl.message(
+      '$count springs so far',
+      name: 'springsSoFar',
+      desc: 'Detail under a reason.',
+      args: [count],
+    );
+  }
+
+  /// `{count} summers so far`
+  String summersSoFar(int count) {
+    return Intl.message(
+      '$count summers so far',
+      name: 'summersSoFar',
+      desc: 'Detail under a reason.',
+      args: [count],
+    );
+  }
+
+  /// `{count} autumns so far`
+  String autumnsSoFar(int count) {
+    return Intl.message(
+      '$count autumns so far',
+      name: 'autumnsSoFar',
+      desc: 'Detail under a reason.',
+      args: [count],
+    );
+  }
+
+  /// `Never finished`
+  String get neverFinished {
+    return Intl.message(
+      'Never finished',
+      name: 'neverFinished',
+      desc: 'Never finished',
+      args: [],
+    );
+  }
+
+  /// `You stopped at song {number}`
+  String stoppedAtSong(int number) {
+    return Intl.message(
+      'You stopped at song $number',
+      name: 'stoppedAtSong',
+      desc: 'Detail under a reason.',
+      args: [number],
+    );
+  }
+
+  /// `Goes with what’s on now`
+  String get goesWithToday {
+    return Intl.message(
+      'Goes with what’s on now',
+      name: 'goesWithToday',
+      desc: 'Goes with what’s on now',
+      args: [],
+    );
+  }
+
+  /// `Same artist`
+  String get sameArtist {
+    return Intl.message(
+      'Same artist',
+      name: 'sameArtist',
+      desc: 'Same artist',
+      args: [],
+    );
+  }
+
+  /// `Same artist, {count, plural, =1{a year} other{{count} years}} earlier`
+  String sameArtistEarlier(int count) {
+    return Intl.message(
+      'Same artist, ${Intl.plural(count, one: 'a year', other: '$count years')} earlier',
+      name: 'sameArtistEarlier',
+      desc: 'Detail under a reason.',
+      args: [count],
+    );
+  }
+
+  /// `Same artist, {count, plural, =1{a year} other{{count} years}} later`
+  String sameArtistLater(int count) {
+    return Intl.message(
+      'Same artist, ${Intl.plural(count, one: 'a year', other: '$count years')} later',
+      name: 'sameArtistLater',
+      desc: 'Detail under a reason.',
+      args: [count],
+    );
+  }
+
+  /// `{genre}, like what you play today`
+  String alsoGenre(String genre) {
+    return Intl.message(
+      '$genre, like what you play today',
+      name: 'alsoGenre',
+      desc: 'Detail under a reason.',
+      args: [genre],
+    );
+  }
+
+  /// `New in your library`
+  String get newInLibrary {
+    return Intl.message(
+      'New in your library',
+      name: 'newInLibrary',
+      desc: 'New in your library',
+      args: [],
+    );
+  }
+
+  /// `Mixed from your library`
+  String get mixedFromLibrary {
+    return Intl.message(
+      'Mixed from your library',
+      name: 'mixedFromLibrary',
+      desc: 'Mixed from your library',
+      args: [],
+    );
+  }
+
+  /// `How it works`
+  String get howItWorks {
+    return Intl.message(
+      'How it works',
+      name: 'howItWorks',
+      desc: 'How it works',
+      args: [],
+    );
+  }
+
+  /// `Kept on Home`
+  String get keptOnHome {
+    return Intl.message(
+      'Kept on Home',
+      name: 'keptOnHome',
+      desc: 'Kept on Home',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{1 album on this phone still plays} other{{count} albums on this phone still play}}`
+  String albumsStillPlay(int count) {
+    return Intl.plural(
+      count,
+      one: '1 album on this phone still plays',
+      other: '$count albums on this phone still play',
+      name: 'albumsStillPlay',
+      desc: 'Second line of the notice that the server is silent.',
+      args: [count],
+    );
+  }
+
+  /// `Welcome`
+  String get welcome {
+    return Intl.message('Welcome', name: 'welcome', desc: 'Welcome', args: []);
+  }
+
+  /// `Rondo doesn’t know what you like yet, so here is your library, as it is.`
+  String get welcomeTextShort {
+    return Intl.message(
+      'Rondo doesn’t know what you like yet, so here is your library, as it is.',
+      name: 'welcomeTextShort',
+      desc:
+          'Rondo doesn’t know what you like yet, so here is your library, as it is.',
+      args: [],
+    );
+  }
+
+  /// `After a few evenings this page fills up: what you left halfway, what you haven’t heard for a while, what goes together.`
+  String get welcomeFillsUp {
+    return Intl.message(
+      'After a few evenings this page fills up: what you left halfway, what you haven’t heard for a while, what goes together.',
+      name: 'welcomeFillsUp',
+      desc:
+          'After a few evenings this page fills up: what you left halfway, what you haven’t heard for a while, what goes together.',
+      args: [],
+    );
+  }
+
+  /// `Play anything`
+  String get playAnything {
+    return Intl.message(
+      'Play anything',
+      name: 'playAnything',
+      desc: 'Play anything',
+      args: [],
+    );
+  }
+
+  /// `Browse`
+  String get browseMusic {
+    return Intl.message(
+      'Browse',
+      name: 'browseMusic',
+      desc: 'Browse',
+      args: [],
+    );
+  }
+
+  /// `Drag to change the order. Switch off what you don’t need.`
+  String get homeRowsNote {
+    return Intl.message(
+      'Drag to change the order. Switch off what you don’t need.',
+      name: 'homeRowsNote',
+      desc: 'Drag to change the order. Switch off what you don’t need.',
+      args: [],
+    );
+  }
+
+  /// `Move {name}`
+  String moveRow(String name) {
+    return Intl.message(
+      'Move $name',
+      name: 'moveRow',
+      desc: 'Label of the handle that moves a row of Home.',
+      args: [name],
+    );
+  }
+
+  /// `Move {name} up`
+  String moveRowUp(String name) {
+    return Intl.message(
+      'Move $name up',
+      name: 'moveRowUp',
+      desc: 'Screen reader action.',
+      args: [name],
+    );
+  }
+
+  /// `Move {name} down`
+  String moveRowDown(String name) {
+    return Intl.message(
+      'Move $name down',
+      name: 'moveRowDown',
+      desc: 'Screen reader action.',
+      args: [name],
+    );
+  }
+
+  /// `Always first, it’s the point`
+  String get rowLeftOffNote {
+    return Intl.message(
+      'Always first, it’s the point',
+      name: 'rowLeftOffNote',
+      desc: 'Always first, it’s the point',
+      args: [],
+    );
+  }
+
+  /// `Albums due another listen`
+  String get rowComesBackNote {
+    return Intl.message(
+      'Albums due another listen',
+      name: 'rowComesBackNote',
+      desc: 'Albums due another listen',
+      args: [],
+    );
+  }
+
+  /// `Last 30 days`
+  String get rowNewNote {
+    return Intl.message(
+      'Last 30 days',
+      name: 'rowNewNote',
+      desc: 'Last 30 days',
+      args: [],
+    );
+  }
+
+  /// `Redone daily`
+  String get rowMixesNote {
+    return Intl.message(
+      'Redone daily',
+      name: 'rowMixesNote',
+      desc: 'Redone daily',
+      args: [],
+    );
+  }
+
+  /// `Only when something is`
+  String get rowOnTheWayNote {
+    return Intl.message(
+      'Only when something is',
+      name: 'rowOnTheWayNote',
+      desc: 'Only when something is',
+      args: [],
+    );
+  }
+
+  /// `What you pinned`
+  String get rowKeptNote {
+    return Intl.message(
+      'What you pinned',
+      name: 'rowKeptNote',
+      desc: 'What you pinned',
+      args: [],
+    );
+  }
+
+  /// `By release year, so new music stays in sight`
+  String get rowReleasesNote {
+    return Intl.message(
+      'By release year, so new music stays in sight',
+      name: 'rowReleasesNote',
+      desc: 'By release year, so new music stays in sight',
+      args: [],
+    );
+  }
+
+  /// `Recent releases`
+  String get recentReleases {
+    return Intl.message(
+      'Recent releases',
+      name: 'recentReleases',
+      desc: 'Recent releases',
+      args: [],
+    );
+  }
+
+  /// `Recently played`
+  String get recentlyPlayedRow {
+    return Intl.message(
+      'Recently played',
+      name: 'recentlyPlayedRow',
+      desc: 'Recently played',
+      args: [],
+    );
+  }
+
+  /// `Frequently played`
+  String get frequentlyPlayedRow {
+    return Intl.message(
+      'Frequently played',
+      name: 'frequentlyPlayedRow',
+      desc: 'Frequently played',
+      args: [],
+    );
+  }
+
+  /// `Show on Home`
+  String get showOnHome {
+    return Intl.message(
+      'Show on Home',
+      name: 'showOnHome',
+      desc: 'Show on Home',
+      args: [],
+    );
+  }
+
+  /// `Take {name} off Home`
+  String unpinNamed(String name) {
+    return Intl.message(
+      'Take $name off Home',
+      name: 'unpinNamed',
+      desc: 'Menu label.',
+      args: [name],
+    );
+  }
+
+  /// `Rondo has read your library: {albums}, {songs}. It doesn’t know what you like yet, so here it is, as it is.`
+  String homeWelcomeText(String albums, String songs) {
+    return Intl.message(
+      'Rondo has read your library: $albums, $songs. It doesn’t know what you like yet, so here it is, as it is.',
+      name: 'homeWelcomeText',
+      desc: 'First visit of Home. albums: 412 albums, songs: 5,206 songs.',
+      args: [albums, songs],
+    );
+  }
+
+  /// `Pick a day`
+  String get pickADay {
+    return Intl.message(
+      'Pick a day',
+      name: 'pickADay',
+      desc: 'Pick a day',
+      args: [],
+    );
+  }
+
+  /// `Day`
+  String get spanDay {
+    return Intl.message('Day', name: 'spanDay', desc: 'Day', args: []);
+  }
+
+  /// `Week`
+  String get spanWeek {
+    return Intl.message('Week', name: 'spanWeek', desc: 'Week', args: []);
+  }
+
+  /// `Month`
+  String get spanMonth {
+    return Intl.message('Month', name: 'spanMonth', desc: 'Month', args: []);
+  }
+
+  /// `Year`
+  String get spanYear {
+    return Intl.message('Year', name: 'spanYear', desc: 'Year', args: []);
+  }
+
+  /// `{albums}, {songs}`
+  String albumsAndSongs(String albums, String songs) {
+    return Intl.message(
+      '$albums, $songs',
+      name: 'albumsAndSongs',
+      desc: '6 albums, 61 songs.',
+      args: [albums, songs],
+    );
+  }
+
+  /// `On now`
+  String get onNow {
+    return Intl.message('On now', name: 'onNow', desc: 'On now', args: []);
+  }
+
+  /// `Start to finish`
+  String get startToFinish {
+    return Intl.message(
+      'Start to finish',
+      name: 'startToFinish',
+      desc: 'Start to finish',
+      args: [],
+    );
+  }
+
+  /// `{count} of {total} songs`
+  String someOfSongs(int count, String total) {
+    return Intl.message(
+      '$count of $total songs',
+      name: 'someOfSongs',
+      desc: 'How much of an album was played.',
+      args: [count, total],
+    );
+  }
+
+  /// `First thing you played`
+  String get firstThingPlayed {
+    return Intl.message(
+      'First thing you played',
+      name: 'firstThingPlayed',
+      desc: 'First thing you played',
+      args: [],
+    );
+  }
+
+  /// `Nothing played`
+  String get nothingPlayedThen {
+    return Intl.message(
+      'Nothing played',
+      name: 'nothingPlayedThen',
+      desc: 'Nothing played',
+      args: [],
+    );
+  }
+
+  /// `The journal fills itself: play something and it is here.`
+  String get nothingPlayedThenText {
+    return Intl.message(
+      'The journal fills itself: play something and it is here.',
+      name: 'nothingPlayedThenText',
+      desc: 'The journal fills itself: play something and it is here.',
+      args: [],
+    );
+  }
+
+  /// `Listening through the day on a 24 hour ring: {time}`
+  String dayRingLabel(String time) {
+    return Intl.message(
+      'Listening through the day on a 24 hour ring: $time',
+      name: 'dayRingLabel',
+      desc: 'For screen readers.',
+      args: [time],
+    );
+  }
+
+  /// `Hours listened: {time}`
+  String spanRingLabel(String time) {
+    return Intl.message(
+      'Hours listened: $time',
+      name: 'spanRingLabel',
+      desc: 'For screen readers.',
+      args: [time],
+    );
+  }
+
+  /// `listened`
+  String get listened {
+    return Intl.message(
+      'listened',
+      name: 'listened',
+      desc: 'listened',
+      args: [],
+    );
+  }
+
+  /// `Each month takes its colour from the album you played most.`
+  String get monthColours {
+    return Intl.message(
+      'Each month takes its colour from the album you played most.',
+      name: 'monthColours',
+      desc: 'Each month takes its colour from the album you played most.',
+      args: [],
+    );
+  }
+
+  /// `Each day takes its colour from the album you played most.`
+  String get dayColours {
+    return Intl.message(
+      'Each day takes its colour from the album you played most.',
+      name: 'dayColours',
+      desc: 'Each day takes its colour from the album you played most.',
+      args: [],
+    );
+  }
+
+  /// `Counted since {date}.`
+  String countedSince(String date) {
+    return Intl.message(
+      'Counted since $date.',
+      name: 'countedSince',
+      desc: 'The history starts there.',
+      args: [date],
+    );
+  }
+
+  /// `Came back most`
+  String get cameBackMost {
+    return Intl.message(
+      'Came back most',
+      name: 'cameBackMost',
+      desc: 'Came back most',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{Played through once} other{Played through {count} times}}`
+  String playedThroughTimes(int count) {
+    return Intl.plural(
+      count,
+      one: 'Played through once',
+      other: 'Played through $count times',
+      name: 'playedThroughTimes',
+      desc: 'Second line of an album in Your year.',
+      args: [count],
+    );
+  }
+
+  /// `{count} times, always in the evening`
+  String timesInTheEvening(int count) {
+    return Intl.message(
+      '$count times, always in the evening',
+      name: 'timesInTheEvening',
+      desc: 'Second line of an album in Your year.',
+      args: [count],
+    );
+  }
+
+  /// `Still unopened`
+  String get stillUnopened {
+    return Intl.message(
+      'Still unopened',
+      name: 'stillUnopened',
+      desc: 'Still unopened',
+      args: [],
+    );
+  }
+
+  /// `Hear them`
+  String get hearThem {
+    return Intl.message(
+      'Hear them',
+      name: 'hearThem',
+      desc: 'Hear them',
+      args: [],
+    );
+  }
+
+  /// `Share as a picture`
+  String get shareAsPicture {
+    return Intl.message(
+      'Share as a picture',
+      name: 'shareAsPicture',
+      desc: 'Share as a picture',
+      args: [],
+    );
+  }
+
+  /// `My {year} in Rondo`
+  String yourYear(String year) {
+    return Intl.message(
+      'My $year in Rondo',
+      name: 'yourYear',
+      desc: 'Name of the shared picture.',
+      args: [year],
+    );
+  }
+
+  /// `ListenBrainz statistics`
+  String get listenBrainzStatistics {
+    return Intl.message(
+      'ListenBrainz statistics',
+      name: 'listenBrainzStatistics',
+      desc: 'ListenBrainz statistics',
+      args: [],
+    );
+  }
+
+  /// `What you played everywhere`
+  String get listenBrainzStatisticsNote {
+    return Intl.message(
+      'What you played everywhere',
+      name: 'listenBrainzStatisticsNote',
+      desc: 'What you played everywhere',
+      args: [],
+    );
+  }
+
+  /// `{hours} h`
+  String hoursOnly(int hours) {
+    return Intl.message(
+      '$hours h',
+      name: 'hoursOnly',
+      desc: '612 h',
+      args: [hours],
+    );
+  }
+
+  /// `Couldn’t make the picture`
+  String get couldNotShare {
+    return Intl.message(
+      'Couldn’t make the picture',
+      name: 'couldNotShare',
+      desc: 'Couldn’t make the picture',
+      args: [],
+    );
+  }
+
+  /// `Known`
+  String get mixKnown {
+    return Intl.message(
+      'Known',
+      name: 'mixKnown',
+      desc: 'Left end of a slider of a mix.',
+      args: [],
+    );
+  }
+
+  /// `Forgotten`
+  String get mixForgotten {
+    return Intl.message(
+      'Forgotten',
+      name: 'mixForgotten',
+      desc: 'Right end of a slider of a mix.',
+      args: [],
+    );
+  }
+
+  /// `Calm`
+  String get mixCalm {
+    return Intl.message(
+      'Calm',
+      name: 'mixCalm',
+      desc: 'Left end of a slider of a mix.',
+      args: [],
+    );
+  }
+
+  /// `Loud`
+  String get mixLoud {
+    return Intl.message(
+      'Loud',
+      name: 'mixLoud',
+      desc: 'Right end of a slider of a mix.',
+      args: [],
+    );
+  }
+
+  /// `Known to Forgotten`
+  String get mixKnownSlider {
+    return Intl.message(
+      'Known to Forgotten',
+      name: 'mixKnownSlider',
+      desc: 'Known to Forgotten',
+      args: [],
+    );
+  }
+
+  /// `Calm to Loud`
+  String get mixCalmSlider {
+    return Intl.message(
+      'Calm to Loud',
+      name: 'mixCalmSlider',
+      desc: 'Calm to Loud',
+      args: [],
+    );
+  }
+
+  /// `Take {name} out of this mix`
+  String notInThisMix(String name) {
+    return Intl.message(
+      'Take $name out of this mix',
+      name: 'notInThisMix',
+      desc: 'Label of the × beside a song.',
+      args: [name],
+    );
+  }
+
+  /// `{songs} from your library, because it’s morning and this is what you play then.`
+  String mixIntroMorning(String songs) {
+    return Intl.message(
+      '$songs from your library, because it’s morning and this is what you play then.',
+      name: 'mixIntroMorning',
+      desc: 'songs: 40 songs',
+      args: [songs],
+    );
+  }
+
+  /// `{songs} from your library, because it’s afternoon and this is what you play then.`
+  String mixIntroAfternoon(String songs) {
+    return Intl.message(
+      '$songs from your library, because it’s afternoon and this is what you play then.',
+      name: 'mixIntroAfternoon',
+      desc: 'songs: 40 songs',
+      args: [songs],
+    );
+  }
+
+  /// `{songs} from your library, because it’s evening and this is what you play then.`
+  String mixIntroEvening(String songs) {
+    return Intl.message(
+      '$songs from your library, because it’s evening and this is what you play then.',
+      name: 'mixIntroEvening',
+      desc: 'songs: 40 songs',
+      args: [songs],
+    );
+  }
+
+  /// `{songs} from your library, because it’s late and this is what you play then.`
+  String mixIntroNight(String songs) {
+    return Intl.message(
+      '$songs from your library, because it’s late and this is what you play then.',
+      name: 'mixIntroNight',
+      desc: 'songs: 40 songs',
+      args: [songs],
+    );
+  }
+
+  /// `{songs} from your library. You skip {genre} less than anything else.`
+  String mixIntroSteady(String songs, String genre) {
+    return Intl.message(
+      '$songs from your library. You skip $genre less than anything else.',
+      name: 'mixIntroSteady',
+      desc: 'songs: 40 songs',
+      args: [songs, genre],
+    );
+  }
+
+  /// `{songs} from your library that you have never played.`
+  String mixIntroWaiting(String songs) {
+    return Intl.message(
+      '$songs from your library that you have never played.',
+      name: 'mixIntroWaiting',
+      desc: 'songs: 40 songs',
+      args: [songs],
+    );
+  }
+
+  /// `{songs}. {about}`
+  String mixIntroOther(String songs, String about) {
+    return Intl.message(
+      '$songs. $about',
+      name: 'mixIntroOther',
+      desc: 'songs: 40 songs',
+      args: [songs, about],
+    );
+  }
+
+  /// `Never played`
+  String get whyNeverPlayed {
+    return Intl.message(
+      'Never played',
+      name: 'whyNeverPlayed',
+      desc: 'Never played',
+      args: [],
+    );
+  }
+
+  /// `Loved, but not for {count} months`
+  String whyLovedLongAgo(int count) {
+    return Intl.message(
+      'Loved, but not for $count months',
+      name: 'whyLovedLongAgo',
+      desc: 'Why a song is in a mix.',
+      args: [count],
+    );
+  }
+
+  /// `Not for {count} months`
+  String whyNotForLong(int count) {
+    return Intl.message(
+      'Not for $count months',
+      name: 'whyNotForLong',
+      desc: 'Why a song is in a mix.',
+      args: [count],
+    );
+  }
+
+  /// `You play it in the morning`
+  String get whyMorning {
+    return Intl.message(
+      'You play it in the morning',
+      name: 'whyMorning',
+      desc: 'You play it in the morning',
+      args: [],
+    );
+  }
+
+  /// `You play it in the afternoon`
+  String get whyAfternoon {
+    return Intl.message(
+      'You play it in the afternoon',
+      name: 'whyAfternoon',
+      desc: 'You play it in the afternoon',
+      args: [],
+    );
+  }
+
+  /// `You play it in the evening`
+  String get whyEvening {
+    return Intl.message(
+      'You play it in the evening',
+      name: 'whyEvening',
+      desc: 'You play it in the evening',
+      args: [],
+    );
+  }
+
+  /// `You play it late at night`
+  String get whyNight {
+    return Intl.message(
+      'You play it late at night',
+      name: 'whyNight',
+      desc: 'You play it late at night',
+      args: [],
+    );
+  }
+
+  /// `You love this one`
+  String get whyLoved {
+    return Intl.message(
+      'You love this one',
+      name: 'whyLoved',
+      desc: 'You love this one',
+      args: [],
+    );
+  }
+
+  /// `You played it {count} times`
+  String whyPlayed(int count) {
+    return Intl.message(
+      'You played it $count times',
+      name: 'whyPlayed',
+      desc: 'Why a song is in a mix.',
+      args: [count],
+    );
+  }
+
+  /// `You play a lot by this artist`
+  String get whyArtist {
+    return Intl.message(
+      'You play a lot by this artist',
+      name: 'whyArtist',
+      desc: 'You play a lot by this artist',
+      args: [],
+    );
+  }
+
+  /// `Close to {name}`
+  String whyLikeArtist(String name) {
+    return Intl.message(
+      'Close to $name',
+      name: 'whyLikeArtist',
+      desc: 'Why a song is in a mix: the artist is close to one you like.',
+      args: [name],
+    );
+  }
+
+  /// `You play a lot of {name}`
+  String whyGenre(String name) {
+    return Intl.message(
+      'You play a lot of $name',
+      name: 'whyGenre',
+      desc: 'Why a song is in a mix: the genre.',
+      args: [name],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

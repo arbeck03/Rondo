@@ -23,6 +23,7 @@ class SongListSliver extends ConsumerStatefulWidget {
     this.asColumn = false,
     this.onPlayed,
     this.subtitleOf,
+    this.trailingOf,
     this.showMore = true,
     super.key,
   });
@@ -46,6 +47,9 @@ class SongListSliver extends ConsumerStatefulWidget {
 
   /// Says something else under a title than the artist.
   final String? Function(LibraryItem song)? subtitleOf;
+
+  /// A control at the end of a row.
+  final Widget? Function(LibraryItem song)? trailingOf;
 
   @override
   ConsumerState<SongListSliver> createState() => _SongListSliverState();
@@ -140,6 +144,7 @@ class _SongListSliverState extends ConsumerState<SongListSliver> {
     showCover: widget.showCover,
     showMore: widget.showMore,
     subtitleOverride: widget.subtitleOf?.call(song),
+    trailing: widget.trailingOf?.call(song),
     edgePadding: widget.edgePadding,
     optionsBuilder: (context) => contextMenuActions(
       context,

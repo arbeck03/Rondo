@@ -34,6 +34,7 @@ class MainPage extends ConsumerStatefulWidget {
 class _MainPageState extends ConsumerState<MainPage> {
   /// The place after the tabs on a tablet.
   static const _downloadsItem = 3;
+  static const _journalItem = 4;
 
   /// Height of the tablet's player bar, which the keyboard covers.
   final _coveredBelow = ValueNotifier<double>(0);
@@ -113,6 +114,9 @@ class _MainPageState extends ConsumerState<MainPage> {
       final onDownloads = widget.location.contains(
         '/${Routes.downloads.path}',
       );
+      final onJournal =
+          widget.location.contains('/${Routes.journal.path}') ||
+          widget.location.contains('/${Routes.year.path}');
       final strings = S.of(context);
       return Scaffold(
         resizeToAvoidBottomInset: false,
@@ -124,11 +128,20 @@ class _MainPageState extends ConsumerState<MainPage> {
               icon: RondoIcons.download,
               label: strings.onThisPhone,
             ),
+            TabletRailItem(icon: RondoIcons.journal, label: strings.journal),
           ],
-          selected: onDownloads ? _downloadsItem : currentIndex,
-          onSelected: (index) => index == _downloadsItem
-              ? context.goNamed(Routes.downloads.name)
-              : _navigateToItem(index),
+          selected: onDownloads
+              ? _downloadsItem
+              : onJournal
+              ? _journalItem
+              : currentIndex,
+          onSelected: (index) => switch (index) {
+            _downloadsItem => context.goNamed(Routes.downloads.name),
+            _journalItem => context.goNamed(
+              ShellBranch.home.nameOf(Routes.journal),
+            ),
+            _ => _navigateToItem(index),
+          },
           page: Column(
             children: [
               ?notice,

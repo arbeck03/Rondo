@@ -142,7 +142,7 @@ void main() {
 
   testWidgets('offline', (tester) async {
     await pumpBoard(tester, const BrowsePage(), offline: true);
-    expect(find.textContaining('offline'), findsWidgets);
+    expect(find.byType(LoadTrouble), findsWidgets);
   });
 
   testWidgets('NewList', (tester) async {

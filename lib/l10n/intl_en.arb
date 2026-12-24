@@ -5700,5 +5700,774 @@
   "refreshLabel": "Refresh",
   "@refreshLabel": {
     "description": "Refresh"
+  },
+  "homeMorning": "{day} morning",
+  "@homeMorning": {
+    "description": "Title of Home: Tuesday morning.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "homeAfternoon": "{day} afternoon",
+  "@homeAfternoon": {
+    "description": "Title of Home.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "homeEvening": "{day} evening",
+  "@homeEvening": {
+    "description": "Title of Home.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "homeNight": "{day} night",
+  "@homeNight": {
+    "description": "Title of Home.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "journal": "Journal",
+  "@journal": {
+    "description": "Journal"
+  },
+  "whereYouLeftOff": "Where you left off",
+  "@whereYouLeftOff": {
+    "description": "Where you left off"
+  },
+  "carryOnPlaying": "Carry on playing",
+  "@carryOnPlaying": {
+    "description": "Carry on playing"
+  },
+  "songOfSongs": "Song {number} of {total}",
+  "@songOfSongs": {
+    "description": "How far into an album: Song 2 of 11.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "comesBack": "Comes back",
+  "@comesBack": {
+    "description": "Comes back"
+  },
+  "comesBackNote": "Albums from your library that are due another listen.",
+  "@comesBackNote": {
+    "description": "Albums from your library that are due another listen."
+  },
+  "comesBackOffline": "Only albums you can play right now.",
+  "@comesBackOffline": {
+    "description": "Only albums you can play right now."
+  },
+  "comesBackPageNote": "Worked out on this phone, from what you played and when.",
+  "@comesBackPageNote": {
+    "description": "Worked out on this phone, from what you played and when."
+  },
+  "comesBackEmpty": "Nothing is due yet",
+  "@comesBackEmpty": {
+    "description": "Nothing is due yet"
+  },
+  "comesBackEmptyText": "This fills up as you listen: albums from a year ago, albums you stopped halfway, albums you used to play a lot.",
+  "@comesBackEmptyText": {
+    "description": "This fills up as you listen: albums from a year ago, albums you stopped halfway, albums you used to play a lot."
+  },
+  "whatThisUses": "What this uses",
+  "@whatThisUses": {
+    "description": "What this uses"
+  },
+  "playOneAtRandom": "Play one of these at random",
+  "@playOneAtRandom": {
+    "description": "Play one of these at random"
+  },
+  "yearAgoToday": "A year ago today",
+  "@yearAgoToday": {
+    "description": "A year ago today"
+  },
+  "yearsAgoToday": "{count} years ago today",
+  "@yearsAgoToday": {
+    "description": "Reason why an album comes back.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yearAgoThisWeek": "A year ago this week",
+  "@yearAgoThisWeek": {
+    "description": "A year ago this week"
+  },
+  "yearsAgoThisWeek": "{count} years ago this week",
+  "@yearsAgoThisWeek": {
+    "description": "Reason why an album comes back.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playedItOn": "You played it on {date}",
+  "@playedItOn": {
+    "description": "Detail under a reason: You played it on 22 December.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "playedTwiceThatEvening": "You played it twice in one evening",
+  "@playedTwiceThatEvening": {
+    "description": "You played it twice in one evening"
+  },
+  "playedTimesThatDay": "You played it {count} times that day",
+  "@playedTimesThatDay": {
+    "description": "Detail under a reason.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notSince": "Not since {when}",
+  "@notSince": {
+    "description": "Reason: Not since June.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "playsBeforeThat": "{count} plays before that",
+  "@playsBeforeThat": {
+    "description": "Detail under a reason.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "burstShort": "{count} times in {month}, not since",
+  "@burstShort": {
+    "description": "Reason on Home: 9 times in May, not since.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "burstLong": "{count} times in {month}, then never",
+  "@burstLong": {
+    "description": "Reason: 9 times in May, then never.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "burstNote": "Too much, or just enough?",
+  "@burstNote": {
+    "description": "Too much, or just enough?"
+  },
+  "alwaysInWinter": "You always play it in winter",
+  "@alwaysInWinter": {
+    "description": "You always play it in winter"
+  },
+  "alwaysInSpring": "You always play it in spring",
+  "@alwaysInSpring": {
+    "description": "You always play it in spring"
+  },
+  "alwaysInSummer": "You always play it in summer",
+  "@alwaysInSummer": {
+    "description": "You always play it in summer"
+  },
+  "alwaysInAutumn": "You always play it in autumn",
+  "@alwaysInAutumn": {
+    "description": "You always play it in autumn"
+  },
+  "wintersSoFar": "{count} winters so far",
+  "@wintersSoFar": {
+    "description": "Detail under a reason.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "springsSoFar": "{count} springs so far",
+  "@springsSoFar": {
+    "description": "Detail under a reason.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summersSoFar": "{count} summers so far",
+  "@summersSoFar": {
+    "description": "Detail under a reason.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "autumnsSoFar": "{count} autumns so far",
+  "@autumnsSoFar": {
+    "description": "Detail under a reason.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "neverFinished": "Never finished",
+  "@neverFinished": {
+    "description": "Never finished"
+  },
+  "stoppedAtSong": "You stopped at song {number}",
+  "@stoppedAtSong": {
+    "description": "Detail under a reason.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "goesWithToday": "Goes with what’s on now",
+  "@goesWithToday": {
+    "description": "Goes with what’s on now"
+  },
+  "sameArtist": "Same artist",
+  "@sameArtist": {
+    "description": "Same artist"
+  },
+  "sameArtistEarlier": "Same artist, {count, plural, =1{a year} other{{count} years}} earlier",
+  "@sameArtistEarlier": {
+    "description": "Detail under a reason.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sameArtistLater": "Same artist, {count, plural, =1{a year} other{{count} years}} later",
+  "@sameArtistLater": {
+    "description": "Detail under a reason.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alsoGenre": "{genre}, like what you play today",
+  "@alsoGenre": {
+    "description": "Detail under a reason.",
+    "placeholders": {
+      "genre": {
+        "type": "String"
+      }
+    }
+  },
+  "newInLibrary": "New in your library",
+  "@newInLibrary": {
+    "description": "New in your library"
+  },
+  "mixedFromLibrary": "Mixed from your library",
+  "@mixedFromLibrary": {
+    "description": "Mixed from your library"
+  },
+  "howItWorks": "How it works",
+  "@howItWorks": {
+    "description": "How it works"
+  },
+  "keptOnHome": "Kept on Home",
+  "@keptOnHome": {
+    "description": "Kept on Home"
+  },
+  "albumsStillPlay": "{count, plural, =1{1 album on this phone still plays} other{{count} albums on this phone still play}}",
+  "@albumsStillPlay": {
+    "description": "Second line of the notice that the server is silent.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "welcome": "Welcome",
+  "@welcome": {
+    "description": "Welcome"
+  },
+  "welcomeTextShort": "Rondo doesn’t know what you like yet, so here is your library, as it is.",
+  "@welcomeTextShort": {
+    "description": "Rondo doesn’t know what you like yet, so here is your library, as it is."
+  },
+  "welcomeFillsUp": "After a few evenings this page fills up: what you left halfway, what you haven’t heard for a while, what goes together.",
+  "@welcomeFillsUp": {
+    "description": "After a few evenings this page fills up: what you left halfway, what you haven’t heard for a while, what goes together."
+  },
+  "playAnything": "Play anything",
+  "@playAnything": {
+    "description": "Play anything"
+  },
+  "browseMusic": "Browse",
+  "@browseMusic": {
+    "description": "Browse"
+  },
+  "homeRowsNote": "Drag to change the order. Switch off what you don’t need.",
+  "@homeRowsNote": {
+    "description": "Drag to change the order. Switch off what you don’t need."
+  },
+  "moveRow": "Move {name}",
+  "@moveRow": {
+    "description": "Label of the handle that moves a row of Home.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moveRowUp": "Move {name} up",
+  "@moveRowUp": {
+    "description": "Screen reader action.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moveRowDown": "Move {name} down",
+  "@moveRowDown": {
+    "description": "Screen reader action.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rowLeftOffNote": "Always first, it’s the point",
+  "@rowLeftOffNote": {
+    "description": "Always first, it’s the point"
+  },
+  "rowComesBackNote": "Albums due another listen",
+  "@rowComesBackNote": {
+    "description": "Albums due another listen"
+  },
+  "rowNewNote": "Last 30 days",
+  "@rowNewNote": {
+    "description": "Last 30 days"
+  },
+  "rowMixesNote": "Redone daily",
+  "@rowMixesNote": {
+    "description": "Redone daily"
+  },
+  "rowOnTheWayNote": "Only when something is",
+  "@rowOnTheWayNote": {
+    "description": "Only when something is"
+  },
+  "rowKeptNote": "What you pinned",
+  "@rowKeptNote": {
+    "description": "What you pinned"
+  },
+  "rowReleasesNote": "By release year, so new music stays in sight",
+  "@rowReleasesNote": {
+    "description": "By release year, so new music stays in sight"
+  },
+  "recentReleases": "Recent releases",
+  "@recentReleases": {
+    "description": "Recent releases"
+  },
+  "recentlyPlayedRow": "Recently played",
+  "@recentlyPlayedRow": {
+    "description": "Recently played"
+  },
+  "frequentlyPlayedRow": "Frequently played",
+  "@frequentlyPlayedRow": {
+    "description": "Frequently played"
+  },
+  "showOnHome": "Show on Home",
+  "@showOnHome": {
+    "description": "Show on Home"
+  },
+  "unpinNamed": "Take {name} off Home",
+  "@unpinNamed": {
+    "description": "Menu label.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeWelcomeText": "Rondo has read your library: {albums}, {songs}. It doesn’t know what you like yet, so here it is, as it is.",
+  "@homeWelcomeText": {
+    "description": "First visit of Home. albums: 412 albums, songs: 5,206 songs.",
+    "placeholders": {
+      "albums": {
+        "type": "String"
+      },
+      "songs": {
+        "type": "String"
+      }
+    }
+  },
+  "pickADay": "Pick a day",
+  "@pickADay": {
+    "description": "Pick a day"
+  },
+  "spanDay": "Day",
+  "@spanDay": {
+    "description": "Day"
+  },
+  "spanWeek": "Week",
+  "@spanWeek": {
+    "description": "Week"
+  },
+  "spanMonth": "Month",
+  "@spanMonth": {
+    "description": "Month"
+  },
+  "spanYear": "Year",
+  "@spanYear": {
+    "description": "Year"
+  },
+  "albumsAndSongs": "{albums}, {songs}",
+  "@albumsAndSongs": {
+    "description": "6 albums, 61 songs.",
+    "placeholders": {
+      "albums": {
+        "type": "String"
+      },
+      "songs": {
+        "type": "String"
+      }
+    }
+  },
+  "onNow": "On now",
+  "@onNow": {
+    "description": "On now"
+  },
+  "startToFinish": "Start to finish",
+  "@startToFinish": {
+    "description": "Start to finish"
+  },
+  "someOfSongs": "{count} of {total} songs",
+  "@someOfSongs": {
+    "description": "How much of an album was played.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "firstThingPlayed": "First thing you played",
+  "@firstThingPlayed": {
+    "description": "First thing you played"
+  },
+  "nothingPlayedThen": "Nothing played",
+  "@nothingPlayedThen": {
+    "description": "Nothing played"
+  },
+  "nothingPlayedThenText": "The journal fills itself: play something and it is here.",
+  "@nothingPlayedThenText": {
+    "description": "The journal fills itself: play something and it is here."
+  },
+  "dayRingLabel": "Listening through the day on a 24 hour ring: {time}",
+  "@dayRingLabel": {
+    "description": "For screen readers.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "spanRingLabel": "Hours listened: {time}",
+  "@spanRingLabel": {
+    "description": "For screen readers.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "listened": "listened",
+  "@listened": {
+    "description": "listened"
+  },
+  "monthColours": "Each month takes its colour from the album you played most.",
+  "@monthColours": {
+    "description": "Each month takes its colour from the album you played most."
+  },
+  "dayColours": "Each day takes its colour from the album you played most.",
+  "@dayColours": {
+    "description": "Each day takes its colour from the album you played most."
+  },
+  "countedSince": "Counted since {date}.",
+  "@countedSince": {
+    "description": "The history starts there.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cameBackMost": "Came back most",
+  "@cameBackMost": {
+    "description": "Came back most"
+  },
+  "playedThroughTimes": "{count, plural, =1{Played through once} other{Played through {count} times}}",
+  "@playedThroughTimes": {
+    "description": "Second line of an album in Your year.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timesInTheEvening": "{count} times, always in the evening",
+  "@timesInTheEvening": {
+    "description": "Second line of an album in Your year.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stillUnopened": "Still unopened",
+  "@stillUnopened": {
+    "description": "Still unopened"
+  },
+  "hearThem": "Hear them",
+  "@hearThem": {
+    "description": "Hear them"
+  },
+  "shareAsPicture": "Share as a picture",
+  "@shareAsPicture": {
+    "description": "Share as a picture"
+  },
+  "yourYear": "My {year} in Rondo",
+  "@yourYear": {
+    "description": "Name of the shared picture.",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "listenBrainzStatistics": "ListenBrainz statistics",
+  "@listenBrainzStatistics": {
+    "description": "ListenBrainz statistics"
+  },
+  "listenBrainzStatisticsNote": "What you played everywhere",
+  "@listenBrainzStatisticsNote": {
+    "description": "What you played everywhere"
+  },
+  "hoursOnly": "{hours} h",
+  "@hoursOnly": {
+    "description": "612 h",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "couldNotShare": "Couldn’t make the picture",
+  "@couldNotShare": {
+    "description": "Couldn’t make the picture"
+  },
+  "mixKnown": "Known",
+  "@mixKnown": {
+    "description": "Left end of a slider of a mix."
+  },
+  "mixForgotten": "Forgotten",
+  "@mixForgotten": {
+    "description": "Right end of a slider of a mix."
+  },
+  "mixCalm": "Calm",
+  "@mixCalm": {
+    "description": "Left end of a slider of a mix."
+  },
+  "mixLoud": "Loud",
+  "@mixLoud": {
+    "description": "Right end of a slider of a mix."
+  },
+  "mixKnownSlider": "Known to Forgotten",
+  "@mixKnownSlider": {
+    "description": "Known to Forgotten"
+  },
+  "mixCalmSlider": "Calm to Loud",
+  "@mixCalmSlider": {
+    "description": "Calm to Loud"
+  },
+  "notInThisMix": "Take {name} out of this mix",
+  "@notInThisMix": {
+    "description": "Label of the × beside a song.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mixIntroMorning": "{songs} from your library, because it’s morning and this is what you play then.",
+  "@mixIntroMorning": {
+    "description": "songs: 40 songs",
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      }
+    }
+  },
+  "mixIntroAfternoon": "{songs} from your library, because it’s afternoon and this is what you play then.",
+  "@mixIntroAfternoon": {
+    "description": "songs: 40 songs",
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      }
+    }
+  },
+  "mixIntroEvening": "{songs} from your library, because it’s evening and this is what you play then.",
+  "@mixIntroEvening": {
+    "description": "songs: 40 songs",
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      }
+    }
+  },
+  "mixIntroNight": "{songs} from your library, because it’s late and this is what you play then.",
+  "@mixIntroNight": {
+    "description": "songs: 40 songs",
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      }
+    }
+  },
+  "mixIntroSteady": "{songs} from your library. You skip {genre} less than anything else.",
+  "@mixIntroSteady": {
+    "description": "songs: 40 songs",
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      },
+      "genre": {
+        "type": "String"
+      }
+    }
+  },
+  "mixIntroWaiting": "{songs} from your library that you have never played.",
+  "@mixIntroWaiting": {
+    "description": "songs: 40 songs",
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      }
+    }
+  },
+  "mixIntroOther": "{songs}. {about}",
+  "@mixIntroOther": {
+    "description": "songs: 40 songs",
+    "placeholders": {
+      "songs": {
+        "type": "String"
+      },
+      "about": {
+        "type": "String"
+      }
+    }
+  },
+  "whyNeverPlayed": "Never played",
+  "@whyNeverPlayed": {
+    "description": "Never played"
+  },
+  "whyLovedLongAgo": "Loved, but not for {count} months",
+  "@whyLovedLongAgo": {
+    "description": "Why a song is in a mix.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "whyNotForLong": "Not for {count} months",
+  "@whyNotForLong": {
+    "description": "Why a song is in a mix.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "whyMorning": "You play it in the morning",
+  "@whyMorning": {
+    "description": "You play it in the morning"
+  },
+  "whyAfternoon": "You play it in the afternoon",
+  "@whyAfternoon": {
+    "description": "You play it in the afternoon"
+  },
+  "whyEvening": "You play it in the evening",
+  "@whyEvening": {
+    "description": "You play it in the evening"
+  },
+  "whyNight": "You play it late at night",
+  "@whyNight": {
+    "description": "You play it late at night"
+  },
+  "whyLoved": "You love this one",
+  "@whyLoved": {
+    "description": "You love this one"
+  },
+  "whyPlayed": "You played it {count} times",
+  "@whyPlayed": {
+    "description": "Why a song is in a mix.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "whyArtist": "You play a lot by this artist",
+  "@whyArtist": {
+    "description": "You play a lot by this artist"
+  },
+  "whyLikeArtist": "Close to {name}",
+  "@whyLikeArtist": {
+    "description": "Why a song is in a mix: the artist is close to one you like.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whyGenre": "You play a lot of {name}",
+  "@whyGenre": {
+    "description": "Why a song is in a mix: the genre.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

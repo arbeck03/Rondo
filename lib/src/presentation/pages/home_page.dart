@@ -4,21 +4,32 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/core/recommendations/mix_maker.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/on_the_way_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/pages/home/comes_back_row.dart';
+import 'package:jplayer/src/presentation/pages/home/home_parts.dart';
+import 'package:jplayer/src/presentation/pages/home/left_off.dart';
+import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/server_in_use.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/dev_tools_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
+/// Where the app opens: what was left halfway, what is due again, what is
+/// new (boards `Home`, `HomeOffline`, `HomeNew`). Which rows, and in what
+/// order, is up to Settings, Home.
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
@@ -27,22 +38,13 @@ class HomePage extends ConsumerStatefulWidget {
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
-  static const _iconRowHeight = 48.0;
-
   late DeviceType _device;
   Timer? _updateTimer;
 
-  double get _horizontalPadding => _device.isMobile
-      ? 20
-      : _device.isTabletLandscape
-      ? 40
-      : 30;
+  final _scroll = ScrollController();
+  Timer? _partTimer;
 
-  double get _navigationBarHeight => _device.isMobile
-      ? _iconRowHeight
-      : _device.isTabletLandscape
-      ? 88
-      : 100;
+  double get _edge => _device.isMobile ? 20 : 24;
 
   @override
   void initState() {
@@ -52,11 +54,29 @@ class _HomePageState extends ConsumerState<HomePage> {
       (_, interval) => _scheduleUpdates(interval),
       fireImmediately: true,
     );
+    _awaitNextPart();
+  }
+
+  /// The title and the first mix change with the time of day.
+  void _awaitNextPart() {
+    final now = ref.read(clockProvider)();
+    final next = [5, 12, 18, 23, 29]
+        .map((hour) => DateTime(now.year, now.month, now.day, hour))
+        .firstWhere((at) => at.isAfter(now));
+    _partTimer = Timer(next.difference(now) + const Duration(seconds: 1), () {
+      if (!mounted) return;
+      ref
+        ..invalidate(homeMixesProvider)
+        ..read(currentDayProvider.notifier).check();
+      setState(_awaitNextPart);
+    });
   }
 
   @override
   void dispose() {
     _updateTimer?.cancel();
+    _partTimer?.cancel();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -137,7 +157,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final result = await action();
     if (result == SetPlaybackResult.empty && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Nothing to play in "${item.name}"')),
+        SnackBar(content: Text(S.of(context).nothingToPlay(item.name))),
       );
     }
   }
@@ -157,7 +177,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     if (ref.watch(customPlaylistCoverProvider(playlist.id)) != null) {
       return null;
     }
-    final playlists = ref.watch(todaysPlaylistsProvider).valueOrNull;
+    final playlists = ref.watch(homeMixesProvider).valueOrNull;
     final songs = playlists
         ?.firstWhereOrNull((candidate) => candidate.item.id == playlist.id)
         ?.coverSongs;
@@ -273,14 +293,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     ..invalidate(favouriteAlbumsProvider)
     ..invalidate(favouritePlaylistsProvider);
 
-  Future<void> _reloadFavourites() async {
-    _refreshFavourites();
-    await Future.wait([
-      ref.read(favouritePlaylistsProvider.future),
-      ref.read(favouriteAlbumsProvider.future),
-    ]);
-  }
-
   void _onFavouritesTap() =>
       context.pushNamed(branchAwareName(context, Routes.favourites));
 
@@ -294,182 +306,314 @@ class _HomePageState extends ConsumerState<HomePage> {
     context.goNamed(Routes.browse.name);
   }
 
+  /// "Tuesday evening". The night still belongs to the day before.
+  String _title(S s) {
+    final now = ref.watch(clockProvider)();
+    final day = DateFormat(
+      'EEEE',
+      'en_US',
+    ).format(now.subtract(const Duration(hours: 5)));
+    return switch (DayPart.of(now)) {
+      DayPart.morning => s.homeMorning(day),
+      DayPart.afternoon => s.homeAfternoon(day),
+      DayPart.evening => s.homeEvening(day),
+      DayPart.night => s.homeNight(day),
+    };
+  }
+
+  Widget _header({required bool isNew}) {
+    final s = S.of(context);
+    final p = AppPalette.from(context);
+    final tablet = TabletLayout.of(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(_edge, tablet ? 24 : 20, 8, 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    isNew ? s.welcome : _title(s),
+                    style: RondoText.heroTitle.copyWith(
+                      fontSize: tablet ? 40 : 32,
+                      height: 1.2,
+                      color: p.text,
+                    ),
+                  ),
+                ),
+                // The tablet has it in the rail.
+                if (!tablet && !isNew) const ServerInUse(padding: 0),
+              ],
+            ),
+          ),
+          if (!tablet && !isNew)
+            RondoIconButton(
+              icon: RondoIcons.journal,
+              label: s.journal,
+              onPressed: () => unawaited(
+                context.pushNamed(branchAwareName(context, Routes.journal)),
+              ),
+            ),
+          RondoIconButton(
+            icon: RondoIcons.sliders,
+            label: s.settings,
+            onPressed: () => unawaited(
+              context.pushNamed(Routes.settings.name),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Albums added in the last 30 days, as far as the server says when.
+  AsyncValue<List<LibraryItem>> get _newAlbums {
+    final since = ref.watch(clockProvider)().subtract(const Duration(days: 30));
+    return ref
+        .watch(recentlyAddedAlbumsProvider)
+        .whenData(
+          (albums) => [
+            for (final album in albums)
+              if (album.dateAdded?.isAfter(since) ?? true) album,
+          ],
+        );
+  }
+
+  AsyncValue<List<LibraryItem>> get _playlists {
+    final server = ref.watch(homePlaylistsProvider);
+    return (server.isLoading && server.hasValue
+            ? AsyncValue.data(server.requireValue)
+            : server)
+        .whenData(
+          (list) => [
+            ?ref.watch(likedSongsPlaylistProvider),
+            ?ref.watch(onRepeatCardProvider).valueOrNull,
+            ...ref.watch(smartPlaylistItemsProvider),
+            ...list,
+          ],
+        );
+  }
+
+  Widget _row(HomeRow row) {
+    final s = S.of(context);
+    switch (row) {
+      case HomeRow.leftOff:
+        final points = ref.watch(leftOffProvider).valueOrNull ?? const [];
+        return points.isEmpty
+            ? const SizedBox.shrink()
+            : LeftOffSection(points: points, edge: _edge);
+      case HomeRow.comesBack:
+        final entries = ref.watch(comesBackProvider).valueOrNull ?? const [];
+        return entries.isEmpty
+            ? const SizedBox.shrink()
+            : ComesBackRow(
+                entries: entries,
+                edge: _edge,
+                cardSize: _device.isMobile ? 166 : 206,
+                offline: ref.watch(isOfflineProvider),
+              );
+      case HomeRow.newInLibrary:
+        return ItemCarousel(
+          title: s.newInLibrary,
+          items: _newAlbums,
+          device: _device,
+          horizontalPadding: _edge,
+          onItemTap: _onAlbumTap,
+          onPlayPressed: _onPlayAlbum,
+          onTitleTap: _onRecentlyAddedTap,
+          optionsBuilder: _cardOptions(recentlyAddedAlbumsProvider),
+          onRetry: () => ref.invalidate(recentlyAddedAlbumsProvider),
+        );
+      case HomeRow.mixes:
+        final mixes = ref.watch(homeMixesProvider);
+        return ItemCarousel(
+          title: s.mixedFromLibrary,
+          items: mixes.whenData((list) => [for (final mix in list) mix.item]),
+          device: _device,
+          horizontalPadding: _edge,
+          onItemTap: _onGeneratedPlaylistTap,
+          onPlayPressed: _onPlayGeneratedPlaylist,
+          titleAction: s.howItWorks,
+          onTitleTap: () =>
+              unawaited(context.pushNamed(Routes.tasteProfile.name)),
+          coverBuilder: _generatedPlaylistCover,
+          subtitleBuilder: (item) => item.overview ?? '',
+          optionsBuilder: _setOptions,
+          onRetry: () => ref.invalidate(todaysPlaylistsProvider),
+          trailing: ref.watch(devToolsEnabledProvider)
+              ? _regenerateButton()
+              : null,
+        );
+      case HomeRow.onTheWay:
+        final requests = ref.watch(
+          onTheWayProvider.select((list) => list.requests),
+        );
+        return requests.isEmpty
+            ? const SizedBox.shrink()
+            : OnTheWayRows(requests: requests, edge: _edge);
+      case HomeRow.kept:
+        final pins = ref.watch(pinsProvider);
+        return pins.isEmpty
+            ? const SizedBox.shrink()
+            : KeptRow(pins: pins, edge: _edge);
+      case HomeRow.genres:
+        return GenresRow(edge: _edge);
+      case HomeRow.playlists:
+        final playlists = _playlists;
+        return ItemCarousel(
+          title: s.playlists,
+          items: playlists,
+          onTitleTap: _onPlaylistsTap,
+          device: _device,
+          horizontalPadding: _edge,
+          onItemTap: _onPlaylistTap,
+          onPlayPressed: _onPlayPlaylist,
+          optionsBuilder: _cardOptions(homePlaylistsProvider),
+          onRetry: () => ref.invalidate(homePlaylistsProvider),
+          trailing: (playlists.valueOrNull?.isNotEmpty ?? false)
+              ? _playlistSortButton()
+              : null,
+        );
+      case HomeRow.recentlyPlayed:
+        return ItemCarousel(
+          title: s.recentlyPlayedRow,
+          items: ref.watch(recentlyPlayedItemsProvider),
+          device: _device,
+          horizontalPadding: _edge,
+          onItemTap: _onRecentlyPlayedTap,
+          onPlayPressed: _onPlayRecentlyPlayed,
+          coverBuilder: _instantMixCover,
+          optionsBuilder: _cardOptions(recentlyPlayedAlbumsProvider),
+          onRetry: () => ref.invalidate(recentlyPlayedAlbumsProvider),
+        );
+      case HomeRow.favourites:
+        return ItemCarousel(
+          title: s.favourites,
+          items: ref.watch(homeFavouritesProvider),
+          device: _device,
+          horizontalPadding: _edge,
+          onItemTap: _onFavouriteTap,
+          onPlayPressed: _onPlayFavourite,
+          onTitleTap: _onFavouritesTap,
+          optionsBuilder: _cardOptions(homeFavouritesProvider),
+          onRetry: _refreshFavourites,
+        );
+      case HomeRow.frequentlyPlayed:
+        return ItemCarousel(
+          title: s.frequentlyPlayedRow,
+          items: ref.watch(frequentlyPlayedAlbumsProvider),
+          device: _device,
+          horizontalPadding: _edge,
+          onItemTap: _onAlbumTap,
+          onPlayPressed: _onPlayAlbum,
+          optionsBuilder: _cardOptions(frequentlyPlayedAlbumsProvider),
+          onRetry: () => ref.invalidate(frequentlyPlayedAlbumsProvider),
+        );
+      case HomeRow.recentReleases:
+        return ReleaseCardStrip(
+          title: s.recentReleases,
+          items: ref.watch(recentReleasesProvider),
+          device: _device,
+          horizontalPadding: _edge,
+          onItemTap: _onAlbumTap,
+          onPlayPressed: _onPlayAlbum,
+          optionsBuilder: _cardOptions(recentReleasesProvider),
+          onRetry: () => ref.invalidate(recentReleasesProvider),
+        );
+    }
+  }
+
+  /// Without the server: what is stored here, and nothing that would need
+  /// to be asked for (board `HomeOffline`).
+  List<Widget> _offlineRows(List<HomeRow> rows) {
+    final s = S.of(context);
+    final saved = ref.watch(downloadedAlbumsProvider);
+    final albums = saved.valueOrNull;
+    if (albums == null && saved.isLoading) return const [];
+    if (albums == null || albums.isEmpty) return [LoadTrouble(edge: _edge)];
+    return [
+      if (rows.contains(HomeRow.leftOff)) _row(HomeRow.leftOff),
+      ItemCarousel(
+        title: s.onThisPhone,
+        items: AsyncData([
+          for (final album in albums.take(20)) album.item,
+        ]),
+        device: _device,
+        horizontalPadding: _edge,
+        onItemTap: _onAlbumTap,
+        onPlayPressed: _onPlayAlbum,
+        onTitleTap: () => context.goNamed(Routes.downloads.name),
+        optionsBuilder: _setOptions,
+      ),
+      if (rows.contains(HomeRow.comesBack)) _row(HomeRow.comesBack),
+    ];
+  }
+
+  /// Nothing played, left halfway or pinned yet (board `HomeNew`).
+  bool get _isNew {
+    final history = ref.watch(
+      listeningHistoryProvider.select(
+        (value) => value.valueOrNull?.plays.isEmpty,
+      ),
+    );
+    return (history ?? false) &&
+        ref.watch(leftOffProvider).valueOrNull?.isEmpty == true &&
+        ref.watch(pinsProvider).isEmpty;
+  }
+
+  Future<void> _reload() async {
+    if (ref.read(isOfflineProvider)) {
+      await ref.read(connectivityProvider.notifier).refresh();
+      return;
+    }
+    ref.refreshHomeSections();
+    await ref
+        .read(recentlyAddedAlbumsProvider.future)
+        .then<void>((_) {}, onError: (_) {});
+  }
+
   @override
   Widget build(BuildContext context) {
+    final p = AppPalette.from(context);
     final isOffline = ref.watch(isOfflineProvider);
-    final serverPlaylists = ref.watch(homePlaylistsProvider);
-    final playlists =
-        (serverPlaylists.isLoading && serverPlaylists.hasValue
-                ? AsyncValue.data(serverPlaylists.requireValue)
-                : serverPlaylists)
-            .whenData(
-              (list) => [
-                ?ref.watch(likedSongsPlaylistProvider),
-                ?ref.watch(onRepeatCardProvider).valueOrNull,
-                ...ref.watch(smartPlaylistItemsProvider),
-                ...list,
-              ],
-            );
+    final isNew = !isOffline && _isNew;
+    final shown = [
+      for (final row in ref.watch(homeRowOrderProvider))
+        if (ref.watch(homeRowShownProvider(row))) row,
+    ];
+    final rows = isNew
+        ? [HomeWelcome(edge: _edge)]
+        : isOffline
+        ? _offlineRows(shown)
+        : [for (final row in shown) _row(row)];
 
-    return ScrollablePageScaffold(
-      useGradientBackground: false,
-      navigationBar: PageNavigationBar(
-        height: _navigationBarHeight,
-        horizontalPadding: _horizontalPadding,
-        // ice-H-Full: the library name as the title, then 44 px actions.
-        child: Row(
-          children: [
-            Expanded(
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: LibrarySelectorButton(),
+    return Scaffold(
+      backgroundColor: p.background,
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: _reload,
+          color: p.text,
+          backgroundColor: p.raised,
+          child: CustomScrollView(
+            controller: _scroll,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(child: _header(isNew: isNew)),
+              SliverList.builder(
+                itemCount: rows.length,
+                itemBuilder: (_, index) => rows[index],
               ),
-            ),
-            if (ref.watch(listenBrainzAccountProvider).isConnected)
-              IconButton(
-                tooltip: 'Listening stats',
-                onPressed: () => unawaited(
-                  context.pushNamed(branchAwareName(context, Routes.stats)),
-                ),
-                constraints: const BoxConstraints.tightFor(
-                  width: 44,
-                  height: 44,
-                ),
-                padding: EdgeInsets.zero,
-                icon: RondoIcon(
-                  RondoIcons.bars,
-                  size: 22,
-                  color: AppPalette.from(context).text,
-                ),
-              ),
-            if (ref.watch(settingProvider(AppSetting.pinsEnabled)))
-              const PinnedItemsButton(iconSize: 22, tapSize: 44),
-            if (ref.watch(settingProvider(AppSetting.offlineModeToggle)))
-              const OfflineModeButton(),
-          ],
+              const SliverToBoxAdapter(child: SizedBox(height: 16)),
+              const SliverBarInset(),
+            ],
+          ),
         ),
       ),
-      contentPadding: const EdgeInsets.only(bottom: 30),
-      slivers: [
-        if (isOffline)
-          SliverToBoxAdapter(
-            child: LoadTrouble(edge: _horizontalPadding),
-          )
-        else ...[
-          if (!ref.watch(settingProvider(AppSetting.recentlyAddedHidden)))
-            SliverToBoxAdapter(
-              child: ItemCarousel(
-                title: 'Recently added',
-                items: ref.watch(recentlyAddedAlbumsProvider),
-                device: _device,
-                horizontalPadding: _horizontalPadding,
-                onItemTap: _onAlbumTap,
-                onPlayPressed: _onPlayAlbum,
-                onTitleTap: _onRecentlyAddedTap,
-                optionsBuilder: _cardOptions(recentlyAddedAlbumsProvider),
-                onRetry: () => ref.invalidate(recentlyAddedAlbumsProvider),
-                onRefresh: () =>
-                    ref.refresh(recentlyAddedAlbumsProvider.future),
-              ),
-            ),
-          if (!ref.watch(settingProvider(AppSetting.recentReleasesHidden)))
-            SliverToBoxAdapter(
-              child: ReleaseCardStrip(
-                title: 'Recent releases',
-                items: ref.watch(recentReleasesProvider),
-                device: _device,
-                horizontalPadding: _horizontalPadding,
-                onItemTap: _onAlbumTap,
-                onPlayPressed: _onPlayAlbum,
-                optionsBuilder: _cardOptions(recentReleasesProvider),
-                onRetry: () => ref.invalidate(recentReleasesProvider),
-              ),
-            ),
-          if (!ref.watch(
-            settingProvider(AppSetting.generatedPlaylistsDisabled),
-          ))
-            SliverToBoxAdapter(
-              child: ItemCarousel(
-                title: 'Made for you',
-                items: ref.watch(todaysPlaylistItemsProvider),
-                device: _device,
-                horizontalPadding: _horizontalPadding,
-                onItemTap: _onGeneratedPlaylistTap,
-                onPlayPressed: _onPlayGeneratedPlaylist,
-                coverBuilder: _generatedPlaylistCover,
-                optionsBuilder: _setOptions,
-                onRetry: () => ref.invalidate(todaysPlaylistsProvider),
-                trailing: ref.watch(devToolsEnabledProvider)
-                    ? _regenerateButton()
-                    : null,
-              ),
-            ),
-          if (!ref.watch(settingProvider(AppSetting.recentlyPlayedHidden)))
-            SliverToBoxAdapter(
-              child: ItemCarousel(
-                title: 'Recently played',
-                items: ref.watch(recentlyPlayedItemsProvider),
-                device: _device,
-                horizontalPadding: _horizontalPadding,
-                onItemTap: _onRecentlyPlayedTap,
-                onPlayPressed: _onPlayRecentlyPlayed,
-                coverBuilder: _instantMixCover,
-                optionsBuilder: _cardOptions(recentlyPlayedAlbumsProvider),
-                onRetry: () => ref.invalidate(recentlyPlayedAlbumsProvider),
-                onRefresh: () =>
-                    ref.refresh(recentlyPlayedAlbumsProvider.future),
-              ),
-            ),
-          if (!ref.watch(settingProvider(AppSetting.favouritesHidden)))
-            SliverToBoxAdapter(
-              child: ItemCarousel(
-                title: 'Favourites',
-                items: ref.watch(homeFavouritesProvider),
-                device: _device,
-                horizontalPadding: _horizontalPadding,
-                onItemTap: _onFavouriteTap,
-                onPlayPressed: _onPlayFavourite,
-                onTitleTap: _onFavouritesTap,
-                optionsBuilder: _cardOptions(homeFavouritesProvider),
-                onRetry: _refreshFavourites,
-                onRefresh: _reloadFavourites,
-              ),
-            ),
-          if (!ref.watch(settingProvider(AppSetting.homePlaylistsHidden)))
-            SliverToBoxAdapter(
-              child: ItemCarousel(
-                title: 'Playlists',
-                items: playlists,
-                onTitleTap: _onPlaylistsTap,
-                device: _device,
-                horizontalPadding: _horizontalPadding,
-                onItemTap: _onPlaylistTap,
-                onPlayPressed: _onPlayPlaylist,
-                optionsBuilder: _cardOptions(homePlaylistsProvider),
-                onRetry: () => ref.invalidate(homePlaylistsProvider),
-                onRefresh: () => ref.refresh(homePlaylistsProvider.future),
-                trailing: (playlists.valueOrNull?.isNotEmpty ?? false)
-                    ? _playlistSortButton()
-                    : null,
-              ),
-            ),
-          if (!ref.watch(settingProvider(AppSetting.frequentlyPlayedHidden)))
-            SliverToBoxAdapter(
-              child: ItemCarousel(
-                title: 'Frequently played',
-                items: ref.watch(frequentlyPlayedAlbumsProvider),
-                device: _device,
-                horizontalPadding: _horizontalPadding,
-                onItemTap: _onAlbumTap,
-                onPlayPressed: _onPlayAlbum,
-                optionsBuilder: _cardOptions(frequentlyPlayedAlbumsProvider),
-                onRetry: () => ref.invalidate(frequentlyPlayedAlbumsProvider),
-                onRefresh: () =>
-                    ref.refresh(frequentlyPlayedAlbumsProvider.future),
-              ),
-            ),
-        ],
-      ],
     );
   }
 }

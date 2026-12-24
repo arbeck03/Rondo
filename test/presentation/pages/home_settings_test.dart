@@ -19,11 +19,11 @@ void main() {
     );
   });
 
-  testWidgets('Home settings list every Home row, all shown by default', (
+  testWidgets('Home settings list every Home row, on or off', (
     tester,
   ) async {
     stubScreenPlugins();
-    useWindow(tester, 390, 1000);
+    useWindow(tester, 390, 1300);
     final container = createProviderContainer();
     await tester.pumpWidget(
       createTestApp(
@@ -33,9 +33,9 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     for (final row in [
-      'Recently added',
+      'New in your library',
       'Recent releases',
-      'Made for you',
+      'Mixed from your library',
       'Recently played',
       'Favourites',
       'Playlists',
@@ -52,7 +52,7 @@ void main() {
       container.read(settingProvider(AppSetting.recentlyAddedHidden)),
       isFalse,
     );
-    await tester.tap(find.text('Recently added'));
+    await tester.tap(find.text('New in your library'));
     await tester.pump();
     expect(
       container.read(settingProvider(AppSetting.recentlyAddedHidden)),

@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/history/album_history.dart';
 import 'package:jplayer/src/core/history/comes_back.dart';
@@ -147,7 +147,7 @@ class ComesBackNotifier extends AsyncNotifier<List<ComeBack>> {
     final history = await ref.watch(listeningHistoryProvider.future);
     if (history.plays.isEmpty) return const [];
     final now = ref.read(clockProvider)();
-    final country = WidgetsBinding.instance.platformDispatcher.locale;
+    final country = PlatformDispatcher.instance.locale;
     final rules = ComesBackRules(
       albums: history.albums,
       plays: history.plays,
