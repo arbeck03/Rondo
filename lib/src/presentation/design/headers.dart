@@ -192,7 +192,13 @@ class SectionHeader extends StatelessWidget {
                 ),
               ),
             ),
-            if (action != null) TextAction(label: action, onPressed: onAction),
+            if (action != null)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width / 2,
+                ),
+                child: TextAction(label: action, onPressed: onAction),
+              ),
             ?trailing,
           ],
         ),

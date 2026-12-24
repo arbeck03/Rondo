@@ -134,6 +134,8 @@ class PlayerTransport extends ConsumerWidget {
   /// The size of the skip shapes: 44 on the player, 34 under the lyrics.
   final double skipIcon;
 
+  static const double _width = 300;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = AppPalette.from(context);
@@ -142,7 +144,7 @@ class PlayerTransport extends ConsumerWidget {
     final shuffle = ref.watch(barShuffleProvider);
     final repeat = ref.watch(barRepeatProvider);
 
-    return Row(
+    final buttons = Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Semantics(
@@ -189,6 +191,14 @@ class PlayerTransport extends ConsumerWidget {
           ),
         ),
       ],
+    );
+    // The five need 300; on a narrower page they shrink together.
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.maxWidth >= _width
+          ? buttons
+          : FittedBox(
+              child: SizedBox(width: _width, child: buttons),
+            ),
     );
   }
 }

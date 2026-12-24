@@ -528,12 +528,16 @@ class _CoverRowState extends ConsumerState<_CoverRow> {
                 ],
               ),
               AsyncError() => Text(s.coverSearchFailed, style: muted),
-              _ => Row(
-                spacing: 10,
-                children: [
-                  for (var i = 0; i < 3; i++)
-                    const CoverArt(size: 84, radius: 10),
-                ],
+              _ => SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const NeverScrollableScrollPhysics(),
+                child: Row(
+                  spacing: 10,
+                  children: [
+                    for (var i = 0; i < 3; i++)
+                      const CoverArt(size: 84, radius: 10),
+                  ],
+                ),
               ),
             },
           ),

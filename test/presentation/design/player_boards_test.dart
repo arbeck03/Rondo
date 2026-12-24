@@ -321,6 +321,18 @@ void main() {
     await golden(tester, 'now_200');
   });
 
+  testWidgets('Now fits a page made narrow by a larger size', (
+    tester,
+  ) async {
+    await open(tester, size: const Size(300, 624));
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getRect(find.byTooltip('Repeat')).right,
+      lessThanOrEqualTo(300),
+    );
+    await golden(tester, 'now_300');
+  });
+
   testWidgets('Casting', (tester) async {
     await open(tester, device: (name: 'Kitchen speaker', icon: Icons.speaker));
     expect(find.text('Playing on'), findsOneWidget);
