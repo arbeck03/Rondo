@@ -9,6 +9,5 @@ Music, names, numbers and addresses are invented; text in [square brackets] is a
 Home is `HomeV1` and `HomeV1Full`; `Home.dc.html` is the one before it. Drift is on the canvas for later and is not built.
 
 `NowEdge`, `Lyrics` and `Casting` were copied again later that day from version **`1798116150-b9ae`**. `NowEdge` (the first
-of three variants of the player) replaces `Now` on phones held upright. `CatAlbum` here is the first drawing; the page follows
-the written request of 2026-12-24 (cover 148 at the left), drawn in version `1798115904-a670`. The canvas has since moved
-on to a centred cover of 214, which is not built.
+of three variants of the player) replaces `Now` on phones held upright. `CatAlbum` is from
+version `1798116543-6a53`: the centred cover, chosen over the playlist header of the written request.

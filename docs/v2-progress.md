@@ -385,5 +385,6 @@ Ticked when built and compared with its board.
   a speaker plays the queue once.
 - **Cover:** the small cached one first, the sharp one over it. The old cover stays until the new one can be drawn.
 - **Status bar icons** are light over the cover only; lyrics and queue have the page's colour behind them.
-- **Album you don't own:** `CoverHeader` is shared with the playlist page. The artist is found by name
+- **Album you don't own:** a centred cover of 214 with the text under it (a header like the playlist's was built first and
+  replaced). The artist is found by name
   (`artistPageNamed`): the library's own page, else the catalogue's. The wide layout is unchanged.

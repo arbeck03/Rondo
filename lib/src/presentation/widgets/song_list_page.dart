@@ -7,7 +7,6 @@ import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/device_type.dart';
-import 'package:jplayer/src/presentation/widgets/cover_header.dart';
 import 'package:jplayer/src/presentation/widgets/cover_mosaic.dart';
 import 'package:jplayer/src/presentation/widgets/song_order.dart';
 
@@ -37,6 +36,8 @@ class SongListPage extends StatefulWidget {
     this.onLoadMore,
     super.key,
   });
+
+  static const double coverSize = 148;
 
   final String name;
 
@@ -229,11 +230,13 @@ class _SongListPageState extends State<SongListPage> {
     final p = AppPalette.from(context);
     final device = DeviceType.fromScreenSize(MediaQuery.sizeOf(context));
     final tablet = TabletLayout.of(context);
+    final large = MediaQuery.textScalerOf(context).scale(16) > 24;
     final hasCover = widget.covers.isNotEmpty;
+    final beside = hasCover && !tablet && !large;
     final coverSize = tablet
         ? 300.0
         : device.isMobile
-        ? CoverHeader.coverSize
+        ? SongListPage.coverSize
         : 220.0;
     final cover = Semantics(
       button: widget.onCoverTap != null,
@@ -279,11 +282,22 @@ class _SongListPageState extends State<SongListPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          CoverHeader(
-            cover: hasCover ? cover : null,
-            text: title,
-            beside: !tablet && CoverHeader.fitsBeside(context),
-          ),
+          if (beside)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                cover,
+                const SizedBox(width: 18),
+                Expanded(child: title),
+              ],
+            )
+          else ...[
+            if (hasCover) ...[
+              Align(alignment: Alignment.centerLeft, child: cover),
+              const SizedBox(height: 18),
+            ],
+            title,
+          ],
           const SizedBox(height: 18),
           _buttons(context),
           ...widget.belowButtons,

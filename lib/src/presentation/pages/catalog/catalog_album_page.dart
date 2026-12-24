@@ -17,7 +17,6 @@ import 'package:jplayer/src/domain/providers/external_playback_provider.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
-import 'package:jplayer/src/presentation/widgets/cover_header.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/presentation/pages/artist/artist_parts.dart'
@@ -618,8 +617,8 @@ class _TrackRowState extends State<_TrackRow> {
   }
 }
 
-/// Board `CatAlbum`: the header of a playlist with the album's title, artist
-/// and details, getting it and remembering it, then its songs.
+/// Board `CatAlbum`: the cover, the title, artist and details under it, getting
+/// the album and remembering it, then its songs.
 class _MobileCatalogAlbum extends ConsumerStatefulWidget {
   const _MobileCatalogAlbum({
     required this.album,
@@ -744,72 +743,69 @@ class _MobileCatalogAlbumState extends ConsumerState<_MobileCatalogAlbum> {
     );
     final genre = album.additionalData['genre'];
     final details = [
-      [
-        if (album.releaseDate?.year case final year?) '$year',
-        if (genre is String && genre.isNotEmpty) genre,
-      ].join(', '),
-      [
-        if (tracks.isNotEmpty) s.songCount(tracks.length),
-        ?length,
-      ].join(', '),
-    ].where((line) => line.isNotEmpty);
+      if (album.releaseDate?.year case final year?) '$year',
+      if (genre is String && genre.isNotEmpty) genre,
+      if (tracks.isNotEmpty) s.songCount(tracks.length),
+      ?length,
+    ].join(', ');
     final artist = album.artistName;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 6, 20, 18),
-      child: CoverHeader(
-        beside: CoverHeader.fitsBeside(context),
-        cover: CoverArt(
-          size: CoverHeader.coverSize,
-          radius: 14,
-          image: url == null ? null : CachedNetworkImageProvider(url),
-        ),
-        text: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                album.title,
-                key: widget.titleKey,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: RondoText.screenTitle.copyWith(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w600,
-                  height: 1.12,
-                  letterSpacing: -0.84,
-                  color: p.text,
-                ),
+      padding: const EdgeInsets.fromLTRB(20, 2, 20, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: CoverArt(
+              size: 214,
+              radius: 14,
+              image: url == null ? null : CachedNetworkImageProvider(url),
+            ),
+          ),
+          const SizedBox(height: 22),
+          Semantics(
+            header: true,
+            child: Text(
+              album.title,
+              key: widget.titleKey,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: RondoText.screenTitle.copyWith(
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
+                height: 1.15,
+                letterSpacing: -0.78,
+                color: p.text,
               ),
             ),
-            if (artist != null && artist.isNotEmpty)
-              Semantics(
-                button: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => unawaited(_openArtist(artist)),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 5),
-                    child: Text(
-                      artist,
-                      style: RondoText.body.copyWith(
-                        fontSize: 16,
-                        height: 1.4,
-                        color: p.text,
-                      ),
+          ),
+          if (artist != null && artist.isNotEmpty)
+            Semantics(
+              button: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => unawaited(_openArtist(artist)),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 3, bottom: 1),
+                  child: Text(
+                    artist,
+                    style: RondoText.body.copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      height: 1.5,
+                      color: p.accent,
                     ),
                   ),
                 ),
-              )
-            else
-              const SizedBox(height: 5),
-            for (final line in details)
-              Text(
-                line,
-                style: RondoText.caption.copyWith(height: 1.5, color: p.muted),
               ),
-          ],
-        ),
+            )
+          else
+            const SizedBox(height: 4),
+          if (details.isNotEmpty)
+            Text(
+              details,
+              style: RondoText.caption.copyWith(height: 1.5, color: p.muted),
+            ),
+        ],
       ),
     );
   }

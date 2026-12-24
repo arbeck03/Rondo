@@ -19,7 +19,6 @@ import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/catalog/catalog_album_page.dart';
 import 'package:jplayer/src/presentation/pages/catalog/catalog_artist_page.dart';
 import 'package:jplayer/src/presentation/pages/on_the_way_page.dart';
-import 'package:jplayer/src/presentation/widgets/cover_header.dart';
 import 'package:jplayer/src/presentation/widgets/get_sheet.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:optional_features/lidarr.dart';
@@ -170,22 +169,16 @@ void main() {
     expect(find.byTooltip('Play Signal Path'), findsOneWidget);
     expect(find.byTooltip('Pause'), findsOneWidget);
     expect(find.text('Not in your library yet'), findsNothing);
-    expect(find.text('2025, Electronic'), findsOneWidget);
-    expect(find.text('6 songs, 24 min'), findsOneWidget);
-    final cover = tester.getRect(
-      find.descendant(
-        of: find.byType(CoverHeader),
-        matching: find.byType(CoverArt),
-      ),
-    );
-    expect(cover.size, const Size.square(148));
-    expect(cover.left, 20);
+    final cover = tester.getRect(find.byType(CoverArt).first);
+    expect(cover.size, const Size.square(214));
+    expect(cover.center.dx, 411 / 2);
     final title = tester.getRect(find.text('Wireframe').last);
-    expect(title.left - cover.right, 18);
-    expect(
-      tester.getRect(find.text('6 songs, 24 min')).bottom,
-      closeTo(cover.bottom, 0.5),
+    expect(title.left, 20);
+    expect(title.top - cover.bottom, 22);
+    final details = tester.getRect(
+      find.text('2025, Electronic, 6 songs, 24 min'),
     );
+    expect(details.top, greaterThan(title.bottom));
     final play = tester.getRect(find.byTooltip('Play Signal Path'));
     expect(play.size, const Size.square(48));
     expect(
@@ -219,17 +212,15 @@ void main() {
       overrides: overrides(album: album),
     );
     expect(tester.takeException(), isNull);
-    expect(find.text('2025'), findsOneWidget);
-    final header = tester.getRect(find.byType(CoverHeader));
-    expect(header.height, greaterThan(148));
-    expect(
-      tester.getRect(find.text('6 songs, 24 min')).bottom,
-      closeTo(header.bottom, 0.5),
-    );
-    expect(
-      tester.getRect(find.text('Get this album')).top,
-      greaterThan(header.bottom),
-    );
+    final cover = tester.getRect(find.byType(CoverArt).first);
+    final title = tester.getRect(find.text(album.title).last);
+    final artist = tester.getRect(find.text(album.artistName!).last);
+    final details = tester.getRect(find.text('2025, 6 songs, 24 min'));
+    final get = tester.getRect(find.text('Get this album'));
+    expect(title.top, greaterThan(cover.bottom));
+    expect(artist.top, greaterThanOrEqualTo(title.bottom));
+    expect(details.top, greaterThanOrEqualTo(artist.bottom));
+    expect(get.top, greaterThan(details.bottom));
     await boardGolden(tester, 'cat_album_long');
   });
 
@@ -286,19 +277,8 @@ void main() {
       const CatalogAlbumPage(album: album),
       overrides: overrides(album: album),
     );
-    final texts = tester.widgetList<Text>(
-      find.descendant(
-        of: find.byType(CoverHeader),
-        matching: find.byType(Text),
-      ),
-    );
-    expect(
-      [for (final text in texts) text.data],
-      [
-        'Wireframe',
-        '6 songs, 24 min',
-      ],
-    );
+    expect(find.text('6 songs, 24 min'), findsOneWidget);
+    expect(find.textContaining('null'), findsNothing);
   });
 
   testWidgets('CatAlbum without Octo or previews only lists', (tester) async {
