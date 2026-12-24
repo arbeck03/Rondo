@@ -67,6 +67,8 @@ enum DeskSettingsSection {
   home(DeskIcons.home),
   connections(DeskIcons.plug),
   desktop(DeskIcons.monitor),
+  privacy(DeskIcons.lock),
+  checkUp(DeskIcons.pulse),
   about(DeskIcons.info);
 
   const DeskSettingsSection(this.icon);
@@ -83,6 +85,8 @@ enum DeskSettingsSection {
     home => s.settingsHome,
     connections => s.settingsConnections,
     desktop => s.settingsDesktop,
+    privacy => s.privacy,
+    checkUp => s.checkUp,
     about => s.settingsAbout,
   };
 }

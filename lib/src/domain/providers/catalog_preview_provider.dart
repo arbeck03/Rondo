@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:optional_features/catalog.dart';
 import 'package:jplayer/src/core/catalog/preview_audio.dart';
+import 'package:jplayer/src/core/network/outside_contacts.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
@@ -70,6 +71,10 @@ class CatalogPreviewNotifier extends StateNotifier<CatalogPreviewState> {
     if (request != _request) return;
     if (url == null) return stop();
 
+    // The player fetches it by itself, past the app's own list.
+    if (OutsideContacts.instance.serviceOf(url) case final service?) {
+      OutsideContacts.instance.note(service);
+    }
     try {
       await _audio.play(
         url,

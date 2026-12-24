@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/search_words_provider.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
@@ -25,6 +27,7 @@ class DeskSearchDropdown extends ConsumerWidget {
     required this.onRunQuery,
     required this.onFillQuery,
     required this.onOpenItem,
+    required this.onPlayMatch,
     required this.onClose,
     required this.keepOpenWhile,
     super.key,
@@ -42,6 +45,9 @@ class DeskSearchDropdown extends ConsumerWidget {
   /// Puts the query in the field without running it.
   final ValueChanged<String> onFillQuery;
   final ValueChanged<LibraryItem> onOpenItem;
+
+  /// Plays a song from the line that was found in its lyrics.
+  final ValueChanged<LyricsMatch> onPlayMatch;
   final VoidCallback onClose;
 
   /// Runs a menu opened from the panel; the panel stays open meanwhile,
@@ -51,10 +57,16 @@ class DeskSearchDropdown extends ConsumerWidget {
   /// What the arrows walk: the rows, then the earlier searches.
   static List<Object> entriesOf(
     List<LibraryItem> found,
+    List<LyricsMatch> lyrics,
     SearchHistory history,
     String query,
   ) => [
-    if (query.trim().isEmpty) ...history.opened else ...found,
+    if (query.trim().isEmpty)
+      ...history.opened
+    else ...[
+      ...found,
+      ...lyrics.take(quickLyricsRows),
+    ],
     ...history.queries,
   ];
 
@@ -71,6 +83,9 @@ class DeskSearchDropdown extends ConsumerWidget {
     final rows = typing
         ? results?.valueOrNull ?? const <LibraryItem>[]
         : history.opened;
+    final lyrics = typing
+        ? ref.watch(shownLyricsMatchesProvider(query))
+        : const <LyricsMatch>[];
 
     void setFilters(SearchFilters next) =>
         ref.read(searchFiltersProvider.notifier).state = next;
@@ -151,7 +166,24 @@ class DeskSearchDropdown extends ConsumerWidget {
                   onOpen: () => onOpenItem(item),
                   onRemove: typing ? null : () => notifier.removeOpened(item),
                 ),
-              if (typing && rows.isEmpty)
+              for (final match in lyrics.take(quickLyricsRows))
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: ++index == highlighted ? palette.raised : null,
+                    borderRadius: BorderRadius.circular(DeskRadius.button),
+                  ),
+                  child: DeskMediaRow(
+                    title: match.song.name,
+                    subtitle: lyricsLine(s, match),
+                    image: images.itemImageOrNull(match.song, size: 132),
+                    onPressed: () => onPlayMatch(match),
+                    trailing: Text(
+                      s.lyrics,
+                      style: DeskText.caption.copyWith(color: palette.muted),
+                    ),
+                  ),
+                ),
+              if (typing && rows.isEmpty && lyrics.isEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 18),
                   child: Text(
@@ -496,6 +528,11 @@ class _ItemRow extends StatelessWidget {
     );
   }
 }
+
+/// The line of a song's lyrics that was found, and when it is sung.
+String lyricsLine(S s, LyricsMatch match) => match.at == null
+    ? s.lyricLine(match.line)
+    : s.lyricLineAt(match.line, formatDuration(match.at!));
 
 /// "Album, Marlow Vance, 2019".
 String searchDetail(S s, LibraryItem item, {bool year = false}) => [

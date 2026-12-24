@@ -353,11 +353,11 @@ void main() {
     const found = LibraryItem(id: 'a', name: 'Found', kind: ItemKind.album);
     const opened = LibraryItem(id: 'b', name: 'Opened', kind: ItemKind.album);
     const history = SearchHistory(queries: ['tide'], opened: [opened]);
-    expect(DeskSearchDropdown.entriesOf([found], history, 'fo'), [
+    expect(DeskSearchDropdown.entriesOf([found], const [], history, 'fo'), [
       found,
       'tide',
     ]);
-    expect(DeskSearchDropdown.entriesOf(const [], history, ' '), [
+    expect(DeskSearchDropdown.entriesOf(const [], const [], history, ' '), [
       opened,
       'tide',
     ]);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
@@ -5,18 +7,31 @@ import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/brand.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
+import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/navigation/shortcuts.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/settings_controls.dart';
+import 'package:jplayer/src/presentation/desktop/system/desktop_settings.dart';
+import 'package:jplayer/src/presentation/desktop/system/window_scale.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
 /// The colour schemes, the letters and what pages show.
 class LookSection extends ConsumerWidget {
   const LookSection({super.key});
 
+  /// The window is too small to be drawn at the chosen size.
+  static bool _held(BuildContext context, int percent) {
+    final view = View.of(context);
+    final size = view.physicalSize / view.devicePixelRatio;
+    return WindowScale.fit(percent / 100, size) != percent / 100;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
+    final desktop = ref.watch(desktopSettingsProvider);
+    final settings = ref.read(desktopSettingsProvider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -33,6 +48,33 @@ class LookSection extends ConsumerWidget {
                 AppFont.manrope: 'Manrope',
                 AppFont.inter: 'Inter',
               },
+            ),
+            DeskSettingsRow(
+              title: s.sizeOfEverything,
+              subtitle: _held(context, desktop.scale)
+                  ? s.sizeNeedsWindow
+                  : isMacKeyboard
+                  ? s.sizeKeysMac
+                  : s.sizeKeys,
+              trailing: DeskChoice<int>(
+                label: s.sizeOfEverything,
+                value: desktop.scale,
+                options: {
+                  for (final percent in DesktopSettings.scales)
+                    percent: '$percent%',
+                },
+                onChanged: (percent) => unawaited(settings.setScale(percent)),
+              ),
+            ),
+            DeskSettingsRow(
+              title: s.rowHeight,
+              subtitle: s.compactRowsHint,
+              trailing: DeskSegmented<bool>(
+                segments: {false: s.comfortable, true: s.compact},
+                value: desktop.compactRows,
+                onChanged: (value) =>
+                    unawaited(settings.setCompactRows(value: value)),
+              ),
             ),
             DeskSettingSwitch(
               setting: AppSetting.albumArtTint,

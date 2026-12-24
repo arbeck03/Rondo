@@ -370,7 +370,7 @@
   "@offlineMode": {
     "description": "Sidebar switch that hides everything that is not downloaded."
   },
-  "searchPlaceholder": "Songs, albums, artists",
+  "searchPlaceholder": "Songs, albums, artists, words in lyrics",
   "@searchPlaceholder": {
     "description": "Hint in the desktop search field."
   },
@@ -2647,5 +2647,241 @@
     "placeholders": {
       "count": {}
     }
-  }
+  },
+  "sizeOfEverything": "Size of everything",
+  "sizeKeys": "Ctrl + and Ctrl − work too",
+  "sizeKeysMac": "⌘ + and ⌘ − work too",
+  "sizeNeedsWindow": "Make the window larger to see this size",
+  "rowHeight": "Rows",
+  "compactRowsHint": "Compact fits a third more songs on screen",
+  "comfortable": "Comfortable",
+  "compact": "Compact",
+  "shortcutLarger": "Everything larger",
+  "shortcutSmaller": "Everything smaller",
+  "shortcutUsualSize": "Usual size",
+  "privacy": "Privacy",
+  "privacyIntro": "Every address Rondo talks to from this computer. Nothing is counted or sent to the makers of Rondo.",
+  "privacyNearby": "Speakers and TVs on your network are only spoken to when you play on them.",
+  "needed": "Needed",
+  "contactNow": "Now",
+  "contactMinutes": "{count, plural, =1{1 minute ago} other{{count} minutes ago}}",
+  "@contactMinutes": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "contactHours": "{count, plural, =1{1 hour ago} other{{count} hours ago}}",
+  "@contactHours": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "contactDays": "{count, plural, =1{1 day ago} other{{count} days ago}}",
+  "@contactDays": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "contactYesterday": "Yesterday",
+  "talkServer": "Your server. Music, covers, playlists.",
+  "talkOcto": "Songs you don’t own",
+  "talkPlays": "What you play",
+  "talkLidarr": "Albums you ask for",
+  "talkLyrics": "Artist and title, to find lyrics",
+  "talkSearch": "What you search for outside your library",
+  "talkDeezerFiles": "Covers and previews from outside your library",
+  "talkNames": "Artist and album names",
+  "talkCovers": "Covers for albums that have none",
+  "talkPictures": "Pictures of artists",
+  "talkVersion": "Asks once a day for a new version",
+  "keepJournal": "Keep a journal",
+  "onThisComputerOnly": "On this computer only",
+  "forgetPlays": "Forget everything I’ve played here",
+  "forgetPlaysHint": "Counts on your server stay",
+  "forget": "Forget",
+  "forgetPlaysQuestion": "Forget everything you’ve played here?",
+  "forgetPlaysMessage": "Your journal, your year and the places where you left off are deleted from this computer. This can’t be undone.",
+  "forgetFailed": "Couldn’t forget it. Try again.",
+  "playsForgotten": "Forgotten",
+  "checkUp": "Library check-up",
+  "inGoodShape": "In good shape",
+  "someWorkToDo": "Some work to do",
+  "allInOrder": "Everything is in order",
+  "albumsHaveAll": "{good} of {total} albums have everything they need.",
+  "@albumsHaveAll": {
+    "placeholders": {
+      "good": {},
+      "total": {}
+    }
+  },
+  "withoutCover": "Albums without a cover",
+  "withoutCoverText": "Pick one from MusicBrainz",
+  "coversLooked": "Looking at covers, {done} of {total}",
+  "@coversLooked": {
+    "placeholders": {
+      "done": {},
+      "total": {}
+    }
+  },
+  "lowQuality": "Low quality",
+  "lowQualityText": "Under 192 kbps",
+  "numberGaps": "Gaps in the numbering",
+  "numberGapsText": "A song seems to be missing",
+  "sameAlbumTwice": "Same album twice",
+  "sameAlbumTwiceText": "Two copies next to each other",
+  "formatsNextToEachOther": "{first} and {second} next to each other",
+  "@formatsNextToEachOther": {
+    "placeholders": {
+      "first": {},
+      "second": {}
+    }
+  },
+  "noYearOrGenre": "No year or genre",
+  "noYearOrGenreText": "They get lost in sorting",
+  "checkUpNoLibrary": "Rondo hasn’t read your library yet",
+  "checkUpNoLibraryText": "It needs your server for that once.",
+  "skipCover": "Skip",
+  "noCoverFound": "MusicBrainz has none for it",
+  "coverSearchFailed": "Couldn’t look now",
+  "coverChosen": "{name} has a cover now",
+  "@coverChosen": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "coverNotSaved": "That cover couldn’t be fetched",
+  "songsMissing": "{count, plural, =1{Number {numbers} is missing} other{Numbers {numbers} are missing}}",
+  "@songsMissing": {
+    "placeholders": {
+      "count": {},
+      "numbers": {}
+    }
+  },
+  "songsLow": "{songs} at {rate} kbps",
+  "@songsLow": {
+    "placeholders": {
+      "songs": {},
+      "rate": {}
+    }
+  },
+  "noYear": "No year",
+  "noGenre": "No genre",
+  "noYearNoGenre": "No year, no genre",
+  "nothingLeftHere": "Nothing left here",
+  "onlyPointsOut": "Rondo only points these out. You change the files on your server.",
+  "saveListAsText": "Save the list as a text file",
+  "listSaved": "The list is saved",
+  "listNotSaved": "The list couldn’t be saved",
+  "pickCoverText": "Pick the right one. It shows in Rondo on this computer; your files stay untouched.",
+  "findCover": "Find a cover",
+  "readThisAs": "Rondo read this as",
+  "searchWordsInstead": "Search for “{query}” instead",
+  "@searchWordsInstead": {
+    "placeholders": {
+      "query": {}
+    }
+  },
+  "noSongsFit": "No songs fit",
+  "takeOffToSeeMore": "Take something off to see more.",
+  "playSongsCount": "{count, plural, =1{Play 1 song} other{Play {count} songs}}",
+  "@playSongsCount": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "keepAsPlaylist": "Keep as playlist",
+  "chipNone": "none",
+  "chipOver": "over {value}",
+  "@chipOver": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "chipUnder": "under {value}",
+  "@chipUnder": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "chipInLast": "in the last {value}",
+  "@chipInLast": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "chipNotInLast": "not in the last {value}",
+  "@chipNotInLast": {
+    "placeholders": {
+      "value": {}
+    }
+  },
+  "rangeOf": "{low} to {high}",
+  "@rangeOf": {
+    "placeholders": {
+      "low": {},
+      "high": {}
+    }
+  },
+  "valueStars": "{count, plural, =1{1 star} other{{count} stars}}",
+  "@valueStars": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "periodDays": "{count, plural, =1{day} other{{count} days}}",
+  "@periodDays": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "periodWeeks": "{count, plural, =1{week} other{{count} weeks}}",
+  "@periodWeeks": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "periodMonths": "{count, plural, =1{month} other{{count} months}}",
+  "@periodMonths": {
+    "placeholders": {
+      "count": {}
+    }
+  },
+  "ruleListOr": "{list} or {last}",
+  "@ruleListOr": {
+    "placeholders": {
+      "list": {},
+      "last": {}
+    }
+  },
+  "chipOf": "{field}: {value}",
+  "@chipOf": {
+    "placeholders": {
+      "field": {},
+      "value": {}
+    }
+  },
+  "lyricLine": "“{line}”",
+  "@lyricLine": {
+    "placeholders": {
+      "line": {}
+    }
+  },
+  "lyricLineAt": "“{line}” at {time}",
+  "@lyricLineAt": {
+    "placeholders": {
+      "line": {},
+      "time": {}
+    }
+  },
+  "noLyricsFound": "No saved lyrics have these words",
+  "lyricsSearchHint": "Searches the lyrics of the songs saved on this computer.",
+  "didYouMean": "Did you mean “{name}”?",
+  "@didYouMean": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "inTheLyrics": "In the lyrics",
+  "chipYes": "yes",
+  "chipNo": "no"
 }

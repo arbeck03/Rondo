@@ -135,7 +135,7 @@ class _DeskFavouriteSongsPageState
                   ),
                 ),
                 SliverFixedExtentList.builder(
-                  itemExtent: SongRow.height,
+                  itemExtent: SongRow.heightOf(context),
                   itemCount: songs.length,
                   itemBuilder: (context, index) {
                     final song = songs[index];

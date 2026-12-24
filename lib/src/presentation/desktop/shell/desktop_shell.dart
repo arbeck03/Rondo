@@ -5,8 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/search_words_provider.dart';
 import 'package:jplayer/src/presentation/desktop/design/motion.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
@@ -14,6 +16,7 @@ import 'package:jplayer/src/presentation/desktop/navigation/history.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/shortcuts.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/browse_toolbar.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
 import 'package:jplayer/src/presentation/desktop/pages/search/quick_search.dart';
 import 'package:jplayer/src/presentation/desktop/pages/search/search_dropdown.dart';
 import 'package:jplayer/src/presentation/desktop/shell/mini_player.dart';
@@ -122,6 +125,9 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
       query.trim().isEmpty
           ? const []
           : ref.read(quickResultsProvider(query)).valueOrNull ?? const [],
+      query.trim().isEmpty
+          ? const []
+          : ref.read(shownLyricsMatchesProvider(query)),
       ref.read(searchHistoryProvider),
       query,
     );
@@ -156,6 +162,8 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
           _runQuery(query);
         case final LibraryItem item:
           _openFromSearch(item);
+        case final LyricsMatch match:
+          _playFromSearch(match);
       }
       return KeyEventResult.handled;
     }
@@ -212,11 +220,22 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
     openItem(context, item);
   }
 
+  /// A line of lyrics plays the song from there.
+  void _playFromSearch(LyricsMatch match) {
+    ref.read(searchHistoryProvider.notifier).addOpened(match.song);
+    _closeSearch();
+    playSong(ref, match.song, [match.song], from: match.at);
+  }
+
   void _go(String path) => widget.router.go(path);
 
   void _onClear() {
     if (_highlight != -1) setState(() => _highlight = -1);
   }
+
+  void _stepScale(int by) => unawaited(
+    ref.read(desktopSettingsProvider.notifier).stepScale(by),
+  );
 
   void _stepVolume(double by) {
     final volume = ref.read(volumeProvider);
@@ -271,6 +290,11 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
       DeskAction.downloads: () => _go(DeskSection.downloads.path),
       DeskAction.stats: () => _go(DeskSection.stats.path),
       DeskAction.settings: () => _go(DeskSettingsSection.servers.path),
+      DeskAction.larger: () => _stepScale(1),
+      DeskAction.smaller: () => _stepScale(-1),
+      DeskAction.usualSize: () => unawaited(
+        ref.read(desktopSettingsProvider.notifier).setScale(100),
+      ),
       DeskAction.back: _history.back,
       DeskAction.forward: _history.forward,
       DeskAction.mini: () {
@@ -431,6 +455,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                                 onRunQuery: _runQuery,
                                 onFillQuery: _fillQuery,
                                 onOpenItem: _openFromSearch,
+                                onPlayMatch: _playFromSearch,
                                 onClose: _closeSearch,
                                 keepOpenWhile: _keepSearchOpen,
                               ),

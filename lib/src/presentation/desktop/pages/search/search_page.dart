@@ -4,12 +4,15 @@ import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/search/search_ranker.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/search_words_provider.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
@@ -23,6 +26,7 @@ import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
 import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
+import 'package:jplayer/src/presentation/desktop/pages/search/plain_search.dart';
 import 'package:jplayer/src/presentation/desktop/pages/search/search_dropdown.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/search_categories.dart';
@@ -33,6 +37,9 @@ import 'package:jplayer/src/providers/image_service_provider.dart';
 
 /// Whether the results show music from outside the library.
 final searchUnownedProvider = StateProvider<bool>((ref) => true);
+
+/// Whether the results are only the songs found by their lyrics.
+final searchLyricsOnlyProvider = StateProvider<bool>((ref) => false);
 
 /// The search results: the likeliest one large beside the songs, then every
 /// kind of result and what the library lacks. The filters are on the right.
@@ -70,6 +77,7 @@ class _DeskSearchPageState extends ConsumerState<DeskSearchPage> {
     if (ref.read(searchScopeProvider) != SearchScope.all) {
       ref.read(searchScopeProvider.notifier).state = SearchScope.all;
     }
+    ref.read(searchLyricsOnlyProvider.notifier).state = false;
   }
 
   @override
@@ -81,6 +89,10 @@ class _DeskSearchPageState extends ConsumerState<DeskSearchPage> {
         title: S.of(context).searchOffline,
       );
     }
+    // Described rather than named: "jazz I never played".
+    final words = ref.watch(searchProvider) == query
+        ? ref.watch(plainWordsProvider)
+        : null;
     return CustomScrollView(
       slivers: [
         SliverPadding(
@@ -94,16 +106,20 @@ class _DeskSearchPageState extends ConsumerState<DeskSearchPage> {
             children: [
               DeskPageHeader(title: query),
               const SizedBox(height: 18),
-              const _TypeChips(),
-              const SizedBox(height: 18),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: _Results(query: query)),
-                  const SizedBox(width: 44),
-                  const SizedBox(width: 232, child: _FilterRail()),
-                ],
-              ),
+              if (words != null)
+                PlainSearch(query: query, words: words)
+              else ...[
+                _TypeChips(query: query),
+                const SizedBox(height: 18),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: _Results(query: query)),
+                    const SizedBox(width: 44),
+                    const SizedBox(width: 232, child: _FilterRail()),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -122,7 +138,9 @@ void _setFilters(WidgetRef ref, SearchFilters next) {
 
 /// All, and each kind of result with how many there are.
 class _TypeChips extends ConsumerWidget {
-  const _TypeChips();
+  const _TypeChips({required this.query});
+
+  final String query;
 
   static const _order = [
     SearchScope.songs,
@@ -149,14 +167,22 @@ class _TypeChips extends ConsumerWidget {
       return count == 0 ? name : '$name $count';
     }
 
-    return DeskChips<SearchScope>(
-      value: scope,
-      onChanged: (next) => ref.read(searchScopeProvider.notifier).state = next,
+    final lyrics = ref.watch(shownLyricsMatchesProvider(query)).length;
+    final lyricsOnly = ref.watch(searchLyricsOnlyProvider);
+    // Null is Lyrics, which isn't one of the server's kinds.
+    return DeskChips<SearchScope?>(
+      value: lyricsOnly ? null : scope,
+      onChanged: (next) {
+        ref.read(searchLyricsOnlyProvider.notifier).state = next == null;
+        if (next != null) ref.read(searchScopeProvider.notifier).state = next;
+      },
       options: {
         SearchScope.all: s.allLabel,
         for (final option in _order)
           if (filters.allows(option.category!) || scope == option)
             option: label(option),
+        if (lyrics > 0 || lyricsOnly)
+          null: lyrics == 0 ? s.lyrics : '${s.lyrics} $lyrics',
       },
     );
   }
@@ -477,6 +503,11 @@ class _Results extends ConsumerWidget {
           category: ref.watch(filteredSearchItemsProvider(category)),
     };
     final category = scope.category;
+    final lyrics = ref.watch(shownLyricsMatchesProvider(query));
+    if (ref.watch(searchLyricsOnlyProvider)) {
+      return _LyricsSection(matches: lyrics, all: true);
+    }
+    final suggestion = ref.watch(searchSuggestionProvider);
     final sound = filters.isActive
         ? const AsyncValue<List<LibraryItem>>.data([])
         : ref.watch(soundSearchProvider);
@@ -524,6 +555,7 @@ class _Results extends ConsumerWidget {
     final hasAny =
         total > 0 ||
         soundSongs.isNotEmpty ||
+        lyrics.isNotEmpty ||
         (catalogArtists.valueOrNull?.isNotEmpty ?? false) ||
         (catalogAlbums.valueOrNull?.isNotEmpty ?? false);
 
@@ -555,6 +587,16 @@ class _Results extends ConsumerWidget {
           if (mix && !soundFirst) ...[
             const SizedBox(height: 26),
             _MixCard(query: query, songs: soundSongs),
+          ],
+          if (category == null && lyrics.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            _LyricsSection(
+              matches: lyrics,
+              onSeeAll: lyrics.length > _LyricsSection.few
+                  ? () =>
+                        ref.read(searchLyricsOnlyProvider.notifier).state = true
+                  : null,
+            ),
           ],
           if (hidden > 0) ...[
             const SizedBox(height: 16),
@@ -590,6 +632,16 @@ class _Results extends ConsumerWidget {
                   : filters.isActive
                   ? s.searchTurnFilterOff
                   : s.searchTryAnother,
+              actionLabel: failed || suggestion == null
+                  ? null
+                  : s.didYouMean(suggestion),
+              actionIcon: DeskIcons.search,
+              onAction: () => context.go(
+                Uri(
+                  path: '/search',
+                  queryParameters: {'q': suggestion},
+                ).toString(),
+              ),
             ),
           ),
           if (hidden > 0) ...[
@@ -607,6 +659,72 @@ class _Results extends ConsumerWidget {
             padding: const EdgeInsets.only(top: 16),
             child: Text(
               s.searchCheckConnection,
+              style: DeskText.caption.copyWith(color: palette.muted),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Songs found by a line of their lyrics; one plays from that line.
+class _LyricsSection extends ConsumerWidget {
+  const _LyricsSection({
+    required this.matches,
+    this.all = false,
+    this.onSeeAll,
+  });
+
+  /// How many show among the other results.
+  static const few = 4;
+
+  final List<LyricsMatch> matches;
+  final bool all;
+  final VoidCallback? onSeeAll;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = S.of(context);
+    final palette = AppPalette.from(context);
+    final images = ref.watch(imageServiceProvider);
+    final playing = ref.watch(barSongProvider)?.id;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DeskSectionHeader(
+          title: s.inTheLyrics,
+          actionLabel: onSeeAll == null ? null : s.seeAll,
+          onAction: onSeeAll,
+        ),
+        const SizedBox(height: 4),
+        for (final match in all ? matches : matches.take(few))
+          Transform.translate(
+            offset: const Offset(-10, 0),
+            child: DeskMediaRow(
+              title: match.song.name,
+              subtitle: lyricsLine(s, match),
+              image: images.itemImageOrNull(match.song, size: 132),
+              playing: match.song.id == playing,
+              onPressed: () {
+                rememberSearch(ref, opened: match.song);
+                playSong(ref, match.song, [match.song], from: match.at);
+              },
+              onSecondaryTap: (position) => unawaited(
+                showItemMenu(
+                  context,
+                  ref,
+                  match.song,
+                  position: position,
+                  scope: ContextMenuScope.albumPage,
+                ),
+              ),
+            ),
+          ),
+        if (all)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(
+              matches.isEmpty ? s.noLyricsFound : s.lyricsSearchHint,
               style: DeskText.caption.copyWith(color: palette.muted),
             ),
           ),
@@ -907,7 +1025,7 @@ class _ScopeSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final items =
         sections[category]?.valueOrNull?.shown ?? const <LibraryItem>[];
-    if (category == ItemList.songs) return _SongsSection(songs: items);
+    if (category == ItemList.songs) return SearchSongsSection(songs: items);
     return _MediaSection(
       title: searchCategoryLabel(category),
       children: [for (final item in items) _LibraryCard(item: item)],
@@ -1037,10 +1155,13 @@ class _CatalogueAlbumCard extends ConsumerWidget {
   }
 }
 
-class _SongsSection extends StatelessWidget {
-  const _SongsSection({required this.songs});
+class SearchSongsSection extends StatelessWidget {
+  const SearchSongsSection({required this.songs, this.queue, super.key});
 
   final List<LibraryItem> songs;
+
+  /// What plays on after one of them; the songs themselves when null.
+  final List<LibraryItem>? queue;
 
   @override
   Widget build(BuildContext context) {
@@ -1058,7 +1179,7 @@ class _SongsSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final song in songs)
-                _SearchSongRow(song: song, queue: songs),
+                SearchSongRow(song: song, queue: queue ?? songs),
             ],
           ),
         ),
@@ -1067,8 +1188,12 @@ class _SongsSection extends StatelessWidget {
   }
 }
 
-class _SearchSongRow extends ConsumerWidget {
-  const _SearchSongRow({required this.song, required this.queue});
+class SearchSongRow extends ConsumerWidget {
+  const SearchSongRow({
+    required this.song,
+    required this.queue,
+    super.key,
+  });
 
   final LibraryItem song;
   final List<LibraryItem> queue;

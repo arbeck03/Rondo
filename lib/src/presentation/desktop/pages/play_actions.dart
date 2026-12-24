@@ -41,7 +41,12 @@ Future<void> playItem(
 }
 
 /// Plays [song] with [songs] queued around it, as a tap on the phone does.
-void playSong(WidgetRef ref, LibraryItem song, List<LibraryItem> songs) {
+void playSong(
+  WidgetRef ref,
+  LibraryItem song,
+  List<LibraryItem> songs, {
+  Duration? from,
+}) {
   final album = LibraryItem(
     id: song.albumId ?? song.id,
     name: song.albumName ?? '',
@@ -50,7 +55,11 @@ void playSong(WidgetRef ref, LibraryItem song, List<LibraryItem> songs) {
     albumArtists: song.albumArtists,
     images: song.images,
   );
-  unawaited(ref.read(playbackProvider.notifier).play(song, songs, album));
+  unawaited(
+    ref
+        .read(playbackProvider.notifier)
+        .play(song, songs, album, initialPosition: from),
+  );
 }
 
 /// "3:42"; hours when the length has them.

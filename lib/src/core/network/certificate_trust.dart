@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:jplayer/src/core/network/outside_contacts.dart';
 import 'package:crypto/crypto.dart';
 import 'package:jplayer/src/config/constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -175,9 +176,11 @@ class CertificateTrust {
 }
 
 class TrustedCertificateHttpOverrides extends HttpOverrides {
-  TrustedCertificateHttpOverrides(this._trust);
+  TrustedCertificateHttpOverrides(this._trust, {OutsideContacts? contacts})
+    : _contacts = contacts;
 
   final CertificateTrust _trust;
+  final OutsideContacts? _contacts;
   final SecurityContext _noRoots = SecurityContext();
 
   static int portOf(Uri uri) {
@@ -190,6 +193,11 @@ class TrustedCertificateHttpOverrides extends HttpOverrides {
       super.createHttpClient(context)
         ..maxConnectionsPerHost = connectionsPerHost
         ..badCertificateCallback = _trust.allows
+        // Asked for every request, unlike the factory below.
+        ..findProxy = (uri) {
+          _contacts?.check(uri);
+          return HttpClient.findProxyFromEnvironment(uri);
+        }
         ..connectionFactory = (uri, proxyHost, proxyPort) {
           if (proxyHost != null) {
             return Socket.startConnect(proxyHost, proxyPort!);

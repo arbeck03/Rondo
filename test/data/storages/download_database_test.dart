@@ -147,6 +147,52 @@ void main() {
     );
   });
 
+  group('DownloadDatabase (lyrics search)', () {
+    test('- finds songs by a line of their lyrics', () async {
+      final db = DownloadDatabase(serverId: 'server-a');
+      final other = DownloadDatabase(serverId: 'server-b');
+      final synced = buildSong();
+      final plain = buildSong();
+      await db.insertDownloadedSong(
+        synced,
+        file: songFile,
+        lyrics: const Lyrics(
+          isSynced: true,
+          lines: [
+            LyricLine(text: 'first line', start: Duration(seconds: 1)),
+            LyricLine(
+              text: 'The Harbor kept its lights',
+              start: Duration(seconds: 72),
+            ),
+          ],
+        ),
+      );
+      await db.insertDownloadedSong(
+        plain,
+        file: newSongFile(),
+        lyrics: const Lyrics(
+          isSynced: false,
+          lines: [LyricLine(text: '100% yours')],
+        ),
+      );
+
+      final found = await db.searchLyrics('harbor kept');
+      expect(found.single.song.id, synced.id);
+      expect(found.single.line, 'The Harbor kept its lights');
+      expect(found.single.at, const Duration(seconds: 72));
+
+      final percent = await db.searchLyrics('100%');
+      expect(percent.single.song.id, plain.id);
+      expect(percent.single.at, isNull);
+
+      // A sign that means "anything" to the database is only a sign here,
+      // and the words around the lyrics are not lyrics.
+      expect(await db.searchLyrics('1%s'), isEmpty);
+      expect(await db.searchLyrics('isSynced'), isEmpty);
+      expect(await other.searchLyrics('harbor'), isEmpty);
+    });
+  });
+
   group('DownloadDatabase (server scoping)', () {
     test('- hides another server\'s downloads', () async {
       final jellyfin = DownloadDatabase(serverId: 'server-a');

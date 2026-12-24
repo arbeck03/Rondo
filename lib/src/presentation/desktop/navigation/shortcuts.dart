@@ -24,6 +24,9 @@ enum DeskAction {
   stats,
   settings,
   newPlaylist,
+  larger,
+  smaller,
+  usualSize,
   back,
   forward;
 
@@ -58,6 +61,9 @@ Map<DeskAction, SingleActivator> defaultShortcuts({required bool mac}) {
     DeskAction.stats: cmd(LogicalKeyboardKey.digit5),
     DeskAction.settings: cmd(LogicalKeyboardKey.comma),
     DeskAction.newPlaylist: cmd(LogicalKeyboardKey.keyN),
+    DeskAction.larger: cmd(LogicalKeyboardKey.add),
+    DeskAction.smaller: cmd(LogicalKeyboardKey.minus),
+    DeskAction.usualSize: cmd(LogicalKeyboardKey.digit0),
     DeskAction.back: const SingleActivator(
       LogicalKeyboardKey.arrowLeft,
       alt: true,
@@ -67,6 +73,20 @@ Map<DeskAction, SingleActivator> defaultShortcuts({required bool mac}) {
       alt: true,
     ),
   };
+}
+
+/// Other keys that do the same: where + sits differs between keyboards.
+List<(DeskAction, SingleActivator)> extraShortcuts({required bool mac}) {
+  SingleActivator cmd(LogicalKeyboardKey key, {bool shift = false}) =>
+      SingleActivator(key, meta: mac, control: !mac, shift: shift);
+  return [
+    (DeskAction.larger, cmd(LogicalKeyboardKey.add, shift: true)),
+    (DeskAction.larger, cmd(LogicalKeyboardKey.equal)),
+    (DeskAction.larger, cmd(LogicalKeyboardKey.equal, shift: true)),
+    (DeskAction.larger, cmd(LogicalKeyboardKey.numpadAdd)),
+    (DeskAction.smaller, cmd(LogicalKeyboardKey.numpadSubtract)),
+    (DeskAction.usualSize, cmd(LogicalKeyboardKey.numpad0)),
+  ];
 }
 
 bool get isMacKeyboard => defaultTargetPlatform == TargetPlatform.macOS;
@@ -135,8 +155,11 @@ class _DeskShortcutsState extends State<DeskShortcuts> {
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    for (final MapEntry(key: action, value: activator)
-        in widget.bindings.entries) {
+    for (final (action, activator) in [
+      for (final MapEntry(:key, :value) in widget.bindings.entries)
+        (key, value),
+      ...extraShortcuts(mac: isMacKeyboard),
+    ]) {
       if (!activator.accepts(event, HardwareKeyboard.instance)) continue;
       final handler = widget.handlers[action];
       if (handler == null || !action.typingSafe && _typing) {

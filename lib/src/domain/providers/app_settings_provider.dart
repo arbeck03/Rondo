@@ -119,7 +119,14 @@ enum AppSetting {
   listenBrainzUser('listenbrainz_user', defaultValue: ''),
   listenBrainzApiUrl('listenbrainz_api_url', defaultValue: ''),
   lastFmUser('lastfm_user', defaultValue: ''),
-  linkSync('link_sync', defaultValue: true);
+  linkSync('link_sync', defaultValue: true),
+
+  /// Keep a list of what was played on this device (desktop: Settings ›
+  /// Privacy).
+  keepJournal('keep_journal', defaultValue: true),
+
+  /// The addresses switched off there, by name.
+  blockedServices('blocked_services', defaultValue: '');
 
   const AppSetting(this.key, {this.defaultValue = false, this.syncs = false});
 

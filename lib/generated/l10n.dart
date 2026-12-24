@@ -868,10 +868,10 @@ class S {
     );
   }
 
-  /// `Songs, albums, artists`
+  /// `Songs, albums, artists, words in lyrics`
   String get searchPlaceholder {
     return Intl.message(
-      'Songs, albums, artists',
+      'Songs, albums, artists, words in lyrics',
       name: 'searchPlaceholder',
       desc: 'Hint in the desktop search field.',
       args: [],
@@ -9716,6 +9716,954 @@ class S {
       desc: '',
       args: [count],
     );
+  }
+
+  /// `Size of everything`
+  String get sizeOfEverything {
+    return Intl.message(
+      'Size of everything',
+      name: 'sizeOfEverything',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ctrl + and Ctrl − work too`
+  String get sizeKeys {
+    return Intl.message(
+      'Ctrl + and Ctrl − work too',
+      name: 'sizeKeys',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `⌘ + and ⌘ − work too`
+  String get sizeKeysMac {
+    return Intl.message(
+      '⌘ + and ⌘ − work too',
+      name: 'sizeKeysMac',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Make the window larger to see this size`
+  String get sizeNeedsWindow {
+    return Intl.message(
+      'Make the window larger to see this size',
+      name: 'sizeNeedsWindow',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rows`
+  String get rowHeight {
+    return Intl.message('Rows', name: 'rowHeight', desc: '', args: []);
+  }
+
+  /// `Compact fits a third more songs on screen`
+  String get compactRowsHint {
+    return Intl.message(
+      'Compact fits a third more songs on screen',
+      name: 'compactRowsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Comfortable`
+  String get comfortable {
+    return Intl.message('Comfortable', name: 'comfortable', desc: '', args: []);
+  }
+
+  /// `Compact`
+  String get compact {
+    return Intl.message('Compact', name: 'compact', desc: '', args: []);
+  }
+
+  /// `Everything larger`
+  String get shortcutLarger {
+    return Intl.message(
+      'Everything larger',
+      name: 'shortcutLarger',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Everything smaller`
+  String get shortcutSmaller {
+    return Intl.message(
+      'Everything smaller',
+      name: 'shortcutSmaller',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Usual size`
+  String get shortcutUsualSize {
+    return Intl.message(
+      'Usual size',
+      name: 'shortcutUsualSize',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Privacy`
+  String get privacy {
+    return Intl.message('Privacy', name: 'privacy', desc: '', args: []);
+  }
+
+  /// `Every address Rondo talks to from this computer. Nothing is counted or sent to the makers of Rondo.`
+  String get privacyIntro {
+    return Intl.message(
+      'Every address Rondo talks to from this computer. Nothing is counted or sent to the makers of Rondo.',
+      name: 'privacyIntro',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Speakers and TVs on your network are only spoken to when you play on them.`
+  String get privacyNearby {
+    return Intl.message(
+      'Speakers and TVs on your network are only spoken to when you play on them.',
+      name: 'privacyNearby',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Needed`
+  String get needed {
+    return Intl.message('Needed', name: 'needed', desc: '', args: []);
+  }
+
+  /// `Now`
+  String get contactNow {
+    return Intl.message('Now', name: 'contactNow', desc: '', args: []);
+  }
+
+  /// `{count, plural, =1{1 minute ago} other{{count} minutes ago}}`
+  String contactMinutes(num count) {
+    return Intl.plural(
+      count,
+      one: '1 minute ago',
+      other: '$count minutes ago',
+      name: 'contactMinutes',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{1 hour ago} other{{count} hours ago}}`
+  String contactHours(num count) {
+    return Intl.plural(
+      count,
+      one: '1 hour ago',
+      other: '$count hours ago',
+      name: 'contactHours',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{1 day ago} other{{count} days ago}}`
+  String contactDays(num count) {
+    return Intl.plural(
+      count,
+      one: '1 day ago',
+      other: '$count days ago',
+      name: 'contactDays',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Yesterday`
+  String get contactYesterday {
+    return Intl.message(
+      'Yesterday',
+      name: 'contactYesterday',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your server. Music, covers, playlists.`
+  String get talkServer {
+    return Intl.message(
+      'Your server. Music, covers, playlists.',
+      name: 'talkServer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Songs you don’t own`
+  String get talkOcto {
+    return Intl.message(
+      'Songs you don’t own',
+      name: 'talkOcto',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What you play`
+  String get talkPlays {
+    return Intl.message('What you play', name: 'talkPlays', desc: '', args: []);
+  }
+
+  /// `Albums you ask for`
+  String get talkLidarr {
+    return Intl.message(
+      'Albums you ask for',
+      name: 'talkLidarr',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Artist and title, to find lyrics`
+  String get talkLyrics {
+    return Intl.message(
+      'Artist and title, to find lyrics',
+      name: 'talkLyrics',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `What you search for outside your library`
+  String get talkSearch {
+    return Intl.message(
+      'What you search for outside your library',
+      name: 'talkSearch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Covers and previews from outside your library`
+  String get talkDeezerFiles {
+    return Intl.message(
+      'Covers and previews from outside your library',
+      name: 'talkDeezerFiles',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Artist and album names`
+  String get talkNames {
+    return Intl.message(
+      'Artist and album names',
+      name: 'talkNames',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Covers for albums that have none`
+  String get talkCovers {
+    return Intl.message(
+      'Covers for albums that have none',
+      name: 'talkCovers',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pictures of artists`
+  String get talkPictures {
+    return Intl.message(
+      'Pictures of artists',
+      name: 'talkPictures',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Asks once a day for a new version`
+  String get talkVersion {
+    return Intl.message(
+      'Asks once a day for a new version',
+      name: 'talkVersion',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keep a journal`
+  String get keepJournal {
+    return Intl.message(
+      'Keep a journal',
+      name: 'keepJournal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `On this computer only`
+  String get onThisComputerOnly {
+    return Intl.message(
+      'On this computer only',
+      name: 'onThisComputerOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Forget everything I’ve played here`
+  String get forgetPlays {
+    return Intl.message(
+      'Forget everything I’ve played here',
+      name: 'forgetPlays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Counts on your server stay`
+  String get forgetPlaysHint {
+    return Intl.message(
+      'Counts on your server stay',
+      name: 'forgetPlaysHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Forget`
+  String get forget {
+    return Intl.message('Forget', name: 'forget', desc: '', args: []);
+  }
+
+  /// `Forget everything you’ve played here?`
+  String get forgetPlaysQuestion {
+    return Intl.message(
+      'Forget everything you’ve played here?',
+      name: 'forgetPlaysQuestion',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your journal, your year and the places where you left off are deleted from this computer. This can’t be undone.`
+  String get forgetPlaysMessage {
+    return Intl.message(
+      'Your journal, your year and the places where you left off are deleted from this computer. This can’t be undone.',
+      name: 'forgetPlaysMessage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn’t forget it. Try again.`
+  String get forgetFailed {
+    return Intl.message(
+      'Couldn’t forget it. Try again.',
+      name: 'forgetFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Forgotten`
+  String get playsForgotten {
+    return Intl.message(
+      'Forgotten',
+      name: 'playsForgotten',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Library check-up`
+  String get checkUp {
+    return Intl.message(
+      'Library check-up',
+      name: 'checkUp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `In good shape`
+  String get inGoodShape {
+    return Intl.message(
+      'In good shape',
+      name: 'inGoodShape',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Some work to do`
+  String get someWorkToDo {
+    return Intl.message(
+      'Some work to do',
+      name: 'someWorkToDo',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Everything is in order`
+  String get allInOrder {
+    return Intl.message(
+      'Everything is in order',
+      name: 'allInOrder',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{good} of {total} albums have everything they need.`
+  String albumsHaveAll(Object good, Object total) {
+    return Intl.message(
+      '$good of $total albums have everything they need.',
+      name: 'albumsHaveAll',
+      desc: '',
+      args: [good, total],
+    );
+  }
+
+  /// `Albums without a cover`
+  String get withoutCover {
+    return Intl.message(
+      'Albums without a cover',
+      name: 'withoutCover',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pick one from MusicBrainz`
+  String get withoutCoverText {
+    return Intl.message(
+      'Pick one from MusicBrainz',
+      name: 'withoutCoverText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Looking at covers, {done} of {total}`
+  String coversLooked(Object done, Object total) {
+    return Intl.message(
+      'Looking at covers, $done of $total',
+      name: 'coversLooked',
+      desc: '',
+      args: [done, total],
+    );
+  }
+
+  /// `Low quality`
+  String get lowQuality {
+    return Intl.message('Low quality', name: 'lowQuality', desc: '', args: []);
+  }
+
+  /// `Under 192 kbps`
+  String get lowQualityText {
+    return Intl.message(
+      'Under 192 kbps',
+      name: 'lowQualityText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Gaps in the numbering`
+  String get numberGaps {
+    return Intl.message(
+      'Gaps in the numbering',
+      name: 'numberGaps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A song seems to be missing`
+  String get numberGapsText {
+    return Intl.message(
+      'A song seems to be missing',
+      name: 'numberGapsText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Same album twice`
+  String get sameAlbumTwice {
+    return Intl.message(
+      'Same album twice',
+      name: 'sameAlbumTwice',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Two copies next to each other`
+  String get sameAlbumTwiceText {
+    return Intl.message(
+      'Two copies next to each other',
+      name: 'sameAlbumTwiceText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{first} and {second} next to each other`
+  String formatsNextToEachOther(Object first, Object second) {
+    return Intl.message(
+      '$first and $second next to each other',
+      name: 'formatsNextToEachOther',
+      desc: '',
+      args: [first, second],
+    );
+  }
+
+  /// `No year or genre`
+  String get noYearOrGenre {
+    return Intl.message(
+      'No year or genre',
+      name: 'noYearOrGenre',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `They get lost in sorting`
+  String get noYearOrGenreText {
+    return Intl.message(
+      'They get lost in sorting',
+      name: 'noYearOrGenreText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rondo hasn’t read your library yet`
+  String get checkUpNoLibrary {
+    return Intl.message(
+      'Rondo hasn’t read your library yet',
+      name: 'checkUpNoLibrary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `It needs your server for that once.`
+  String get checkUpNoLibraryText {
+    return Intl.message(
+      'It needs your server for that once.',
+      name: 'checkUpNoLibraryText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Skip`
+  String get skipCover {
+    return Intl.message('Skip', name: 'skipCover', desc: '', args: []);
+  }
+
+  /// `MusicBrainz has none for it`
+  String get noCoverFound {
+    return Intl.message(
+      'MusicBrainz has none for it',
+      name: 'noCoverFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Couldn’t look now`
+  String get coverSearchFailed {
+    return Intl.message(
+      'Couldn’t look now',
+      name: 'coverSearchFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{name} has a cover now`
+  String coverChosen(Object name) {
+    return Intl.message(
+      '$name has a cover now',
+      name: 'coverChosen',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `That cover couldn’t be fetched`
+  String get coverNotSaved {
+    return Intl.message(
+      'That cover couldn’t be fetched',
+      name: 'coverNotSaved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{Number {numbers} is missing} other{Numbers {numbers} are missing}}`
+  String songsMissing(num count, Object numbers) {
+    return Intl.plural(
+      count,
+      one: 'Number $numbers is missing',
+      other: 'Numbers $numbers are missing',
+      name: 'songsMissing',
+      desc: '',
+      args: [count, numbers],
+    );
+  }
+
+  /// `{songs} at {rate} kbps`
+  String songsLow(Object songs, Object rate) {
+    return Intl.message(
+      '$songs at $rate kbps',
+      name: 'songsLow',
+      desc: '',
+      args: [songs, rate],
+    );
+  }
+
+  /// `No year`
+  String get noYear {
+    return Intl.message('No year', name: 'noYear', desc: '', args: []);
+  }
+
+  /// `No genre`
+  String get noGenre {
+    return Intl.message('No genre', name: 'noGenre', desc: '', args: []);
+  }
+
+  /// `No year, no genre`
+  String get noYearNoGenre {
+    return Intl.message(
+      'No year, no genre',
+      name: 'noYearNoGenre',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nothing left here`
+  String get nothingLeftHere {
+    return Intl.message(
+      'Nothing left here',
+      name: 'nothingLeftHere',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rondo only points these out. You change the files on your server.`
+  String get onlyPointsOut {
+    return Intl.message(
+      'Rondo only points these out. You change the files on your server.',
+      name: 'onlyPointsOut',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Save the list as a text file`
+  String get saveListAsText {
+    return Intl.message(
+      'Save the list as a text file',
+      name: 'saveListAsText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The list is saved`
+  String get listSaved {
+    return Intl.message(
+      'The list is saved',
+      name: 'listSaved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The list couldn’t be saved`
+  String get listNotSaved {
+    return Intl.message(
+      'The list couldn’t be saved',
+      name: 'listNotSaved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pick the right one. It shows in Rondo on this computer; your files stay untouched.`
+  String get pickCoverText {
+    return Intl.message(
+      'Pick the right one. It shows in Rondo on this computer; your files stay untouched.',
+      name: 'pickCoverText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Find a cover`
+  String get findCover {
+    return Intl.message('Find a cover', name: 'findCover', desc: '', args: []);
+  }
+
+  /// `Rondo read this as`
+  String get readThisAs {
+    return Intl.message(
+      'Rondo read this as',
+      name: 'readThisAs',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Search for “{query}” instead`
+  String searchWordsInstead(Object query) {
+    return Intl.message(
+      'Search for “$query” instead',
+      name: 'searchWordsInstead',
+      desc: '',
+      args: [query],
+    );
+  }
+
+  /// `No songs fit`
+  String get noSongsFit {
+    return Intl.message('No songs fit', name: 'noSongsFit', desc: '', args: []);
+  }
+
+  /// `Take something off to see more.`
+  String get takeOffToSeeMore {
+    return Intl.message(
+      'Take something off to see more.',
+      name: 'takeOffToSeeMore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{Play 1 song} other{Play {count} songs}}`
+  String playSongsCount(num count) {
+    return Intl.plural(
+      count,
+      one: 'Play 1 song',
+      other: 'Play $count songs',
+      name: 'playSongsCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Keep as playlist`
+  String get keepAsPlaylist {
+    return Intl.message(
+      'Keep as playlist',
+      name: 'keepAsPlaylist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `none`
+  String get chipNone {
+    return Intl.message('none', name: 'chipNone', desc: '', args: []);
+  }
+
+  /// `over {value}`
+  String chipOver(Object value) {
+    return Intl.message(
+      'over $value',
+      name: 'chipOver',
+      desc: '',
+      args: [value],
+    );
+  }
+
+  /// `under {value}`
+  String chipUnder(Object value) {
+    return Intl.message(
+      'under $value',
+      name: 'chipUnder',
+      desc: '',
+      args: [value],
+    );
+  }
+
+  /// `in the last {value}`
+  String chipInLast(Object value) {
+    return Intl.message(
+      'in the last $value',
+      name: 'chipInLast',
+      desc: '',
+      args: [value],
+    );
+  }
+
+  /// `not in the last {value}`
+  String chipNotInLast(Object value) {
+    return Intl.message(
+      'not in the last $value',
+      name: 'chipNotInLast',
+      desc: '',
+      args: [value],
+    );
+  }
+
+  /// `{low} to {high}`
+  String rangeOf(Object low, Object high) {
+    return Intl.message(
+      '$low to $high',
+      name: 'rangeOf',
+      desc: '',
+      args: [low, high],
+    );
+  }
+
+  /// `{count, plural, =1{1 star} other{{count} stars}}`
+  String valueStars(num count) {
+    return Intl.plural(
+      count,
+      one: '1 star',
+      other: '$count stars',
+      name: 'valueStars',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{day} other{{count} days}}`
+  String periodDays(num count) {
+    return Intl.plural(
+      count,
+      one: 'day',
+      other: '$count days',
+      name: 'periodDays',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{week} other{{count} weeks}}`
+  String periodWeeks(num count) {
+    return Intl.plural(
+      count,
+      one: 'week',
+      other: '$count weeks',
+      name: 'periodWeeks',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{count, plural, =1{month} other{{count} months}}`
+  String periodMonths(num count) {
+    return Intl.plural(
+      count,
+      one: 'month',
+      other: '$count months',
+      name: 'periodMonths',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `{list} or {last}`
+  String ruleListOr(Object list, Object last) {
+    return Intl.message(
+      '$list or $last',
+      name: 'ruleListOr',
+      desc: '',
+      args: [list, last],
+    );
+  }
+
+  /// `{field}: {value}`
+  String chipOf(Object field, Object value) {
+    return Intl.message(
+      '$field: $value',
+      name: 'chipOf',
+      desc: '',
+      args: [field, value],
+    );
+  }
+
+  /// `“{line}”`
+  String lyricLine(Object line) {
+    return Intl.message('“$line”', name: 'lyricLine', desc: '', args: [line]);
+  }
+
+  /// `“{line}” at {time}`
+  String lyricLineAt(Object line, Object time) {
+    return Intl.message(
+      '“$line” at $time',
+      name: 'lyricLineAt',
+      desc: '',
+      args: [line, time],
+    );
+  }
+
+  /// `No saved lyrics have these words`
+  String get noLyricsFound {
+    return Intl.message(
+      'No saved lyrics have these words',
+      name: 'noLyricsFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Searches the lyrics of the songs saved on this computer.`
+  String get lyricsSearchHint {
+    return Intl.message(
+      'Searches the lyrics of the songs saved on this computer.',
+      name: 'lyricsSearchHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Did you mean “{name}”?`
+  String didYouMean(Object name) {
+    return Intl.message(
+      'Did you mean “$name”?',
+      name: 'didYouMean',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `In the lyrics`
+  String get inTheLyrics {
+    return Intl.message(
+      'In the lyrics',
+      name: 'inTheLyrics',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `yes`
+  String get chipYes {
+    return Intl.message('yes', name: 'chipYes', desc: '', args: []);
+  }
+
+  /// `no`
+  String get chipNo {
+    return Intl.message('no', name: 'chipNo', desc: '', args: []);
   }
 }
 

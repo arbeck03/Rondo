@@ -1,9 +1,24 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/core/network/outside_contacts.dart';
+import 'package:jplayer/src/domain/providers/outside_contacts_provider.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_client.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_payload.dart';
 import 'package:jplayer/src/core/scrobbling/listen.dart';
 import 'package:jplayer/src/core/scrobbling/scrobbler.dart';
 import 'package:jplayer/src/domain/providers/listenbrainz_account_provider.dart';
+
+/// Off while the address is switched off in Settings › Privacy, so that
+/// nothing is kept to be sent later.
+final _available = Provider<ScrobblerAvailability>(
+  (ref) =>
+      ref.watch(blockedServicesProvider).contains(OutsideService.listenBrainz)
+      ? ScrobblerAvailability.disabled
+      : ref.watch(
+          listenBrainzAccountProvider.select(
+            ListenBrainzScrobbler.availabilityFor,
+          ),
+        ),
+);
 
 class ListenBrainzScrobbler implements Scrobbler {
   ListenBrainzScrobbler(
@@ -26,8 +41,7 @@ class ListenBrainzScrobbler implements Scrobbler {
   int get maxBatchSize => 100;
 
   @override
-  ProviderListenable<ScrobblerAvailability> get availability =>
-      listenBrainzAccountProvider.select(availabilityFor);
+  ProviderListenable<ScrobblerAvailability> get availability => _available;
 
   static ScrobblerAvailability availabilityFor(ListenBrainzAccount account) =>
       switch (account.status) {

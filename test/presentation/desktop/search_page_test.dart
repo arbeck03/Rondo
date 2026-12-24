@@ -8,8 +8,11 @@ import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
+import 'package:jplayer/src/domain/providers/search_words_provider.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_album_page.dart';
@@ -108,6 +111,8 @@ void main() {
     WidgetTester tester,
     Widget page, {
     Map<ItemList, double> scores = const {},
+    List<LyricsMatch> lyrics = const [],
+    List<LibraryItem> library = const [],
   }) async {
     tester.view.physicalSize = const Size(1192, 900);
     tester.view.devicePixelRatio = 1;
@@ -121,6 +126,8 @@ void main() {
         ),
         barSongProvider.overrideWithValue(null),
         catalogSourcesProvider.overrideWithValue(const []),
+        lyricsMatchesProvider.overrideWith((ref, words) async => lyrics),
+        librarySongsProvider.overrideWith((ref) async => library),
         itemListProvider.overrideWith(_EmptyList.new),
         searchFiltersProvider.overrideWith((ref) => const SearchFilters()),
         filteredSearchItemsProvider.overrideWith((ref, category) {
@@ -451,5 +458,59 @@ void main() {
     expect(find.textContaining('Harbor Static'), findsOneWidget);
     expect(find.text('Signal Path'), findsOneWidget);
     expect(find.text('30-second previews from Deezer'), findsOneWidget);
+  });
+
+  testWidgets('songs found by their lyrics have a section and a filter', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const DeskSearchPage(query: 'harbor'),
+      lyrics: [
+        (
+          song: songs.first,
+          line: 'the harbor kept its lights',
+          at: const Duration(seconds: 72),
+        ),
+      ],
+    );
+
+    expect(find.text('In the lyrics'), findsOneWidget);
+    expect(find.text('“the harbor kept its lights” at 1:12'), findsOneWidget);
+
+    await tester.tap(find.text('Lyrics 1'));
+    await tester.pumpAndSettle();
+    expect(find.text('In the lyrics'), findsOneWidget);
+    expect(find.text('Glass Harbor'), findsNothing);
+    expect(
+      find.text('Searches the lyrics of the songs saved on this computer.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a description is read as rules, each can be taken off', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const DeskSearchPage(query: 'indie songs under 4 minutes'),
+      library: songs,
+    );
+
+    expect(find.text('Genre: Indie'), findsOneWidget);
+    expect(find.text('Length: under 4:00'), findsOneWidget);
+    expect(find.text('Play 1 song'), findsOneWidget);
+    expect(find.text('Breakwater'), findsOneWidget);
+
+    await tester.tap(find.text('Length: under 4:00'));
+    await tester.pumpAndSettle();
+    expect(find.text('Play 2 songs'), findsOneWidget);
+
+    await tester.tap(
+      find.text('Search for “indie songs under 4 minutes” instead'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Genre: Indie'), findsNothing);
+    expect(find.text('Glass Harbor'), findsWidgets);
   });
 }

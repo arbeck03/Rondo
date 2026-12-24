@@ -1,10 +1,22 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/core/network/outside_contacts.dart';
+import 'package:jplayer/src/domain/providers/outside_contacts_provider.dart';
 import 'package:jplayer/src/core/lastfm/lastfm_client.dart';
 import 'package:jplayer/src/core/lastfm/lastfm_payload.dart';
 import 'package:jplayer/src/core/scrobbling/listen.dart';
 import 'package:jplayer/src/core/scrobbling/scrobbler.dart';
 import 'package:jplayer/src/domain/providers/lastfm_account_provider.dart';
+
+/// Off while the address is switched off in Settings › Privacy, so that
+/// nothing is kept to be sent later.
+final _available = Provider<ScrobblerAvailability>(
+  (ref) => ref.watch(blockedServicesProvider).contains(OutsideService.lastFm)
+      ? ScrobblerAvailability.disabled
+      : ref.watch(
+          lastFmAccountProvider.select(LastFmScrobbler.availabilityFor),
+        ),
+);
 
 class LastFmScrobbler implements Scrobbler {
   LastFmScrobbler(this._container, {LastFmClient? client})
@@ -22,8 +34,7 @@ class LastFmScrobbler implements Scrobbler {
   int get maxBatchSize => 50;
 
   @override
-  ProviderListenable<ScrobblerAvailability> get availability =>
-      lastFmAccountProvider.select(availabilityFor);
+  ProviderListenable<ScrobblerAvailability> get availability => _available;
 
   static ScrobblerAvailability availabilityFor(LastFmAccount account) =>
       switch (account.status) {

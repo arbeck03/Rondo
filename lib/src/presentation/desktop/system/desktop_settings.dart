@@ -20,6 +20,8 @@ class DesktopSettings {
     this.systemControls = true,
     this.notifySongChange = false,
     this.skipDuplicates = true,
+    this.compactRows = false,
+    this.scale = 100,
   });
 
   final CloseAction closeAction;
@@ -38,6 +40,14 @@ class DesktopSettings {
   /// Add to playlists leaves out the songs a playlist has already.
   final bool skipDuplicates;
 
+  /// Lower song rows, a third more of them on screen.
+  final bool compactRows;
+
+  /// How large the window is drawn, one of [scales] in percent.
+  final int scale;
+
+  static const scales = [80, 90, 100, 110, 125, 150];
+
   static const _prefix = 'desktop.';
 
   // ignore: prefer_constructors_over_static_methods, it reads many keys.
@@ -55,6 +65,11 @@ class DesktopSettings {
       systemControls: flag('systemControls', true),
       notifySongChange: flag('notifySongChange', false),
       skipDuplicates: flag('skipDuplicates', true),
+      compactRows: flag('compactRows', false),
+      scale: switch (prefs.getInt('${_prefix}scale')) {
+        final percent? when scales.contains(percent) => percent,
+        _ => 100,
+      },
     );
   }
 
@@ -78,6 +93,8 @@ class DesktopSettingsNotifier extends StateNotifier<DesktopSettings> {
     switch (value) {
       case final bool flag:
         await prefs.setBool(name, flag);
+      case final int number:
+        await prefs.setInt(name, number);
       case final Enum choice:
         await prefs.setString(name, choice.name);
     }
@@ -97,6 +114,16 @@ class DesktopSettingsNotifier extends StateNotifier<DesktopSettings> {
       _set('notifySongChange', value);
   Future<void> setSkipDuplicates({required bool value}) =>
       _set('skipDuplicates', value);
+  Future<void> setCompactRows({required bool value}) =>
+      _set('compactRows', value);
+  Future<void> setScale(int percent) => _set('scale', percent);
+
+  /// The next size up ([by] 1) or down ([by] -1).
+  Future<void> stepScale(int by) {
+    const sizes = DesktopSettings.scales;
+    final next = (sizes.indexOf(state.scale) + by).clamp(0, sizes.length - 1);
+    return setScale(sizes[next]);
+  }
 }
 
 /// Overridden in `desktopMain` with the preferences it already read.

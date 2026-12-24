@@ -126,6 +126,9 @@ class AlbumCoverStore {
     }
   }
 
+  /// The picture at [uri], or null when there is none.
+  static Future<List<int>?> fetch(Uri uri) => _fetchOverHttp(uri);
+
   static Future<List<int>?> _fetchOverHttp(Uri uri) async {
     final client = HttpClient();
     try {

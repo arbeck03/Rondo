@@ -21,6 +21,7 @@ import 'package:jplayer/src/core/network/certificate_trust.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/pending_media_play_provider.dart';
 import 'package:jplayer/src/presentation/desktop/desktop_main.dart';
+import 'package:jplayer/src/presentation/desktop/system/window_scale.dart';
 import 'package:jplayer/src/screen_factory.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -32,7 +33,12 @@ late String deviceId;
 late PackageInfo appInfo;
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  // The desktop window can be drawn larger or smaller.
+  if (isDesktopPlatform) {
+    DeskBinding.ensureInitialized();
+  } else {
+    WidgetsFlutterBinding.ensureInitialized();
+  }
 
   deviceId = (await FlutterUdid.udid).trim();
   appInfo = await PackageInfo.fromPlatform();

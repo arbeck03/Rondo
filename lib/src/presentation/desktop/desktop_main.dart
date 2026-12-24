@@ -9,6 +9,7 @@ import 'package:jplayer/src/core/downloads/download_folder.dart';
 import 'package:jplayer/src/core/downloads/download_paths.dart';
 import 'package:jplayer/src/core/errors/image_error_filter.dart';
 import 'package:jplayer/src/core/network/certificate_trust.dart';
+import 'package:jplayer/src/core/network/outside_contacts.dart';
 import 'package:jplayer/src/data/services/download_service.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/presentation/desktop/desktop_app.dart';
@@ -59,6 +60,7 @@ Future<void> desktopMain(PackageInfo appInfo) async {
   await CertificateTrust.instance.load(prefs);
   HttpOverrides.global = TrustedCertificateHttpOverrides(
     CertificateTrust.instance,
+    contacts: OutsideContacts.instance..load(prefs),
   );
 
   // libmpv plays on all three systems.

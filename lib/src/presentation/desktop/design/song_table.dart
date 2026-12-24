@@ -180,9 +180,10 @@ class SongRow extends StatefulWidget {
 
   static const gripWidth = 28.0;
 
-  /// The rows' heights: an album's, and every other list's.
-  static const compactHeight = 48.0;
-  static const height = 50.0;
+  /// A row's height with the chosen [SongRowSize]: an album's, or every other
+  /// list's.
+  static double heightOf(BuildContext context, {bool albumTable = false}) =>
+      (albumTable ? 48 : 50) - (SongRowSize.denseIn(context) ? 12 : 0);
 
   /// A control in the number's place under the pointer, such as a drag grip.
   final Widget? leading;
@@ -212,7 +213,7 @@ class _SongRowState extends State<SongRow> {
   var _over = false;
   var _focused = false;
 
-  double get _height => widget.compact ? SongRow.compactHeight : SongRow.height;
+  double get _height => SongRow.heightOf(context, albumTable: widget.compact);
 
   Widget _number(AppPalette palette) {
     if (widget.selected) {
@@ -237,6 +238,7 @@ class _SongRowState extends State<SongRow> {
     final palette = AppPalette.from(context);
     final data = widget.data;
     final columns = SongTableColumns.of(context);
+    final dense = SongRowSize.denseIn(context);
     final active = _over || _focused;
     final grip = active && widget.leading != null;
 
@@ -295,48 +297,16 @@ class _SongRowState extends State<SongRow> {
                     children: [
                       if (!widget.compact)
                         DeskCover(
-                          size: 36,
+                          size: dense ? 28 : 36,
                           image: data.image,
                           radius: DeskRadius.smallCover,
                         ),
                       Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              data.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: DeskText.body.copyWith(
-                                color: widget.playing
-                                    ? palette.accent
-                                    : palette.text,
-                              ),
-                            ),
-                            if (artistBelow ||
-                                data.format != null ||
-                                data.mark != null)
-                              Row(
-                                spacing: 6,
-                                children: [
-                                  if (data.format case final format?)
-                                    DeskBadge(format),
-                                  if (artistBelow)
-                                    Flexible(
-                                      child: Text(
-                                        data.artist,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: DeskText.caption.copyWith(
-                                          color: palette.muted,
-                                        ),
-                                      ),
-                                    ),
-                                  ?data.mark,
-                                ],
-                              ),
-                          ],
+                        child: _SongTexts(
+                          data: data,
+                          artist: artistBelow,
+                          playing: widget.playing,
+                          oneLine: dense,
                         ),
                       ),
                     ],
@@ -451,6 +421,78 @@ class _SongRowState extends State<SongRow> {
       ),
     );
   }
+}
+
+/// The title with the artist and the marks under it, or after it on one line.
+class _SongTexts extends StatelessWidget {
+  const _SongTexts({
+    required this.data,
+    required this.artist,
+    required this.playing,
+    required this.oneLine,
+  });
+
+  final SongRowData data;
+  final bool artist;
+  final bool playing;
+  final bool oneLine;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = AppPalette.from(context);
+    final title = Text(
+      data.title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: DeskText.body.copyWith(
+        color: playing ? palette.accent : palette.text,
+      ),
+    );
+    final details = [
+      if (data.format case final format?) DeskBadge(format),
+      if (artist)
+        Flexible(
+          child: Text(
+            data.artist,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: DeskText.caption.copyWith(color: palette.muted),
+          ),
+        ),
+      ?data.mark,
+    ];
+    if (oneLine) {
+      return Row(
+        spacing: 8,
+        children: [
+          Flexible(flex: 3, child: title),
+          ...details,
+        ],
+      );
+    }
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        title,
+        if (details.isNotEmpty) Row(spacing: 6, children: details),
+      ],
+    );
+  }
+}
+
+/// Whether song rows are drawn low, with everything on one line (Settings ›
+/// Look, *Rows*).
+class SongRowSize extends InheritedWidget {
+  const SongRowSize({required this.dense, required super.child, super.key});
+
+  final bool dense;
+
+  static bool denseIn(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SongRowSize>()?.dense ?? false;
+
+  @override
+  bool updateShouldNotify(SongRowSize oldWidget) => oldWidget.dense != dense;
 }
 
 /// Gives the rows below the column widths of their table.

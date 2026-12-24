@@ -26,6 +26,8 @@ List<String> shortcutKeys(SingleActivator activator, {required bool mac}) {
     LogicalKeyboardKey.arrowDown => '↓',
     LogicalKeyboardKey.escape => 'Esc',
     LogicalKeyboardKey.comma => ',',
+    LogicalKeyboardKey.add => '+',
+    LogicalKeyboardKey.minus => '−',
     _ => key.keyLabel.toUpperCase(),
   };
   final (control, meta, alt, shift) = mac
@@ -71,6 +73,12 @@ class DesktopSection extends ConsumerWidget {
       (s.stageView, shortcutKeys(keys[DeskAction.stage]!, mac: mac)),
       (s.miniPlayer, shortcutKeys(keys[DeskAction.mini]!, mac: mac)),
       (s.shortcutJumpToSection, [if (mac) '⌘' else 'Ctrl', '1–5']),
+      (s.shortcutLarger, shortcutKeys(keys[DeskAction.larger]!, mac: mac)),
+      (s.shortcutSmaller, shortcutKeys(keys[DeskAction.smaller]!, mac: mac)),
+      (
+        s.shortcutUsualSize,
+        shortcutKeys(keys[DeskAction.usualSize]!, mac: mac),
+      ),
       (s.tabSettings, shortcutKeys(keys[DeskAction.settings]!, mac: mac)),
       (s.shortcutBack, shortcutKeys(keys[DeskAction.back]!, mac: mac)),
       (s.shortcutForward, shortcutKeys(keys[DeskAction.forward]!, mac: mac)),

@@ -1005,3 +1005,42 @@ exact file sizes, so the size is worked out from length and bit rate.
 - 500 MB of the disk always stay free.
 - Windows and macOS free space are written from the systems' documentation
   and could not be tried here.
+
+Checks: analyzer 678 notes / 43 warnings / 0 errors; 3013 tests, failing only
+the date-dependent phone screenshot. Linux build fine; the Android build was
+cut short by a cleanup of mine and is repeated with 6d.
+
+### Phase 6d, Privacy, check-up, rows, size, search, done 2026-12-24
+
+**Privacy.** Data that exists: every request passes one place
+(`TrustedCertificateHttpOverrides`), so the time per address is real and a
+switch refuses the request there. Missing: times before this version, so an
+address says *Never* until its next use.
+
+- Lyrics, catalogue, fanart, Octo and the update check use the setting they
+  already have; ListenBrainz, Last.fm, Lidarr, MusicBrainz and Cover Art
+  Archive get a new one. Nothing is kept to be sent later while a play counter
+  is off.
+- Accounts that aren't connected are not listed. More rows than drawn:
+  `dzcdn.net` and `coverartarchive.org`, which the app also uses.
+- *Keep a journal* off stops the local play and skip list. *Forget* deletes
+  plays, skips and resume points of this server from this computer.
+
+**Library check-up.** Data that exists: bit rate, format, numbers, year and
+genre of every song. A missing cover is only known by asking the server for
+each picture once; that runs while the count grows (about half a second per
+album) and is remembered. *Pick one from MusicBrainz* keeps the cover on this
+computer only.
+
+**Rows and size.** Rows go from 50 to 38 px, in an album from 48 to 36, with
+title and artist on one line. *Size of everything* is 80 to 150%, also with
+Ctrl +, Ctrl − and Ctrl 0; it never leaves a page less room than the smallest
+window has, and the setting says so when it is held back. The mini player
+keeps its size.
+
+**Search.** Plain words ("jazz from the 70s I never played") are read on this
+computer as playlist rules; every word must be understood, otherwise it stays
+a normal search. No board shows it: it uses the results page with chips that
+can be taken off. Lyrics: the server can't be searched for them, so only songs
+saved on this computer are; a hit plays from its line. Left out: *loud* and
+*quiet*, for which the rules have no field here.

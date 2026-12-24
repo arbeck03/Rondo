@@ -53,6 +53,11 @@ final _libraryProvider = FutureProvider<_Library>((ref) async {
   return _Library(albumsOf(songs), LibraryIndex(songs));
 });
 
+/// The albums of the library with their songs, by id.
+final libraryAlbumsProvider = FutureProvider<Map<String, HistoryAlbum>>(
+  (ref) async => (await ref.watch(_libraryProvider.future)).albums,
+);
+
 class ListeningHistoryNotifier extends AsyncNotifier<ListeningHistory> {
   /// Copies of played songs that are no longer in the library, read once.
   final Map<String, LibraryItem> _gone = {};

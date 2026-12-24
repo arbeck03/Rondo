@@ -51,13 +51,23 @@ Future<SmartPlaylist?> showRulesEditor(
   builder: (context) => RulesEditor(existing: existing),
 );
 
+/// A new playlist that starts from [rules].
+Future<SmartPlaylist?> showNewRules(BuildContext context, SmartRules rules) =>
+    showDeskDialog<SmartPlaylist>(
+      context,
+      builder: (context) => RulesEditor(start: rules),
+    );
+
 enum _Limit { none, songs, minutes }
 
 /// The rules on the left and the songs that match them now on the right.
 class RulesEditor extends ConsumerStatefulWidget {
-  const RulesEditor({this.existing, super.key});
+  const RulesEditor({this.existing, this.start, super.key});
 
   final SmartPlaylist? existing;
+
+  /// Rules a new playlist starts from.
+  final SmartRules? start;
 
   @override
   ConsumerState<RulesEditor> createState() => _RulesEditorState();
@@ -81,6 +91,7 @@ class _RulesEditorState extends ConsumerState<RulesEditor> {
   late final _name = TextEditingController(text: widget.existing?.name ?? '');
   late SmartRules _rules =
       widget.existing?.rules ??
+      widget.start ??
       SmartRules(
         root: RuleGroup(children: [SmartRule.initial(SmartField.genre)]),
         maxSongs: 100,

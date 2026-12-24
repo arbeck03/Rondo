@@ -598,7 +598,7 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
       ),
       if (reorderable)
         SliverReorderableList(
-          itemExtent: SongRow.height,
+          itemExtent: SongRow.heightOf(context),
           itemCount: shown.length,
           itemBuilder: row,
           onReorderItem: (from, to) => unawaited(_move(from, to)),
@@ -613,7 +613,7 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
         )
       else
         SliverFixedExtentList.builder(
-          itemExtent: SongRow.height,
+          itemExtent: SongRow.heightOf(context),
           itemCount: shown.length,
           itemBuilder: row,
         ),

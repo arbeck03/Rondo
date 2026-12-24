@@ -58,6 +58,8 @@ List<SettingsEntry> settingsIndex(S s) {
     ...of(DeskSettingsSection.look, {
       s.colourScheme: 'theme dark light',
       s.letters: 'font',
+      s.sizeOfEverything: 'zoom scale larger smaller',
+      s.rowHeight: s.compactRowsHint,
       s.colourFromCover: s.colourFromCoverHint,
       s.matchButtonColours: '',
       s.hideSongRatings: 'stars',
@@ -89,6 +91,17 @@ List<SettingsEntry> settingsIndex(S s) {
       s.showInSystemMediaControls: s.systemMediaControlsHint,
       s.notifySongChanges: 'notification',
       s.keyboardShortcuts: 'keys',
+    }),
+    ...of(DeskSettingsSection.privacy, {
+      s.privacy: 'address network internet track',
+      s.keepJournal: 'history plays',
+      s.forgetPlays: 'history delete clear',
+    }),
+    ...of(DeskSettingsSection.checkUp, {
+      s.checkUp: 'health tags quality missing double',
+      s.withoutCover: s.checkUp,
+      s.lowQuality: s.checkUp,
+      s.sameAlbumTwice: 'duplicate',
     }),
     ...of(DeskSettingsSection.about, {
       s.checkForUpdates: 'version update',

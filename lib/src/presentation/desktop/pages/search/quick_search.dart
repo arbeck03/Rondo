@@ -16,6 +16,9 @@ const quickSearchPause = Duration(milliseconds: 220);
 /// The most rows the panel shows.
 const quickSearchRows = 6;
 
+/// The most songs it shows for a line of their lyrics.
+const quickLyricsRows = 2;
+
 /// What the server finds for the words in the search field, most likely
 /// first and before any filter. Only the user's own server is asked: the
 /// catalogue waits for the results page.

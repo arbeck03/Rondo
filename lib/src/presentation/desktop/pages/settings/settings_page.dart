@@ -9,10 +9,12 @@ import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/about_section.dart';
+import 'package:jplayer/src/presentation/desktop/pages/settings/check_up_section.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/connections_section.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/desktop_section.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/home_section.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/look_section.dart';
+import 'package:jplayer/src/presentation/desktop/pages/settings/privacy_section.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/quality_section.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/servers_section.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/settings_index.dart';
@@ -53,6 +55,8 @@ class _DeskSettingsPageState extends State<DeskSettingsPage> {
     DeskSettingsSection.home => const HomeSection(),
     DeskSettingsSection.connections => const ConnectionsSection(),
     DeskSettingsSection.desktop => const DesktopSection(),
+    DeskSettingsSection.privacy => const PrivacySection(),
+    DeskSettingsSection.checkUp => const CheckUpSection(),
     DeskSettingsSection.about => const AboutSection(),
   };
 
@@ -178,11 +182,17 @@ class _DeskSettingsPageState extends State<DeskSettingsPage> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             _title(section.label(s)),
-                            if (section == DeskSettingsSection.connections)
+                            if (switch (section) {
+                                  DeskSettingsSection.connections =>
+                                    s.connectionsIntro,
+                                  DeskSettingsSection.privacy => s.privacyIntro,
+                                  _ => null,
+                                }
+                                case final intro?)
                               Padding(
                                 padding: const EdgeInsets.only(top: 6),
                                 child: Text(
-                                  s.connectionsIntro,
+                                  intro,
                                   style: DeskText.body.copyWith(
                                     fontWeight: FontWeight.w400,
                                     color: palette.muted,
@@ -227,7 +237,8 @@ class _NavItem extends StatelessWidget {
       selected: current,
       onPressed: onPressed,
       builder: (context, hovered) => Container(
-        height: 42,
+        // All ten pages stay above the player bar in the smallest window.
+        height: MediaQuery.sizeOf(context).height < 760 ? 38 : 42,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
           color: current

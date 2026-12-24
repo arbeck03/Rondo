@@ -9,19 +9,23 @@ import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/update/update_check.dart';
 import 'package:jplayer/src/domain/providers/cast_failure_provider.dart';
+import 'package:jplayer/src/domain/providers/outside_contacts_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/domain/providers/skip_recorder_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/desktop/design/input_mode.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
+import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/auth_gate.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_router.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/forget_servers.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/settings_controls.dart';
+import 'package:jplayer/src/presentation/desktop/system/desktop_settings.dart';
 import 'package:jplayer/src/presentation/desktop/system/system_host.dart';
+import 'package:jplayer/src/presentation/desktop/system/window_scale.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/octo_settings.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
@@ -165,6 +169,7 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
   /// The same background work as on the phone.
   void _listenInBackground() => ref
     ..listen(forwardCacheProvider, (_, _) {})
+    ..listen(outsideHostsProvider, (_, _) {})
     ..listen(infinitePlayProvider, (_, _) {})
     ..listen(driftProvider, (_, _) {})
     ..listen(tripProvider, (_, _) {})
@@ -236,6 +241,15 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
       ..listen(currentLibraryProvider, (_, _) => _updateGate());
     if (widget.backgroundWork) _listenInBackground();
 
+    final scale =
+        ref.watch(desktopSettingsProvider.select((d) => d.scale)) / 100;
+    final binding = WidgetsBinding.instance;
+    final scales = binding is WindowScale;
+    if (binding case final WindowScale window when window.scale != scale) {
+      // The view may not change while it is being built.
+      scheduleMicrotask(() => window.scale = scale);
+    }
+
     return MaterialApp.router(
       title: 'Rondo',
       theme: ref.watch(deskThemeProvider),
@@ -248,8 +262,17 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
       ],
       supportedLocales: S.delegate.supportedLocales,
       routerConfig: _router,
-      builder: (context, child) =>
-          DeskSystemHost(enabled: widget.system, child: child!),
+      builder: (context, child) => MediaQuery(
+        data: scales
+            ? scaledMediaQuery(MediaQuery.of(context), scale)
+            : MediaQuery.of(context),
+        child: SongRowSize(
+          dense: ref.watch(
+            desktopSettingsProvider.select((d) => d.compactRows),
+          ),
+          child: DeskSystemHost(enabled: widget.system, child: child!),
+        ),
+      ),
     );
   }
 }

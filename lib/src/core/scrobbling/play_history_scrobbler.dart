@@ -2,8 +2,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/scrobbling/listen.dart';
 import 'package:jplayer/src/core/scrobbling/scrobbler.dart';
 import 'package:jplayer/src/data/providers/play_history_database_provider.dart';
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/on_repeat_provider.dart';
+
+final _available = Provider<ScrobblerAvailability>(
+  (ref) =>
+      ref.watch(currentUserProvider.select((user) => user == null)) ||
+          !ref.watch(settingProvider(AppSetting.keepJournal))
+      ? ScrobblerAvailability.disabled
+      : ScrobblerAvailability.enabled,
+);
 
 class PlayHistoryScrobbler implements Scrobbler {
   PlayHistoryScrobbler(this._container);
@@ -19,12 +28,7 @@ class PlayHistoryScrobbler implements Scrobbler {
   int get maxBatchSize => 100;
 
   @override
-  ProviderListenable<ScrobblerAvailability> get availability =>
-      currentUserProvider.select(
-        (user) => user == null
-            ? ScrobblerAvailability.disabled
-            : ScrobblerAvailability.enabled,
-      );
+  ProviderListenable<ScrobblerAvailability> get availability => _available;
 
   @override
   Future<void> updateNowPlaying(Listen listen) async {}
