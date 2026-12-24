@@ -13174,6 +13174,17 @@ class S {
       args: [],
     );
   }
+
+  /// `Arrange Home`
+  String get arrangeHome {
+    return Intl.message(
+      'Arrange Home',
+      name: 'arrangeHome',
+      desc:
+          'Button under the last row of Home. Opens the settings for which rows it has and in what order.',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

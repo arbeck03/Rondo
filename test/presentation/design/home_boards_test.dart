@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/main.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
@@ -17,6 +19,7 @@ import 'package:jplayer/src/domain/providers/on_the_way_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/domain/providers/resume_points_provider.dart';
+import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/home/mix_reason.dart';
 import 'package:jplayer/src/presentation/pages/pages.dart' hide LibraryPage;
 import 'package:jplayer/src/presentation/pages/settings/settings_section.dart';
@@ -537,6 +540,148 @@ void main() {
       tester.getTopLeft(find.text('Made for you')).dy,
       lessThan(tester.getTopLeft(find.text('Recently added')).dy),
     );
+  });
+
+  testWidgets('a row dragged or switched off changes Home', (tester) async {
+    const tall = Size(411, 3200);
+    final container = await pumpBoard(
+      tester,
+      const SettingsSectionPage(section: SettingsSection.home),
+      size: tall,
+    );
+    final handles = find.byWidgetPredicate(
+      (widget) => widget is RondoIcon && widget.icon == RondoIcons.dragHandle,
+    );
+    // Recently added, the first, goes under the second.
+    final drag = await tester.startGesture(tester.getCenter(handles.first));
+    await tester.pump(const Duration(milliseconds: 100));
+    for (var i = 0; i < 10; i++) {
+      await drag.moveBy(const Offset(0, 9));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(container.read(homeRowOrderProvider).take(3), [
+      HomeRow.recentReleases,
+      HomeRow.recentlyAdded,
+      HomeRow.madeForYou,
+    ]);
+    await tester.tap(find.text('Made for you'));
+    await tester.pump();
+    final order = container.read(appSettingsProvider)[AppSetting.homeRowOrder];
+    await tester.pumpWidget(const SizedBox());
+
+    final home = await pumpBoard(
+      tester,
+      const HomePage(),
+      size: tall,
+      overrides: _overrides(),
+    );
+    home.read(appSettingsProvider.notifier)
+      ..setValue(AppSetting.homeRowOrder, order! as String)
+      ..showHomeRow(HomeRow.madeForYou, shown: false);
+    await settleBoard(tester);
+    double top(String text) => tester.getTopLeft(find.text(text).first).dy;
+    expect(top('Recent releases'), lessThan(top('Recently added')));
+    expect(find.text('Made for you'), findsNothing);
+    expect(top('Arrange Home'), greaterThan(top('Frequently played')));
+  });
+
+  testWidgets('See all and Arrange Home open their pages', (tester) async {
+    final opened = <String>[];
+    GoRoute page(String path, String name) => GoRoute(
+      path: path,
+      name: name,
+      builder: (_, state) {
+        opened.add(state.uri.path);
+        return const Text('Opened');
+      },
+    );
+    final router = GoRouter(
+      initialLocation: '/home',
+      routes: [
+        GoRoute(path: '/home', builder: (_, _) => const HomePage()),
+        page(
+          '/home/played/:order',
+          ShellBranch.home.nameOf(Routes.playedAlbums),
+        ),
+        page('/settings/:section', Routes.settingsSection.name),
+      ],
+    );
+    addTearDown(router.dispose);
+    await pumpBoard(
+      tester,
+      Router<Object>.withConfig(config: router),
+      size: const Size(411, 3200),
+      overrides: _overrides(),
+    );
+    Finder seeAll(String title) => find.descendant(
+      of: find.ancestor(
+        of: find.text(title),
+        matching: find.byType(ItemCarousel),
+      ),
+      matching: find.text('See all'),
+    );
+    for (final button in [
+      seeAll('Recently played'),
+      seeAll('Frequently played'),
+      find.text('Arrange Home'),
+    ]) {
+      await tester.tap(button);
+      await settleBoard(tester);
+      expect(find.text('Opened'), findsOneWidget);
+      router.pop();
+      await settleBoard(tester);
+    }
+    expect(opened.toSet(), {
+      '/home/played/recent',
+      '/home/played/frequent',
+      '/settings/home',
+    });
+  });
+
+  for (final order in PlayedOrder.values) {
+    testWidgets('every album played, ${order.name}', (tester) async {
+      await pumpBoard(
+        tester,
+        PlayedAlbumsPage(order: order),
+        overrides: [
+          ..._overrides(),
+          playedAlbumsProvider.overrideWith(
+            (_, order) async => [
+              for (var i = 0; i < 300; i++)
+                boardAlbum('${order.name} $i', 'Juno Pale', 2020),
+            ],
+          ),
+        ],
+      );
+      expect(
+        find.text(
+          order == PlayedOrder.recent ? 'Recently played' : 'Frequently played',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('300 albums'), findsOneWidget);
+      expect(find.text('${order.name} 0'), findsOneWidget);
+      expect(find.text('${order.name} 299'), findsNothing);
+      await boardGolden(tester, 'played_${order.name}');
+    });
+  }
+
+  testWidgets('Arrange Home stays when every row is off', (tester) async {
+    final container = await pumpBoard(
+      tester,
+      const HomePage(),
+      overrides: _overrides(),
+    );
+    for (final row in HomeRow.values) {
+      container
+          .read(appSettingsProvider.notifier)
+          .showHomeRow(row, shown: false);
+    }
+    await settleBoard(tester);
+    expect(find.byType(ItemCarousel), findsNothing);
+    expect(find.text('Arrange Home'), findsOneWidget);
   });
 
   for (final (name, theme, scale) in [

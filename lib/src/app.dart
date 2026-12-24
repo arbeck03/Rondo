@@ -307,6 +307,7 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
       page(Routes.onTheWay, screens.onTheWayPage),
       page(Routes.stats, screens.statsPage),
       page(Routes.comesBack, screens.comesBackPage),
+      page(Routes.playedAlbums, screens.playedAlbumsPage),
       page(Routes.journal, screens.journalPage),
       page(Routes.year, screens.yearPage),
       page(Routes.favourites, screens.favouritesPage, [

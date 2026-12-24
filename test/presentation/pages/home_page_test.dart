@@ -278,6 +278,8 @@ void main() {
   });
 
   setUp(() {
+    // For every test: an unanswered plugin call of one fails the next.
+    stubScreenPlugins();
     mockCurrentLibraryNotifier = MockCurrentLibraryNotifier();
     mockLibrariesNotifier = MockLibrariesNotifier();
     mockClient = MockMediaServerClient();
@@ -629,15 +631,21 @@ void main() {
     });
 
     testWidgets(
-      '- gives recently added, favourites and playlists a See all link',
+      '- gives every row with a full list a See all link',
       (
         widgetTester,
       ) async {
         await pumpHome(widgetTester);
 
         final seeAll = find.text('See all');
-        expect(seeAll, findsNWidgets(3));
-        for (final title in ['Recently added', 'Favourites', 'Playlists']) {
+        expect(seeAll, findsNWidgets(5));
+        for (final title in [
+          'Recently added',
+          'Favourites',
+          'Playlists',
+          'Recently played',
+          'Frequently played',
+        ]) {
           expect(
             find.ancestor(
               of: seeAll,

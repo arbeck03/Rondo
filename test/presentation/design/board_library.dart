@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/backend/letter_index.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
@@ -356,6 +357,8 @@ Future<ProviderContainer> pumpBoard(
       ...overrides,
     ],
   );
+  // The placeholder cover, or a busy computer takes the picture without it.
+  await precacheDesignAssets(tester, const [Images.album]);
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,

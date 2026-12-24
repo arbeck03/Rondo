@@ -24,6 +24,31 @@ recentlyPlayedAlbumsProvider = FutureProvider.autoDispose((ref) async {
   );
 });
 
+/// How the page behind "See all" of a played row is ordered.
+enum PlayedOrder { recent, frequent }
+
+/// As many as a server gives in one answer.
+const playedAlbumsLimit = 500;
+
+/// Every played album, for the page behind "See all".
+final AutoDisposeFutureProviderFamily<List<LibraryItem>, PlayedOrder>
+playedAlbumsProvider = FutureProvider.autoDispose.family((ref, order) async {
+  if (ref.watch(isOfflineProvider)) throw const OfflineException();
+  final api = ref.watch(mediaServerClientProvider);
+  if (ref.watch(currentUserProvider)?.userId == null) return const [];
+  final libraryId = ref.watch(currentLibraryProvider).valueOrNull?.id;
+  return switch (order) {
+    PlayedOrder.recent => api.getRecentlyPlayedAlbums(
+      libraryId: libraryId,
+      limit: playedAlbumsLimit,
+    ),
+    PlayedOrder.frequent => api.getMostPlayedAlbums(
+      libraryId: libraryId,
+      limit: playedAlbumsLimit,
+    ),
+  };
+});
+
 final AutoDisposeProvider<AsyncValue<List<LibraryItem>>>
 recentlyPlayedItemsProvider = Provider.autoDispose((ref) {
   final mixes = ref.watch(libraryInstantMixesProvider);

@@ -34,6 +34,7 @@ enum Routes {
   generatedPlaylist('generated-playlist'),
   stats('stats'),
   comesBack('comes-back'),
+  playedAlbums('played/:order'),
   journal('journal'),
   year('year'),
   search('/search');
@@ -84,6 +85,7 @@ const contentRoutes = {
   Routes.onTheWay,
   Routes.stats,
   Routes.comesBack,
+  Routes.playedAlbums,
   Routes.journal,
   Routes.year,
   Routes.favourites,

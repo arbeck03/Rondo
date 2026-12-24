@@ -822,6 +822,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "apiKey": MessageLookupByLibrary.simpleMessage("API key"),
     "appLog": MessageLookupByLibrary.simpleMessage("The app log"),
     "appearsOn": MessageLookupByLibrary.simpleMessage("Appears on"),
+    "arrangeHome": MessageLookupByLibrary.simpleMessage("Arrange Home"),
     "artistAdded": m19,
     "artistCount": m20,
     "artists": MessageLookupByLibrary.simpleMessage("Artists"),

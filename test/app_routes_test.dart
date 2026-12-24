@@ -68,6 +68,7 @@ void main() {
         listeningHistoryProvider.overrideWith(_NoHistory.new),
         recommenderProvider.overrideWith((_) async => null),
         downloadedAlbumsProvider.overrideWith((_) async => const []),
+        playedAlbumsProvider.overrideWith((_, _) async => const []),
         downloadedPlaylistsProvider.overrideWith((_) async => const []),
         downloadedSongsProvider.overrideWith((_) async => const []),
         standaloneDownloadedSongsProvider.overrideWith((_) async => const []),
@@ -117,6 +118,20 @@ void main() {
       CheckUpListPage,
       extra: {'kind': CheckUpKind.gaps},
     );
+    await visit(Routes.home, HomePage);
+
+    for (final order in PlayedOrder.values) {
+      home.goNamed(
+        ShellBranch.home.nameOf(Routes.playedAlbums),
+        pathParameters: {'order': order.name},
+      );
+      await settleBoard(tester);
+      expect(
+        tester.widget<PlayedAlbumsPage>(find.byType(PlayedAlbumsPage)).order,
+        order,
+      );
+      expect(find.text('Nothing played'), findsOneWidget);
+    }
     await visit(Routes.home, HomePage);
 
     for (final route in Routes.values) {

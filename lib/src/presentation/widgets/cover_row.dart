@@ -271,12 +271,16 @@ class CoverGridSliver extends StatelessWidget {
     required this.items,
     this.showArtist = true,
     this.onLike,
+    this.itemBuilder,
     super.key,
   });
 
   final List<LibraryItem> items;
   final bool showArtist;
   final Future<void> Function(LibraryItem item)? onLike;
+
+  /// Draws an item in its own way; null draws the usual cover.
+  final Widget? Function(LibraryItem item)? itemBuilder;
 
   static const double _gap = 15;
 
@@ -299,6 +303,7 @@ class CoverGridSliver extends StatelessWidget {
             itemCount: items.length,
             itemBuilder: (context, index) {
               final item = items[index];
+              if (itemBuilder?.call(item) case final own?) return own;
               if (item.kind == ItemKind.artist) {
                 return ArtistCircle(artist: item, size: size);
               }

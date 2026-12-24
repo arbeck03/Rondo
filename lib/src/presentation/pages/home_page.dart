@@ -16,8 +16,10 @@ import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/home/comes_back_row.dart';
 import 'package:jplayer/src/presentation/pages/home/home_parts.dart';
+import 'package:jplayer/src/presentation/pages/home/instant_mix_card.dart';
 import 'package:jplayer/src/presentation/pages/home/left_off.dart';
 import 'package:jplayer/src/presentation/pages/home/mix_reason.dart';
+import 'package:jplayer/src/presentation/pages/settings/settings_section.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
@@ -27,7 +29,7 @@ import 'package:jplayer/src/providers/image_service_provider.dart';
 
 /// Where the app opens: the rows of version 1 in the new design (boards
 /// `HomeV1`, `HomeV1Full`; `HomeNew` before anything was played). Which rows,
-/// and in what order, is up to Settings, Home.
+/// and in what order, is up to Settings, Home, which the button at the end opens.
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
@@ -246,37 +248,19 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   void _onRecentlyPlayedTap(LibraryItem item) {
     if (!isInstantMixId(item.id)) return _onAlbumTap(item);
-    ref.read(instantMixesProvider.notifier).touch(item.id);
-    unawaited(
-      context.pushNamed(
-        branchAwareName(context, Routes.instantMix),
-        extra: {'mix': item},
-      ),
-    );
+    openInstantMix(context, ref, item);
   }
+
+  void _onPlayedTap(PlayedOrder order) => context.pushNamed(
+    branchAwareName(context, Routes.playedAlbums),
+    pathParameters: {'order': order.name},
+  );
 
   Future<void> _onPlayRecentlyPlayed(LibraryItem item) async {
     if (!isInstantMixId(item.id)) return _onPlayAlbum(item);
     final mix = ref.read(instantMixesProvider.notifier).byId(item.id);
     if (mix == null) return;
     await ref.read(setPlaybackProvider.notifier).playInstantMix(mix);
-  }
-
-  Widget? _instantMixCover(LibraryItem item) {
-    if (!isInstantMixId(item.id)) return null;
-    if (ref.watch(customPlaylistCoverProvider(item.id)) != null) return null;
-    final songs = ref
-        .watch(libraryInstantMixesProvider)
-        .firstWhereOrNull((mix) => mix.item.id == item.id)
-        ?.songs;
-    if (songs == null || songs.isEmpty) return null;
-
-    final imageService = ref.read(imageServiceProvider);
-    return CoverMosaic(
-      images: [
-        for (final song in songs.take(4)) imageService.itemImage(song),
-      ],
-    );
   }
 
   void _onFavouriteTap(LibraryItem item) =>
@@ -529,7 +513,8 @@ class _HomePageState extends ConsumerState<HomePage> {
           horizontalPadding: _edge,
           onItemTap: _onRecentlyPlayedTap,
           onPlayPressed: _onPlayRecentlyPlayed,
-          coverBuilder: _instantMixCover,
+          coverBuilder: (item) => instantMixCover(ref, item),
+          onTitleTap: () => _onPlayedTap(PlayedOrder.recent),
           optionsBuilder: _cardOptions(recentlyPlayedAlbumsProvider),
           onRetry: () => ref.invalidate(recentlyPlayedAlbumsProvider),
           onRefresh: () => ref.refresh(recentlyPlayedAlbumsProvider.future),
@@ -552,6 +537,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         return ItemCarousel(
           title: s.frequentlyPlayedRow,
           items: ref.watch(frequentlyPlayedAlbumsProvider),
+          onTitleTap: () => _onPlayedTap(PlayedOrder.frequent),
           device: _device,
           horizontalPadding: _edge,
           onItemTap: _onAlbumTap,
@@ -632,6 +618,26 @@ class _HomePageState extends ConsumerState<HomePage> {
                 itemCount: rows.length,
                 itemBuilder: (_, index) => rows[index],
               ),
+              if (!isNew && !isOffline)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 24),
+                    child: Center(
+                      child: SecondaryButton(
+                        label: S.of(context).arrangeHome,
+                        icon: RondoIcons.sort,
+                        onPressed: () => unawaited(
+                          context.pushNamed(
+                            Routes.settingsSection.name,
+                            pathParameters: {
+                              'section': SettingsSection.home.name,
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               const SliverToBoxAdapter(child: SizedBox(height: 16)),
               const SliverBarInset(),
             ],

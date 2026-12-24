@@ -14,6 +14,7 @@ export 'generated_playlist_page.dart';
 export 'genre_albums_page.dart';
 export 'home/comes_back_page.dart';
 export 'home/journal_page.dart';
+export 'home/played_albums_page.dart';
 export 'home/year_page.dart';
 export 'home_page.dart';
 export 'initial_page.dart';

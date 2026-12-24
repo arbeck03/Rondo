@@ -5,6 +5,7 @@ import 'package:jplayer/src/presentation/pages/saved/pack_page.dart';
 import 'package:jplayer/src/presentation/pages/saved/saving_page.dart';
 import 'package:jplayer/src/presentation/pages/settings/check_up_page.dart';
 import 'package:jplayer/src/domain/models/models.dart' hide LibraryPage;
+import 'package:jplayer/src/domain/providers/home_sections_provider.dart';
 import 'package:jplayer/src/presentation/pages/pages.dart';
 import 'package:optional_features/catalog.dart';
 
@@ -278,6 +279,19 @@ class ScreenFactory {
   ) {
     return const CupertinoPage(
       child: ComesBackPage(),
+    );
+  }
+
+  Page<void> playedAlbumsPage(
+    BuildContext context,
+    GoRouterState router,
+  ) {
+    return CupertinoPage(
+      child: PlayedAlbumsPage(
+        order:
+            PlayedOrder.values.asNameMap()[router.pathParameters['order']] ??
+            PlayedOrder.recent,
+      ),
     );
   }
 

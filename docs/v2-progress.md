@@ -401,3 +401,10 @@ Ticked when built and compared with its board.
   playlist.
 - **Long playlists:** all rows have the height of a prototype, so 1000 songs cost no more than the ones in view.
 - While another device plays, the button can't tell what list it plays from, so it always offers Play.
+
+## Home: arranging it, and See all (2026-12-24)
+
+- **Arrange Home** under the last row opens Settings, Home, where rows are dragged into order and switched on or off. It is
+  there too when every row is off, but not on day one or without a server.
+- **See all** at Recently played and Frequently played opens `PlayedAlbumsPage` (route `played/:order`): up to 500 albums, as
+  many as a server gives in one answer. Recently played starts with the instant mixes, as the row does.

@@ -7164,5 +7164,9 @@
   "updatesItself": "Updates itself",
   "@updatesItself": {
     "description": "The start of the line under a playlist that is filled by rules."
+  },
+  "arrangeHome": "Arrange Home",
+  "@arrangeHome": {
+    "description": "Button under the last row of Home. Opens the settings for which rows it has and in what order."
   }
 }
