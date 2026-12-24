@@ -27,7 +27,7 @@ String contactLabel(S s, DateTime? at, {required DateTime now}) {
     now.month,
     now.day,
   ).difference(DateTime(at.year, at.month, at.day)).inHours;
-  if (days < 12) return DateFormat('HH:mm').format(at);
+  if (days < 12) return DateFormat('HH:mm', 'en_US').format(at);
   if (days < 24 * 7 - 12) {
     return days < 36 ? s.yesterday : DateFormat('EEEE', 'en_US').format(at);
   }
@@ -48,88 +48,86 @@ class PrivacySettings extends ConsumerWidget {
     final search = on(AppSetting.catalogDiscovery);
     final lidarr = ref.watch(lidarrAccountProvider).isConnected;
 
-    (String, String, bool, bool) entry(OutsideService service) =>
-        switch (service) {
-          OutsideService.server => (
-            Uri.tryParse(ref.watch(baseUrlProvider) ?? '')?.host ??
-                s.yourServer,
-            s.yourServer,
-            true,
-            false,
-          ),
-          OutsideService.listenBrainz => (
-            Uri.tryParse(ref.watch(listenBrainzAccountProvider).apiUrl)?.host ??
-                'api.listenbrainz.org',
-            s.talkPlays,
-            ref.watch(listenBrainzAccountProvider).isConnected,
-            true,
-          ),
-          OutsideService.deezer => (
-            'api.deezer.com',
-            s.talkSearch,
-            search,
-            false,
-          ),
-          OutsideService.lrclib => (
-            'lrclib.net',
-            s.talkLyrics,
-            on(AppSetting.lrclibLyrics),
-            false,
-          ),
-          OutsideService.octo => (
-            s.yourOcto,
-            s.talkOcto,
-            ref.watch(octoProvider).enabled,
-            true,
-          ),
-          OutsideService.lidarr => (s.yourLidarr, s.talkLidarr, lidarr, true),
-          OutsideService.lastFm => (
-            'ws.audioscrobbler.com',
-            ref.watch(lastFmAccountProvider).isConnected
-                ? s.talkPlays
-                : 'Last.fm',
-            ref.watch(lastFmAccountProvider).isConnected,
-            true,
-          ),
-          OutsideService.fanart => (
-            'webservice.fanart.tv',
-            s.talkPictures,
-            ref.watch(fanartAccountProvider).usesOwnKeys &&
-                on(AppSetting.fanartArtistBackgrounds),
-            true,
-          ),
-          OutsideService.musicBrainz => (
-            'musicbrainz.org',
-            s.talkMatches,
-            // The check-up asks it whenever its list of covers is opened.
-            true,
-            false,
-          ),
-          OutsideService.coverArt => (
-            'coverartarchive.org',
-            s.talkCovers,
-            true,
-            false,
-          ),
-          OutsideService.deezerFiles => (
-            'dzcdn.net',
-            '${s.talkCovers}, ${s.talkPreviews.toLowerCase()}',
-            search,
-            false,
-          ),
-          OutsideService.movingCovers => (
-            'artwork.m8tec.top',
-            s.talkMoving,
-            ref.watch(animatedCoversProvider) != AnimatedCovers.never,
-            false,
-          ),
-          OutsideService.updates => (
-            s.rondoDownloads,
-            s.talkVersion,
-            true,
-            false,
-          ),
-        };
+    (String, String, bool, bool) entry(
+      OutsideService service,
+    ) => switch (service) {
+      OutsideService.server => (
+        Uri.tryParse(ref.watch(baseUrlProvider) ?? '')?.host ?? s.yourServer,
+        s.yourServer,
+        true,
+        false,
+      ),
+      OutsideService.listenBrainz => (
+        Uri.tryParse(ref.watch(listenBrainzAccountProvider).apiUrl)?.host ??
+            'api.listenbrainz.org',
+        s.talkPlays,
+        ref.watch(listenBrainzAccountProvider).isConnected,
+        true,
+      ),
+      OutsideService.deezer => (
+        'api.deezer.com',
+        s.talkSearch,
+        search,
+        false,
+      ),
+      OutsideService.lrclib => (
+        'lrclib.net',
+        s.talkLyrics,
+        on(AppSetting.lrclibLyrics),
+        false,
+      ),
+      OutsideService.octo => (
+        s.yourOcto,
+        s.talkOcto,
+        ref.watch(octoProvider).enabled,
+        true,
+      ),
+      OutsideService.lidarr => (s.yourLidarr, s.talkLidarr, lidarr, true),
+      OutsideService.lastFm => (
+        'ws.audioscrobbler.com',
+        ref.watch(lastFmAccountProvider).isConnected ? s.talkPlays : 'Last.fm',
+        ref.watch(lastFmAccountProvider).isConnected,
+        true,
+      ),
+      OutsideService.fanart => (
+        'webservice.fanart.tv',
+        s.talkPictures,
+        ref.watch(fanartAccountProvider).usesOwnKeys &&
+            on(AppSetting.fanartArtistBackgrounds),
+        true,
+      ),
+      OutsideService.musicBrainz => (
+        'musicbrainz.org',
+        s.talkMatches,
+        // The check-up asks it whenever its list of covers is opened.
+        true,
+        false,
+      ),
+      OutsideService.coverArt => (
+        'coverartarchive.org',
+        s.talkCovers,
+        true,
+        false,
+      ),
+      OutsideService.deezerFiles => (
+        'dzcdn.net',
+        '${s.talkCovers}, ${s.talkPreviews.toLowerCase()}',
+        search,
+        false,
+      ),
+      OutsideService.movingCovers => (
+        'artwork.m8tec.top',
+        s.talkMoving,
+        ref.watch(animatedCoversProvider) != AnimatedCovers.never,
+        false,
+      ),
+      OutsideService.updates => (
+        s.rondoDownloads,
+        s.talkVersion,
+        true,
+        false,
+      ),
+    };
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

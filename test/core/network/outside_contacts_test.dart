@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:ui' show Locale;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/network/certificate_trust.dart';
 import 'package:jplayer/src/core/network/outside_contacts.dart';
@@ -107,7 +106,6 @@ void main() {
   });
 
   test('says when an address last heard from Rondo', () async {
-    await initializeDateFormatting('en_US');
     final s = await S.load(const Locale('en'));
     String label(DateTime? at) => contactLabel(s, at, now: now);
 
