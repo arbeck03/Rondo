@@ -14,7 +14,7 @@ import 'package:jplayer/src/presentation/pages/playlist_page.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_editor.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_editor.dart';
-import 'package:jplayer/src/presentation/widgets/song_row_view.dart';
+import 'package:jplayer/src/presentation/widgets/collection_parts.dart';
 import 'package:mocktail/mocktail.dart';
 
 import 'board_library.dart';
@@ -105,14 +105,16 @@ void main() {
       PlaylistPage(playlist: playlist),
       overrides: [barSongProvider.overrideWithValue(boardSongs[1])],
     );
-    expect(find.textContaining('8 songs, 2 h 51'), findsOneWidget);
-    expect(find.textContaining('Made by you in 2023'), findsOneWidget);
+    expect(
+      find.text('Made by you, 8 songs, 2 h 51 min'),
+      findsOneWidget,
+    );
     await boardGolden(tester, 'playlist');
 
     await opened(tester, icon(RondoIcons.search));
     await tester.enterText(find.byType(TextField), 'amber');
     await settleBoard(tester);
-    expect(find.byType(SongRowView), findsOneWidget);
+    expect(find.byType(LibraryCollectionRow), findsOneWidget);
   });
 
   testWidgets('Playlist at 200% text, light', (tester) async {
@@ -201,11 +203,23 @@ void main() {
       overrides: smartOverrides,
     );
     expect(
-      find.text('Checked 3 h ago, changes every day'),
+      find.text('Updates itself, 8 songs, 33 min'),
       findsOneWidget,
     );
-    expect(find.text('Marlow Vance, added 2021'), findsOneWidget);
+    expect(
+      find.text(
+        'Played 0 times, added more than 30 days ago, except Live',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('added 2021'), findsWidgets);
+    expect(icon(RondoIcons.sliders), findsOneWidget);
     await boardGolden(tester, 'smart');
+
+    // How often it changes is in the menu.
+    await opened(tester, find.byTooltip('Options for Never played'));
+    await opened(tester, find.text('Checked 3 h ago, changes every day'));
+    expect(find.text('Check the rules now'), findsOneWidget);
   });
 
   testWidgets('SmartEdit and RuleField', (tester) async {

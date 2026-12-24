@@ -36,13 +36,19 @@ class SmartPlaylistStatus extends ConsumerWidget {
     final p = AppPalette.from(context);
     final style = RondoText.body.copyWith(color: p.muted, height: 1.4);
     final snapshot = this.snapshot;
-    final how = smartRefreshWords(s, playlist.refresh);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 4),
         InkWell(
-          onTap: () => unawaited(_choose(context, ref, playlist)),
+          onTap: () => unawaited(
+            chooseSmartRefresh(
+              context,
+              ref,
+              playlist,
+              onRefresh: refreshing ? null : onRefresh,
+            ),
+          ),
           borderRadius: BorderRadius.circular(12),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
@@ -57,16 +63,7 @@ class SmartPlaylistStatus extends ConsumerWidget {
                   child: Text(
                     refreshing
                         ? s.checking
-                        : snapshot == null
-                        ? s.changesHow(how)
-                        : s.updatedAgo(
-                            smartUpdatedLabel(
-                              s,
-                              snapshot.refreshedAt,
-                              now: DateTime.now(),
-                            ),
-                            how,
-                          ),
+                        : smartStatusLabel(s, playlist, snapshot),
                     style: style,
                   ),
                 ),
@@ -75,68 +72,107 @@ class SmartPlaylistStatus extends ConsumerWidget {
             ),
           ),
         ),
-        if (snapshot != null && snapshot.truncated)
+        SmartPlaylistNotes(playlist: playlist, snapshot: snapshot),
+      ],
+    );
+  }
+}
+
+/// "Checked 3 h ago, changes every day".
+String smartStatusLabel(S s, SmartPlaylist playlist, SmartSnapshot? snapshot) {
+  final how = smartRefreshWords(s, playlist.refresh);
+  if (snapshot == null) return s.changesHow(how);
+  return s.updatedAgo(
+    smartUpdatedLabel(s, snapshot.refreshedAt, now: DateTime.now()),
+    how,
+  );
+}
+
+/// What needs saying about the songs of [playlist]: that there are more, or
+/// that the saved ones stay as they are.
+class SmartPlaylistNotes extends StatelessWidget {
+  const SmartPlaylistNotes({
+    required this.playlist,
+    required this.snapshot,
+    super.key,
+  });
+
+  final SmartPlaylist playlist;
+  final SmartSnapshot? snapshot;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = RondoText.body.copyWith(
+      color: AppPalette.from(context).muted,
+      height: 1.4,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (snapshot?.truncated ?? false)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(s.rulesTruncated, style: style),
+            child: Text(S.of(context).rulesTruncated, style: style),
           ),
         if (!playlist.downloadable)
           _FrozenDownloadNote(playlistId: playlist.id, style: style),
       ],
     );
   }
+}
 
-  Future<void> _choose(
-    BuildContext context,
-    WidgetRef ref,
-    SmartPlaylist playlist,
-  ) async {
-    final s = S.of(context);
-    final chosen = await showRondoSheet<SmartRefresh?>(
-      context,
-      builder: (sheet) => SafeArea(
-        top: false,
-        minimum: const EdgeInsets.only(bottom: 34),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SheetHandle(),
-              SheetTitle(s.howOftenChanges),
-              for (final refresh in SmartRefresh.values)
-                RadioRow(
-                  label: smartRefreshLabel(s, refresh),
-                  selected: refresh == playlist.refresh,
-                  onTap: () => Navigator.of(sheet).pop(refresh),
-                ),
-              const SheetDivider(),
-              SheetRow(
-                icon: RondoIcons.refresh,
-                label: s.checkNow,
-                onTap: refreshing
-                    ? null
-                    : () {
-                        Navigator.of(sheet).pop();
-                        onRefresh();
-                      },
+/// Asks how often [playlist] changes; [onRefresh] checks its rules now.
+Future<void> chooseSmartRefresh(
+  BuildContext context,
+  WidgetRef ref,
+  SmartPlaylist playlist, {
+  required VoidCallback? onRefresh,
+}) async {
+  final s = S.of(context);
+  final chosen = await showRondoSheet<SmartRefresh?>(
+    context,
+    builder: (sheet) => SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 34),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SheetHandle(),
+            SheetTitle(s.howOftenChanges),
+            for (final refresh in SmartRefresh.values)
+              RadioRow(
+                label: smartRefreshLabel(s, refresh),
+                selected: refresh == playlist.refresh,
+                onTap: () => Navigator.of(sheet).pop(refresh),
               ),
-            ],
-          ),
+            const SheetDivider(),
+            SheetRow(
+              icon: RondoIcons.refresh,
+              label: s.checkNow,
+              onTap: onRefresh == null
+                  ? null
+                  : () {
+                      Navigator.of(sheet).pop();
+                      onRefresh();
+                    },
+            ),
+          ],
         ),
       ),
-    );
-    if (chosen == null || chosen == playlist.refresh || !context.mounted) {
-      return;
-    }
-    if (chosen == SmartRefresh.live &&
-        !await confirmEveryTimeRefresh(context, ref, playlist)) {
-      return;
-    }
-    await ref
-        .read(smartPlaylistsProvider.notifier)
-        .edit(playlist.id, refresh: chosen);
+    ),
+  );
+  if (chosen == null || chosen == playlist.refresh || !context.mounted) {
+    return;
   }
+  if (chosen == SmartRefresh.live &&
+      !await confirmEveryTimeRefresh(context, ref, playlist)) {
+    return;
+  }
+  await ref
+      .read(smartPlaylistsProvider.notifier)
+      .edit(playlist.id, refresh: chosen);
 }
 
 class _FrozenDownloadNote extends ConsumerWidget {

@@ -287,6 +287,28 @@ String smartRulesWords(S s, SmartRules rules) {
   ].map((sentence) => '$sentence.').join(' ');
 }
 
+/// The rules alone, in one line without bold: "Played 0 times, added more than
+/// a month ago, not Live".
+String smartRulesLine(S s, SmartRules rules) {
+  final words =
+      [
+            _groupWords(s, rules.root),
+            if (rules.maxSongs case final max?) s.atMostSongs(max),
+            if (rules.maxMinutes case final max?) s.atMostMinutes(max),
+            if (rules.maxPerArtist case final max?) s.perArtist(max),
+          ]
+          .where((part) => part.isNotEmpty)
+          .indexed
+          .map(
+            (part) => part.$1 == 0 ? part.$2 : _lowerFirst(part.$2),
+          );
+  final line = words.join(', ').replaceAll('*', '');
+  return line.isEmpty ? '' : line[0].toUpperCase() + line.substring(1);
+}
+
+String _lowerFirst(String text) =>
+    text.isEmpty ? text : text[0].toLowerCase() + text.substring(1);
+
 String smartSortLabel(S s, SmartSort sort) => switch (sort.field) {
   SmartSortField.random => s.orderRandom,
   SmartSortField.title => sort.descending ? s.orderTitleDown : s.orderTitle,

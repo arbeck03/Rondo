@@ -14,7 +14,7 @@ import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/pages/pages.dart' hide LibraryPage;
-import 'package:jplayer/src/presentation/widgets/widgets.dart';
+import 'package:jplayer/src/presentation/widgets/collection_parts.dart';
 import 'package:jplayer/src/providers/base_url_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:mocktail/mocktail.dart';
@@ -176,7 +176,7 @@ void main() {
       await widgetTester.pump(Duration.zero);
       await widgetTester.pump(Duration.zero);
 
-      expect(find.byType(SongRowView), findsOneWidget);
+      expect(find.byType(LibraryCollectionRow), findsOneWidget);
       expect(find.text(saved.name), findsOneWidget);
     });
 
@@ -195,7 +195,7 @@ void main() {
       (widgetTester) async {
         await widgetTester.pumpWidget(getWidgetUT(playlist: mockPlaylist));
         final songUT = mockSongs.items.first;
-        final songFinder = find.byType(SongRowView);
+        final songFinder = find.byType(LibraryCollectionRow);
         for (
           var i = 0;
           i < 50 && widgetTester.widgetList(songFinder).isEmpty;

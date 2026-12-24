@@ -388,3 +388,16 @@ Ticked when built and compared with its board.
 - **Album you don't own:** a centred cover of 214 with the text under it (a header like the playlist's was built first and
   replaced). The artist is found by name
   (`artistPageNamed`): the library's own page, else the catalogue's. The wide layout is unchanged.
+
+## Album and playlist screens (2026-12-24)
+
+- **One set of parts** (`collection_parts.dart`): `CollectionHeader`, `CollectionActions` with `CollectionPlayButton`, and
+  `CollectionSongRow` (54 high, 48 in the catalogue). Used by the library's album, the catalogue's album, playlists and
+  playlists with rules. Mixes, favourites, On repeat and the tablet layout keep `SongListPage` and `SongRowView`.
+- **Play** is a circle in the accent colour here because it was asked for; the player keeps bare icons.
+- **Moved:** an album's Shuffle, and how often a playlist with rules changes, are in the options menu. The heart of a loved
+  song and the "Cached track" cloud are no longer in these rows.
+- **Kept though the boards lack them:** the album's stars (when ratings are on), "Resume at", search and options on every
+  playlist.
+- **Long playlists:** all rows have the height of a prototype, so 1000 songs cost no more than the ones in view.
+- While another device plays, the button can't tell what list it plays from, so it always offers Play.

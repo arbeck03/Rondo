@@ -19,9 +19,13 @@ import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:jplayer/src/presentation/utils/length_label.dart';
 import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart';
+import 'package:jplayer/src/presentation/utils/smart_rule_labels.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/collection_parts.dart';
+import 'package:jplayer/src/presentation/widgets/cover_mosaic.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_editor.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_status.dart';
@@ -260,6 +264,117 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     ];
   }
 
+  /// Its own cover, else those of the first four albums in it.
+  List<ImageProvider> get _covers {
+    final images = ref.watch(imageServiceProvider);
+    final own = images.itemImageOrNull(
+      widget.playlist,
+      size: CollectionHeader.coverPixels,
+    );
+    if (own != null) return [own];
+    final covers = <String, ImageProvider>{};
+    for (final song in songs) {
+      final album = song.albumId ?? song.id;
+      if (covers.containsKey(album)) continue;
+      final cover = images.itemImageOrNull(
+        song,
+        size: CollectionHeader.coverPixels ~/ 2,
+      );
+      if (cover != null) covers[album] = cover;
+      if (covers.length == 4) break;
+    }
+    return covers.values.toList();
+  }
+
+  /// "Made by you" or "Made by sam"; null when the server doesn't say.
+  String? _maker(S s) {
+    final owner = widget.playlist.owner ?? '';
+    if (owner.isEmpty) return null;
+    return owner == ref.watch(currentUserProvider)?.userId
+        ? s.madeByYou
+        : s.madeBy(owner);
+  }
+
+  /// The boards `Playlist` and `Smart`, down to the songs.
+  Widget _phoneTop(S s, SmartPlaylist? smart, GlobalKey titleKey) {
+    final count = _songCount;
+    final about = smart == null
+        ? widget.playlist.overview?.trim() ?? ''
+        : smartRulesLine(s, smart.rules);
+    final edit = _editCover;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        CollectionHeader(
+          cover: Semantics(
+            button: edit != null,
+            label: edit == null ? null : s.editCoverOf(_name),
+            excludeSemantics: true,
+            child: GestureDetector(
+              onTap: edit,
+              child: CoverMosaic(
+                images: _covers,
+                borderRadius: CollectionHeader.coverRadius,
+              ),
+            ),
+          ),
+          title: _name,
+          titleKey: titleKey,
+          details: [
+            CollectionInfo(gap: 5, [
+              if (_smart)
+                _refreshing ? s.checking : s.updatesItself
+              else
+                _maker(s),
+              if (_songsLoaded || count > 0) s.songCount(count),
+              longLengthLabel(s, _duration),
+            ]),
+            if (about.isNotEmpty) CollectionNote(about),
+          ],
+        ),
+        CollectionActions(
+          play: CollectionPlayButton(
+            id: widget.playlist.id,
+            name: _name,
+            onPlay: songs.isEmpty
+                ? null
+                : () => unawaited(_onPlayPlaylistPressed()),
+          ),
+          children: [
+            _downloadButton(smart),
+            RondoIconButton(
+              icon: RondoIcons.shuffle,
+              label: s.shuffle,
+              onPressed:
+                  songs.isEmpty ||
+                      ref.watch(setPlaybackProvider) == widget.playlist.id
+                  ? null
+                  : _onShuffle,
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ResumeSetButton(item: widget.playlist),
+              if (smart != null)
+                SmartPlaylistNotes(playlist: smart, snapshot: _snapshot),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _downloadButton(SmartPlaylist? smart) => CollectionDownloadButton(
+    item: widget.playlist,
+    songs: () async => songs,
+    songsKey: songs,
+    canDownload: smart?.downloadable ?? true,
+  );
+
   bool get _canEdit =>
       !_smart &&
       !widget.playlist.readOnly &&
@@ -294,12 +409,8 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       onPlay: songs.isEmpty ? null : _onPlayPlaylistPressed,
       onShuffle: songs.isEmpty ? null : _onShuffle,
       isPlayLoading: ref.watch(setPlaybackProvider) == widget.playlist.id,
-      saved: CollectionDownloadButton(
-        item: widget.playlist,
-        songs: () async => songs,
-        songsKey: songs,
-        canDownload: smart?.downloadable ?? true,
-      ),
+      phoneTop: (titleKey) => _phoneTop(s, smart, titleKey),
+      saved: _downloadButton(smart),
       belowButtons: [
         ResumeSetButton(item: widget.playlist),
         if (smart != null)
@@ -332,7 +443,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
             label: s.editThisPlaylist,
             onPressed: () => unawaited(_onEdit()),
           ),
-        _optionsButton(s, order),
+        _optionsButton(s, order, smart),
       ],
       slivers: _songSlivers(ordered, shown, smart),
     );
@@ -369,82 +480,130 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
             message: s.tryAnotherWord,
           ),
         ),
-      SliverList.builder(
-        itemBuilder: (context, index) => ValueListenableBuilder(
-          valueListenable: _playingSongId,
-          builder: (context, songId, other) {
-            final song = shown[index];
-            final added = song.dateAdded;
-            return SongRowView(
-              song: song,
-              isPlaying: song.id == songId,
-              onTap: (song) => ref
-                  .read(playbackProvider.notifier)
-                  .play(
-                    song,
-                    ordered,
-                    widget.playlist,
-                    sourceId: widget.playlist.id,
-                  ),
-              showCover: true,
-              subtitleOverride: byDate && added != null
-                  ? s.artistAdded(song.artistLabel, '${added.year}')
-                  : null,
-              edgePadding: 20,
-              onLikePressed: _onSongLikePressed,
-              onRatingChanged: _onSongRated,
-              optionsBuilder: (context) => [
-                if (!widget.playlist.readOnly)
+      if (TabletLayout.of(context))
+        SliverList.builder(
+          itemBuilder: (context, index) => ValueListenableBuilder(
+            valueListenable: _playingSongId,
+            builder: (context, songId, other) {
+              final song = shown[index];
+              final added = song.dateAdded;
+              return SongRowView(
+                song: song,
+                isPlaying: song.id == songId,
+                onTap: (song) => _playSong(song, ordered),
+                showCover: true,
+                subtitleOverride: byDate && added != null
+                    ? s.artistAdded(song.artistLabel, '${added.year}')
+                    : null,
+                edgePadding: 20,
+                onLikePressed: _onSongLikePressed,
+                onRatingChanged: _onSongRated,
+                optionsBuilder: (context) => _songActions(context, song),
+              );
+            },
+          ),
+          itemCount: shown.length,
+        )
+      else
+        // All rows are as high as this one, so a long list knows its length
+        // and place without laying out what is above.
+        SliverPrototypeExtentList.builder(
+          prototypeItem: const CollectionSongRow(
+            leading: SongCover(null),
+            title: 'M',
+            artists: 'M',
+            note: 'M',
+          ),
+          itemBuilder: (context, index) => ValueListenableBuilder(
+            valueListenable: _playingSongId,
+            builder: (context, songId, other) {
+              final song = shown[index];
+              return LibraryCollectionRow(
+                song: song,
+                current: song.id == songId,
+                onTap: () => _playSong(song, ordered),
+                note: switch (song.dateAdded) {
+                  final added? when byDate => s.addedIn('${added.year}'),
+                  _ => null,
+                },
+                optionsBuilder: (context) => _songActions(context, song),
+              );
+            },
+          ),
+          itemCount: shown.length,
+        ),
+    ];
+  }
+
+  void _playSong(LibraryItem song, List<LibraryItem> ordered) => unawaited(
+    ref
+        .read(playbackProvider.notifier)
+        .play(song, ordered, widget.playlist, sourceId: widget.playlist.id),
+  );
+
+  List<ContextMenuAction> _songActions(
+    BuildContext context,
+    LibraryItem song,
+  ) => [
+    if (!widget.playlist.readOnly)
+      ContextMenuAction(
+        entry: ContextMenuEntry.removeFromPlaylist,
+        icon: const Icon(Icons.playlist_remove),
+        label: Text(S.of(context).removeFromPlaylist),
+        run: () => _onRemoveFromPlaylist(song),
+      ),
+    ...contextMenuActions(
+      context,
+      ref,
+      song,
+      scope: ContextMenuScope.playlistPage,
+      onLike: _onSongLikePressed,
+    ),
+  ];
+
+  /// The playlist's own menu: order, pin, cover, download, delete…
+  Widget _optionsButton(S s, SongListOrder order, SmartPlaylist? smart) =>
+      Builder(
+        builder: (context) => MoreButton(
+          itemName: _name,
+          onTap: () => unawaited(
+            showContextMenuSheet(
+              context,
+              actions: [
+                ContextMenuAction(
+                  entry: ContextMenuEntry.order,
+                  icon: const Icon(Icons.sort),
+                  label: Text(s.orderSongs),
+                  run: () async => order.onTap(),
+                ),
+                if (smart != null)
                   ContextMenuAction(
-                    entry: ContextMenuEntry.removeFromPlaylist,
-                    icon: const Icon(Icons.playlist_remove),
-                    label: Text(s.removeFromPlaylist),
-                    run: () => _onRemoveFromPlaylist(song),
+                    entry: ContextMenuEntry.refreshSmart,
+                    icon: const Icon(Icons.refresh),
+                    label: Text(smartStatusLabel(s, smart, _snapshot)),
+                    run: () => chooseSmartRefresh(
+                      this.context,
+                      ref,
+                      smart,
+                      onRefresh: _refreshing
+                          ? null
+                          : () => unawaited(_getSmartSongs(force: true)),
+                    ),
                   ),
                 ...contextMenuActions(
                   context,
                   ref,
-                  song,
+                  widget.playlist,
                   scope: ContextMenuScope.playlistPage,
-                  onLike: _onSongLikePressed,
+                  onDeleted: () {
+                    if (mounted) Navigator.of(this.context).maybePop();
+                  },
                 ),
               ],
-            );
-          },
-        ),
-        itemCount: shown.length,
-      ),
-    ];
-  }
-
-  /// The playlist's own menu: order, pin, cover, download, delete…
-  Widget _optionsButton(S s, SongListOrder order) => Builder(
-    builder: (context) => MoreButton(
-      itemName: _name,
-      onTap: () => unawaited(
-        showContextMenuSheet(
-          context,
-          actions: [
-            ContextMenuAction(
-              entry: ContextMenuEntry.order,
-              icon: const Icon(Icons.sort),
-              label: Text(s.orderSongs),
-              run: () async => order.onTap(),
             ),
-            ...contextMenuActions(
-              context,
-              ref,
-              widget.playlist,
-              scope: ContextMenuScope.playlistPage,
-              onDeleted: () {
-                if (mounted) Navigator.of(this.context).maybePop();
-              },
-            ),
-          ],
+          ),
         ),
-      ),
-    ),
-  );
+      );
 
   void _onShuffle() {
     final playback = ref.read(setPlaybackProvider.notifier);

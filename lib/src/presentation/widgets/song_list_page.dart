@@ -34,6 +34,7 @@ class SongListPage extends StatefulWidget {
     this.searchLabel,
     this.actions = const [],
     this.onLoadMore,
+    this.phoneTop,
     super.key,
   });
 
@@ -66,6 +67,10 @@ class SongListPage extends StatefulWidget {
   final List<Widget> actions;
   final Future<void> Function()? onLoadMore;
   final List<Widget> slivers;
+
+  /// Takes the place of the cover, title and buttons outside the tablet
+  /// layout; the title in it gets the key, to fade in above when it is gone.
+  final Widget Function(GlobalKey titleKey)? phoneTop;
 
   @override
   State<SongListPage> createState() => _SongListPageState();
@@ -147,7 +152,10 @@ class _SongListPageState extends State<SongListPage> {
             controller: _scroll,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
-              if (!_searching) SliverToBoxAdapter(child: _top(context)),
+              if (!_searching)
+                SliverToBoxAdapter(
+                  child: widget.phoneTop?.call(_titleKey) ?? _top(context),
+                ),
               SliverToBoxAdapter(child: _orderLine(context)),
               ...widget.slivers,
               const SliverBarInset(),
