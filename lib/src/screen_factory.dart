@@ -262,7 +262,7 @@ class ScreenFactory {
     StatefulNavigationShell shell,
   ) {
     return CupertinoPage(
-      child: MainPage(shell: shell),
+      child: MainPage(shell: shell, location: router.uri.path),
     );
   }
 

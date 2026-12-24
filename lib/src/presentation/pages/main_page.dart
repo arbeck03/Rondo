@@ -7,6 +7,7 @@ import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/update/app_update.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/tablet/tablet_frame.dart';
 import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:jplayer/src/presentation/widgets/app_update.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
@@ -17,16 +18,23 @@ import 'package:jplayer/src/providers/server_addresses_provider.dart';
 class MainPage extends ConsumerStatefulWidget {
   const MainPage({
     required this.shell,
+    this.location = '',
     super.key,
   });
 
   final StatefulNavigationShell shell;
+
+  /// The path of the open page.
+  final String location;
 
   @override
   ConsumerState<MainPage> createState() => _MainPageState();
 }
 
 class _MainPageState extends ConsumerState<MainPage> {
+  /// The place after the tabs on a tablet.
+  static const _downloadsItem = 3;
+
   /// Height of the tablet's player bar, which the keyboard covers.
   final _coveredBelow = ValueNotifier<double>(0);
 
@@ -102,43 +110,44 @@ class _MainPageState extends ConsumerState<MainPage> {
           );
 
     if (TabletLayout.of(context)) {
-      // Tablet landscape: the rail on the left, the player bar under the
-      // pages (`design/tablet/`).
+      final onDownloads = widget.location.contains(
+        '/${Routes.downloads.path}',
+      );
+      final strings = S.of(context);
       return Scaffold(
         resizeToAvoidBottomInset: false,
-        body: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TabletNavRail(
-              items: [
-                for (final tab in _tabs(S.of(context)))
-                  TabletRailItem(icon: tab.icon, label: tab.label),
-              ],
-              selected: currentIndex,
-              onSelected: _navigateToItem,
-            ),
-            Expanded(
-              child: Column(
-                children: [
-                  ?notice,
-                  Expanded(
-                    child: KeyboardOverlap(
-                      coveredBelow: _coveredBelow,
-                      removeTop: hasBanner,
-                      child: AppUpdateHost(child: widget.shell),
-                    ),
-                  ),
-                  SizeReporter(
-                    onHeight: (height) {
-                      _coveredBelow.value = height;
-                      if (mounted) rondoBarExtent.value = height;
-                    },
-                    child: const BottomPlayer(),
-                  ),
-                ],
-              ),
+        body: TabletFrame(
+          items: [
+            for (final tab in _tabs(strings))
+              TabletRailItem(icon: tab.icon, label: tab.label),
+            TabletRailItem(
+              icon: RondoIcons.download,
+              label: strings.onThisPhone,
             ),
           ],
+          selected: onDownloads ? _downloadsItem : currentIndex,
+          onSelected: (index) => index == _downloadsItem
+              ? context.goNamed(Routes.downloads.name)
+              : _navigateToItem(index),
+          page: Column(
+            children: [
+              ?notice,
+              Expanded(
+                child: KeyboardOverlap(
+                  coveredBelow: _coveredBelow,
+                  removeTop: hasBanner,
+                  child: AppUpdateHost(child: widget.shell),
+                ),
+              ),
+            ],
+          ),
+          player: SizeReporter(
+            onHeight: (height) {
+              _coveredBelow.value = height;
+              if (mounted) rondoBarExtent.value = height;
+            },
+            child: const BottomPlayer(),
+          ),
         ),
       );
     }

@@ -20,6 +20,7 @@ import 'package:jplayer/src/presentation/pages/downloads_page.dart';
 import 'package:jplayer/src/presentation/pages/playlist_page.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_page.dart';
 import 'package:jplayer/src/presentation/tablet/tablet_downloads.dart';
+import 'package:jplayer/src/presentation/tablet/tablet_frame.dart';
 import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/base_url_provider.dart';
@@ -121,33 +122,24 @@ Widget _frame(Widget page, {int selected = 1}) => Builder(
   builder: (context) {
     final s = S.of(context);
     final p = AppPalette.from(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TabletNavRail(
-          items: [
-            TabletRailItem(icon: RondoIcons.home, label: s.tabHome),
-            TabletRailItem(icon: RondoIcons.library, label: s.tabLibrary),
-            TabletRailItem(icon: RondoIcons.search, label: s.tabSearch),
-          ],
-          selected: selected,
-          onSelected: (_) {},
-        ),
-        Expanded(
-          child: Column(
-            children: [
-              Expanded(child: page),
-              Container(
-                height: TabletLayout.playerBarHeight,
-                decoration: BoxDecoration(
-                  color: p.surface,
-                  border: Border(top: BorderSide(color: p.divider)),
-                ),
-              ),
-            ],
-          ),
-        ),
+    return TabletFrame(
+      items: [
+        TabletRailItem(icon: RondoIcons.home, label: s.tabHome),
+        TabletRailItem(icon: RondoIcons.library, label: s.tabLibrary),
+        TabletRailItem(icon: RondoIcons.search, label: s.tabSearch),
+        TabletRailItem(icon: RondoIcons.download, label: s.onThisPhone),
       ],
+      selected: selected,
+      onSelected: (_) {},
+      page: page,
+      player: Container(
+        height: TabletLayout.playerBarHeight,
+        margin: const EdgeInsets.fromLTRB(24, 8, 24, 22),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(28),
+        ),
+      ),
     );
   },
 );

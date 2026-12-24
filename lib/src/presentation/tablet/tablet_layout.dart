@@ -2,32 +2,44 @@ import 'package:flutter/material.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 
-/// The tablet landscape layout (design "Rondo — tablet landscape layout",
-/// boards in `design/tablet/`): a navigation rail on the left, a player bar
-/// along the bottom, and two-pane pages. Phones, and tablets held upright,
-/// keep the phone layout.
+/// The tablet landscape layout (`TabletHome`, `TabletNow`): the places on the
+/// left, the player bar floating below everything, and two-pane pages.
+/// Phones, and tablets held upright, keep the phone layout.
 abstract final class TabletLayout {
-  /// Width of the navigation rail.
-  static const double railWidth = 96;
+  /// Width of the places with their names beside the icons, and of the
+  /// narrow kind with the names below, for smaller tablets.
+  static const double railWidth = 216;
+  static const double narrowRailWidth = 96;
 
-  /// Height of the player bar.
-  static const double playerBarHeight = 88;
+  /// Height of the player bar, without its margins.
+  static const double playerBarHeight = 84;
+
+  /// Width of the queue next to a page, its margins included.
+  static const double queueWidth = 344;
 
   /// Width of the left pane of a two-pane page (cover, title, actions), its
-  /// divider included (1280 − 96 rail − 803 content on the design boards).
+  /// divider included.
   static const double sidePaneWidth = 381;
 
-  /// Padding of a page's content from the rail.
-  static const double edge = 40;
-
-  /// Width of a cover card in the rows of Home, Browse and Search.
-  static const double cardWidth = 160;
+  /// Padding of a page's content from the places.
+  static const double edge = 20;
 
   /// A tablet in landscape: both sides at least 600 dp and wider than tall.
   static bool of(BuildContext context) => matches(MediaQuery.sizeOf(context));
 
   static bool matches(Size size) =>
       size.shortestSide >= 600 && size.width > size.height;
+
+  /// Whether the names of the places fit beside their icons.
+  static bool isWide(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= 1120;
+
+  /// Whether a page keeps enough room with the queue next to it.
+  static bool queueFits(BuildContext context) =>
+      MediaQuery.sizeOf(context).width -
+          (isWide(context) ? railWidth : narrowRailWidth) -
+          queueWidth >=
+      640;
 }
 
 /// One destination of [TabletNavRail].
@@ -38,13 +50,14 @@ class TabletRailItem {
   final String label;
 }
 
-/// The navigation rail (`NavRail.dc.html`): 96 px wide, 80×64 buttons, the
-/// active one with a 56×32 pill behind an accent icon and a bold label.
+/// The places (`TabletHome`): the mark, the places with their names, and
+/// [footer] at the bottom. Small tablets get the icons with the names below.
 class TabletNavRail extends StatelessWidget {
   const TabletNavRail({
     required this.items,
     required this.selected,
     required this.onSelected,
+    this.footer,
     super.key,
   });
 
@@ -52,39 +65,60 @@ class TabletNavRail extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelected;
 
+  /// The server in use, on wide tablets.
+  final Widget? footer;
+
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
     final padding = MediaQuery.paddingOf(context);
+    final wide = TabletLayout.isWide(context);
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: p.background,
-          border: Border(right: BorderSide(color: p.divider)),
-        ),
-        child: SizedBox(
-          width: TabletLayout.railWidth + padding.left,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              padding.left,
-              40 + padding.top,
-              0,
-              24,
-            ),
-            child: Column(
-              children: [
-                for (final (i, item) in items.indexed) ...[
-                  if (i > 0) const SizedBox(height: 12),
-                  _RailButton(
-                    item: item,
-                    active: i == selected,
-                    onTap: () => onSelected(i),
+      child: SizedBox(
+        width:
+            (wide ? TabletLayout.railWidth : TabletLayout.narrowRailWidth) +
+            padding.left,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            padding.left + (wide ? 24 : 8),
+            padding.top + (wide ? 40 : 24),
+            wide ? 16 : 8,
+            0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (wide)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 12, bottom: 26),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: RondoMark(size: 40, color: p.text),
+                          ),
+                        ),
+                      for (final (i, item) in items.indexed)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: _RailButton(
+                            item: item,
+                            active: i == selected,
+                            wide: wide,
+                            onTap: () => onSelected(i),
+                          ),
+                        ),
+                    ],
                   ),
-                ],
-              ],
-            ),
+                ),
+              ),
+              if (wide) ?footer,
+            ],
           ),
         ),
       ),
@@ -96,60 +130,77 @@ class _RailButton extends StatelessWidget {
   const _RailButton({
     required this.item,
     required this.active,
+    required this.wide,
     required this.onTap,
   });
 
   final TabletRailItem item;
   final bool active;
+  final bool wide;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
+    final color = active ? p.text : p.muted;
+    final icon = RondoIcon(item.icon, size: 23, color: color);
     return Semantics(
       button: true,
       selected: active,
       label: item.label,
       onTap: onTap,
       excludeSemantics: true,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 40,
-        child: SizedBox(
-          width: 80,
-          height: 64,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: 56,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: active ? p.raised : Colors.transparent,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                alignment: Alignment.center,
-                child: RondoIcon(
-                  item.icon,
-                  size: 22,
-                  color: active ? p.accent : p.muted,
-                ),
+      child: Material(
+        color: active ? p.surface : Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: wide ? 52 : 64),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: wide ? 14 : 2,
+                vertical: 6,
               ),
-              const SizedBox(height: 4),
-              Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.fade,
-                softWrap: false,
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.2,
-                  fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                  color: active ? p.text : p.muted,
-                ),
-              ),
-            ],
+              child: wide
+                  ? Row(
+                      spacing: 14,
+                      children: [
+                        icon,
+                        Expanded(
+                          child: Text(
+                            item.label,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: RondoText.rowTitle.copyWith(
+                              fontSize: 16,
+                              color: color,
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: 4,
+                      children: [
+                        icon,
+                        Text(
+                          item.label,
+                          maxLines: 2,
+                          textAlign: TextAlign.center,
+                          overflow: TextOverflow.ellipsis,
+                          style: RondoText.caption.copyWith(
+                            fontSize: 12,
+                            height: 1.2,
+                            fontWeight: FontWeight.w600,
+                            color: color,
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
           ),
         ),
       ),

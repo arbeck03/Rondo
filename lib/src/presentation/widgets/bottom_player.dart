@@ -47,9 +47,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
   final _queueShown = ValueNotifier<bool>(false);
 
   /// What the tablet player shows beside the controls.
-  final _tabletPanel = ValueNotifier<TabletPlayerPanel>(
-    TabletPlayerPanel.queue,
-  );
+  final _tabletPanel = ValueNotifier<TabletPlayerPanel?>(null);
   late MaterialLocalizations _localizations;
   late Size _screenSize;
   late bool _isMobile;
@@ -582,7 +580,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                       ? const NotInLibraryBadge(fontSize: 9)
                       : null,
                   onOpen: (panel) {
-                    if (panel != null) _tabletPanel.value = panel;
+                    _tabletPanel.value = panel;
                     unawaited(_onExpand());
                   },
                 )
@@ -622,78 +620,94 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
   /// The full player on a tablet in landscape (`NowPlayingQueue`,
   /// `NowPlayingLyrics` boards): the cover, the controls, and the lyrics or
   /// the queue in a panel on the right.
+  /// The player on a tablet (`TabletNow`): the cover left; the lyrics or the
+  /// queue over the song and its controls right.
   Widget _tabletSheet(BuildContext context) => Consumer(
     builder: (context, ref, _) {
       if (!ref.watch(barHasQueueProvider)) return const SizedBox.shrink();
       final song = ref.watch(barMediaItemProvider);
-      final palette = AppPalette.from(context);
-      final s = S.of(context);
-      final album = song?.album ?? '';
-      final padding = MediaQuery.paddingOf(context);
+      final p = AppPalette.from(context);
+      final size = MediaQuery.sizeOf(context);
+      final insets = MediaQuery.viewPaddingOf(context);
+      final edge = size.width >= 1120 ? 72.0 : 40.0;
+      final cover = math.min(
+        size.height - insets.vertical - 208,
+        (size.width - 3 * edge) / 2 + 24,
+      );
       return ColoredBox(
-        color: palette.background,
+        color: p.background,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            padding.left + 28,
-            padding.top + 16,
-            padding.right + 28,
-            padding.bottom + 32,
-          ),
-          child: Column(
+          padding: insets,
+          child: Stack(
             children: [
-              SizedBox(
-                height: 64,
-                child: _headerRow(
-                  context,
-                  song,
-                  label: s.playingFromAlbum,
-                  labelColor: palette.muted,
-                  value: album,
+              Positioned(
+                left: edge - 24,
+                top: 32,
+                child: RondoIconButton(
+                  icon: RondoIcons.chevronDown,
+                  size: 28,
+                  label: S.of(context).closePlayer,
+                  onPressed: () => Navigator.of(context).pop(),
                 ),
               ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    // 380 px cover, 372 px controls and a 388 px panel on
-                    // the 1280 x 800 board; the panel and the cover give
-                    // way on smaller screens.
-                    final panel = (constraints.maxWidth * 0.32).clamp(
-                      300.0,
-                      420.0,
-                    );
-                    const controls = 372.0;
-                    final cover = [
-                      constraints.maxWidth - panel - controls - 2 * 36 - 12,
-                      constraints.maxHeight - 32,
-                      420.0,
-                    ].reduce((a, b) => a < b ? a : b).clamp(160.0, 420.0);
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const SizedBox(width: 12),
-                        Center(
-                          child: SizedBox.square(
-                            dimension: cover,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(16),
-                              child: _artwork(song),
-                            ),
-                          ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(edge, 0, edge, 32),
+                child: Row(
+                  spacing: edge,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 32),
+                      child: SizedBox.square(
+                        dimension: cover,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(24),
+                          child: _artwork(song),
                         ),
-                        const SizedBox(width: 36),
-                        Expanded(
-                          child: Center(
+                      ),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 20),
+                          _tabletTools(song),
+                          const SizedBox(height: 14),
+                          Expanded(child: _tabletPanelView()),
+                          const SizedBox(height: 20),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxHeight: size.height * 0.55,
+                            ),
                             child: SingleChildScrollView(
-                              child: _tabletControls(context, song),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _titleBlock(
+                                    context,
+                                    song,
+                                    titleSize: size.width >= 1120 ? 44 : 34,
+                                    artistSize: 20,
+                                    stars: true,
+                                  ),
+                                  const SizedBox(height: 14),
+                                  PlayerSeek(
+                                    extras: song?.extras,
+                                    onQuality: _aboutCurrent,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  PlayerTransport(
+                                    playing: _isPlaying,
+                                    playIcon: 66,
+                                    skipIcon: 48,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 36),
-                        SizedBox(width: panel, child: _tabletPanelBox()),
-                      ],
-                    );
-                  },
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -703,36 +717,29 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
     },
   );
 
-  Widget _tabletControls(BuildContext context, MediaItem? song) {
+  /// Lyrics when the song has some, else the queue, until one is picked.
+  TabletPlayerPanel _panelOf(WidgetRef ref, TabletPlayerPanel? picked) =>
+      picked ??
+      (ref.watch(currentSongHasLyricsProvider)
+          ? TabletPlayerPanel.lyrics
+          : TabletPlayerPanel.queue);
+
+  Widget _tabletTools(MediaItem? song) {
     final s = S.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _titleBlock(
-          context,
-          song,
-          titleSize: 36,
-          artistSize: 18,
-          stars: true,
-        ),
-        const SizedBox(height: 14),
-        PlayerSeek(extras: song?.extras, onQuality: _aboutCurrent),
-        PlayerTransport(playing: _isPlaying),
-        const SizedBox(height: 28),
-        ValueListenableBuilder<TabletPlayerPanel>(
-          valueListenable: _tabletPanel,
-          builder: (context, panel, _) => Row(
+    return ValueListenableBuilder<TabletPlayerPanel?>(
+      valueListenable: _tabletPanel,
+      builder: (context, picked, _) => Consumer(
+        builder: (context, ref, _) {
+          final panel = _panelOf(ref, picked);
+          return Row(
             children: [
               Expanded(
-                child: Consumer(
-                  builder: (context, ref, _) => _ActionTab(
-                    icon: RondoIcons.lyrics,
-                    label: s.lyrics,
-                    active: panel == TabletPlayerPanel.lyrics,
-                    busy: ref.watch(lyricsLookupPendingProvider),
-                    onTap: () => _tabletPanel.value = TabletPlayerPanel.lyrics,
-                  ),
+                child: _ActionTab(
+                  icon: RondoIcons.lyrics,
+                  label: s.lyrics,
+                  active: panel == TabletPlayerPanel.lyrics,
+                  busy: ref.watch(lyricsLookupPendingProvider),
+                  onTap: () => _tabletPanel.value = TabletPlayerPanel.lyrics,
                 ),
               ),
               Expanded(child: _playOnButton()),
@@ -746,83 +753,40 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                 ),
               ),
               Expanded(child: _downloadTrackButton()),
+              _moreButton(song),
             ],
-          ),
-        ),
-      ],
+          );
+        },
+      ),
     );
   }
 
-  /// The rounded panel with the Lyrics and Queue tabs.
-  Widget _tabletPanelBox() {
-    final palette = AppPalette.from(context);
-    final s = S.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: palette.divider),
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: ValueListenableBuilder<TabletPlayerPanel>(
-          valueListenable: _tabletPanel,
-          builder: (context, panel, _) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget _tabletPanelView() => ValueListenableBuilder<TabletPlayerPanel?>(
+    valueListenable: _tabletPanel,
+    builder: (context, picked, _) => Consumer(
+      builder: (context, ref, _) => AnimatedSwitcher(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 200),
+        child: switch (_panelOf(ref, picked)) {
+          TabletPlayerPanel.lyrics => Stack(
+            key: const ValueKey(TabletPlayerPanel.lyrics),
+            fit: StackFit.expand,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: Row(
-                  children: [
-                    for (final (value, label) in [
-                      (TabletPlayerPanel.lyrics, s.lyrics),
-                      (TabletPlayerPanel.queue, s.queue),
-                    ]) ...[
-                      _PanelTab(
-                        label: label,
-                        active: panel == value,
-                        onTap: () => _tabletPanel.value = value,
-                      ),
-                      const SizedBox(width: 6),
-                    ],
-                  ],
+              const LyricsView(stage: true, padding: EdgeInsets.zero),
+              if (supportsLandscapePlayer)
+                KeepScreenAwake(
+                  force: ref.watch(currentSongHasLyricsProvider),
                 ),
-              ),
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 200),
-                  child: switch (panel) {
-                    TabletPlayerPanel.lyrics => Padding(
-                      key: const ValueKey(TabletPlayerPanel.lyrics),
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          const LyricsView(),
-                          if (supportsLandscapePlayer)
-                            Consumer(
-                              builder: (context, ref, _) => KeepScreenAwake(
-                                force: ref.watch(
-                                  currentSongHasLyricsProvider,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    TabletPlayerPanel.queue => const NowPlayingQueueView(
-                      key: ValueKey(TabletPlayerPanel.queue),
-                      padding: EdgeInsets.fromLTRB(16, 4, 8, 12),
-                    ),
-                  },
-                ),
-              ),
             ],
           ),
-        ),
+          TabletPlayerPanel.queue => const NowPlayingQueueView(
+            key: ValueKey(TabletPlayerPanel.queue),
+          ),
+        },
       ),
-    );
-  }
+    ),
+  );
 
   Widget _artwork(MediaItem? currentSong) {
     return SizedBox.expand(
@@ -1165,50 +1129,6 @@ class _ActionTab extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Lyrics or Queue at the top of the tablet player's panel: 14 px, 800
-/// active on a raised pill, 700 muted otherwise.
-class _PanelTab extends StatelessWidget {
-  const _PanelTab({
-    required this.label,
-    required this.active,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.from(context);
-    return Semantics(
-      button: true,
-      selected: active,
-      child: Material(
-        color: active ? palette.raised : Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
-          child: Container(
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: active ? FontWeight.w800 : FontWeight.w700,
-                color: active ? palette.text : palette.muted,
-              ),
-            ),
           ),
         ),
       ),
