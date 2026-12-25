@@ -887,15 +887,19 @@ class _BestCard extends ConsumerWidget {
                   circle: item.kind == ItemKind.artist,
                 ),
                 const SizedBox(height: 18),
-                Text(
-                  item.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: DeskText.pageTitle.copyWith(
-                    fontSize: 28,
-                    letterSpacing: -0.84,
-                    height: 1.2,
-                    color: palette.text,
+                // Clear of the play button in the corner.
+                Padding(
+                  padding: const EdgeInsets.only(right: 64),
+                  child: Text(
+                    item.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: DeskText.pageTitle.copyWith(
+                      fontSize: 28,
+                      letterSpacing: -0.84,
+                      height: 1.2,
+                      color: palette.text,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),

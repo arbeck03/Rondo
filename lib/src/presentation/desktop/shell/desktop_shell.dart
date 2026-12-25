@@ -207,11 +207,22 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
 
   /// The field with its words selected, so that typing starts a new search.
   void _openSearch() {
+    if (ref.read(stageViewProvider)) {
+      ref.read(stageViewProvider.notifier).state = false;
+      // The window takes the focus again once Stage starts to close.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _openSearch();
+      });
+      return;
+    }
     _search.selection = TextSelection(
       baseOffset: 0,
       extentOffset: _search.text.length,
     );
     _searchFocus.requestFocus();
+    // At once: a busy window hands over several keys in one go, and a space
+    // typed before the focus has moved would play or pause.
+    FocusManager.instance.applyFocusChangesIfNeeded();
   }
 
   void _closeSearch() {
@@ -261,7 +272,10 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
     playSong(ref, match.song, [match.song], from: match.at);
   }
 
-  void _go(String path) => widget.router.go(path);
+  void _go(String path) {
+    ref.read(stageViewProvider.notifier).state = false;
+    widget.router.go(path);
+  }
 
   void _onClear() {
     if (_highlight != -1) setState(() => _highlight = -1);

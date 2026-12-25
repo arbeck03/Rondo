@@ -506,12 +506,22 @@ class _SongTexts extends StatelessWidget {
       ?data.mark,
     ];
     if (oneLine) {
-      return Row(
-        spacing: 8,
-        children: [
-          Flexible(flex: 3, child: title),
-          ...details,
-        ],
+      if (details.isEmpty) return title;
+      // The title takes what it needs, up to two thirds; the rest of the
+      // line belongs to the details.
+      return LayoutBuilder(
+        builder: (context, constraints) => Row(
+          spacing: 8,
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: constraints.maxWidth * 2 / 3,
+              ),
+              child: title,
+            ),
+            Expanded(child: Row(spacing: 8, children: details)),
+          ],
+        ),
       );
     }
     return Column(

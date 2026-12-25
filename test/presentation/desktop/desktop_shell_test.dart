@@ -18,6 +18,7 @@ import 'package:jplayer/src/presentation/desktop/design/fields.dart';
 import 'package:jplayer/src/presentation/desktop/design/motion.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/desktop_app.dart';
+import 'package:jplayer/src/presentation/desktop/navigation/shortcuts.dart';
 import 'package:jplayer/src/presentation/desktop/pages/search/search_dropdown.dart';
 import 'package:jplayer/src/presentation/desktop/pages/search/search_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/settings_page.dart';
@@ -677,6 +678,38 @@ void main() {
     await tester.pump();
     expect(inPage(), isTrue);
     expect(FocusManager.instance.primaryFocus?.debugLabel, isNot('page'));
+  });
+
+  testWidgets('the search has the focus before the next key', (tester) async {
+    await pumpApp(tester);
+    tester
+        .widget<DeskShortcuts>(find.byType(DeskShortcuts))
+        .handlers[DeskAction.search]!();
+    // Not a frame later: a busy window handles several keys in one go.
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'search');
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('search and page keys leave Stage', (tester) async {
+    await pumpApp(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DeskShortcuts)),
+    );
+    final handlers = tester
+        .widget<DeskShortcuts>(find.byType(DeskShortcuts))
+        .handlers;
+    final stage = container.read(stageViewProvider.notifier)..state = true;
+    await tester.pumpAndSettle();
+    handlers[DeskAction.search]!();
+    await tester.pumpAndSettle();
+    expect(stage.state, isFalse);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'search');
+
+    stage.state = true;
+    await tester.pumpAndSettle();
+    handlers[DeskAction.stats]!();
+    await tester.pumpAndSettle();
+    expect(stage.state, isFalse);
   });
 
   testWidgets('a mouse click lets go of the keyboard focus', (tester) async {
