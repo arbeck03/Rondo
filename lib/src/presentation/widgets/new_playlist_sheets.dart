@@ -8,11 +8,12 @@ import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/data/params/params.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/current_playlist_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/home_sections_provider.dart';
 import 'package:jplayer/src/domain/providers/item_list_providers.dart';
-import 'package:jplayer/src/domain/providers/current_playlist_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/pages/add_songs_page.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_editor.dart';
 
 /// What kind of playlist to make: picked by hand, or filled by rules.
@@ -40,12 +41,7 @@ Future<void> showNewPlaylistChoice(BuildContext context, WidgetRef ref) =>
                   icon: RondoIcons.plus,
                   label: s.pickSongsMyself,
                   subtitle: s.pickSongsMyselfNote,
-                  onTap: () => then(() async {
-                    final made = await showNewPlaylistForm(context);
-                    if (made != null && context.mounted) {
-                      openPlaylist(context, ref, made);
-                    }
-                  }),
+                  onTap: () => then(() => createPlaylist(context, ref)),
                 ),
                 SheetRow(
                   icon: RondoIcons.sliders,
@@ -68,6 +64,33 @@ void openPlaylist(BuildContext context, WidgetRef ref, LibraryItem playlist) {
       extra: {'playlist': playlist},
     ),
   );
+}
+
+/// Asks for a name, then for songs, and opens the playlist. Going back from
+/// the songs keeps it, empty.
+Future<void> createPlaylist(BuildContext context, WidgetRef ref) async {
+  final made = await showNewPlaylistForm(context);
+  if (made == null || !context.mounted) return;
+  final container = ProviderScope.containerOf(context, listen: false);
+  final songs = await showAddSongs(
+    context,
+    made,
+    skippable: true,
+    // All of them at once: trying again can't add a song twice.
+    save: (songs) async {
+      await container
+          .read(mediaServerClientProvider)
+          .replacePlaylistItems(
+            playlistId: made.id,
+            itemIds: [for (final song in songs) song.id],
+          );
+      container
+        ..invalidate(playlistsProvider)
+        ..invalidate(homePlaylistsProvider);
+    },
+  );
+  if (songs == null || !context.mounted) return;
+  openPlaylist(context, ref, made);
 }
 
 /// Opens the rules, and then the playlist they made.
@@ -107,6 +130,7 @@ class _NewPlaylistSheetState extends ConsumerState<NewPlaylistSheet> {
   Future<void> _submit() async {
     final name = _name.text.trim();
     if (_busy || name.isEmpty) return;
+    final container = ProviderScope.containerOf(context, listen: false);
     setState(() {
       _busy = true;
       _failed = false;
@@ -122,7 +146,8 @@ class _NewPlaylistSheetState extends ConsumerState<NewPlaylistSheet> {
             ),
           );
       if (id == null) throw StateError('No playlist id');
-      ref
+      // Also when the sheet was closed meanwhile: the playlist is there.
+      container
         ..invalidate(playlistsProvider)
         ..invalidate(homePlaylistsProvider);
       if (mounted) {
