@@ -9,12 +9,12 @@ import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/shell/now_cover.dart';
 import 'package:jplayer/src/presentation/desktop/system/desktop_settings.dart';
 import 'package:jplayer/src/presentation/desktop/system/system_host.dart';
 import 'package:jplayer/src/presentation/desktop/window/desktop_window.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
-import 'package:jplayer/src/providers/image_service_provider.dart';
 
 /// The mini player. The whole window becomes the player:
 /// compact when short, the cover view when the window is made taller. Drag
@@ -181,8 +181,6 @@ class _Cover extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final item = ref.watch(barMediaItemProvider);
-    final images = ref.watch(imageServiceProvider);
     return DeskPressable(
       label: S.of(context).openRondo,
       radius: radius,
@@ -190,12 +188,7 @@ class _Cover extends ConsumerWidget {
       builder: (context, _) => DeskCover(
         size: size,
         radius: radius,
-        image: item == null
-            ? null
-            : images.artworkImageOrNull(
-                item.artUri,
-                size: (300 * MediaQuery.devicePixelRatioOf(context)).round(),
-              ),
+        image: nowCover(context, ref, size: 300),
       ),
     );
   }

@@ -172,14 +172,20 @@ final browseLayoutProvider = Provider<BrowseLayout>(
       BrowseLayout.cards,
 );
 
+/// The order chosen for this list, if any was.
+final ProviderFamily<Filter?, ItemList> chosenBrowseSortProvider =
+    Provider.family<Filter?, ItemList>(
+      (ref, view) => _browseSortOf(
+        ref.watch(appSettingsProvider)[AppSetting.browseSort],
+        ref.watch(currentServerIdProvider),
+        view,
+      ),
+    );
+
 final ProviderFamily<Filter, ItemList> browseSortProvider =
     Provider.family<Filter, ItemList>(
       (ref, view) =>
-          _browseSortOf(
-            ref.watch(appSettingsProvider)[AppSetting.browseSort],
-            ref.watch(currentServerIdProvider),
-            view,
-          ) ??
+          ref.watch(chosenBrowseSortProvider(view)) ??
           Filter(
             orderBy: view.defaultSortField,
             desc: view.defaultSortDescending,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
@@ -338,6 +340,63 @@ class _MenuPanelState extends State<_MenuPanel> {
   /// The open submenu; it replaces the rows in place.
   DeskMenuItem? _submenu;
 
+  /// The rows, for finding one by its first letters.
+  final _nodes = <DeskMenuItem, FocusNode>{};
+  var _typed = '';
+  Timer? _forget;
+
+  @override
+  void dispose() {
+    _forget?.cancel();
+    for (final node in _nodes.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  /// Letters typed go to the first row that starts with them.
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    final keys = HardwareKeyboard.instance;
+    final letter = event.character;
+    if (event is KeyUpEvent ||
+        letter == null ||
+        letter.trim().isEmpty ||
+        letter.codeUnitAt(0) < 32 ||
+        keys.isControlPressed ||
+        keys.isMetaPressed ||
+        keys.isAltPressed) {
+      return KeyEventResult.ignored;
+    }
+    _forget?.cancel();
+    _forget = Timer(const Duration(seconds: 1), () => _typed = '');
+    _typed += letter.toLowerCase();
+    final entries = _submenu?.children ?? widget.entries;
+    for (final entry in entries) {
+      if (entry is! DeskMenuItem ||
+          !entry.label.toLowerCase().startsWith(_typed)) {
+        continue;
+      }
+      final row = _nodes[entry];
+      final context = row?.context;
+      if (row == null || context == null) break;
+      row.requestFocus();
+      unawaited(
+        Scrollable.ensureVisible(
+          context,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ),
+      );
+      unawaited(
+        Scrollable.ensureVisible(
+          context,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+        ),
+      );
+      break;
+    }
+    return KeyEventResult.handled;
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.from(context);
@@ -360,6 +419,7 @@ class _MenuPanelState extends State<_MenuPanel> {
         // A scope per level, so that each one focuses its first row.
         child: FocusScope(
           key: ValueKey(submenu?.label),
+          onKeyEvent: _onKey,
           autofocus: true,
           child: SingleChildScrollView(
             child: Column(
@@ -394,6 +454,7 @@ class _MenuPanelState extends State<_MenuPanel> {
                     DeskMenuItem() => _row(
                       context,
                       label: entry.label,
+                      focusNode: _nodes.putIfAbsent(entry, FocusNode.new),
                       hint: entry.hint,
                       leading: entry.checked ?? false
                           ? DeskIcons.check
@@ -429,6 +490,7 @@ class _MenuPanelState extends State<_MenuPanel> {
     required String label,
     required VoidCallback? onPressed,
     required bool autofocus,
+    FocusNode? focusNode,
     String? hint,
     DeskIcons? leading,
     DeskIcons? trailing,
@@ -445,6 +507,7 @@ class _MenuPanelState extends State<_MenuPanel> {
     return DeskPressable(
       onPressed: onPressed,
       autofocus: autofocus,
+      focusNode: focusNode,
       selected: selected,
       radius: DeskRadius.item,
       builder: (context, hovered) => Container(

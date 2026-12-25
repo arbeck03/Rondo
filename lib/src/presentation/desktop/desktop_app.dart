@@ -189,11 +189,7 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
       if (next == 0) return;
       ref.read(likesMovedProvider.notifier).state = 0;
       _notice(
-        next == 1
-            ? 'A liked song was replaced on the server. '
-                  'The new file has your like.'
-            : '$next liked songs were replaced on the server. '
-                  'The new files have your likes.',
+        S.current.likesMoved(next),
       );
     })
     ..listen(smartPlaylistPrefetchProvider, (_, _) {})

@@ -248,7 +248,7 @@ class _CollectionDownloadIconState
           children: [
             HeroIconButton(
               icon: DeskIcons.download,
-              label: 'Download $missing new ${missing == 1 ? 'song' : 'songs'}',
+              label: s.downloadNewSongs(missing),
               onPressed: () => unawaited(_downloadRemaining()),
             ),
             Positioned(

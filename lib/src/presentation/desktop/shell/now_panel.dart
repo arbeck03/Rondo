@@ -310,7 +310,7 @@ class _NowPanelResizeHandleState extends ConsumerState<NowPanelResizeHandle> {
     final lit = _hovered || _dragging;
     return Semantics(
       label: S.of(context).nowPanel,
-      hint: 'Drag to resize',
+      hint: S.of(context).dragToResize,
       child: MouseRegion(
         cursor: SystemMouseCursors.resizeColumn,
         onEnter: (_) => setState(() => _hovered = true),

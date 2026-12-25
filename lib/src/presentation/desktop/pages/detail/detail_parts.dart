@@ -39,10 +39,19 @@ extension HeroInk on AppPalette {
 }
 
 /// The columns of an album's or playlist's table that fit the desktop's data.
-List<SongColumn> songColumns(S s, {bool artist = false}) => [
+List<SongColumn> songColumns(
+  S s, {
+  required bool plays,
+  bool artist = false,
+}) => [
   if (artist)
     SongColumn(label: s.artist, width: 200, artist: true, hideBelow: 640),
-  SongColumn(label: s.plays, width: 48, numeric: true, hideBelow: 480),
+  SongColumn(
+    label: s.plays,
+    width: 48,
+    numeric: true,
+    hideBelow: plays ? 480 : double.infinity,
+  ),
   SongColumn(label: s.format, width: 88, hideBelow: 560),
 ];
 

@@ -492,7 +492,11 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
     final images = ref.watch(imageServiceProvider);
     final playing = ref.watch(barSongProvider)?.id;
     final palette = AppPalette.from(context);
-    final columns = songColumns(s, artist: true);
+    final columns = songColumns(
+      s,
+      artist: true,
+      plays: ItemText.anyPlays(shown),
+    );
     final saved = ref.watch(savedSongIdsProvider);
     final editable = _editable;
     // Dragging needs the playlist's own order, unfiltered and all loaded.

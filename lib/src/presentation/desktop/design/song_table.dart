@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
@@ -76,12 +78,42 @@ abstract final class _Cols {
   static const more = 40.0;
   static const gap = 16.0;
   static const side = 10.0;
+
+  /// What a title should have, cover included.
+  static const title = 260.0;
 }
 
-List<(int, SongColumn)> _shown(List<SongColumn> columns, double width) => [
-  for (final (index, column) in columns.indexed)
-    if (width >= column.hideBelow) (index, column),
-];
+/// The columns there is room for, with their widths. In a narrow table the
+/// artist and album give up to a third of theirs, so titles can be read.
+List<(int, SongColumn, double)> _shown(
+  List<SongColumn> columns,
+  double width, {
+  required bool numbers,
+}) {
+  final shown = [
+    for (final (index, column) in columns.indexed)
+      if (width >= column.hideBelow) (index, column),
+  ];
+  final fixed =
+      (numbers ? _Cols.number + _Cols.gap : 0) +
+      _Cols.mark +
+      _Cols.saved +
+      _Cols.duration +
+      _Cols.more +
+      3 * _Cols.gap;
+  final all = shown.fold(0.0, (sum, c) => sum + c.$2.width + _Cols.gap);
+  final texts = shown
+      .where((c) => !c.$2.numeric)
+      .fold(0.0, (sum, c) => sum + c.$2.width);
+  final missing = _Cols.title - (width - fixed - all);
+  final keep = texts == 0 || missing <= 0
+      ? 1.0
+      : math.max(2 / 3, 1 - missing / texts);
+  return [
+    for (final (index, column) in shown)
+      (index, column, column.numeric ? column.width : column.width * keep),
+  ];
+}
 
 class SongTableHeader extends StatelessWidget {
   const SongTableHeader({
@@ -126,9 +158,13 @@ class SongTableHeader extends StatelessWidget {
                 child: Text('#', textAlign: TextAlign.right, style: style),
               ),
             Expanded(child: Text(titleLabel, style: style)),
-            for (final (_, column) in _shown(columns, constraints.maxWidth))
+            for (final (_, column, width) in _shown(
+              columns,
+              constraints.maxWidth,
+              numbers: numbers,
+            ))
               SizedBox(
-                width: column.width,
+                width: width,
                 child: Text(
                   column.label,
                   maxLines: 1,
@@ -222,13 +258,17 @@ class _SongRowState extends State<SongRow> {
     if (widget.playing) {
       return DeskIcon(DeskIcons.bars, size: 18, color: palette.accent);
     }
-    return Text(
-      widget.data.number!,
-      maxLines: 1,
-      style: DeskText.menu.copyWith(
-        color: palette.muted,
-        fontWeight: FontWeight.w400,
-        fontFeatures: const [FontFeature.tabularFigures()],
+    // Five digits do not fit the column at full size.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        widget.data.number!,
+        maxLines: 1,
+        style: DeskText.menu.copyWith(
+          color: palette.muted,
+          fontWeight: FontWeight.w400,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
       ),
     );
   }
@@ -242,8 +282,8 @@ class _SongRowState extends State<SongRow> {
     final active = _over || _focused;
     final grip = active && widget.leading != null;
 
-    Widget cell(String text, SongColumn column) => SizedBox(
-      width: column.width,
+    Widget cell(String text, SongColumn column, double width) => SizedBox(
+      width: width,
       child: Text(
         text,
         maxLines: 1,
@@ -275,7 +315,11 @@ class _SongRowState extends State<SongRow> {
         ),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final shown = _shown(columns, constraints.maxWidth);
+            final shown = _shown(
+              columns,
+              constraints.maxWidth,
+              numbers: data.number != null,
+            );
             final artistBelow =
                 data.artist.isNotEmpty && !shown.any((c) => c.$2.artist);
             return Row(
@@ -312,8 +356,8 @@ class _SongRowState extends State<SongRow> {
                     ],
                   ),
                 ),
-                for (final (index, column) in shown)
-                  cell(data.values.elementAtOrNull(index) ?? '', column),
+                for (final (index, column, width) in shown)
+                  cell(data.values.elementAtOrNull(index) ?? '', column, width),
                 if (!widget.minimal) ...[
                   // The favourite button sits above, in the first part.
                   SizedBox(

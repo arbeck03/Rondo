@@ -167,7 +167,11 @@ class _DriftPartState extends ConsumerState<DriftPart> {
               ),
               const SizedBox(height: 10),
               Text(
-                song?.name ?? s.driftIdle,
+                song?.name ??
+                    switch (drift.from) {
+                      final from? => s.driftIdleFrom(from.name),
+                      _ => s.driftIdle,
+                    },
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: DeskText.body.copyWith(
@@ -266,7 +270,12 @@ class LeftOff extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
     final palette = AppPalette.from(context);
-    final points = ref.watch(jumpBackInProvider).take(2).toList();
+    // What plays now isn't left off.
+    final points = ref
+        .watch(jumpBackInProvider)
+        .where((point) => !ref.watch(playingFromProvider(point.item.id)))
+        .take(2)
+        .toList();
     if (points.isEmpty) return const SizedBox.shrink();
     final rows = [for (final point in points) _LeftOffRow(point)];
     return Column(

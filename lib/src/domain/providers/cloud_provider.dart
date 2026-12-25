@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
@@ -99,7 +100,7 @@ class CloudNotifier extends StateNotifier<CloudState> {
         }
       });
 
-    _watchNetwork();
+    unawaited(_watchNetwork());
     _remote = _RemotePlayback(_cloud);
     _playback = _ref.read(playbackProvider.notifier)..remote = _remote;
 
@@ -187,8 +188,12 @@ class CloudNotifier extends StateNotifier<CloudState> {
     _host.dispose();
   }
 
-  void _watchNetwork() {
+  Future<void> _watchNetwork() async {
     try {
+      // Throws here, where it is caught, on a Linux without NetworkManager;
+      // the stream below would throw outside of any handler.
+      if (Platform.isLinux) await Connectivity().checkConnectivity();
+      if (!mounted) return;
       _network = Connectivity().onConnectivityChanged.listen(
         (results) {
           if (results.every((r) => r == ConnectivityResult.none)) return;

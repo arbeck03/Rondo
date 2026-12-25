@@ -20,6 +20,7 @@ import 'package:jplayer/src/presentation/desktop/pages/browse/browse_items.dart'
 import 'package:jplayer/src/presentation/desktop/pages/browse/browse_source.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/browse_toolbar.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/letter_ruler.dart';
+import 'package:jplayer/src/presentation/desktop/pages/browse/library_lists.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/song_selection.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
@@ -81,14 +82,15 @@ class _DeskBrowsePageState extends ConsumerState<DeskBrowsePage> {
   }
 
   Filter _savedSort() {
-    final saved = ref.read(browseSortProvider(_view));
+    final saved = ref.read(chosenBrowseSortProvider(_view));
     final offered = _view.sortOptions(
       albumRatingSort: ref.read(serverCapabilitiesProvider).albumRatingSort,
     );
-    if (offered.contains(saved.orderBy)) return saved;
+    if (saved != null && offered.contains(saved.orderBy)) return saved;
+    // Names start at A here; the phone's playlists and songs start at Z.
     return Filter(
       orderBy: _view.defaultSortField,
-      desc: _view.defaultSortDescending,
+      desc: _view.defaultSortField.defaultDescending,
     );
   }
 
@@ -143,6 +145,8 @@ class _DeskBrowsePageState extends ConsumerState<DeskBrowsePage> {
         ? const BrowseSource.loading()
         : local
         ? BrowseSource.downloaded(ref, _view, ref.watch(filterProvider))
+        : _view == ItemList.songs && ref.watch(songsSortedHereProvider)
+        ? BrowseSource.sorted(ref)
         : BrowseSource.server(ref, _view);
     // Liked songs and On Repeat are playlists like the others, first in the
     // list.
@@ -164,7 +168,11 @@ class _DeskBrowsePageState extends ConsumerState<DeskBrowsePage> {
             !local &&
             _view != ItemList.genres &&
             source.length > 0 &&
-            ref.watch(letterIndexAvailableProvider(_view)).valueOrNull == true;
+            (source.knowsLetters
+                ? ref.watch(settingProvider(AppSetting.letterRuler)) &&
+                      ref.watch(filterProvider).orderBy == EntityFilter.sortName
+                : ref.watch(letterIndexAvailableProvider(_view)).valueOrNull ==
+                      true);
         return Stack(
           children: [
             CustomScrollView(
@@ -204,7 +212,7 @@ class _DeskBrowsePageState extends ConsumerState<DeskBrowsePage> {
                                   : () => playSong(
                                       ref,
                                       source.loaded.first,
-                                      source.loaded,
+                                      source.around(0),
                                     ),
                             ),
                           ],
@@ -286,7 +294,7 @@ class _DeskBrowsePageState extends ConsumerState<DeskBrowsePage> {
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: 14,
+                bottom: DeskMetrics.contentFade,
                 child: Center(child: SongSelectionBar(selection: _selection)),
               ),
           ],

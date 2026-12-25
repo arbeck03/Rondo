@@ -88,6 +88,20 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
       ..addListener(_onSearchFocus);
   }
 
+  @override
+  void didUpdateWidget(DesktopShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The words belong to the results; the page brings them back on Back.
+    if (oldWidget.location.startsWith('/search') &&
+        !widget.location.startsWith('/search')) {
+      scheduleMicrotask(() {
+        if (!mounted || _searchOpen) return;
+        ref.read(searchProvider.notifier).state = null;
+        _search.clear();
+      });
+    }
+  }
+
   void _onSearchFocus() {
     if (!mounted) return;
     final open = _searchFocus.hasFocus;
@@ -180,6 +194,15 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
     }
   }
 
+  /// The field with its words selected, so that typing starts a new search.
+  void _openSearch() {
+    _search.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _search.text.length,
+    );
+    _searchFocus.requestFocus();
+  }
+
   void _closeSearch() {
     _searchFocus.unfocus();
     if (!_searchOpen) return;
@@ -268,7 +291,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
       },
       DeskAction.volumeUp: () => _stepVolume(0.05),
       DeskAction.volumeDown: () => _stepVolume(-0.05),
-      DeskAction.search: _searchFocus.requestFocus,
+      DeskAction.search: _openSearch,
       DeskAction.newPlaylist: () {
         if (!ref.read(isOfflineProvider)) {
           unawaited(showNewPlaylistDialog(context, ref));

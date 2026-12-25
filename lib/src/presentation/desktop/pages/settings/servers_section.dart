@@ -332,10 +332,8 @@ class _OctoGroup extends ConsumerWidget {
         unawaited(showDeskForm<void>(context, builder: (_) => child));
 
     final subtitle = switch (octo.status) {
-      OctoStatus.checking => 'Checking…',
-      OctoStatus.ready =>
-        'Tracks missing from your library stream on demand'
-            ', from ${octo.url}',
+      OctoStatus.checking => s.checking,
+      OctoStatus.ready => s.octoReadyFrom(octo.url),
       _ when octo.enabled && octo.error != null => octo.error!,
       _ => 'Play albums and songs that are not in your library',
     };

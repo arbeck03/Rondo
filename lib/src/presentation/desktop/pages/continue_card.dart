@@ -66,7 +66,7 @@ class _DeskContinueCardState extends ConsumerState<DeskContinueCard> {
                 spacing: 3,
                 children: [
                   Text(
-                    'Continue from ${offer.device}',
+                    S.of(context).continueFrom(offer.device),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: DeskText.chip.copyWith(color: palette.accent),
@@ -76,7 +76,7 @@ class _DeskContinueCardState extends ConsumerState<DeskContinueCard> {
                       song.name,
                       if (song.artistLabel.isNotEmpty) song.artistLabel,
                       _clock(offer.position),
-                    ].join(' · '),
+                    ].join(', '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: DeskText.menu.copyWith(
@@ -88,7 +88,7 @@ class _DeskContinueCardState extends ConsumerState<DeskContinueCard> {
               ),
             ),
             PillButton(
-              label: 'Continue',
+              label: S.of(context).continueLabel,
               style: PillStyle.primary,
               height: 34,
               onPressed: _starting ? null : () => unawaited(_play(offer)),

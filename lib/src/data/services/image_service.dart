@@ -150,6 +150,20 @@ class ImageService {
     return _imageOf(_client().resizedImageUri(uri, size));
   }
 
+  /// As [artworkImageOrNull], for a cover kept by its address alone: the
+  /// server's logo, sent for a missing cover, fails like no picture.
+  ImageProvider? checkedArtworkOrNull(Uri? uri, {required int size}) {
+    if (uri == null || !uri.isScheme('http') && !uri.isScheme('https')) {
+      return _imageOf(uri);
+    }
+    final url = '${_client().resizedImageUri(uri, size)}';
+    return ServerCoverImage(
+      url,
+      cacheKey: ArtworkCache.cacheKeyFor(url),
+      cacheManager: _cacheManager?.call(),
+    );
+  }
+
   ImageProvider artworkImage(
     Uri? uri, {
     int? size,

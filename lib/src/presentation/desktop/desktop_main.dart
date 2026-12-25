@@ -8,8 +8,12 @@ import 'package:jplayer/src/core/diagnostics/device_log.dart';
 import 'package:jplayer/src/core/downloads/download_folder.dart';
 import 'package:jplayer/src/core/downloads/download_paths.dart';
 import 'package:jplayer/src/core/errors/image_error_filter.dart';
+import 'package:jplayer/src/core/lastfm/lastfm_scrobbler.dart';
+import 'package:jplayer/src/core/listenbrainz/listenbrainz_scrobbler.dart';
 import 'package:jplayer/src/core/network/certificate_trust.dart';
 import 'package:jplayer/src/core/network/outside_contacts.dart';
+import 'package:jplayer/src/core/scrobbling/play_history_scrobbler.dart';
+import 'package:jplayer/src/core/scrobbling/scrobble_handler.dart';
 import 'package:jplayer/src/data/services/download_service.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/presentation/desktop/desktop_app.dart';
@@ -27,6 +31,18 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 bool get isDesktopPlatform =>
     Platform.isLinux || Platform.isMacOS || Platform.isWindows;
+
+/// Counts what is played: for the journal, On Repeat and the mixes on this
+/// computer, and for ListenBrainz and Last.fm when they are connected.
+void recordPlays(ProviderContainer container, {required String version}) =>
+    ScrobbleHandler.initialize(
+      container,
+      scrobblers: [
+        ListenBrainzScrobbler(container, clientVersion: version),
+        LastFmScrobbler(container),
+        PlayHistoryScrobbler(container),
+      ],
+    );
 
 /// Starts Rondo on Linux, macOS and Windows.
 Future<void> desktopMain(PackageInfo appInfo) async {
@@ -79,15 +95,20 @@ Future<void> desktopMain(PackageInfo appInfo) async {
     visible: !desktop.startMinimised,
   );
 
+  final container = ProviderContainer(
+    overrides: [
+      desktopWindowProvider.overrideWithValue(window),
+      desktopSettingsProvider.overrideWith(
+        (ref) => DesktopSettingsNotifier(prefs),
+      ),
+      homeLayoutProvider.overrideWith((ref) => HomeLayoutNotifier(prefs)),
+    ],
+  );
+  recordPlays(container, version: appInfo.version);
+
   runApp(
-    ProviderScope(
-      overrides: [
-        desktopWindowProvider.overrideWithValue(window),
-        desktopSettingsProvider.overrideWith(
-          (ref) => DesktopSettingsNotifier(prefs),
-        ),
-        homeLayoutProvider.overrideWith((ref) => HomeLayoutNotifier(prefs)),
-      ],
+    UncontrolledProviderScope(
+      container: container,
       // `--dart-define=RONDO_START=/gallery` opens the component page.
       child: const DesktopApp(system: true),
     ),

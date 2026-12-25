@@ -172,7 +172,7 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
       ref.invalidate(favouriteAlbumsProvider);
     } on Object {
       if (mounted) setState(() => _favourite = !next);
-      _say('Could not save this on the server');
+      _say(S.current.couldNotSaveOnServer);
     }
   }
 
@@ -188,7 +188,7 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
     } on Object {
       if (!mounted) return;
       setState(() => _album = before);
-      _say('Could not save this on the server');
+      _say(S.current.couldNotSaveOnServer);
     }
   }
 
@@ -223,7 +223,7 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
     final showing = ref.read(settingProvider(AppSetting.showFullAlbums));
     if (!showing && !_canShowFull) return null;
     return DeskMenuItem(
-      label: showing ? 'Show only my songs' : 'Show full album',
+      label: showing ? S.current.showOnlyMySongs : S.current.showFullAlbum,
       icon: DeskIcons.lines,
       onSelected: () => ref
           .read(appSettingsProvider.notifier)
@@ -237,7 +237,7 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
       return null;
     }
     return DeskMenuItem(
-      label: 'Download missing songs to server',
+      label: S.current.downloadMissingToServer,
       icon: DeskIcons.download,
       onSelected: () => unawaited(
         downloadMissingToServer(
@@ -477,9 +477,7 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
         children: [
           _FullAlbumNotice(
             loading: full.isLoading,
-            text: full.isLoading
-                ? 'Looking up the full album…'
-                : 'Could not find this album on MusicBrainz or Deezer.',
+            text: full.isLoading ? s.lookingUpFullAlbum : s.fullAlbumNotFound,
           ),
           _libraryTable(s),
         ],
@@ -492,13 +490,13 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
     final sections = discSections(_songs);
     final headers = sections.length > 1;
     return SongTableColumns(
-      columns: songColumns(s),
+      columns: songColumns(s, plays: ItemText.anyPlays(_songs)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SongTableHeader(
             titleLabel: s.title,
-            columns: songColumns(s),
+            columns: songColumns(s, plays: ItemText.anyPlays(_songs)),
             durationLabel: s.time,
           ),
           for (final section in sections) ...[
@@ -598,19 +596,18 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
     ];
 
     return SongTableColumns(
-      columns: songColumns(s),
+      columns: songColumns(s, plays: ItemText.anyPlays(_songs)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _FullAlbumNotice(
             text: missing == 0
-                ? 'You have all $listed songs ($source).'
-                : '${listed - missing} of $listed songs in your library '
-                      '($source).',
+                ? s.haveAllSongs(listed, source)
+                : s.haveSomeSongs(listed - missing, listed, source),
           ),
           SongTableHeader(
             titleLabel: s.title,
-            columns: songColumns(s),
+            columns: songColumns(s, plays: ItemText.anyPlays(_songs)),
             durationLabel: s.time,
           ),
           for (final MapEntry(key: disc, value: discRows)
@@ -646,7 +643,7 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
           ],
           if (extra.isNotEmpty) ...[
             DiscHeader(
-              title: 'Also in your library',
+              title: s.alsoInYourLibrary,
               playLabel: s.playDisc,
               onPlay: () {
                 final songs = songsOf(extra);

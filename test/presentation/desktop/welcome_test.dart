@@ -146,6 +146,29 @@ void main() {
       );
     });
 
+    testWidgets('refuses words, and puts the cursor where it goes on', (
+      tester,
+    ) async {
+      when(() => probe.discover(any())).thenAnswer((_) async => null);
+      await pump(tester, const DeskSignInPage(), overrides());
+      await tester.enterText(field('Its address'), 'not a server');
+      await next(tester);
+      expect(find.text('Where is your music?'), findsOneWidget);
+
+      await tester.enterText(field('Its address'), 'music.example.com');
+      // Something else has the focus when the step changes.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      final name = tester.widget<EditableText>(
+        find.descendant(
+          of: find.byType(DeskTextField).first,
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(name.focusNode.hasFocus, isTrue);
+    });
+
     testWidgets('goes back to an address nothing answers at', (tester) async {
       when(() => probe.discover(any())).thenAnswer((_) async => null);
       when(

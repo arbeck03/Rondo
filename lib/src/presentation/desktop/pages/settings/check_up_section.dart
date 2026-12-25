@@ -194,7 +194,7 @@ class _CheckUpSectionState extends ConsumerState<CheckUpSection> {
               for (final (kind, list) in kinds)
                 DeskSettingsRow(
                   leading: SizedBox(
-                    width: 46,
+                    width: 58,
                     child: Text(
                       '${list.length}',
                       maxLines: 1,

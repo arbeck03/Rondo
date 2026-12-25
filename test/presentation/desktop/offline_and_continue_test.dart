@@ -63,7 +63,7 @@ void main() {
     ], const DeskContinueCard());
 
     expect(find.text('Continue from Pixel 8'), findsOneWidget);
-    expect(find.text('Glory Box · Portishead · 2:04'), findsOneWidget);
+    expect(find.text('Glory Box, Portishead, 2:04'), findsOneWidget);
     await tester.tap(find.text('Continue'));
     verify(() => sync.accept(offer)).called(1);
     await tester.pump();

@@ -15,6 +15,7 @@ import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
+import 'package:jplayer/src/presentation/desktop/shell/now_cover.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';
 import 'package:jplayer/src/presentation/desktop/shell/play_on_popover.dart';
 import 'package:jplayer/src/presentation/desktop/shell/player_bar.dart';
@@ -27,8 +28,6 @@ import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/keep_screen_awake.dart';
 import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:jplayer/src/presentation/widgets/playback_target_picker.dart';
-import 'package:jplayer/src/providers/color_scheme_provider.dart';
-import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:just_audio/just_audio.dart';
 
 /// Whether Stage view fills the window.
@@ -71,11 +70,8 @@ class _DeskStageViewState extends ConsumerState<DeskStageView> {
 
   @override
   Widget build(BuildContext context) {
-    final art = ref.watch(barMediaItemProvider.select((item) => item?.artUri));
     final tinted = ref.watch(settingProvider(AppSetting.albumArtTint));
-    final color = art == null || !tinted
-        ? null
-        : ref.watch(artworkEdgeColorProvider(art));
+    final color = tinted ? nowCoverColor(ref) : null;
     if (color == null || !color.isLoading) _lastColor = color?.valueOrNull;
     final ground = StageTones.ground(_lastColor);
     final palette = StageTones.palette(AppPalette.from(context), ground);
@@ -147,7 +143,7 @@ class _DeskStageViewState extends ConsumerState<DeskStageView> {
                   child: Center(
                     child: tab == null
                         ? SizedBox(
-                            width: math.max(cover, 420),
+                            width: math.max(cover, 360),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               spacing: 20,
@@ -428,7 +424,7 @@ class _SongHeading extends ConsumerWidget {
                     ref,
                     song,
                     position: box.localToGlobal(
-                      Offset(box.size.width - 248, box.size.height + 4),
+                      Offset(box.size.width - 272, box.size.height + 4),
                     ),
                     scope: ContextMenuScope.nowPlaying,
                   ),
@@ -449,16 +445,10 @@ class _Cover extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final art = ref.watch(barMediaItemProvider.select((item) => item?.artUri));
     return DeskCover(
       size: size,
       radius: 28,
-      image: ref
-          .watch(imageServiceProvider)
-          .artworkImageOrNull(
-            art,
-            size: (size * MediaQuery.devicePixelRatioOf(context)).round(),
-          ),
+      image: nowCover(context, ref, size: size),
     );
   }
 }

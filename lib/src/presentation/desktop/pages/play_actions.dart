@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
@@ -33,28 +34,36 @@ Future<void> playItem(
       _ => Future.value(SetPlaybackResult.busy),
     };
     if (result == SetPlaybackResult.empty) {
-      say('Nothing to play in "${item.name}"');
+      say(S.current.nothingToPlay(item.name));
     }
   } on Object {
-    say('Could not start playing "${item.name}"');
+    say(S.current.couldNotPlay(item.name));
   }
 }
 
 /// Plays [song] with [songs] queued around it, as a tap on the phone does.
+/// [source] is what the player says it plays from.
 void playSong(
   WidgetRef ref,
   LibraryItem song,
   List<LibraryItem> songs, {
   Duration? from,
+  LibraryItem? source,
 }) {
-  final album = LibraryItem(
-    id: song.albumId ?? song.id,
-    name: song.albumName ?? '',
-    kind: ItemKind.album,
-    albumArtist: song.albumArtist,
-    albumArtists: song.albumArtists,
-    images: song.images,
-  );
+  // Songs from many albums don't play "from" the album of the first one.
+  final many = songs.any((other) => other.albumId != song.albumId);
+  final library = many ? ref.read(currentLibraryProvider).valueOrNull : null;
+  final album =
+      source ??
+      library ??
+      LibraryItem(
+        id: song.albumId ?? song.id,
+        name: song.albumName ?? '',
+        kind: ItemKind.album,
+        albumArtist: song.albumArtist,
+        albumArtists: song.albumArtists,
+        images: song.images,
+      );
   unawaited(
     ref
         .read(playbackProvider.notifier)

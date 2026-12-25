@@ -16,6 +16,7 @@ import 'package:jplayer/src/presentation/desktop/design/fields.dart';
 import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/shortcuts.dart';
+import 'package:jplayer/src/presentation/desktop/pages/browse/library_lists.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/playlist/rules_editor_dialog.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/desktop_section.dart';
@@ -253,9 +254,7 @@ class _GenrePicker extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
     // Loaded with the toolbar so the menu opens at once.
-    final genres = [
-      ...?ref.watch(genresProvider).valueOrNull?.items,
-    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    final genres = ref.watch(allGenresProvider).valueOrNull ?? const [];
     return Builder(
       builder: (anchor) => QuietButton(
         label: s.allGenres,

@@ -35,7 +35,9 @@ import 'package:jplayer/src/providers/image_service_provider.dart';
 /// Sizes from the Browse boards.
 abstract final class BrowseMetrics {
   static const row = 60.0;
-  static const songRow = 52.0;
+
+  /// A song's height with the gap to the next, in the chosen row size.
+  static double songRow(BuildContext context) => SongRow.heightOf(context) + 2;
   static const tileWidth = 240.0;
   static const tileHeight = 134.0;
   static const tileGap = 18.0;
@@ -479,7 +481,7 @@ class _SongsTableState extends ConsumerState<SongsTable> {
       selection.toggle(song);
       return;
     }
-    playSong(ref, song, widget.source.loaded);
+    playSong(ref, song, widget.source.around(index));
   }
 
   @override
@@ -493,7 +495,14 @@ class _SongsTableState extends ConsumerState<SongsTable> {
       SongColumn(label: s.artist, width: 150, artist: true, hideBelow: 700),
       SongColumn(label: s.album, width: 160, hideBelow: 560),
       SongColumn(label: s.genre, width: 100, hideBelow: 1080),
-      SongColumn(label: s.plays, width: 44, numeric: true, hideBelow: 900),
+      SongColumn(
+        label: s.plays,
+        width: 44,
+        numeric: true,
+        hideBelow: ItemText.anyPlays(widget.source.loaded)
+            ? 900
+            : double.infinity,
+      ),
       SongColumn(label: s.format, width: 84, hideBelow: 900),
     ];
 
@@ -509,7 +518,7 @@ class _SongsTableState extends ConsumerState<SongsTable> {
         ListenableBuilder(
           listenable: widget.selection,
           builder: (context, _) => SliverFixedExtentList.builder(
-            itemExtent: BrowseMetrics.songRow,
+            itemExtent: BrowseMetrics.songRow(context),
             itemCount: widget.source.loading ? 10 : widget.source.length,
             itemBuilder: (context, index) {
               final song = widget.source.at(index);

@@ -58,14 +58,19 @@ class _DeskFavouriteSongsPageState
     final images = ref.watch(imageServiceProvider);
     final playing = ref.watch(barSongProvider)?.id;
     final saved = ref.watch(savedSongIdsProvider);
+    final songs = state.valueOrNull?.items ?? const <LibraryItem>[];
     final columns = [
       SongColumn(label: s.artist, width: 170, artist: true, hideBelow: 640),
       SongColumn(label: s.album, width: 180, hideBelow: 760),
-      SongColumn(label: s.plays, width: 48, numeric: true, hideBelow: 900),
+      SongColumn(
+        label: s.plays,
+        width: 48,
+        numeric: true,
+        hideBelow: ItemText.anyPlays(songs) ? 900 : double.infinity,
+      ),
       SongColumn(label: s.format, width: 88, hideBelow: 900),
     ];
     final liked = ref.watch(likedSongsPlaylistProvider);
-    final songs = state.valueOrNull?.items ?? const <LibraryItem>[];
 
     return CustomScrollView(
       slivers: [
@@ -158,7 +163,12 @@ class _DeskFavouriteSongsPageState
                           favourite: song.userData.isFavorite,
                           downloaded: saved.contains(song.id),
                         ),
-                        onPressed: () => playSong(ref, song, songs),
+                        onPressed: () => playSong(
+                          ref,
+                          song,
+                          songs,
+                          source: ref.read(likedSongsPlaylistProvider),
+                        ),
                         onFavourite: () => unawaited(_like(song)),
                         onMenu: (position) => unawaited(
                           showItemMenu(

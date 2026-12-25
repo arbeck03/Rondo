@@ -86,7 +86,13 @@ class _DeskFavouritesPageState extends ConsumerState<DeskFavouritesPage> {
         final songTotal = songs.totalRecordCount > songs.items.length
             ? songs.totalRecordCount
             : songs.items.length;
-        final songsBlock = songs.items.isEmpty ? null : _songs(s, songs);
+        final songsBlock = songs.items.isEmpty
+            ? null
+            : _songs(
+                s,
+                songs,
+                alone: albums.isEmpty && artists.isEmpty && playlists.isEmpty,
+              );
         return CustomScrollView(
           slivers: [
             SliverPadding(
@@ -249,11 +255,11 @@ class _DeskFavouritesPageState extends ConsumerState<DeskFavouritesPage> {
     );
   }
 
-  Widget _songs(S s, LibraryPage page) {
+  Widget _songs(S s, LibraryPage page, {required bool alone}) {
     final images = ref.watch(imageServiceProvider);
     final playing = ref.watch(barSongProvider)?.id;
     final saved = ref.watch(savedSongIdsProvider);
-    final shown = page.items.take(6).toList();
+    final shown = page.items.take(alone ? 30 : 6).toList();
     final columns = [
       SongColumn(label: s.artist, width: 170, artist: true, hideBelow: 560),
       SongColumn(label: s.album, width: 170, hideBelow: 700),
@@ -289,7 +295,12 @@ class _DeskFavouritesPageState extends ConsumerState<DeskFavouritesPage> {
                 favourite: song.userData.isFavorite,
                 downloaded: saved.contains(song.id),
               ),
-              onPressed: () => playSong(ref, song, page.items),
+              onPressed: () => playSong(
+                ref,
+                song,
+                page.items,
+                source: ref.read(likedSongsPlaylistProvider),
+              ),
               onFavourite: () => unawaited(_like(song)),
               onMenu: (position) => _menu(song, position),
               favouriteLabel: song.userData.isFavorite

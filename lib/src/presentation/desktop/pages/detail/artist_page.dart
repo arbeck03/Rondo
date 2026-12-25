@@ -151,7 +151,7 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
       ref.invalidate(favouriteArtistsProvider);
     } on Object {
       if (mounted) setState(() => _favourite = !next);
-      _say('Could not save this on the server');
+      _say(S.current.couldNotSaveOnServer);
     }
   }
 
@@ -189,11 +189,11 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
       final detail = await ref.read(catalogAlbumProvider(album.key).future);
       final first = detail?.tracks.firstOrNull;
       if (detail == null || first == null) {
-        return _say('Could not open "${album.title}"');
+        return _say(S.current.couldNotOpen(album.title));
       }
       await ref.read(externalPlaybackProvider.notifier).play(detail, first);
     } on Object {
-      _say('Could not open "${album.title}"');
+      _say(S.current.couldNotOpen(album.title));
     } finally {
       if (mounted) setState(() => _lookingUp = null);
     }
@@ -224,12 +224,12 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
             : '${_newness(date)}, ${_day(date)}',
         meta: [
           switch (newest.releaseType) {
-            CatalogReleaseType.single => 'Single',
-            CatalogReleaseType.ep => 'EP',
-            CatalogReleaseType.live => 'Live album',
+            CatalogReleaseType.single => s.releaseSingle,
+            CatalogReleaseType.ep => s.releaseEp,
+            CatalogReleaseType.live => s.releaseLive,
             _ => s.album,
           },
-          if (owned != null) 'in your library',
+          if (owned != null) s.inYourLibraryNote,
         ].join(', '),
         mark: owned == null
             ? CatalogSourceBadge(source: newest.source, size: 20)
@@ -530,7 +530,8 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
   Future<void> _trackMenu(PopularTrack track, Offset position) async {
     if (track.song case final song?) return _menu(song, position);
     if (!ref.read(octoProvider).isReady) {
-      return _say('"${track.title}" is not in your library');
+      final s = S.of(context);
+      return _say(s.isNotInYourLibrary(track.title));
     }
     final item = await ref
         .read(popularPlaybackProvider.notifier)
@@ -545,7 +546,10 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
     final lookingUp = ref.watch(popularPlaybackProvider);
     final player = ref.read(popularPlaybackProvider.notifier);
     final shown = _morePopular ? tracks : tracks.take(5).toList();
-    final columns = songColumns(s);
+    final columns = songColumns(
+      s,
+      plays: ItemText.anyPlays([for (final track in shown) ?track.song]),
+    );
     final saved = ref.watch(savedSongIdsProvider);
     return SongTableColumns(
       columns: columns,
@@ -553,7 +557,7 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           DeskSectionHeader(
-            title: s.youPlayTheseMost,
+            title: s.popular,
             actionLabel: tracks.length > 5
                 ? (_morePopular ? s.seeLess : s.seeMore)
                 : null,

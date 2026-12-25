@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/offline/library_keeper.dart';
 import 'package:jplayer/src/domain/providers/library_keeper_provider.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
@@ -27,7 +28,7 @@ class DeskReplacedSongs extends ConsumerWidget {
     final done = await ref.read(libraryKeeperProvider).repair(repair);
     if (!context.mounted) return;
     if (done) return onRepaired();
-    showDeskToast(context, 'Could not change the playlist', problem: true);
+    showDeskToast(context, S.current.couldNotChangePlaylist, problem: true);
   }
 
   @override

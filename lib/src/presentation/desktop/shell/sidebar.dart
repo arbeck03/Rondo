@@ -355,7 +355,7 @@ class _PinRow extends ConsumerWidget {
       size: 32,
       radius: DeskRadius.smallCover,
       circle: pin.kind == ItemKind.artist,
-      image: images.artworkImageOrNull(
+      image: images.checkedArtworkOrNull(
         pin.imageUrl,
         size: (32 * MediaQuery.devicePixelRatioOf(context)).round(),
       ),

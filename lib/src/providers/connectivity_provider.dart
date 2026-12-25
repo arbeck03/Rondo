@@ -30,7 +30,7 @@ class ConnectivityNotifier extends StateNotifier<bool> {
        _offlineGrace = offlineGrace,
        _dio = _ref.read(dioProvider),
        super(true) {
-    _watchInterface();
+    unawaited(_watchInterface());
     _watchLifecycle();
     _failover = InterceptorsWrapper(onError: _onRequestError);
     _dio.interceptors.add(_failover);
@@ -87,9 +87,13 @@ class ConnectivityNotifier extends StateNotifier<bool> {
     }
   }
 
-  void _watchInterface() {
+  Future<void> _watchInterface() async {
     if (!_bindingReady) return;
     try {
+      // Without NetworkManager the plugin's event stream throws where nothing
+      // can catch it, so ask once first.
+      if (Platform.isLinux) await Connectivity().checkConnectivity();
+      if (!mounted) return;
       _interfaceSubscription = Connectivity().onConnectivityChanged.listen(
         (_) => unawaited(refresh()),
         onError: (Object error) =>

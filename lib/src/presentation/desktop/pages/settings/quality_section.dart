@@ -128,11 +128,12 @@ class QualitySection extends ConsumerWidget {
                         label: s.savedSongs,
                         bytes: saved,
                       ),
-                      DeskStorageLegend(
-                        index: 1,
-                        label: s.nextSongsShort,
-                        bytes: cached,
-                      ),
+                      if (cached > 0)
+                        DeskStorageLegend(
+                          index: 1,
+                          label: s.nextSongsShort,
+                          bytes: cached,
+                        ),
                     ],
                   ),
                 ],
@@ -169,6 +170,8 @@ class QualitySection extends ConsumerWidget {
               title: s.nextSongsShort,
               subtitle: cacheBytes == null
                   ? null
+                  : cacheBytes == 0
+                  ? s.nothingKeptYet
                   : s.usedSize(downloadSize(cacheBytes)),
               trailing: DeskRowButton(
                 label: s.clear,

@@ -1449,7 +1449,7 @@
   "shortcutSearch": "Search",
   "shortcutVolumeDown": "Volume down",
   "shortcutVolumeUp": "Volume up",
-  "shortcutsNote": "Ctrl stands in for ⌘ here. Media keys work when Rondo is in the background.",
+  "shortcutsNote": "Media keys work when Rondo is in the background.",
   "shortcutsNoteMac": "Media keys work when Rondo is in the background.",
   "showLetterIndex": "Show A–Z index on lists sorted by name",
   "showOfflineSwitch": "Show offline mode switch",
@@ -2002,7 +2002,7 @@
     }
   },
   "hearOriginal": "You hear the original.",
-  "hearOriginalHint": "Rondo plays the file as it is, without converting it.",
+  "hearOriginalHint": "Rondo plays the file as it is.",
   "hearConverted": "You hear {format}.",
   "@hearConverted": {
     "placeholders": {
@@ -2883,5 +2883,77 @@
   },
   "inTheLyrics": "In the lyrics",
   "chipYes": "yes",
-  "chipNo": "no"
+  "chipNo": "no",
+  "driftIdleFrom": "Music that goes with {name}",
+  "@driftIdleFrom": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "continueFrom": "Continue from {device}",
+  "@continueFrom": {
+    "placeholders": {
+      "device": {}
+    }
+  },
+  "likesMoved": "{count, plural, one{A liked song was replaced on the server. The new file has your like.} other{{count} liked songs were replaced on the server. The new files have your likes.}}",
+  "@likesMoved": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "couldNotSaveOnServer": "Could not save this on the server",
+  "showOnlyMySongs": "Show only my songs",
+  "showFullAlbum": "Show full album",
+  "downloadMissingToServer": "Download missing songs to server",
+  "lookingUpFullAlbum": "Looking up the full album…",
+  "fullAlbumNotFound": "Could not find this album on MusicBrainz or Deezer.",
+  "haveAllSongs": "You have all {count} songs ({source}).",
+  "@haveAllSongs": {
+    "placeholders": {
+      "count": {},
+      "source": {}
+    }
+  },
+  "haveSomeSongs": "{have} of {count} songs in your library ({source}).",
+  "@haveSomeSongs": {
+    "placeholders": {
+      "have": {},
+      "count": {},
+      "source": {}
+    }
+  },
+  "alsoInYourLibrary": "Also in your library",
+  "couldNotChangePlaylist": "Could not change the playlist",
+  "releaseSingle": "Single",
+  "releaseEp": "EP",
+  "releaseLive": "Live album",
+  "inYourLibraryNote": "in your library",
+  "dragToResize": "Drag to resize",
+  "downloadNewSongs": "{count, plural, one{Download 1 new song} other{Download {count} new songs}}",
+  "@downloadNewSongs": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "octoReadyFrom": "Tracks missing from your library stream on demand, from {url}",
+  "@octoReadyFrom": {
+    "placeholders": {
+      "url": {}
+    }
+  },
+  "nothingOwnedMatches": "Nothing in your library matches “{query}”.",
+  "@nothingOwnedMatches": {
+    "placeholders": {
+      "query": {}
+    }
+  },
+  "searchResults": "Search",
+  "isNotInYourLibrary": "“{title}” is not in your library",
+  "@isNotInYourLibrary": {
+    "placeholders": {
+      "title": {}
+    }
+  },
+  "nothingKeptYet": "Nothing kept yet"
 }

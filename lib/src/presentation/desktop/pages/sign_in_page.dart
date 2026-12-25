@@ -115,7 +115,12 @@ class _DeskSignInPageState extends ConsumerState<DeskSignInPage> {
     }
     if (!mounted) return;
     final uri = Uri.tryParse(identity?.serverUrl ?? normalizeServerUrl(raw));
-    final valid = uri != null && uri.isAbsolute && uri.host.isNotEmpty;
+    // `Uri` writes a space or a stray sign in a host as `%20`.
+    final valid =
+        uri != null &&
+        uri.isAbsolute &&
+        uri.host.isNotEmpty &&
+        !uri.host.contains('%');
     setState(() {
       _submitting = false;
       _identity = identity;
@@ -125,6 +130,7 @@ class _DeskSignInPageState extends ConsumerState<DeskSignInPage> {
         _error = s.serverUrlInvalid;
       }
     });
+    if (valid) _focusSoon(_loginFocus);
   }
 
   void _use(DiscoveredServer server) {
@@ -132,10 +138,19 @@ class _DeskSignInPageState extends ConsumerState<DeskSignInPage> {
     unawaited(_findServer(server.serverUrl));
   }
 
-  void _back() => setState(() {
-    _step = _Step.address;
-    _error = null;
-  });
+  void _back() {
+    setState(() {
+      _step = _Step.address;
+      _error = null;
+    });
+    _focusSoon(_urlFocus);
+  }
+
+  /// `autofocus` alone does nothing once another control had the focus.
+  void _focusSoon(FocusNode node) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) node.requestFocus();
+      });
 
   Future<void> _attemptSignIn({bool askAboutCertificate = true}) async {
     final s = S.of(context);
@@ -188,6 +203,7 @@ class _DeskSignInPageState extends ConsumerState<DeskSignInPage> {
         _step = _Step.address;
       }
     });
+    _focusSoon(_step == _Step.address ? _urlFocus : _loginFocus);
   }
 
   Future<bool> _trustCertificate(String host) async {

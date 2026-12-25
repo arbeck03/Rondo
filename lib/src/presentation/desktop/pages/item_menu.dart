@@ -19,6 +19,7 @@ import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/playlist/add_to_playlist_dialog.dart';
 import 'package:jplayer/src/presentation/desktop/pages/playlist/cover_editor_dialog.dart';
 import 'package:jplayer/src/presentation/desktop/pages/playlist/rules_editor_dialog.dart';
+import 'package:jplayer/src/presentation/utils/toggle_favourite.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/external_album_actions.dart';
 
@@ -265,7 +266,11 @@ Future<void> showItemMenu(
       ref,
       item,
       scope: scope,
-      onLike: onLike,
+      onLike:
+          onLike ??
+          (item) async {
+            await toggleFavourite(ref, item);
+          },
       onDeleted: onDeleted,
     ),
     if (extra.isNotEmpty) const DeskMenuDivider(),
@@ -276,7 +281,7 @@ Future<void> showItemMenu(
     context,
     position: position,
     entries: entries,
-    width: 248,
+    width: 272,
   );
 }
 
@@ -354,7 +359,7 @@ Future<void> showExternalAlbumMenu(
     context,
     position: position,
     entries: entries,
-    width: 248,
+    width: 272,
   );
 }
 

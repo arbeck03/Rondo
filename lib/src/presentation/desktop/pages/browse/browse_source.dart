@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
+import 'package:jplayer/src/presentation/desktop/pages/browse/library_lists.dart';
 
 /// The items of a Browse view: the server's pages, loaded as they scroll
 /// into view, or what is downloaded on this computer.
@@ -74,6 +75,20 @@ class BrowseSource {
     return BrowseSource._(length: sorted.length, items: sorted);
   }
 
+  /// Every song, in the order Rondo put them in.
+  factory BrowseSource.sorted(WidgetRef ref) {
+    final state = ref.watch(sortedSongsProvider);
+    final items = state.valueOrNull;
+    if (items == null) {
+      return BrowseSource._(
+        loading: state.isLoading,
+        error: state.error,
+        retry: () => ref.invalidate(sortedSongsProvider),
+      );
+    }
+    return BrowseSource._(length: items.length, items: items);
+  }
+
   final int length;
   final bool loading;
   final Object? error;
@@ -132,6 +147,20 @@ class BrowseSource {
     ..._leads,
     ...?(_items ?? _paged?.items),
   ];
+
+  /// What plays with the item at [index]: everything loaded, or the part
+  /// around it when that is more than a queue should hold.
+  List<LibraryItem> around(int index) {
+    final all = loaded;
+    if (all.length <= queueLimit) return all;
+    final start = (index - queueLimit ~/ 10).clamp(0, all.length - queueLimit);
+    return all.sublist(start, start + queueLimit);
+  }
+
+  static const queueLimit = 1000;
+
+  /// Whether letters can be found without asking the server.
+  bool get knowsLetters => _items != null;
 
   /// Where the first item under [letter] is, if the server can say.
   Future<int?> indexOfLetter(String letter) async {

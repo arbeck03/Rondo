@@ -11,6 +11,7 @@ import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/motion.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/shell/now_cover.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';
 import 'package:jplayer/src/presentation/desktop/shell/play_on_popover.dart';
 import 'package:jplayer/src/presentation/desktop/shell/sleep_timer_popover.dart';
@@ -20,7 +21,6 @@ import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:jplayer/src/presentation/widgets/playback_target_picker.dart'
     show activeDeviceProvider;
-import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:just_audio/just_audio.dart';
 
 /// "3:07", or "1:03:07" past an hour.
@@ -90,7 +90,6 @@ class _Song extends ConsumerWidget {
     final s = S.of(context);
     final item = ref.watch(barMediaItemProvider);
     final song = ref.watch(barSongProvider);
-    final images = item == null ? null : ref.watch(imageServiceProvider);
     final favourite = song?.userData.isFavorite ?? false;
     // Where the music plays when it isn't this computer.
     final device = ref.watch(activeDeviceProvider);
@@ -114,11 +113,7 @@ class _Song extends ConsumerWidget {
                     key: ValueKey(item?.artUri),
                     size: 60,
                     radius: DeskRadius.button,
-                    image: images?.artworkImageOrNull(
-                      item?.artUri,
-                      size: (60 * MediaQuery.devicePixelRatioOf(context))
-                          .round(),
-                    ),
+                    image: nowCover(context, ref, size: 60),
                   ),
                 ),
                 Expanded(

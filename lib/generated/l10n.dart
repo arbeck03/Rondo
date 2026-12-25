@@ -5231,10 +5231,10 @@ class S {
     );
   }
 
-  /// `Ctrl stands in for ⌘ here. Media keys work when Rondo is in the background.`
+  /// `Media keys work when Rondo is in the background.`
   String get shortcutsNote {
     return Intl.message(
-      'Ctrl stands in for ⌘ here. Media keys work when Rondo is in the background.',
+      'Media keys work when Rondo is in the background.',
       name: 'shortcutsNote',
       desc: '',
       args: [],
@@ -7141,10 +7141,10 @@ class S {
     );
   }
 
-  /// `Rondo plays the file as it is, without converting it.`
+  /// `Rondo plays the file as it is.`
   String get hearOriginalHint {
     return Intl.message(
-      'Rondo plays the file as it is, without converting it.',
+      'Rondo plays the file as it is.',
       name: 'hearOriginalHint',
       desc: '',
       args: [],
@@ -10664,6 +10664,232 @@ class S {
   /// `no`
   String get chipNo {
     return Intl.message('no', name: 'chipNo', desc: '', args: []);
+  }
+
+  /// `Music that goes with {name}`
+  String driftIdleFrom(Object name) {
+    return Intl.message(
+      'Music that goes with $name',
+      name: 'driftIdleFrom',
+      desc: '',
+      args: [name],
+    );
+  }
+
+  /// `Continue from {device}`
+  String continueFrom(Object device) {
+    return Intl.message(
+      'Continue from $device',
+      name: 'continueFrom',
+      desc: '',
+      args: [device],
+    );
+  }
+
+  /// `{count, plural, one{A liked song was replaced on the server. The new file has your like.} other{{count} liked songs were replaced on the server. The new files have your likes.}}`
+  String likesMoved(int count) {
+    return Intl.plural(
+      count,
+      one:
+          'A liked song was replaced on the server. The new file has your like.',
+      other:
+          '$count liked songs were replaced on the server. The new files have your likes.',
+      name: 'likesMoved',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Could not save this on the server`
+  String get couldNotSaveOnServer {
+    return Intl.message(
+      'Could not save this on the server',
+      name: 'couldNotSaveOnServer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show only my songs`
+  String get showOnlyMySongs {
+    return Intl.message(
+      'Show only my songs',
+      name: 'showOnlyMySongs',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Show full album`
+  String get showFullAlbum {
+    return Intl.message(
+      'Show full album',
+      name: 'showFullAlbum',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Download missing songs to server`
+  String get downloadMissingToServer {
+    return Intl.message(
+      'Download missing songs to server',
+      name: 'downloadMissingToServer',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Looking up the full album…`
+  String get lookingUpFullAlbum {
+    return Intl.message(
+      'Looking up the full album…',
+      name: 'lookingUpFullAlbum',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not find this album on MusicBrainz or Deezer.`
+  String get fullAlbumNotFound {
+    return Intl.message(
+      'Could not find this album on MusicBrainz or Deezer.',
+      name: 'fullAlbumNotFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You have all {count} songs ({source}).`
+  String haveAllSongs(Object count, Object source) {
+    return Intl.message(
+      'You have all $count songs ($source).',
+      name: 'haveAllSongs',
+      desc: '',
+      args: [count, source],
+    );
+  }
+
+  /// `{have} of {count} songs in your library ({source}).`
+  String haveSomeSongs(Object have, Object count, Object source) {
+    return Intl.message(
+      '$have of $count songs in your library ($source).',
+      name: 'haveSomeSongs',
+      desc: '',
+      args: [have, count, source],
+    );
+  }
+
+  /// `Also in your library`
+  String get alsoInYourLibrary {
+    return Intl.message(
+      'Also in your library',
+      name: 'alsoInYourLibrary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not change the playlist`
+  String get couldNotChangePlaylist {
+    return Intl.message(
+      'Could not change the playlist',
+      name: 'couldNotChangePlaylist',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Single`
+  String get releaseSingle {
+    return Intl.message('Single', name: 'releaseSingle', desc: '', args: []);
+  }
+
+  /// `EP`
+  String get releaseEp {
+    return Intl.message('EP', name: 'releaseEp', desc: '', args: []);
+  }
+
+  /// `Live album`
+  String get releaseLive {
+    return Intl.message('Live album', name: 'releaseLive', desc: '', args: []);
+  }
+
+  /// `in your library`
+  String get inYourLibraryNote {
+    return Intl.message(
+      'in your library',
+      name: 'inYourLibraryNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Drag to resize`
+  String get dragToResize {
+    return Intl.message(
+      'Drag to resize',
+      name: 'dragToResize',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, one{Download 1 new song} other{Download {count} new songs}}`
+  String downloadNewSongs(int count) {
+    return Intl.plural(
+      count,
+      one: 'Download 1 new song',
+      other: 'Download $count new songs',
+      name: 'downloadNewSongs',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Tracks missing from your library stream on demand, from {url}`
+  String octoReadyFrom(Object url) {
+    return Intl.message(
+      'Tracks missing from your library stream on demand, from $url',
+      name: 'octoReadyFrom',
+      desc: '',
+      args: [url],
+    );
+  }
+
+  /// `Nothing in your library matches “{query}”.`
+  String nothingOwnedMatches(Object query) {
+    return Intl.message(
+      'Nothing in your library matches “$query”.',
+      name: 'nothingOwnedMatches',
+      desc: '',
+      args: [query],
+    );
+  }
+
+  /// `Search`
+  String get searchResults {
+    return Intl.message('Search', name: 'searchResults', desc: '', args: []);
+  }
+
+  /// `“{title}” is not in your library`
+  String isNotInYourLibrary(Object title) {
+    return Intl.message(
+      '“$title” is not in your library',
+      name: 'isNotInYourLibrary',
+      desc: '',
+      args: [title],
+    );
+  }
+
+  /// `Nothing kept yet`
+  String get nothingKeptYet {
+    return Intl.message(
+      'Nothing kept yet',
+      name: 'nothingKeptYet',
+      desc: '',
+      args: [],
+    );
   }
 }
 

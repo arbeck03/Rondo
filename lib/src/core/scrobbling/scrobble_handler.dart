@@ -76,6 +76,11 @@ class ScrobbleHandler {
   ]);
 
   @visibleForTesting
+  static List<String> get services => [
+    for (final slot in _slots) slot.scrobbler.id,
+  ];
+
+  @visibleForTesting
   static void reset() {
     for (final slot in _slots) {
       slot.cancelRetry();

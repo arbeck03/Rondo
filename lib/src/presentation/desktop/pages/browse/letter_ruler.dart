@@ -54,7 +54,7 @@ class _LetterRulerState extends State<LetterRuler> {
 
   ({int columns, double extent}) get _rows {
     if (widget.view == ItemList.songs) {
-      return (columns: 1, extent: BrowseMetrics.songRow);
+      return (columns: 1, extent: BrowseMetrics.songRow(context));
     }
     if (widget.layout == BrowseLayout.rows) {
       return (columns: 1, extent: BrowseMetrics.row);

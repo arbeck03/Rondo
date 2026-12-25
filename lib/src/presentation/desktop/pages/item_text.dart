@@ -37,6 +37,10 @@ abstract final class ItemText {
     _ => '',
   };
 
+  /// Whether the plays column has anything to say.
+  static bool anyPlays(Iterable<LibraryItem> songs) =>
+      songs.any((song) => song.userData.playCount > 0);
+
   /// "FLAC 1011", or as much of it as the server says.
   static String format(LibraryItem song) {
     final source = song.audioSources.firstOrNull;

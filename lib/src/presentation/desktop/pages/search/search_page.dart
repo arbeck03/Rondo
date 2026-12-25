@@ -20,6 +20,7 @@ import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/pages/browse/library_lists.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
@@ -356,7 +357,8 @@ class _FilterChip extends StatelessWidget {
   }
 }
 
-/// The genres of the results first, most common first, then the library's.
+/// The genres of the results, most common first; the library's others are in
+/// the menu.
 class _GenreChips extends ConsumerWidget {
   const _GenreChips({
     required this.filters,
@@ -389,32 +391,29 @@ class _GenreChips extends ConsumerWidget {
         final byCount = b.value.compareTo(a.value);
         return byCount != 0 ? byCount : a.key.compareTo(b.key);
       });
-    final genres = <String>[];
-    final seen = <String>{};
+    final genres = [for (final entry in ranked) entry.key];
+    final seen = {for (final genre in genres) genre.toLowerCase()};
+    final others = <String>[];
     for (final name in [
-      ...ranked.map((entry) => entry.key),
       for (final item
-          in ref.watch(genresProvider).valueOrNull?.items ??
-              const <LibraryItem>[])
+          in ref.watch(allGenresProvider).valueOrNull ?? const <LibraryItem>[])
         item.name,
     ]) {
       final trimmed = name.trim();
       if (trimmed.isEmpty || !seen.add(trimmed.toLowerCase())) continue;
-      genres.add(trimmed);
-    }
-    if (filters.genre case final chosen?
-        when !seen.contains(chosen.toLowerCase())) {
-      genres.insert(0, chosen);
+      others.add(trimmed);
     }
     const shown = 5;
+    // The chosen genre always has its chip.
     if (filters.genre case final chosen?) {
-      final at = genres.indexWhere(
-        (genre) => genre.toLowerCase() == chosen.toLowerCase(),
-      );
+      bool same(String genre) => genre.toLowerCase() == chosen.toLowerCase();
+      others.removeWhere(same);
+      final at = genres.indexWhere(same);
+      if (at < 0) genres.insert(0, chosen);
       if (at >= shown) genres.insert(0, genres.removeAt(at));
     }
     final first = genres.take(shown).toList();
-    final rest = genres.skip(shown).toList();
+    final rest = [...genres.skip(shown), ...others];
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -466,7 +465,7 @@ class _GenreChips extends ConsumerWidget {
                     spacing: 6,
                     children: [
                       Text(
-                        s.moreLabel,
+                        first.isEmpty ? s.allGenres : s.moreLabel,
                         style: DeskText.chip.copyWith(color: palette.text),
                       ),
                       DeskIcon(
@@ -570,6 +569,20 @@ class _Results extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (hasAny) ...[
+          if (noneOwned &&
+              total == 0 &&
+              soundSongs.isEmpty &&
+              lyrics.isEmpty &&
+              !loading)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 26),
+              child: Text(
+                s.nothingOwnedMatches(query),
+                style: DeskText.body.copyWith(
+                  color: AppPalette.from(context).muted,
+                ),
+              ),
+            ),
           if (mix && soundFirst) ...[
             _MixCard(query: query, songs: soundSongs),
             const SizedBox(height: 26),
