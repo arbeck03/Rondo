@@ -364,6 +364,112 @@ void main() {
     expect(added, isEmpty);
   });
 
+  group('similar songs', () {
+    final heading = find.text('Like Undersea');
+
+    setUp(() {
+      finder
+        ..fitting = [
+          for (final name in ['Harbor Wall', 'Undersea', 'Cold Quay'])
+            addSong(name),
+          ...addLibrary.sublist(12, 15),
+        ]
+        ..alike['Undersea'] = [
+          // On the list and in the playlist: not repeated.
+          addSong('Cold Quay'),
+          addSong('Harbour Lights'),
+          for (final name in ['Treeline', 'Fern Line', 'Charcoal', 'Low Cloud'])
+            addSong(name),
+        ]
+        ..alike['Treeline'] = [
+          addSong('Charcoal'),
+          for (final name in ['Slow Orbit', 'Night Bus']) addSong(name),
+        ];
+    });
+
+    testWidgets('three under the ticked one, and more under those', (
+      tester,
+    ) async {
+      await open(tester);
+      final below = tester.getTopLeft(find.text('Undersea')).dy;
+      await tester.tick('Undersea');
+      await tester.steps(2);
+      expect(tester.getTopLeft(find.text('Undersea')).dy, below);
+      expect(heading, findsOneWidget);
+      for (final name in ['Cold Quay', 'Treeline', 'Fern Line', 'Charcoal']) {
+        expect(find.text(name), findsOneWidget);
+      }
+      expect(find.text('Low Cloud'), findsNothing);
+
+      final indent = tester.getTopLeft(find.text('Treeline')).dx;
+      expect(indent, greaterThan(tester.getTopLeft(find.text('Undersea')).dx));
+      await tester.tick('Treeline');
+      await tester.steps(2);
+      expect(find.text('Like Treeline'), findsOneWidget);
+      expect(find.text('Charcoal'), findsOneWidget);
+      // One indent only.
+      expect(tester.getTopLeft(find.text('Slow Orbit')).dx, indent);
+    });
+
+    testWidgets('go with their song, unless one is ticked', (tester) async {
+      await open(tester);
+      await tester.tick('Undersea');
+      await tester.steps(2);
+      await tester.tick('Undersea');
+      expect(heading, findsNothing);
+      expect(find.text('Treeline'), findsNothing);
+
+      await tester.tick('Undersea');
+      await tester.steps(2);
+      await tester.tick('Fern Line');
+      await tester.tick('Undersea');
+      expect(heading, findsOneWidget);
+      await tester.tap(addButton(1));
+      await tester.steps();
+      expect([for (final song in added!) song.name], ['Fern Line']);
+    });
+
+    testWidgets('never hold up the tick', (tester) async {
+      finder.similarWaits = Completer();
+      await open(tester);
+      await tester.tap(find.text('Undersea'));
+      await tester.pump();
+      expect(tickedMarks, findsOneWidget);
+      // Unticked before they came: not shown.
+      await tester.tick('Undersea');
+      finder.similarWaits!.complete();
+      await tester.steps(2);
+      expect(heading, findsNothing);
+    });
+
+    testWidgets('do not move what is on the screen', (tester) async {
+      finder.similarWaits = Completer();
+      await open(tester, size: const Size(360, 640), keyboard: 260);
+      await tester.tick('Undersea');
+      final list = find.byType(Scrollable).last;
+      await tester.drag(list, const Offset(0, -150));
+      await tester.steps(8);
+      expect(
+        tester.getRect(find.text('Undersea', skipOffstage: false)).bottom,
+        lessThan(tester.getRect(list).top),
+      );
+      final before = tester.getTopLeft(find.text('Slack Water')).dy;
+      finder.similarWaits!.complete();
+      await tester.steps(2);
+      expect(tester.getTopLeft(find.text('Slack Water')).dy, before);
+      await tester.drag(list, const Offset(0, 260));
+      await tester.steps(8);
+      expect(heading, findsOneWidget);
+    });
+
+    testWidgets('nothing alike shows nothing', (tester) async {
+      await open(tester);
+      await tester.tick('Harbor Wall');
+      await tester.steps(2);
+      expect(find.textContaining('Like '), findsNothing);
+    });
+  });
+
   for (final (name, size, scale, keyboard) in const [
     ('360 × 640', Size(360, 640), 1.0, 0.0),
     ('360 × 640 with the keyboard', Size(360, 640), 1.0, 260.0),

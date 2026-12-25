@@ -177,4 +177,33 @@ void main() {
     expect(names(suggested.songs), ['Undersea', 'Foghorn']);
     expect((await songs.suggestions(const [])).lately, isTrue);
   });
+
+  test('similar songs from the library, none of them known already', () async {
+    final songs = await finder(recommender: recommenderOf(addLibrary));
+    final found = await songs.similarTo(
+      addSong('Cold Quay'),
+      exclude: [...insidePlaylist, addSong('Foghorn')],
+    );
+    expect(names(found), contains('Lamplighter'));
+    expect(names(found), isNot(contains('Foghorn')));
+    expect(names(found), isNot(contains('Harbour Lights')));
+    expect(names(found), isNot(contains('Cold Quay')));
+    // Nothing ties them together.
+    expect(names(found), isNot(contains('Treeline')));
+  });
+
+  test('without a recommender the server knows what is similar', () async {
+    client.mix = [
+      insidePlaylist.first,
+      addSong('Undersea'),
+      boardSong('Stream', 'Octo').copyWith(octoExternal: true),
+    ];
+    final song = addSong('Cold Quay');
+    final online = await finder();
+    expect(names(await online.similarTo(song, exclude: insidePlaylist)), [
+      'Undersea',
+    ]);
+    final offline = await finder(offline: true);
+    expect(await offline.similarTo(song), isEmpty);
+  });
 }

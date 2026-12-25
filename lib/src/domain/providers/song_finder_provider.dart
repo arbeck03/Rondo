@@ -34,9 +34,14 @@ class SongFinder {
 
   static const suggested = 30;
   static const _albums = 10;
+
+  /// How alike two songs are when one is shown under the other: the same
+  /// artist, a similar one, or the same style rather than a related one.
+  static const _alike = 0.2;
   static const _patience = Duration(seconds: 8);
 
   final Ref _ref;
+  Recommender? _prepared;
 
   bool get _offline => _ref.read(isOfflineProvider);
 
@@ -198,6 +203,7 @@ class SongFinder {
       debugPrint('[AddSongs] recommender unavailable: $error');
     }
     if (recommender != null) {
+      await _prepare(recommender);
       final fitting = recommender.continueFrom(
         seeds: seeds,
         pool: recommender.library.songs.where(_addable),
@@ -218,6 +224,64 @@ class SongFinder {
       exclude: inside,
       limit: suggested,
     );
+  }
+
+  /// Works out what the recommender needs to know about every song, a few
+  /// milliseconds at a time: done in one go, the first tick in a large
+  /// library would freeze the screen.
+  Future<void> _prepare(Recommender recommender) async {
+    if (identical(_prepared, recommender)) return;
+    final watch = Stopwatch()..start();
+    for (final song in recommender.library.songs) {
+      recommender.keyOf(song);
+      recommender.library.styleOf(song);
+      if (watch.elapsedMilliseconds < 4) continue;
+      await Future<void>.delayed(Duration.zero);
+      watch.reset();
+    }
+    _prepared = recommender;
+  }
+
+  /// Library songs like [song], best first, without [exclude]. Empty when
+  /// nothing is really alike.
+  Future<List<LibraryItem>> similarTo(
+    LibraryItem song, {
+    Iterable<LibraryItem> exclude = const [],
+    int count = 10,
+  }) async {
+    final ids = {song.id, for (final item in exclude) item.id};
+    final recommender = _ref.read(recommenderProvider).valueOrNull;
+    if (recommender != null) {
+      await _prepare(recommender);
+      final alike = [
+        for (final (song: other, score: _, isNew: _) in recommender.rank(
+          seeds: [song],
+          pool: recommender.library.songs.where(
+            (other) => recommender.similarity(song, other) >= _alike,
+          ),
+          exclude: ids,
+          excludeKeys: {for (final item in exclude) ?recommender.keyOf(item)},
+        ))
+          if (_addable(other)) other,
+      ];
+      if (alike.isNotEmpty) {
+        // Not all by one artist while others fit too.
+        final perArtist = <String?, int>{};
+        final first = <LibraryItem>[];
+        final rest = <LibraryItem>[];
+        for (final other in alike) {
+          final artist = recommender.mainArtistOf(other);
+          final n = perArtist.update(artist, (n) => n + 1, ifAbsent: () => 1);
+          (n <= 2 ? first : rest).add(other);
+        }
+        return [...first, ...rest].take(count).toList();
+      }
+    }
+    if (_offline) return const [];
+    return [
+      for (final other in await _mixOf(song))
+        if (_addable(other) && !ids.contains(other.id)) other,
+    ].take(count).toList();
   }
 
   Future<List<LibraryItem>> _mixOf(LibraryItem song) async {

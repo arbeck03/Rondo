@@ -55,7 +55,17 @@ class _HeadingLine extends _Line {
 }
 
 class _SongLine extends _Line {
-  _SongLine(this.song) : super('song:${song.id}');
+  _SongLine(this.song, {this.similar = false}) : super('song:${song.id}');
+
+  final LibraryItem song;
+
+  /// Stands under the song it is like.
+  final bool similar;
+}
+
+/// Above the songs like [song].
+class _LikeLine extends _Line {
+  _LikeLine(this.song) : super('like:${song.id}');
 
   final LibraryItem song;
 }
@@ -200,8 +210,8 @@ class _AddSongsPageState extends ConsumerState<AddSongsPage> {
     for (final line in before) {
       final height = _heightOf(line);
       final now = starts[line.key];
-      // The first line on the screen that is still there.
-      if (now != null && top + height > _scroll.offset) {
+      // The first line on the screen, at least half of it, still there.
+      if (now != null && top + height / 2 >= _scroll.offset) {
         if (now != top) _scroll.position.correctBy(now - top);
         return;
       }
@@ -231,7 +241,7 @@ class _AddSongsPageState extends ConsumerState<AddSongsPage> {
         _HeadingLine(
           suggested.lately ? s.playedTheseLately : s.goWellWithPlaylist,
         ),
-        for (final song in _unique(suggested.songs)) _SongLine(song),
+        ..._withSimilar(_unique(suggested.songs)),
       ];
     }
     final found = _found;
@@ -240,13 +250,37 @@ class _AddSongsPageState extends ConsumerState<AddSongsPage> {
     // One more than the line that would hide it.
     final cut = !_allSongs && songs.length > _firstSongs + 1;
     return [
-      for (final song in cut ? songs.take(_firstSongs) : songs) _SongLine(song),
+      ..._withSimilar(cut ? songs.take(_firstSongs).toList() : songs),
       if (cut) _AllSongsLine(songs.length),
       if (found.albums.isNotEmpty) ...[
         _HeadingLine(s.wholeAlbums),
         for (final album in _unique(found.albums)) _AlbumLine(album),
       ],
     ];
+  }
+
+  /// [songs] with what is like them under them. One indent only, however
+  /// far it goes on.
+  List<_Line> _withSimilar(List<LibraryItem> songs) {
+    final shown = {for (final song in songs) song.id};
+    final lines = <_Line>[];
+    void add(LibraryItem song, {required bool similar}) {
+      lines.add(_SongLine(song, similar: similar));
+      final under = [
+        for (final other in _basket.similarTo(song.id))
+          if (shown.add(other.id)) other,
+      ];
+      if (under.isEmpty) return;
+      lines.add(_LikeLine(song));
+      for (final other in under) {
+        add(other, similar: true);
+      }
+    }
+
+    for (final song in songs) {
+      add(song, similar: false);
+    }
+    return lines;
   }
 
   static List<LibraryItem> _unique(List<LibraryItem> items) {
@@ -268,6 +302,8 @@ class _AddSongsPageState extends ConsumerState<AddSongsPage> {
   double _heightOf(_Line line) => switch (line) {
     _HeadingLine() => math.max(38, _textHeight(RondoText.chip) + 18),
     _SongLine() || _AlbumLine() => _rowHeight,
+    _LikeLine() =>
+      _textHeight(RondoText.caption.copyWith(fontWeight: FontWeight.w600)) + 10,
     _AllSongsLine() => math.max(48, _textHeight(RondoText.chip) + 16),
   };
 
@@ -335,9 +371,44 @@ class _AddSongsPageState extends ConsumerState<AddSongsPage> {
 
   void _toggle(LibraryItem song) {
     if (_saving || _basket.isInside(song.id)) return;
+    var ticked = false;
     _change(() {
-      _basket.toggle(song);
+      ticked = _basket.toggle(song);
       _afterTick();
+    });
+    if (ticked && _chosen == null) unawaited(_findSimilar(song));
+  }
+
+  /// Puts songs like [song] under it once they are found.
+  Future<void> _findSimilar(LibraryItem song) async {
+    if (_basket.similarTo(song.id).isNotEmpty) return;
+    // The tick is drawn before anything is worked out.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || !_basket.has(song.id)) return;
+    List<LibraryItem> songs;
+    try {
+      songs = await _finder.similarTo(
+        song,
+        exclude: [
+          ...widget.inside,
+          ..._basket.songs,
+          for (final line in _lines)
+            if (line is _SongLine) line.song,
+        ],
+      );
+    } on Object {
+      return;
+    }
+    if (!mounted || songs.isEmpty) return;
+    _whenStill(() {
+      final shown = {
+        for (final line in _lines)
+          if (line is _SongLine) line.song.id,
+      };
+      _basket.showSimilar(song, [
+        for (final other in songs)
+          if (!shown.contains(other.id)) other,
+      ]);
     });
   }
 
@@ -634,11 +705,32 @@ class _AddSongsPageState extends ConsumerState<AddSongsPage> {
 
   Widget _line(BuildContext context, _Line line) => switch (line) {
     _HeadingLine(:final text) => _HeadingRow(text),
-    _SongLine(:final song) => _TickRow(
+    _SongLine(:final song, :final similar) => _TickRow(
       song: song,
+      similar: similar,
       ticked: _basket.has(song.id),
       inside: _basket.isInside(song.id),
       onTap: () => _toggle(song),
+    ),
+    _LikeLine(:final song) => _Indented(
+      child: Align(
+        alignment: Alignment.bottomLeft,
+        child: Padding(
+          padding: const EdgeInsets.only(right: _edge, bottom: 2),
+          child: Semantics(
+            header: true,
+            child: Text(
+              S.of(context).likeSong(song.name),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: RondoText.caption.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppPalette.from(context).muted,
+              ),
+            ),
+          ),
+        ),
+      ),
     ),
     _AllSongsLine(:final count) => Align(
       alignment: Alignment.centerLeft,
@@ -800,6 +892,25 @@ class _HeadingRow extends StatelessWidget {
   );
 }
 
+/// Set in from the edge along a thin line: songs like the one above.
+class _Indented extends StatelessWidget {
+  const _Indented({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(left: 28),
+    padding: const EdgeInsets.only(left: 12),
+    decoration: BoxDecoration(
+      border: Border(
+        left: BorderSide(color: AppPalette.from(context).track, width: 2),
+      ),
+    ),
+    child: child,
+  );
+}
+
 /// A song with a circle to tick at its end.
 class _TickRow extends ConsumerWidget {
   const _TickRow({
@@ -807,9 +918,13 @@ class _TickRow extends ConsumerWidget {
     required this.ticked,
     required this.inside,
     required this.onTap,
+    this.similar = false,
   });
 
   final LibraryItem song;
+
+  /// Set in, under the song it is like.
+  final bool similar;
   final bool ticked;
 
   /// The playlist has it already.
@@ -821,6 +936,33 @@ class _TickRow extends ConsumerWidget {
     final s = S.of(context);
     final p = AppPalette.from(context);
     final tap = inside ? null : onTap;
+    final row = Padding(
+      padding: EdgeInsets.only(left: similar ? 0 : 20, right: 20),
+      child: Row(
+        children: [
+          SongCover(
+            ref
+                .watch(imageServiceProvider)
+                .itemImageOrNull(song, size: SongCover.pixels),
+          ),
+          Expanded(
+            child: TitleLines(
+              title: song.name,
+              subtitle: song.artistLabel,
+              titleStyle: RondoText.menuRow,
+            ),
+          ),
+          const SizedBox(width: 12),
+          if (inside)
+            Text(
+              s.alreadyIn,
+              style: RondoText.caption.copyWith(color: p.muted),
+            )
+          else
+            SelectionMark(selected: ticked),
+        ],
+      ),
+    );
     return Semantics(
       container: true,
       label: [
@@ -834,33 +976,7 @@ class _TickRow extends ConsumerWidget {
       excludeSemantics: true,
       child: InkWell(
         onTap: tap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Row(
-            children: [
-              SongCover(
-                ref
-                    .watch(imageServiceProvider)
-                    .itemImageOrNull(song, size: SongCover.pixels),
-              ),
-              Expanded(
-                child: TitleLines(
-                  title: song.name,
-                  subtitle: song.artistLabel,
-                  titleStyle: RondoText.menuRow,
-                ),
-              ),
-              const SizedBox(width: 12),
-              if (inside)
-                Text(
-                  s.alreadyIn,
-                  style: RondoText.caption.copyWith(color: p.muted),
-                )
-              else
-                SelectionMark(selected: ticked),
-            ],
-          ),
-        ),
+        child: similar ? _Indented(child: row) : row,
       ),
     );
   }

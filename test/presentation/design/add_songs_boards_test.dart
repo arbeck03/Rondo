@@ -20,6 +20,7 @@ void main() {
     double keyboard = 0,
     List<LibraryItem>? inside,
     bool lately = false,
+    FakeFinder? finder,
   }) async {
     await pumpBoard(
       tester,
@@ -31,7 +32,9 @@ void main() {
       size: size,
       textScale: textScale,
       overrides: [
-        songFinderProvider.overrideWithValue(FakeFinder()..lately = lately),
+        songFinderProvider.overrideWithValue(
+          (finder ?? FakeFinder())..lately = lately,
+        ),
       ],
     );
     tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
@@ -55,6 +58,33 @@ void main() {
     await done(tester, 'add_basket');
     await tester.look('har');
     await done(tester, 'add_basket_search');
+  });
+
+  testWidgets('AddChain', (tester) async {
+    List<LibraryItem> songs(List<String> names) => [...names.map(addSong)];
+    await open(
+      tester,
+      finder: FakeFinder()
+        ..fitting = songs([
+          'Cold Quay',
+          'Treeline',
+          'Slow Orbit',
+          'Fern Line',
+          'Low Cloud',
+          'High Wire',
+        ])
+        ..alike['Cold Quay'] = songs(['Undersea', 'Night Bus', 'Foghorn'])
+        ..alike['Undersea'] = songs([
+          'Harbor Wall',
+          'Glass Harbor',
+          'Slack Water',
+        ]),
+    );
+    await tester.tick('Cold Quay');
+    await tester.steps(2);
+    await tester.tick('Undersea');
+    await tester.steps(2);
+    await done(tester, 'add_chain');
   });
 
   testWidgets('NewAdd', (tester) async {

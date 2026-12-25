@@ -65,6 +65,22 @@ class FakeFinder extends Mock implements SongFinder {
     return (songs: fitting, lately: lately);
   }
 
+  /// What is like a song, by its name; nothing for the others.
+  final alike = <String, List<LibraryItem>>{};
+
+  /// Holds back every answer to [similarTo].
+  Completer<void>? similarWaits;
+
+  @override
+  Future<List<LibraryItem>> similarTo(
+    LibraryItem song, {
+    Iterable<LibraryItem> exclude = const [],
+    int count = 10,
+  }) async {
+    await similarWaits?.future;
+    return alike[song.name] ?? const [];
+  }
+
   FoundSongs found(String term) {
     final word = term.toLowerCase();
     bool fits(LibraryItem song) =>

@@ -14354,6 +14354,16 @@ class S {
       args: [],
     );
   }
+
+  /// `Like {title}`
+  String likeSong(String title) {
+    return Intl.message(
+      'Like $title',
+      name: 'likeSong',
+      desc: 'Above songs similar to the one just ticked',
+      args: [title],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

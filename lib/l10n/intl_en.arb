@@ -7792,5 +7792,14 @@
   "skip": "Skip",
   "@skip": {
     "description": "Adding songs to a playlist"
+  },
+  "likeSong": "Like {title}",
+  "@likeSong": {
+    "description": "Above songs similar to the one just ticked",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   }
 }
