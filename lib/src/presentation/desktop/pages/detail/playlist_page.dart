@@ -236,6 +236,7 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
   Future<void> _saveOrder(List<LibraryItem> next) async {
     final s = S.of(context);
     final before = _songs;
+    final sync = _container.read(downloadSyncProvider);
     setState(() => _songs = next);
     try {
       await ref
@@ -244,7 +245,8 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
             playlistId: _id,
             itemIds: [for (final song in next) song.id],
           );
-      ref.read(downloadSyncProvider).syncPlaylist(_id);
+      sync.syncPlaylist(_id);
+      if (!mounted) return;
       // The server numbers the entries again.
       unawaited(_load());
     } on Object {

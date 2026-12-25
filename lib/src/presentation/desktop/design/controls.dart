@@ -638,12 +638,19 @@ class DeskSlider extends StatefulWidget {
 class _DeskSliderState extends State<DeskSlider> {
   double? _dragging;
   var _focused = false;
+  final _release = FocusRelease();
   var _hovered = false;
 
   void _set(double value, {bool end = false}) {
     final clamped = value.clamp(0.0, 1.0);
     widget.onChanged?.call(clamped);
     if (end) widget.onChangeEnd?.call(clamped);
+  }
+
+  @override
+  void dispose() {
+    if (_focused) _release.dispose();
+    super.dispose();
   }
 
   @override
@@ -680,7 +687,10 @@ class _DeskSliderState extends State<DeskSlider> {
             ),
           ),
         },
-        onShowFocusHighlight: (value) => setState(() => _focused = value),
+        onShowFocusHighlight: (value) {
+          _release.update(focused: value);
+          setState(() => _focused = value);
+        },
         onShowHoverHighlight: (value) => setState(() => _hovered = value),
         child: LayoutBuilder(
           builder: (context, constraints) {

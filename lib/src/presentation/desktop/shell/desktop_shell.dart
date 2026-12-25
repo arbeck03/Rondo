@@ -77,6 +77,9 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
   /// True while the Now panel is dragged wider or narrower.
   var _resizingPanel = false;
 
+  /// Around the page, so the focus can stay with it from page to page.
+  final _page = FocusNode(debugLabel: 'page');
+
   @override
   void initState() {
     super.initState();
@@ -90,6 +93,14 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
   @override
   void didUpdateWidget(DesktopShell oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Whoever opened a page from the keyboard goes on inside the new one,
+    // not at whatever had the focus before.
+    if (oldWidget.location != widget.location &&
+        (_page.hasFocus || widget.location.startsWith('/search'))) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_page.hasFocus) _page.requestFocus();
+      });
+    }
     // The words belong to the results; the page brings them back on Back.
     if (oldWidget.location.startsWith('/search') &&
         !widget.location.startsWith('/search')) {
@@ -114,6 +125,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
 
   @override
   void dispose() {
+    _page.dispose();
     _searchFocus
       ..removeListener(_onSearchFocus)
       ..dispose();
@@ -408,9 +420,15 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
                       right: tab != null && !overlay ? panelWidth : 0,
                       // Each page comes in with a short fade and rise.
                       child: _BottomFade(
-                        child: DeskEntrance(
-                          key: ValueKey(widget.location),
-                          child: widget.child,
+                        child: FocusTraversalGroup(
+                          child: Focus(
+                            focusNode: _page,
+                            skipTraversal: true,
+                            child: DeskEntrance(
+                              key: ValueKey(widget.location),
+                              child: widget.child,
+                            ),
+                          ),
                         ),
                       ),
                     ),

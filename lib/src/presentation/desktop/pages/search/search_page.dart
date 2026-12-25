@@ -1250,6 +1250,7 @@ class SearchSongRow extends ConsumerWidget {
 
   Future<void> _like(WidgetRef ref, LibraryItem song) async {
     final updated = await toggleFavourite(ref, song);
+    if (!ref.context.mounted) return;
     ref.read(searchItemsProvider(ItemList.songs).notifier).updateItem(updated);
   }
 }

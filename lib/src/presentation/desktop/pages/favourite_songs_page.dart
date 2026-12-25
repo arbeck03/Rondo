@@ -45,9 +45,11 @@ class _DeskFavouriteSongsPageState
   }
 
   Future<void> _like(LibraryItem song) async {
+    final container = ProviderScope.containerOf(context, listen: false);
     final updated = await toggleFavourite(ref, song);
+    container.invalidate(favouriteSongsProvider);
+    if (!mounted) return;
     ref.read(favouriteSongsListProvider(_filter).notifier).updateItem(updated);
-    ref.invalidate(favouriteSongsProvider);
   }
 
   @override

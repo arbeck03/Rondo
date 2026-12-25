@@ -1,7 +1,33 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+
+/// Lets go of a control's keyboard focus at the next mouse click, so its ring
+/// goes away and Space plays and pauses again instead of pressing it.
+class FocusRelease {
+  var _listening = false;
+
+  /// Call with whether the control shows its focus ring.
+  void update({required bool focused}) {
+    if (focused == _listening) return;
+    _listening = focused;
+    final router = GestureBinding.instance.pointerRouter;
+    focused ? router.addGlobalRoute(_onPointer) : dispose();
+  }
+
+  void dispose() {
+    _listening = false;
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+  }
+
+  void _onPointer(PointerEvent event) {
+    if (event is! PointerDownEvent) return;
+    final focus = FocusManager.instance.primaryFocus;
+    if (focus is! FocusScopeNode) focus?.unfocus();
+  }
+}
 
 /// Every clickable desktop surface: reachable by Tab, activated with Enter or
 /// Space, with a visible focus ring and an accessible name.
@@ -48,6 +74,13 @@ class DeskPressable extends StatefulWidget {
 class _DeskPressableState extends State<DeskPressable> {
   var _hovered = false;
   var _focused = false;
+  final _release = FocusRelease();
+
+  @override
+  void dispose() {
+    if (_focused) _release.dispose();
+    super.dispose();
+  }
 
   // Local bindings, so the window-wide Space shortcut (play/pause) does not
   // take the key from a focused control.
@@ -81,7 +114,10 @@ class _DeskPressableState extends State<DeskPressable> {
         ),
       },
       onShowHoverHighlight: (value) => setState(() => _hovered = value),
-      onShowFocusHighlight: (value) => setState(() => _focused = value),
+      onShowFocusHighlight: (value) {
+        _release.update(focused: value);
+        setState(() => _focused = value);
+      },
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onPressed,

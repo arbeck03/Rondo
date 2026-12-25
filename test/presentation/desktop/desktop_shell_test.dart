@@ -15,6 +15,7 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/fields.dart';
+import 'package:jplayer/src/presentation/desktop/design/motion.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/desktop_app.dart';
 import 'package:jplayer/src/presentation/desktop/pages/search/search_dropdown.dart';
@@ -643,6 +644,60 @@ void main() {
     await tester.tap(find.text('Playlists'));
     await tester.pumpAndSettle();
     expect(find.text('Liked songs'), findsOneWidget);
+  });
+
+  testWidgets('a page opened from the keyboard keeps the focus', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    // Something in the sidebar had the focus earlier.
+    Focus.of(tester.element(find.text('Journal'))).requestFocus();
+    await tester.pump();
+    bool inPage() {
+      var found = false;
+      FocusManager.instance.primaryFocus?.context?.visitAncestorElements((e) {
+        found = found || e.widget is DeskEntrance;
+        return !found;
+      });
+      return found || FocusManager.instance.primaryFocus?.debugLabel == 'page';
+    }
+
+    for (var i = 0; i < 40 && !inPage(); i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+    }
+    expect(inPage(), isTrue);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(inPage(), isTrue);
+    // Tab goes on from the page's first control, not from the sidebar.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(inPage(), isTrue);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, isNot('page'));
+  });
+
+  testWidgets('a mouse click lets go of the keyboard focus', (tester) async {
+    await pumpApp(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+    int rings() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .where((paint) => paint.foregroundPainter is FocusRingPainter)
+        .length;
+    expect(rings(), 1);
+    await tester.tapAt(const Offset(700, 600), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    expect(rings(), 0);
+    // Keys go to the window again: Space plays and pauses.
+    expect(
+      FocusManager.instance.primaryFocus?.debugLabel,
+      'DeskShortcuts',
+    );
   });
 
   testWidgets('a small window shows the sidebar as named icons', (

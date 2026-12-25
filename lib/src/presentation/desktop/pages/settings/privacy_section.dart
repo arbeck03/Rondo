@@ -74,24 +74,24 @@ class _PrivacySectionState extends ConsumerState<PrivacySection> {
       cancelLabel: s.cancel,
     );
     if (!confirmed || !mounted) return;
+    final container = ProviderScope.containerOf(context, listen: false);
     try {
-      await ref.read(playHistoryDatabaseProvider).deleteAll();
-      await ref
+      await container.read(playHistoryDatabaseProvider).deleteAll();
+      await container
           .read(songSkipsDatabaseProvider)
           .prune(DateTime.now().add(const Duration(days: 1)));
-      await ref.read(resumePointDatabaseProvider).deleteAll();
+      await container.read(resumePointDatabaseProvider).deleteAll();
     } on Object catch (error) {
       debugPrint('[Privacy] forgetting failed: $error');
       if (mounted) showDeskToast(context, s.forgetFailed, problem: true);
       return;
     }
-    if (!mounted) return;
-    ref.read(playHistoryChangedProvider.notifier).state++;
-    ref.read(resumePointsChangedProvider.notifier).state++;
-    ref
+    container.read(playHistoryChangedProvider.notifier).state++;
+    container.read(resumePointsChangedProvider.notifier).state++;
+    container
       ..invalidate(sessionFeedbackProvider)
       ..invalidate(recommenderProvider);
-    showDeskToast(context, s.playsForgotten);
+    if (mounted) showDeskToast(context, s.playsForgotten);
   }
 
   @override

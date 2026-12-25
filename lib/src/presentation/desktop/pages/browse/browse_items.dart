@@ -98,6 +98,7 @@ class BrowseItems extends ConsumerWidget {
 
     Future<void> like(LibraryItem item) async {
       final updated = await toggleFavourite(ref, item);
+      if (!context.mounted) return;
       ref.read(itemListProvider(view).notifier).updateItem(updated);
     }
 

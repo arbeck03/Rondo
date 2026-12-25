@@ -164,13 +164,15 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
 
   Future<void> _like() async {
     final next = !_favourite;
+    // The page may be closed before the server answers.
+    final container = ProviderScope.containerOf(context, listen: false);
     setState(() => _favourite = next);
     try {
       await ref
           .read(mediaServerClientProvider)
           .setFavorite(_album.id, favorite: next);
-      ref.read(favouritesChangedProvider.notifier).state++;
-      ref.invalidate(favouriteAlbumsProvider);
+      container.read(favouritesChangedProvider.notifier).state++;
+      container.invalidate(favouriteAlbumsProvider);
     } on Object {
       if (mounted) setState(() => _favourite = !next);
       _say(S.current.couldNotSaveOnServer);

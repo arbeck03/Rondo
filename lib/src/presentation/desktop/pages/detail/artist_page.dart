@@ -142,13 +142,15 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
 
   Future<void> _like() async {
     final next = !_favourite;
+    // The page may be closed before the server answers.
+    final container = ProviderScope.containerOf(context, listen: false);
     setState(() => _favourite = next);
     try {
       await ref
           .read(mediaServerClientProvider)
           .setFavorite(_artist.id, favorite: next);
-      ref.read(favouritesChangedProvider.notifier).state++;
-      ref.invalidate(favouriteArtistsProvider);
+      container.read(favouritesChangedProvider.notifier).state++;
+      container.invalidate(favouriteArtistsProvider);
     } on Object {
       if (mounted) setState(() => _favourite = !next);
       _say(S.current.couldNotSaveOnServer);
@@ -191,6 +193,7 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
       if (detail == null || first == null) {
         return _say(S.current.couldNotOpen(album.title));
       }
+      if (!mounted) return;
       await ref.read(externalPlaybackProvider.notifier).play(detail, first);
     } on Object {
       _say(S.current.couldNotOpen(album.title));

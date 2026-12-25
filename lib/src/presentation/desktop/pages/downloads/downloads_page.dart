@@ -1042,6 +1042,7 @@ Future<void> changeDownloadFolder(
     danger: false,
   );
   if (!confirmed || !context.mounted) return;
+  final container = ProviderScope.containerOf(context, listen: false);
   final moving = ref.read(downloadFolderMovingProvider.notifier)..state = true;
   try {
     await DownloadFolder.move(current, target);
@@ -1050,7 +1051,7 @@ Future<void> changeDownloadFolder(
       DownloadFolder.preferenceKey,
       target,
     );
-    ref.read(downloadsRevisionProvider.notifier).bump();
+    container.read(downloadsRevisionProvider.notifier).bump();
     if (context.mounted) {
       showDeskToast(
         context,
