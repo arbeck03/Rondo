@@ -1428,9 +1428,9 @@
   "@stay": {
     "description": "Stay"
   },
-  "couldNotSavePlaylist": "Could not save the playlist. Nothing here is lost, try again.",
+  "couldNotSavePlaylist": "Could not save the playlist",
   "@couldNotSavePlaylist": {
-    "description": "Could not save the playlist. Nothing here is lost, try again."
+    "description": "Could not save the playlist"
   },
   "savedOnThisPhone": "Saved on this phone",
   "@savedOnThisPhone": {
@@ -7654,5 +7654,143 @@
   "keepLikesNote": "When a better file takes the place of a song on your server, the new one gets your like. Playlists that lost songs this way offer to put them back.",
   "@keepLikesNote": {
     "description": "Offline changes and replaced files"
+  },
+  "editPlaylist": "Edit playlist",
+  "@editPlaylist": {
+    "description": "Adding songs to a playlist"
+  },
+  "addSongs": "Add songs",
+  "@addSongs": {
+    "description": "Adding songs to a playlist"
+  },
+  "addToNamed": "Add to {name}",
+  "@addToNamed": {
+    "description": "Adding songs to a playlist",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addSongsHint": "Songs, albums, artists",
+  "@addSongsHint": {
+    "description": "Adding songs to a playlist"
+  },
+  "goWellWithPlaylist": "Go well with this playlist",
+  "@goWellWithPlaylist": {
+    "description": "Adding songs to a playlist"
+  },
+  "playedTheseLately": "You played these lately",
+  "@playedTheseLately": {
+    "description": "Adding songs to a playlist"
+  },
+  "searchToAdd": "Look for a song, an album or an artist.",
+  "@searchToAdd": {
+    "description": "Adding songs to a playlist"
+  },
+  "wholeAlbums": "Whole albums",
+  "@wholeAlbums": {
+    "description": "Adding songs to a playlist"
+  },
+  "addWholeAlbum": "Add all",
+  "@addWholeAlbum": {
+    "description": "Adding songs to a playlist"
+  },
+  "addRestOfAlbum": "Add {count} more",
+  "@addRestOfAlbum": {
+    "description": "Adding songs to a playlist",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "wholeAlbumAdded": "Added",
+  "@wholeAlbumAdded": {
+    "description": "Adding songs to a playlist"
+  },
+  "addAllFrom": "Add all songs from {name}",
+  "@addAllFrom": {
+    "description": "Adding songs to a playlist",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alreadyIn": "Already in",
+  "@alreadyIn": {
+    "description": "Adding songs to a playlist"
+  },
+  "addCountSongs": "{count, plural, =1{Add 1 song} other{Add {count} songs}}",
+  "@addCountSongs": {
+    "description": "Adding songs to a playlist",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allFoundSongs": "All {count} songs",
+  "@allFoundSongs": {
+    "description": "Adding songs to a playlist",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "showChosenSongs": "Show chosen songs",
+  "@showChosenSongs": {
+    "description": "Adding songs to a playlist"
+  },
+  "chosenTapToLeaveOut": "Chosen, tap to leave out",
+  "@chosenTapToLeaveOut": {
+    "description": "Adding songs to a playlist"
+  },
+  "nothingFoundFor": "Nothing found for “{query}”.",
+  "@nothingFoundFor": {
+    "description": "Adding songs to a playlist",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveWithoutAdding": "Leave without adding?",
+  "@leaveWithoutAdding": {
+    "description": "Adding songs to a playlist"
+  },
+  "leaveWithoutAddingNote": "The songs you chose won’t be in the playlist.",
+  "@leaveWithoutAddingNote": {
+    "description": "Adding songs to a playlist"
+  },
+  "offlineSearchNote": "You’re offline. Only songs this phone knows are found.",
+  "@offlineSearchNote": {
+    "description": "Adding songs to a playlist"
+  },
+  "silentSearchNote": "Your server didn’t answer. Only songs this phone knows are found.",
+  "@silentSearchNote": {
+    "description": "Adding songs to a playlist"
+  },
+  "couldNotAddSongs": "Could not add the songs",
+  "@couldNotAddSongs": {
+    "description": "Adding songs to a playlist"
+  },
+  "saveServerSilent": "Your server didn’t answer. Nothing you chose is lost.",
+  "@saveServerSilent": {
+    "description": "Adding songs to a playlist"
+  },
+  "saveServerRefused": "Your server refused the change. Nothing you chose is lost.",
+  "@saveServerRefused": {
+    "description": "Adding songs to a playlist"
+  },
+  "saveNotAllowed": "Your account isn’t allowed to change this playlist.",
+  "@saveNotAllowed": {
+    "description": "Adding songs to a playlist"
+  },
+  "skip": "Skip",
+  "@skip": {
+    "description": "Adding songs to a playlist"
   }
 }

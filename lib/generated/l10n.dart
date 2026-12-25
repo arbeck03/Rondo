@@ -2884,12 +2884,12 @@ class S {
     return Intl.message('Stay', name: 'stay', desc: 'Stay', args: []);
   }
 
-  /// `Could not save the playlist. Nothing here is lost, try again.`
+  /// `Could not save the playlist`
   String get couldNotSavePlaylist {
     return Intl.message(
-      'Could not save the playlist. Nothing here is lost, try again.',
+      'Could not save the playlist',
       name: 'couldNotSavePlaylist',
-      desc: 'Could not save the playlist. Nothing here is lost, try again.',
+      desc: 'Could not save the playlist',
       args: [],
     );
   }
@@ -14079,6 +14079,278 @@ class S {
       'When a better file takes the place of a song on your server, the new one gets your like. Playlists that lost songs this way offer to put them back.',
       name: 'keepLikesNote',
       desc: 'Offline changes and replaced files',
+      args: [],
+    );
+  }
+
+  /// `Edit playlist`
+  String get editPlaylist {
+    return Intl.message(
+      'Edit playlist',
+      name: 'editPlaylist',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `Add songs`
+  String get addSongs {
+    return Intl.message(
+      'Add songs',
+      name: 'addSongs',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `Add to {name}`
+  String addToNamed(String name) {
+    return Intl.message(
+      'Add to $name',
+      name: 'addToNamed',
+      desc: 'Adding songs to a playlist',
+      args: [name],
+    );
+  }
+
+  /// `Songs, albums, artists`
+  String get addSongsHint {
+    return Intl.message(
+      'Songs, albums, artists',
+      name: 'addSongsHint',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `Go well with this playlist`
+  String get goWellWithPlaylist {
+    return Intl.message(
+      'Go well with this playlist',
+      name: 'goWellWithPlaylist',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `You played these lately`
+  String get playedTheseLately {
+    return Intl.message(
+      'You played these lately',
+      name: 'playedTheseLately',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `Look for a song, an album or an artist.`
+  String get searchToAdd {
+    return Intl.message(
+      'Look for a song, an album or an artist.',
+      name: 'searchToAdd',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `Whole albums`
+  String get wholeAlbums {
+    return Intl.message(
+      'Whole albums',
+      name: 'wholeAlbums',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `Add all`
+  String get addWholeAlbum {
+    return Intl.message(
+      'Add all',
+      name: 'addWholeAlbum',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `Add {count} more`
+  String addRestOfAlbum(int count) {
+    return Intl.message(
+      'Add $count more',
+      name: 'addRestOfAlbum',
+      desc: 'Adding songs to a playlist',
+      args: [count],
+    );
+  }
+
+  /// `Added`
+  String get wholeAlbumAdded {
+    return Intl.message(
+      'Added',
+      name: 'wholeAlbumAdded',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `Add all songs from {name}`
+  String addAllFrom(String name) {
+    return Intl.message(
+      'Add all songs from $name',
+      name: 'addAllFrom',
+      desc: 'Adding songs to a playlist',
+      args: [name],
+    );
+  }
+
+  /// `Already in`
+  String get alreadyIn {
+    return Intl.message(
+      'Already in',
+      name: 'alreadyIn',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, =1{Add 1 song} other{Add {count} songs}}`
+  String addCountSongs(int count) {
+    return Intl.plural(
+      count,
+      one: 'Add 1 song',
+      other: 'Add $count songs',
+      name: 'addCountSongs',
+      desc: 'Adding songs to a playlist',
+      args: [count],
+    );
+  }
+
+  /// `All {count} songs`
+  String allFoundSongs(int count) {
+    return Intl.message(
+      'All $count songs',
+      name: 'allFoundSongs',
+      desc: 'Adding songs to a playlist',
+      args: [count],
+    );
+  }
+
+  /// `Show chosen songs`
+  String get showChosenSongs {
+    return Intl.message(
+      'Show chosen songs',
+      name: 'showChosenSongs',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `Chosen, tap to leave out`
+  String get chosenTapToLeaveOut {
+    return Intl.message(
+      'Chosen, tap to leave out',
+      name: 'chosenTapToLeaveOut',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `Nothing found for “{query}”.`
+  String nothingFoundFor(String query) {
+    return Intl.message(
+      'Nothing found for “$query”.',
+      name: 'nothingFoundFor',
+      desc: 'Adding songs to a playlist',
+      args: [query],
+    );
+  }
+
+  /// `Leave without adding?`
+  String get leaveWithoutAdding {
+    return Intl.message(
+      'Leave without adding?',
+      name: 'leaveWithoutAdding',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `The songs you chose won’t be in the playlist.`
+  String get leaveWithoutAddingNote {
+    return Intl.message(
+      'The songs you chose won’t be in the playlist.',
+      name: 'leaveWithoutAddingNote',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `You’re offline. Only songs this phone knows are found.`
+  String get offlineSearchNote {
+    return Intl.message(
+      'You’re offline. Only songs this phone knows are found.',
+      name: 'offlineSearchNote',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `Your server didn’t answer. Only songs this phone knows are found.`
+  String get silentSearchNote {
+    return Intl.message(
+      'Your server didn’t answer. Only songs this phone knows are found.',
+      name: 'silentSearchNote',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `Could not add the songs`
+  String get couldNotAddSongs {
+    return Intl.message(
+      'Could not add the songs',
+      name: 'couldNotAddSongs',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `Your server didn’t answer. Nothing you chose is lost.`
+  String get saveServerSilent {
+    return Intl.message(
+      'Your server didn’t answer. Nothing you chose is lost.',
+      name: 'saveServerSilent',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `Your server refused the change. Nothing you chose is lost.`
+  String get saveServerRefused {
+    return Intl.message(
+      'Your server refused the change. Nothing you chose is lost.',
+      name: 'saveServerRefused',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `Your account isn’t allowed to change this playlist.`
+  String get saveNotAllowed {
+    return Intl.message(
+      'Your account isn’t allowed to change this playlist.',
+      name: 'saveNotAllowed',
+      desc: 'Adding songs to a playlist',
+      args: [],
+    );
+  }
+
+  /// `Skip`
+  String get skip {
+    return Intl.message(
+      'Skip',
+      name: 'skip',
+      desc: 'Adding songs to a playlist',
       args: [],
     );
   }

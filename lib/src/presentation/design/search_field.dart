@@ -15,6 +15,7 @@ class RondoSearchField extends StatelessWidget {
     this.onSubmitted,
     this.onCleared,
     this.autofocus = false,
+    this.compact = false,
     super.key,
   });
 
@@ -28,20 +29,27 @@ class RondoSearchField extends StatelessWidget {
   final VoidCallback? onCleared;
   final bool autofocus;
 
+  /// 48 px high, under a page's header.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
     return Container(
-      constraints: const BoxConstraints(minHeight: height),
-      padding: const EdgeInsets.only(left: 18, right: 4),
+      constraints: BoxConstraints(minHeight: compact ? 48 : height),
+      padding: EdgeInsets.only(left: compact ? 16 : 18, right: compact ? 2 : 4),
       decoration: BoxDecoration(
         color: p.raised,
         borderRadius: BorderRadius.circular(height / 2),
       ),
       child: Row(
         children: [
-          RondoIcon(RondoIcons.search, size: 21, color: p.muted),
-          const SizedBox(width: 12),
+          RondoIcon(
+            RondoIcons.search,
+            size: compact ? 20 : 21,
+            color: p.muted,
+          ),
+          SizedBox(width: compact ? 10 : 12),
           Expanded(
             child: TextField(
               controller: controller,
@@ -54,7 +62,9 @@ class RondoSearchField extends StatelessWidget {
               decoration: InputDecoration(
                 filled: false,
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                contentPadding: EdgeInsets.symmetric(
+                  vertical: compact ? 12 : 14,
+                ),
                 border: InputBorder.none,
                 focusedBorder: InputBorder.none,
                 hintText: hint,
@@ -70,7 +80,7 @@ class RondoSearchField extends StatelessWidget {
                 : RondoIconButton(
                     icon: RondoIcons.close,
                     label: S.of(context).clear,
-                    size: 20,
+                    size: compact ? 18 : 20,
                     color: p.muted,
                     onPressed: () {
                       controller.clear();
