@@ -25,6 +25,7 @@ import 'package:jplayer/src/presentation/desktop/pages/forget_servers.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/desktop/system/desktop_settings.dart';
+import 'package:jplayer/src/presentation/desktop/system/server_watch.dart';
 import 'package:jplayer/src/presentation/desktop/system/system_host.dart';
 import 'package:jplayer/src/presentation/desktop/system/window_scale.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
@@ -182,6 +183,7 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
     ..listen(forwardCacheProvider, (_, _) {})
     ..listen(outsideHostsProvider, (_, _) {})
     ..listen(infinitePlayProvider, (_, _) {})
+    ..listen(serverWatchProvider, (_, _) {})
     ..listen(driftProvider, (_, _) {})
     ..listen(tripProvider, (_, _) {})
     ..listen(homeAgainProvider, (_, count) {

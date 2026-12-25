@@ -16,8 +16,8 @@ import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/dialog.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/pages/settings/about_dialogs.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/settings_controls.dart';
-import 'package:jplayer/src/presentation/pages/queue_cache_page.dart';
 import 'package:jplayer/src/presentation/pages/settings/changelog_sheet.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -184,10 +184,11 @@ class AboutSection extends ConsumerWidget {
             DeskSettingsRow(
               title: s.licences,
               trailing: chevron,
-              onPressed: () => showLicensePage(
-                context: context,
-                applicationName: AppIdentity.name,
-                applicationVersion: appInfo.version,
+              onPressed: () => unawaited(
+                showDeskDialog<void>(
+                  context,
+                  builder: (_) => const LicencesDialog(),
+                ),
               ),
             ),
           ],
@@ -294,25 +295,5 @@ class AboutSection extends ConsumerWidget {
   }
 
   static Future<void> _showQueueCache(BuildContext context) =>
-      showDeskDialog<void>(
-        context,
-        builder: (context) {
-          final palette = AppPalette.from(context);
-          return Center(
-            child: Container(
-              width: 640,
-              height: 600,
-              margin: const EdgeInsets.all(24),
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: palette.surface,
-                borderRadius: BorderRadius.circular(DeskRadius.dialog),
-                border: Border.all(color: palette.divider),
-                boxShadow: DeskShadow.floating(palette),
-              ),
-              child: const QueueCachePage(),
-            ),
-          );
-        },
-      );
+      showDeskDialog<void>(context, builder: (_) => const QueueCacheDialog());
 }

@@ -10976,6 +10976,51 @@ class S {
       args: [],
     );
   }
+
+  /// `{used} of {limit}`
+  String usedOf(Object used, Object limit) {
+    return Intl.message(
+      '$used of $limit',
+      name: 'usedOf',
+      desc: '',
+      args: [used, limit],
+    );
+  }
+
+  /// `{count, plural, one{1 song} other{{count} songs}} kept, {queued} in this queue`
+  String cachedInQueue(int count, int queued) {
+    return Intl.message(
+      '${Intl.plural(count, one: '1 song', other: '$count songs')} kept, $queued in this queue',
+      name: 'cachedInQueue',
+      desc: '',
+      args: [count, queued],
+    );
+  }
+
+  /// `Getting the next songs ready is off. Turn it on in Quality and storage.`
+  String get queueCacheOff {
+    return Intl.message(
+      'Getting the next songs ready is off. Turn it on in Quality and storage.',
+      name: 'queueCacheOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `file missing`
+  String get fileMissing {
+    return Intl.message(
+      'file missing',
+      name: 'fileMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `In the queue`
+  String get inTheQueue {
+    return Intl.message('In the queue', name: 'inTheQueue', desc: '', args: []);
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

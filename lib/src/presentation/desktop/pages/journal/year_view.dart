@@ -67,6 +67,9 @@ class _YearViewState extends ConsumerState<YearView> {
   static const _many = 10;
 
   final _picture = GlobalKey();
+
+  /// While the picture is taken, the buttons on it are left out.
+  var _taking = false;
   var _allAlbums = false;
   var _allArtists = false;
   var _allSongs = false;
@@ -84,13 +87,19 @@ class _YearViewState extends ConsumerState<YearView> {
       color: palette.text,
       fontFamily: DefaultTextStyle.of(context).style.fontFamily,
     );
+    setState(() => _taking = true);
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
     final boundary = _picture.currentContext?.findRenderObject();
-    if (boundary is! RenderRepaintBoundary) return;
+    if (boundary is! RenderRepaintBoundary) {
+      return setState(() => _taking = false);
+    }
     try {
       const scale = 2.0;
       const edge = 40.0;
       const top = 100.0;
       final page = await boundary.toImage(pixelRatio: scale);
+      if (mounted) setState(() => _taking = false);
       final width = page.width + 2 * edge * scale;
       final height = page.height + (top + edge) * scale;
       final recorder = ui.PictureRecorder();
@@ -123,6 +132,7 @@ class _YearViewState extends ConsumerState<YearView> {
       if (mounted) showDeskToast(context, s.pictureSaved);
     } on Object catch (error) {
       debugPrint('[Journal] picture not saved: $error');
+      if (mounted) setState(() => _taking = false);
       if (mounted) showDeskToast(context, s.couldNotSavePicture);
     }
   }
@@ -282,7 +292,7 @@ class _YearViewState extends ConsumerState<YearView> {
           const SizedBox(height: 14),
           DeskSectionHeader(
             title: s.stillUnopened,
-            actionLabel: s.hearThem,
+            actionLabel: _taking ? null : s.hearThem,
             onAction: () => unawaited(_hearThem(unopened)),
           ),
           const SizedBox(height: 4),
@@ -389,7 +399,7 @@ class _YearViewState extends ConsumerState<YearView> {
       children: [
         DeskSectionHeader(
           title: title,
-          actionLabel: length <= _few
+          actionLabel: length <= _few || _taking
               ? null
               : all
               ? s.showLess

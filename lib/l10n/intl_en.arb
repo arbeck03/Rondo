@@ -2974,5 +2974,26 @@
       "title": {}
     }
   },
-  "nothingKeptYet": "Nothing kept yet"
+  "nothingKeptYet": "Nothing kept yet",
+  "usedOf": "{used} of {limit}",
+  "@usedOf": {
+    "placeholders": {
+      "used": {},
+      "limit": {}
+    }
+  },
+  "cachedInQueue": "{count, plural, one{1 song} other{{count} songs}} kept, {queued} in this queue",
+  "@cachedInQueue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "queued": {
+        "type": "int"
+      }
+    }
+  },
+  "queueCacheOff": "Getting the next songs ready is off. Turn it on in Quality and storage.",
+  "fileMissing": "file missing",
+  "inTheQueue": "In the queue"
 }

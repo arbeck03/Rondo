@@ -142,6 +142,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.runAsync(() async {
       await tester.tap(find.text('Share as a picture'));
+      await tester.pump();
       for (var i = 0; i < 50 && !file.existsSync(); i++) {
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }

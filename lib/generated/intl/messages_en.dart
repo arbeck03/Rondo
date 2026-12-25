@@ -57,508 +57,513 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m14(when, count) => "Busiest: ${when}, ${count} listens";
 
-  static String m15(fans, source) => "${fans} fans on ${source}";
+  static String m15(count, queued) =>
+      "${Intl.plural(count, one: '1 song', other: '${count} songs')} kept, ${queued} in this queue";
 
-  static String m16(host) =>
+  static String m16(fans, source) => "${fans} fans on ${source}";
+
+  static String m17(host) =>
       "${host} uses a certificate Rondo can’t verify. Trust it only if you set up this server yourself.";
 
-  static String m17(change, period) => "${change} vs ${period}";
+  static String m18(change, period) => "${change} vs ${period}";
 
-  static String m18(count) =>
+  static String m19(count) =>
       "${Intl.plural(count, one: '1 change waiting', other: '${count} changes waiting')}";
 
-  static String m19(count) => "Checked ${count} songs…";
+  static String m20(count) => "Checked ${count} songs…";
 
-  static String m20(value) => "in the last ${value}";
+  static String m21(value) => "in the last ${value}";
 
-  static String m21(value) => "not in the last ${value}";
+  static String m22(value) => "not in the last ${value}";
 
-  static String m22(field, value) => "${field}: ${value}";
+  static String m23(field, value) => "${field}: ${value}";
 
-  static String m23(value) => "over ${value}";
+  static String m24(value) => "over ${value}";
 
-  static String m24(value) => "under ${value}";
+  static String m25(value) => "under ${value}";
 
-  static String m25(name) => "Connected as ${name}";
-
-  static String m26(count) =>
-      "${Intl.plural(count, one: '1 day ago', other: '${count} days ago')}";
+  static String m26(name) => "Connected as ${name}";
 
   static String m27(count) =>
-      "${Intl.plural(count, one: '1 hour ago', other: '${count} hours ago')}";
+      "${Intl.plural(count, one: '1 day ago', other: '${count} days ago')}";
 
   static String m28(count) =>
+      "${Intl.plural(count, one: '1 hour ago', other: '${count} hours ago')}";
+
+  static String m29(count) =>
       "${Intl.plural(count, one: '1 minute ago', other: '${count} minutes ago')}";
 
-  static String m29(device) => "Continue from ${device}";
+  static String m30(device) => "Continue from ${device}";
 
-  static String m30(error) => "Could not move the downloads: ${error}";
+  static String m31(error) => "Could not move the downloads: ${error}";
 
-  static String m31(name) => "Could not open “${name}”";
+  static String m32(name) => "Could not open “${name}”";
 
-  static String m32(name) => "Could not start playing “${name}”";
+  static String m33(name) => "Could not start playing “${name}”";
 
-  static String m33(error) => "Could not save the log: ${error}";
-
-  static String m34(count, number) =>
-      "${Intl.plural(count, one: '1 album', other: '${number} albums')}";
+  static String m34(error) => "Could not save the log: ${error}";
 
   static String m35(count, number) =>
-      "${Intl.plural(count, one: '1 artist', other: '${number} artists')}";
+      "${Intl.plural(count, one: '1 album', other: '${number} albums')}";
 
   static String m36(count, number) =>
+      "${Intl.plural(count, one: '1 artist', other: '${number} artists')}";
+
+  static String m37(count, number) =>
       "${Intl.plural(count, one: '1 genre', other: '${number} genres')}";
 
-  static String m37(count) => "${count} on the way";
-
-  static String m38(count, number) =>
-      "${Intl.plural(count, one: '1 playlist', other: '${number} playlists')}";
+  static String m38(count) => "${count} on the way";
 
   static String m39(count, number) =>
+      "${Intl.plural(count, one: '1 playlist', other: '${number} playlists')}";
+
+  static String m40(count, number) =>
       "${Intl.plural(count, one: '1 song', other: '${number} songs')}";
 
-  static String m40(date) => "Counted since ${date}.";
+  static String m41(date) => "Counted since ${date}.";
 
-  static String m41(name) => "${name} has a cover now";
+  static String m42(name) => "${name} has a cover now";
 
-  static String m42(number) => "Colours ${number}";
+  static String m43(number) => "Colours ${number}";
 
-  static String m43(name) => "Cover for ${name}";
+  static String m44(name) => "Cover for ${name}";
 
-  static String m44(done, total) => "Looking at covers, ${done} of ${total}";
+  static String m45(done, total) => "Looking at covers, ${done} of ${total}";
 
-  static String m45(day, time) => "${day}, ${time}";
+  static String m46(day, time) => "${day}, ${time}";
 
-  static String m46(time) =>
+  static String m47(time) =>
       "Listening through the day on a 24 hour ring, ${time} in all";
 
-  static String m47(count) => "${count} days ago";
+  static String m48(count) => "${count} days ago";
 
-  static String m48(count) => "${count} days";
+  static String m49(count) => "${count} days";
 
-  static String m49(name) => "Did you mean “${name}”?";
+  static String m50(name) => "Did you mean “${name}”?";
 
-  static String m50(number) => "Disc ${number}";
+  static String m51(number) => "Disc ${number}";
 
-  static String m51(service) => "Discover music on ${service}";
+  static String m52(service) => "Discover music on ${service}";
 
-  static String m52(count) =>
+  static String m53(count) =>
       "${Intl.plural(count, one: 'Download 1 new song', other: 'Download ${count} new songs')}";
 
-  static String m53(count) => "Downloading, about ${count} h left";
+  static String m54(count) => "Downloading, about ${count} h left";
 
-  static String m54(count) => "Downloading, about ${count} min left";
+  static String m55(count) => "Downloading, about ${count} min left";
 
-  static String m55(done, total) => "Downloading ${done} of ${total}";
-
-  static String m56(count) =>
-      "${Intl.plural(count, one: 'Downloading 1 song', other: 'Downloading ${count} songs')}";
+  static String m56(done, total) => "Downloading ${done} of ${total}";
 
   static String m57(count) =>
-      "${Intl.plural(count, one: '1 album', other: '${count} albums')}";
+      "${Intl.plural(count, one: 'Downloading 1 song', other: 'Downloading ${count} songs')}";
 
   static String m58(count) =>
+      "${Intl.plural(count, one: '1 album', other: '${count} albums')}";
+
+  static String m59(count) =>
       "${Intl.plural(count, one: '1 playlist', other: '${count} playlists')}";
 
-  static String m59(path) => "Downloads moved to ${path}";
+  static String m60(path) => "Downloads moved to ${path}";
 
-  static String m60(name) => "Drag to reorder ${name}";
+  static String m61(name) => "Drag to reorder ${name}";
 
-  static String m61(name) => "Music that goes with ${name}";
+  static String m62(name) => "Music that goes with ${name}";
 
-  static String m62(name) => "Less ${name} today";
+  static String m63(name) => "Less ${name} today";
 
-  static String m63(name) => "Less ${name} until tomorrow morning";
+  static String m64(name) => "Less ${name} until tomorrow morning";
 
-  static String m64(title) => "Drift stays close to “${title}”";
+  static String m65(title) => "Drift stays close to “${title}”";
 
-  static String m65(title) => "“${title}” won’t play in Drift";
+  static String m66(title) => "“${title}” won’t play in Drift";
 
-  static String m66(query) => "Nothing called “${query}”";
+  static String m67(query) => "Nothing called “${query}”";
 
-  static String m67(name) => "You often play ${name}";
+  static String m68(name) => "You often play ${name}";
 
-  static String m68(name, other) => "You play ${name} along with ${other}";
+  static String m69(name, other) => "You play ${name} along with ${other}";
 
-  static String m69(genre, name) => "${genre}, like ${name}";
+  static String m70(genre, name) => "${genre}, like ${name}";
 
-  static String m70(month) => "You haven’t played it since ${month}";
+  static String m71(month) => "You haven’t played it since ${month}";
 
-  static String m71(count) => "You’ve played it ${count} times";
+  static String m72(count) => "You’ve played it ${count} times";
 
-  static String m72(name) => "You rarely skip ${name}";
+  static String m73(name) => "You rarely skip ${name}";
 
-  static String m73(name) => "Same artist as ${name}";
+  static String m74(name) => "Same artist as ${name}";
 
-  static String m74(name, other) => "${name} is like ${other}";
+  static String m75(name, other) => "${name} is like ${other}";
 
-  static String m75(name) => "It sounds like ${name}";
+  static String m76(name) => "It sounds like ${name}";
 
-  static String m76(name) => "You’ve played it close to ${name}";
+  static String m77(name) => "You’ve played it close to ${name}";
 
-  static String m77(time) => "enough for ${time}";
+  static String m78(time) => "enough for ${time}";
 
-  static String m78(estimated, total) =>
+  static String m79(estimated, total) =>
       "${estimated} of ${total} listens had no track length; each counts as a typical song.";
 
-  static String m79(format) => "${format}, from this computer";
+  static String m80(format) => "${format}, from this computer";
 
-  static String m80(format) => "${format}, from your server";
+  static String m81(format) => "${format}, from your server";
 
-  static String m81(first, second) =>
+  static String m82(first, second) =>
       "${first} and ${second} next to each other";
 
-  static String m82(count) =>
+  static String m83(count) =>
       "${Intl.plural(count, one: 'from 1 country', other: 'from ${count} countries')}";
 
-  static String m83(name) => "Get ${name}";
+  static String m84(name) => "Get ${name}";
 
-  static String m84(name, place) => "Go on with ${name}. ${place}";
+  static String m85(name, place) => "Go on with ${name}. ${place}";
 
-  static String m85(count, source) =>
+  static String m86(count, source) =>
       "You have all ${count} songs (${source}).";
 
-  static String m86(have, count, source) =>
+  static String m87(have, count, source) =>
       "${have} of ${count} songs in your library (${source}).";
 
-  static String m87(format) => "You hear ${format}.";
+  static String m88(format) => "You hear ${format}.";
 
-  static String m88(albums) => "Welcome home. ${albums} from your trip removed";
+  static String m89(albums) => "Welcome home. ${albums} from your trip removed";
 
-  static String m89(count) => "${count} h ago";
-
-  static String m90(count) =>
-      "${Intl.plural(count, one: 'hour away', other: 'hours away')}";
+  static String m90(count) => "${count} h ago";
 
   static String m91(count) =>
-      "${Intl.plural(count, one: '1 hour', other: '${count} hours')}";
+      "${Intl.plural(count, one: 'hour away', other: 'hours away')}";
 
-  static String m92(hours, minutes) => "${hours} h ${minutes} min";
+  static String m92(count) =>
+      "${Intl.plural(count, one: '1 hour', other: '${count} hours')}";
 
   static String m93(hours, minutes) => "${hours} h ${minutes} min";
 
-  static String m94(hours) => "${hours} h";
+  static String m94(hours, minutes) => "${hours} h ${minutes} min";
 
-  static String m95(hours, minutes) => "${hours} h ${minutes}";
+  static String m95(hours) => "${hours} h";
 
-  static String m96(gain) => "${gain} dB album";
+  static String m96(hours, minutes) => "${hours} h ${minutes}";
 
-  static String m97(format, bits) => "${format} · ${bits}-bit";
+  static String m97(gain) => "${gain} dB album";
 
-  static String m98(bits) => "${bits} bit";
+  static String m98(format, bits) => "${format} · ${bits}-bit";
 
-  static String m99(gain) => "${gain} dB track";
+  static String m99(bits) => "${bits} bit";
 
-  static String m100(title) => "“${title}” is not in your library";
+  static String m100(gain) => "${gain} dB track";
 
-  static String m101(songs) =>
+  static String m101(title) => "“${title}” is not in your library";
+
+  static String m102(songs) =>
       "Counts from ListenBrainz and this computer, ${songs} in all.";
 
-  static String m102(songs) => "Counts from this computer, ${songs} in all.";
+  static String m103(songs) => "Counts from this computer, ${songs} in all.";
 
-  static String m103(letter) => "Jump to ${letter}";
+  static String m104(letter) => "Jump to ${letter}";
 
-  static String m104(rate) => "${rate} kbps";
+  static String m105(rate) => "${rate} kbps";
 
-  static String m105(name) =>
+  static String m106(name) =>
       "Playlists that update every time change whenever you open them, so their download can\'t be kept up to date. Keep the songs of “${name}” that are on this computer now, or remove them.";
 
-  static String m106(name) => "Libraries on ${name}";
+  static String m107(name) => "Libraries on ${name}";
 
-  static String m107(name) => "Added “${name}” to Lidarr";
+  static String m108(name) => "Added “${name}” to Lidarr";
 
-  static String m108(name) => "“${name}” is already in Lidarr";
+  static String m109(name) => "“${name}” is already in Lidarr";
 
-  static String m109(title) => "Lidarr could not find “${title}”.";
+  static String m110(title) => "Lidarr could not find “${title}”.";
 
-  static String m110(title) => "Lidarr added “${title}”";
+  static String m111(title) => "Lidarr added “${title}”";
 
-  static String m111(title, percent) => "Lidarr adds “${title}” at ${percent}%";
+  static String m112(title, percent) => "Lidarr adds “${title}” at ${percent}%";
 
-  static String m112(count) =>
+  static String m113(count) =>
       "Lidarr found ${count} versions. Pick the one you want.";
 
-  static String m113(folder) => "Goes to ${folder} on your server";
+  static String m114(folder) => "Goes to ${folder} on your server";
 
-  static String m114(title) => "Looking up “${title}” in Lidarr…";
+  static String m115(title) => "Looking up “${title}” in Lidarr…";
 
-  static String m115(name) => "Lidarr looks for ${name} again";
+  static String m116(name) => "Lidarr looks for ${name} again";
 
-  static String m116(title) => "Lidarr monitors “${title}”";
+  static String m117(title) => "Lidarr monitors “${title}”";
 
-  static String m117(quality) => "Quality: ${quality}";
+  static String m118(quality) => "Quality: ${quality}";
 
-  static String m118(folder) => "Root folder: ${folder}";
+  static String m119(folder) => "Root folder: ${folder}";
 
-  static String m119(title) => "Lidarr has “${title}” but does not monitor it";
+  static String m120(title) => "Lidarr has “${title}” but does not monitor it";
 
-  static String m120(artist) => "Lidarr will watch ${artist} from now on";
-
-  static String m121(count) =>
-      "${Intl.plural(count, one: 'A liked song was replaced on the server. The new file has your like.', other: '${count} liked songs were replaced on the server. The new files have your likes.')}";
+  static String m121(artist) => "Lidarr will watch ${artist} from now on";
 
   static String m122(count) =>
+      "${Intl.plural(count, one: 'A liked song was replaced on the server. The new file has your like.', other: '${count} liked songs were replaced on the server. The new files have your likes.')}";
+
+  static String m123(count) =>
       "${Intl.plural(count, one: '${count} listen', other: '${count} listens')}";
 
-  static String m123(month) => "Listens per day, ${month}";
+  static String m124(month) => "Listens per day, ${month}";
 
-  static String m124(year) => "Listens per month, ${year}";
+  static String m125(year) => "Listens per month, ${year}";
 
-  static String m125(count) =>
+  static String m126(count) =>
       "${Intl.plural(count, one: 'Its downloaded song will be deleted from this computer.', other: 'Its ${count} downloaded songs will be deleted from this computer.')}";
 
-  static String m126(name) => "Log out of ${name}?";
+  static String m127(name) => "Log out of ${name}?";
 
-  static String m127(source) => "Searches ${source} for music you don’t own";
+  static String m128(source) => "Searches ${source} for music you don’t own";
 
-  static String m128(line) => "“${line}”";
+  static String m129(line) => "“${line}”";
 
-  static String m129(line, time) => "“${line}” at ${time}";
+  static String m130(line, time) => "“${line}” at ${time}";
 
-  static String m130(alignment) => "Text alignment: ${alignment}";
+  static String m131(alignment) => "Text alignment: ${alignment}";
 
-  static String m131(count) => "${count} min ago";
+  static String m132(count) => "${count} min ago";
 
-  static String m132(minutes) => "${minutes} min";
+  static String m133(minutes) => "${minutes} min";
 
-  static String m133(count) =>
+  static String m134(count) =>
       "${Intl.plural(count, one: '${count} minute', other: '${count} minutes')}";
 
-  static String m134(minutes) => "${minutes} min";
+  static String m135(minutes) => "${minutes} min";
 
-  static String m135(count) => "${count} min";
+  static String m136(count) => "${count} min";
 
-  static String m136(count) => "Missing ${count}";
+  static String m137(count) => "Missing ${count}";
 
-  static String m137(count) =>
+  static String m138(count) =>
       "${Intl.plural(count, one: '1 more download waiting', other: '${count} more downloads waiting')}";
 
-  static String m138(name) => "More from ${name}";
+  static String m139(name) => "More from ${name}";
 
-  static String m139(size, path) =>
+  static String m140(size, path) =>
       "${size} moves to ${path}. Playback of downloads waits until it\'s done.";
 
-  static String m140(name) => "Move ${name}";
+  static String m141(name) => "Move ${name}";
 
-  static String m141(query) => "No playlist matches “${query}”";
+  static String m142(query) => "No playlist matches “${query}”";
 
-  static String m142(query) => "Nothing in Settings about “${query}”.";
+  static String m143(query) => "Nothing in Settings about “${query}”.";
 
-  static String m143(query) => "Nothing in your library matches “${query}”.";
+  static String m144(query) => "Nothing in your library matches “${query}”.";
 
-  static String m144(query) => "Nothing on this computer matches “${query}”";
+  static String m145(query) => "Nothing on this computer matches “${query}”";
 
-  static String m145(name) => "Nothing to play in “${name}”";
+  static String m146(name) => "Nothing to play in “${name}”";
 
-  static String m146(name) => "Nothing to resume in “${name}”";
+  static String m147(name) => "Nothing to resume in “${name}”";
 
-  static String m147(url) =>
+  static String m148(url) =>
       "Tracks missing from your library stream on demand, from ${url}";
 
-  static String m148(source) => "Open on ${source}";
+  static String m149(source) => "Open on ${source}";
 
-  static String m149(name) => "Options for ${name}";
+  static String m150(name) => "Options for ${name}";
 
-  static String m150(output) => "${output} · change output";
+  static String m151(output) => "${output} · change output";
 
-  static String m151(size, free) =>
+  static String m152(size, free) =>
       "${size} needed, only ${free} free on this disk";
 
-  static String m152(time) => "Lasts ${time}";
+  static String m153(time) => "Lasts ${time}";
 
-  static String m153(size, free) => "${size}, ${free} free on this disk";
+  static String m154(size, free) => "${size}, ${free} free on this disk";
 
-  static String m154(done, total) =>
+  static String m155(done, total) =>
       "Packing for your trip, ${done} of ${total}";
 
-  static String m155(when) => "Peak: ${when}";
-
-  static String m156(count) =>
-      "${Intl.plural(count, one: 'day', other: '${count} days')}";
+  static String m156(when) => "Peak: ${when}";
 
   static String m157(count) =>
-      "${Intl.plural(count, one: 'month', other: '${count} months')}";
+      "${Intl.plural(count, one: 'day', other: '${count} days')}";
 
   static String m158(count) =>
+      "${Intl.plural(count, one: 'month', other: '${count} months')}";
+
+  static String m159(count) =>
       "${Intl.plural(count, one: 'week', other: '${count} weeks')}";
 
-  static String m159(place, time) => "${place}, ${time} left";
+  static String m160(place, time) => "${place}, ${time} left";
 
-  static String m160(count) =>
+  static String m161(count) =>
       "${Intl.plural(count, one: '1 play', other: '${count} plays')}";
 
-  static String m161(name) => "Play ${name}";
-
-  static String m162(count) =>
-      "${Intl.plural(count, one: 'Play 1 song', other: 'Play ${count} songs')}";
+  static String m162(name) => "Play ${name}";
 
   static String m163(count) =>
+      "${Intl.plural(count, one: 'Play 1 song', other: 'Play ${count} songs')}";
+
+  static String m164(count) =>
       "${Intl.plural(count, one: 'Played through once', other: 'Played through ${count} times')}";
 
-  static String m164(device) => "Playing on ${device}";
+  static String m165(device) => "Playing on ${device}";
 
-  static String m165(count, song) =>
+  static String m166(count, song) =>
       "${Intl.plural(count, one: '1 play', other: '${count} plays')} of ${song}";
 
-  static String m166(count) =>
+  static String m167(count) =>
       "${Intl.plural(count, one: '1 play', other: '${count} plays')}";
 
-  static String m167(source) => "30-second previews from ${source}";
+  static String m168(source) => "30-second previews from ${source}";
 
-  static String m168(name) => "Next from ${name}";
+  static String m169(name) => "Next from ${name}";
 
-  static String m169(low, high) => "${low} to ${high}";
+  static String m170(low, high) => "${low} to ${high}";
 
-  static String m170(count) => "Rate ${count} of 5";
+  static String m171(count) => "Rate ${count} of 5";
 
-  static String m171(count) => "Rating: ${count} of 5";
+  static String m172(count) => "Rating: ${count} of 5";
 
-  static String m172(date) => "Released ${date}";
+  static String m173(date) => "Released ${date}";
 
-  static String m173(name) => "Remove download of ${name}";
+  static String m174(name) => "Remove download of ${name}";
 
-  static String m174(name) => "Remove the download of \"${name}\"?";
+  static String m175(name) => "Remove the download of \"${name}\"?";
 
-  static String m175(name) => "Remove ${name} from the group";
-
-  static String m176(name) => "Remove ${name}";
+  static String m176(name) => "Remove ${name} from the group";
 
   static String m177(name) => "Remove ${name}";
 
-  static String m178(name) => "Remove “${name}” from this computer?";
+  static String m178(name) => "Remove ${name}";
 
-  static String m179(albums) =>
+  static String m179(name) => "Remove “${name}” from this computer?";
+
+  static String m180(albums) =>
       "${albums} go from this computer. What was here before the trip stays.";
 
-  static String m180(query) => "Results for “${query}”";
+  static String m181(query) => "Results for “${query}”";
 
-  static String m181(time) => "Resume at ${time}";
+  static String m182(time) => "Resume at ${time}";
 
-  static String m182(name) => "Resume ${name}";
+  static String m183(name) => "Resume ${name}";
 
-  static String m183(name, time) => "Resume · ${name} ${time}";
+  static String m184(name, time) => "Resume · ${name} ${time}";
 
-  static String m184(list, last) => "${list} or ${last}";
+  static String m185(list, last) => "${list} or ${last}";
 
-  static String m185(name) => "Saving ${name}";
+  static String m186(name) => "Saving ${name}";
 
-  static String m186(song, total) => "Song ${song} of ${total}";
+  static String m187(song, total) => "Song ${song} of ${total}";
 
-  static String m187(count) => "Saving ${count} songs";
+  static String m188(count) => "Saving ${count} songs";
 
-  static String m188(count, query) =>
+  static String m189(count, query) =>
       "${Intl.plural(count, one: '${count} more song matches “${query}” without filters.', other: '${count} more songs match “${query}” without filters.')}";
 
-  static String m189(query) => "${query} Mix";
+  static String m190(query) => "${query} Mix";
 
-  static String m190(count) => "${count} songs from your search";
+  static String m191(count) => "${count} songs from your search";
 
-  static String m191(count) =>
+  static String m192(count) =>
       "${Intl.plural(count, one: '${count} result', other: '${count} results')}";
 
-  static String m192(query) => "Search for “${query}” instead";
+  static String m193(query) => "Search for “${query}” instead";
 
-  static String m193(server) => "${server} server found";
+  static String m194(server) => "${server} server found";
 
-  static String m194(count) => "Show all ${count}";
+  static String m195(count) => "Show all ${count}";
 
-  static String m195(count) => "Show all ${count} songs";
+  static String m196(count) => "Show all ${count} songs";
 
-  static String m196(name) => "Show ${name}";
+  static String m197(name) => "Show ${name}";
 
-  static String m197(server, address) =>
+  static String m198(server, address) =>
       "${server} at ${address}. Same name and password as on the server.";
 
-  static String m198(name) => "signed in as ${name}";
+  static String m199(name) => "signed in as ${name}";
 
-  static String m199(count) => "After ${count} songs";
+  static String m200(count) => "After ${count} songs";
 
-  static String m200(time) => "${time} from now";
+  static String m201(time) => "${time} from now";
 
-  static String m201(count) => "${count} min";
-
-  static String m202(count) =>
-      "${Intl.plural(count, one: '1 song', other: '${count} songs')}";
+  static String m202(count) => "${count} min";
 
   static String m203(count) =>
-      "${Intl.plural(count, one: 'Stops after this song', other: 'Stops after ${count} songs')}";
-
-  static String m204(count) =>
-      "${Intl.plural(count, one: 'song', other: 'songs')}";
-
-  static String m205(time) => "Stops at ${time}";
-
-  static String m206(time) => "Stops in ${time}";
-
-  static String m207(state) => "Sleep timer: ${state}";
-
-  static String m208(time) => "Stops at ${time}";
-
-  static String m209(count, total) => "${count} of ${total} songs";
-
-  static String m210(count) =>
       "${Intl.plural(count, one: '1 song', other: '${count} songs')}";
 
-  static String m211(name) => "“${name}” is not in your library";
+  static String m204(count) =>
+      "${Intl.plural(count, one: 'Stops after this song', other: 'Stops after ${count} songs')}";
 
-  static String m212(index, count) => "Song ${index} of ${count}";
+  static String m205(count) =>
+      "${Intl.plural(count, one: 'song', other: 'songs')}";
 
-  static String m213(songs, time) => "${songs}, ${time} left";
+  static String m206(time) => "Stops at ${time}";
 
-  static String m214(songs, count) => "${songs}, has ${count} of these";
+  static String m207(time) => "Stops in ${time}";
 
-  static String m215(count) => "${count} kept";
+  static String m208(state) => "Sleep timer: ${state}";
 
-  static String m216(songs, rate) => "${songs} at ${rate} kbps";
+  static String m209(time) => "Stops at ${time}";
 
-  static String m217(count) =>
+  static String m210(count, total) => "${count} of ${total} songs";
+
+  static String m211(count) =>
+      "${Intl.plural(count, one: '1 song', other: '${count} songs')}";
+
+  static String m212(name) => "“${name}” is not in your library";
+
+  static String m213(index, count) => "Song ${index} of ${count}";
+
+  static String m214(songs, time) => "${songs}, ${time} left";
+
+  static String m215(songs, count) => "${songs}, has ${count} of these";
+
+  static String m216(count) => "${count} kept";
+
+  static String m217(songs, rate) => "${songs} at ${rate} kbps";
+
+  static String m218(count) =>
       "${Intl.plural(count, one: '1 song matches now', other: '${count} songs match now')}";
 
-  static String m218(count, numbers) =>
+  static String m219(count, numbers) =>
       "${Intl.plural(count, one: 'Number ${numbers} is missing', other: 'Numbers ${numbers} are missing')}";
 
-  static String m219(count) =>
+  static String m220(count) =>
       "${Intl.plural(count, one: '1 selected', other: '${count} selected')}";
 
-  static String m220(order) => "Sorted by ${order}";
+  static String m221(order) => "Sorted by ${order}";
 
-  static String m221(time) =>
+  static String m222(time) =>
       "${time} of listening, longer where you played more";
 
-  static String m222(count) =>
+  static String m223(count) =>
       "${Intl.plural(count, one: '1 star', other: '${count} stars')}";
 
-  static String m223(time) => "${time} left";
+  static String m224(time) => "${time} left";
 
-  static String m224(count) =>
+  static String m225(count) =>
       "${Intl.plural(count, zero: 'Never', one: 'Once', other: '${count} times')}";
 
-  static String m225(time) => "Today, ${time}";
+  static String m226(time) => "Today, ${time}";
 
-  static String m226(index, count) => "Track ${index} of ${count}";
+  static String m227(index, count) => "Track ${index} of ${count}";
 
-  static String m227(version) => "Rondo ${version} is available";
+  static String m228(version) => "Rondo ${version} is available";
 
-  static String m228(ago) => "updated ${ago}";
+  static String m229(ago) => "updated ${ago}";
 
-  static String m229(when) => "Updates: ${when}";
+  static String m230(when) => "Updates: ${when}";
 
-  static String m230(size) => "${size} used";
+  static String m231(used, limit) => "${used} of ${limit}";
 
-  static String m231(field) => "Value for ${field}";
+  static String m232(size) => "${size} used";
 
-  static String m232(count) =>
+  static String m233(field) => "Value for ${field}";
+
+  static String m234(count) =>
       "${Intl.plural(count, one: '1 star', other: '${count} stars')}";
 
-  static String m233(version, build) => "Version ${version}, build ${build}";
+  static String m235(version, build) => "Version ${version}, build ${build}";
 
-  static String m234(version) => "Version ${version} is available";
+  static String m236(version) => "Version ${version} is available";
 
-  static String m235(version) => "Version ${version}";
+  static String m237(version) => "Version ${version}";
 
-  static String m236(time) => "Yesterday, ${time}";
+  static String m238(time) => "Yesterday, ${time}";
 
-  static String m237(year) => "Your ${year}";
+  static String m239(year) => "Your ${year}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -668,6 +673,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "cacheAhead": MessageLookupByLibrary.simpleMessage("Cache ahead"),
     "cacheEmptied": MessageLookupByLibrary.simpleMessage("Cache emptied"),
     "cacheLimit": MessageLookupByLibrary.simpleMessage("Cache limit"),
+    "cachedInQueue": m15,
     "cameBackMost": MessageLookupByLibrary.simpleMessage("Came back most"),
     "cancel": MessageLookupByLibrary.simpleMessage("Cancel"),
     "cards": MessageLookupByLibrary.simpleMessage("Cards"),
@@ -677,14 +683,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "catalogueCouldNotLoadAlbum": MessageLookupByLibrary.simpleMessage(
       "Could not load this album.",
     ),
-    "catalogueFans": m15,
+    "catalogueFans": m16,
     "catalogueNoPreview": MessageLookupByLibrary.simpleMessage(
       "Previews are off",
     ),
     "catalogueNotInLibrary": MessageLookupByLibrary.simpleMessage(
       "Not in your library",
     ),
-    "certificateMessage": m16,
+    "certificateMessage": m17,
     "certificateTitle": MessageLookupByLibrary.simpleMessage(
       "This server’s certificate isn’t trusted",
     ),
@@ -692,9 +698,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "changeFolder": MessageLookupByLibrary.simpleMessage("Change"),
     "changeOutput": MessageLookupByLibrary.simpleMessage("Change output"),
     "changeTheRules": MessageLookupByLibrary.simpleMessage("Change the rules"),
-    "changeVs": m17,
+    "changeVs": m18,
     "changelog": MessageLookupByLibrary.simpleMessage("Changelog"),
-    "changesWaiting": m18,
+    "changesWaiting": m19,
     "check": MessageLookupByLibrary.simpleMessage("Check"),
     "checkForUpdates": MessageLookupByLibrary.simpleMessage(
       "Check for updates automatically",
@@ -707,18 +713,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "checkUpNoLibraryText": MessageLookupByLibrary.simpleMessage(
       "It needs your server for that once.",
     ),
-    "checkedSongs": m19,
+    "checkedSongs": m20,
     "checking": MessageLookupByLibrary.simpleMessage("Checking…"),
     "checkingLibrary": MessageLookupByLibrary.simpleMessage(
       "Checking your library…",
     ),
-    "chipInLast": m20,
+    "chipInLast": m21,
     "chipNo": MessageLookupByLibrary.simpleMessage("no"),
     "chipNone": MessageLookupByLibrary.simpleMessage("none"),
-    "chipNotInLast": m21,
-    "chipOf": m22,
-    "chipOver": m23,
-    "chipUnder": m24,
+    "chipNotInLast": m22,
+    "chipOf": m23,
+    "chipOver": m24,
+    "chipUnder": m25,
     "chipYes": MessageLookupByLibrary.simpleMessage("yes"),
     "choose": MessageLookupByLibrary.simpleMessage("Choose…"),
     "chooseDownloadFolder": MessageLookupByLibrary.simpleMessage(
@@ -771,13 +777,13 @@ class MessageLookup extends MessageLookupByLibrary {
       "Rondo sends what you play to ListenBrainz, which counts your top artists, albums and songs.",
     ),
     "connected": MessageLookupByLibrary.simpleMessage("Connected"),
-    "connectedAs": m25,
+    "connectedAs": m26,
     "connectionsIntro": MessageLookupByLibrary.simpleMessage(
       "All optional. Rondo works fully without any of them.",
     ),
-    "contactDays": m26,
-    "contactHours": m27,
-    "contactMinutes": m28,
+    "contactDays": m27,
+    "contactHours": m28,
+    "contactMinutes": m29,
     "contactNow": MessageLookupByLibrary.simpleMessage("Now"),
     "contactYesterday": MessageLookupByLibrary.simpleMessage("Yesterday"),
     "contentUpdateInterval": MessageLookupByLibrary.simpleMessage(
@@ -792,7 +798,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "continueElsewhereHint": MessageLookupByLibrary.simpleMessage(
       "Saves what you play on your server. Rondo on your other devices offers to go on from there.",
     ),
-    "continueFrom": m29,
+    "continueFrom": m30,
     "continueLabel": MessageLookupByLibrary.simpleMessage("Continue"),
     "couldNotAddToPlaylist": MessageLookupByLibrary.simpleMessage(
       "Could not add to the playlist",
@@ -827,12 +833,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "couldNotLoadStats": MessageLookupByLibrary.simpleMessage(
       "Could not load your stats",
     ),
-    "couldNotMoveDownloads": m30,
-    "couldNotOpen": m31,
+    "couldNotMoveDownloads": m31,
+    "couldNotOpen": m32,
     "couldNotOpenFolder": MessageLookupByLibrary.simpleMessage(
       "Could not open the folder",
     ),
-    "couldNotPlay": m32,
+    "couldNotPlay": m33,
     "couldNotQueue": MessageLookupByLibrary.simpleMessage(
       "Could not add to the queue",
     ),
@@ -851,7 +857,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "couldNotSaveCover": MessageLookupByLibrary.simpleMessage(
       "Could not save the cover",
     ),
-    "couldNotSaveLog": m33,
+    "couldNotSaveLog": m34,
     "couldNotSaveOnServer": MessageLookupByLibrary.simpleMessage(
       "Could not save this on the server",
     ),
@@ -864,24 +870,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "couldNotStartDrift": MessageLookupByLibrary.simpleMessage(
       "Could not start playing",
     ),
-    "countAlbums": m34,
-    "countArtists": m35,
-    "countGenres": m36,
-    "countOnTheWay": m37,
-    "countPlaylists": m38,
-    "countSongs": m39,
-    "countedSince": m40,
+    "countAlbums": m35,
+    "countArtists": m36,
+    "countGenres": m37,
+    "countOnTheWay": m38,
+    "countPlaylists": m39,
+    "countSongs": m40,
+    "countedSince": m41,
     "countsWhatYouPlay": MessageLookupByLibrary.simpleMessage(
       "Counts what you play",
     ),
     "coverBottom": MessageLookupByLibrary.simpleMessage("Bottom"),
     "coverCentre": MessageLookupByLibrary.simpleMessage("Centre"),
-    "coverChosen": m41,
-    "coverColourOption": m42,
+    "coverChosen": m42,
+    "coverColourOption": m43,
     "coverColours": MessageLookupByLibrary.simpleMessage("Colours"),
     "coverFont": MessageLookupByLibrary.simpleMessage("Font"),
     "coverFontSize": MessageLookupByLibrary.simpleMessage("Font size"),
-    "coverFor": m43,
+    "coverFor": m44,
     "coverFromArtwork": MessageLookupByLibrary.simpleMessage(
       "From the artwork",
     ),
@@ -908,7 +914,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "coversLoadAgain": MessageLookupByLibrary.simpleMessage(
       "They load again as you browse",
     ),
-    "coversLooked": m44,
+    "coversLooked": m45,
     "create": MessageLookupByLibrary.simpleMessage("Create"),
     "createGithubIssue": MessageLookupByLibrary.simpleMessage(
       "Create a GitHub issue",
@@ -917,11 +923,11 @@ class MessageLookup extends MessageLookupByLibrary {
       "Report a bug or request a feature",
     ),
     "dayAfter": MessageLookupByLibrary.simpleMessage("Day after"),
-    "dayBarLabel": m45,
+    "dayBarLabel": m46,
     "dayBefore": MessageLookupByLibrary.simpleMessage("Day before"),
-    "dayRingLabel": m46,
-    "daysAgo": m47,
-    "daysCount": m48,
+    "dayRingLabel": m47,
+    "daysAgo": m48,
+    "daysCount": m49,
     "defaultBrowseTab": MessageLookupByLibrary.simpleMessage(
       "Default browse tab",
     ),
@@ -929,15 +935,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "Default start page",
     ),
     "descending": MessageLookupByLibrary.simpleMessage("Descending"),
-    "didYouMean": m49,
+    "didYouMean": m50,
     "direction": MessageLookupByLibrary.simpleMessage("Direction"),
     "disableGeneratedPlaylists": MessageLookupByLibrary.simpleMessage(
       "Disable auto-generated playlists",
     ),
-    "discNumber": m50,
+    "discNumber": m51,
     "disconnect": MessageLookupByLibrary.simpleMessage("Disconnect"),
     "discover": MessageLookupByLibrary.simpleMessage("Discover"),
-    "discoverMusicOn": m51,
+    "discoverMusicOn": m52,
     "dlnaSpeakerGroup": MessageLookupByLibrary.simpleMessage(
       "DLNA · speaker group",
     ),
@@ -949,7 +955,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "downloadMissingToServer": MessageLookupByLibrary.simpleMessage(
       "Download missing songs to server",
     ),
-    "downloadNewSongs": m52,
+    "downloadNewSongs": m53,
     "downloadPaused": MessageLookupByLibrary.simpleMessage("Paused"),
     "downloadQuality": MessageLookupByLibrary.simpleMessage("Download quality"),
     "downloadQualityHint": MessageLookupByLibrary.simpleMessage(
@@ -965,16 +971,16 @@ class MessageLookup extends MessageLookupByLibrary {
       "Downloaded playlists",
     ),
     "downloadedSongs": MessageLookupByLibrary.simpleMessage("Downloaded songs"),
-    "downloadingHoursLeft": m53,
-    "downloadingMinutesLeft": m54,
+    "downloadingHoursLeft": m54,
+    "downloadingMinutesLeft": m55,
     "downloadingNow": MessageLookupByLibrary.simpleMessage("Downloading"),
-    "downloadingProgress": m55,
-    "downloadingSongs": m56,
-    "downloadsCountAlbums": m57,
-    "downloadsCountPlaylists": m58,
-    "downloadsMoved": m59,
+    "downloadingProgress": m56,
+    "downloadingSongs": m57,
+    "downloadsCountAlbums": m58,
+    "downloadsCountPlaylists": m59,
+    "downloadsMoved": m60,
     "downloadsPaused": MessageLookupByLibrary.simpleMessage("Paused"),
-    "dragToReorder": m60,
+    "dragToReorder": m61,
     "dragToResize": MessageLookupByLibrary.simpleMessage("Drag to resize"),
     "drift": MessageLookupByLibrary.simpleMessage("Drift"),
     "driftASong": MessageLookupByLibrary.simpleMessage("A song"),
@@ -992,21 +998,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "driftIdle": MessageLookupByLibrary.simpleMessage(
       "Music from all over your library",
     ),
-    "driftIdleFrom": m61,
+    "driftIdleFrom": m62,
     "driftIdleHint": MessageLookupByLibrary.simpleMessage(
       "Press play and it starts.",
     ),
-    "driftLess": m62,
-    "driftLessDone": m63,
+    "driftLess": m63,
+    "driftLessDone": m64,
     "driftLoud": MessageLookupByLibrary.simpleMessage("Loud"),
     "driftMoreLike": MessageLookupByLibrary.simpleMessage("More like this"),
-    "driftMoreLikeDone": m64,
+    "driftMoreLikeDone": m65,
     "driftNever": MessageLookupByLibrary.simpleMessage(
       "Never play this song in Drift",
     ),
-    "driftNeverDone": m65,
+    "driftNeverDone": m66,
     "driftNeverPlayed": MessageLookupByLibrary.simpleMessage("Never played"),
-    "driftNotFound": m66,
+    "driftNotFound": m67,
     "driftNotOn": MessageLookupByLibrary.simpleMessage(
       "Drift isn’t playing. Start it, and the next songs show here, each with its reason.",
     ),
@@ -1020,12 +1026,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Your library isn’t ready yet. Try again in a moment.",
     ),
     "driftUsual": MessageLookupByLibrary.simpleMessage("Usual"),
-    "driftWhyArtistPlayed": m67,
-    "driftWhyArtistTogether": m68,
+    "driftWhyArtistPlayed": m68,
+    "driftWhyArtistTogether": m69,
     "driftWhyCalm": MessageLookupByLibrary.simpleMessage(
       "One of your calmer songs",
     ),
-    "driftWhyGenre": m69,
+    "driftWhyGenre": m70,
     "driftWhyLoud": MessageLookupByLibrary.simpleMessage(
       "One of your louder songs",
     ),
@@ -1033,19 +1039,19 @@ class MessageLookup extends MessageLookupByLibrary {
       "It’s in your favourites",
     ),
     "driftWhyNeverPlayed": MessageLookupByLibrary.simpleMessage("New to you"),
-    "driftWhyNotSince": m70,
-    "driftWhyPlayed": m71,
-    "driftWhyRarelySkipped": m72,
-    "driftWhySameArtist": m73,
-    "driftWhySimilarArtist": m74,
-    "driftWhySound": m75,
+    "driftWhyNotSince": m71,
+    "driftWhyPlayed": m72,
+    "driftWhyRarelySkipped": m73,
+    "driftWhySameArtist": m74,
+    "driftWhySimilarArtist": m75,
+    "driftWhySound": m76,
     "driftWhySoundTaste": MessageLookupByLibrary.simpleMessage(
       "It sounds like much of what you like",
     ),
     "driftWhyStart": MessageLookupByLibrary.simpleMessage(
       "You started from this song",
     ),
-    "driftWhyTogether": m76,
+    "driftWhyTogether": m77,
     "edit": MessageLookupByLibrary.simpleMessage("Edit the search"),
     "editButton": MessageLookupByLibrary.simpleMessage("Edit"),
     "editCover": MessageLookupByLibrary.simpleMessage("Edit cover"),
@@ -1069,13 +1075,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "enablePinsHint": MessageLookupByLibrary.simpleMessage(
       "Pinned items show in the sidebar and on Home",
     ),
-    "enoughFor": m77,
+    "enoughFor": m78,
     "enterKey": MessageLookupByLibrary.simpleMessage("Enter"),
     "enterServerAddress": MessageLookupByLibrary.simpleMessage(
       "Enter a server address",
     ),
     "eps": MessageLookupByLibrary.simpleMessage("EPs"),
-    "estimatedListens": m78,
+    "estimatedListens": m79,
     "evenOutVolume": MessageLookupByLibrary.simpleMessage(
       "Even out the volume",
     ),
@@ -1094,6 +1100,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "favouritesNeedConnection": MessageLookupByLibrary.simpleMessage(
       "You\'re offline. Favourites need a connection; liked songs you downloaded are in Downloads.",
     ),
+    "fileMissing": MessageLookupByLibrary.simpleMessage("file missing"),
     "findASong": MessageLookupByLibrary.simpleMessage("Find a song"),
     "findAnArtist": MessageLookupByLibrary.simpleMessage("Find an artist"),
     "findCover": MessageLookupByLibrary.simpleMessage("Find a cover"),
@@ -1154,16 +1161,16 @@ class MessageLookup extends MessageLookupByLibrary {
       "A fork of JellyBox Player",
     ),
     "format": MessageLookupByLibrary.simpleMessage("Format"),
-    "formatFromComputer": m79,
-    "formatFromServer": m80,
-    "formatsNextToEachOther": m81,
+    "formatFromComputer": m80,
+    "formatFromServer": m81,
+    "formatsNextToEachOther": m82,
     "foundOnYourNetwork": MessageLookupByLibrary.simpleMessage(
       "Found on your network",
     ),
     "frequentlyPlayed": MessageLookupByLibrary.simpleMessage(
       "Frequently played",
     ),
-    "fromCountries": m82,
+    "fromCountries": m83,
     "fromListenBrainz": MessageLookupByLibrary.simpleMessage(
       "From ListenBrainz",
     ),
@@ -1182,7 +1189,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "You\'re offline. This genre needs a connection.",
     ),
     "genres": MessageLookupByLibrary.simpleMessage("Genres"),
-    "getItem": m83,
+    "getItem": m84,
     "getNewAlbumsToo": MessageLookupByLibrary.simpleMessage(
       "Get their new albums too",
     ),
@@ -1190,7 +1197,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "goBack": MessageLookupByLibrary.simpleMessage("Back"),
     "goForward": MessageLookupByLibrary.simpleMessage("Forward"),
     "goOffline": MessageLookupByLibrary.simpleMessage("Go offline"),
-    "goOnWith": m84,
+    "goOnWith": m85,
     "goOnline": MessageLookupByLibrary.simpleMessage("Go online"),
     "goToAlbum": MessageLookupByLibrary.simpleMessage("Go to album"),
     "goToYourLibrary": MessageLookupByLibrary.simpleMessage(
@@ -1199,9 +1206,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "group": MessageLookupByLibrary.simpleMessage("Group"),
     "groupOfRules": MessageLookupByLibrary.simpleMessage("Group of rules"),
     "groupVolume": MessageLookupByLibrary.simpleMessage("Group volume"),
-    "haveAllSongs": m85,
-    "haveSomeSongs": m86,
-    "hearConverted": m87,
+    "haveAllSongs": m86,
+    "haveSomeSongs": m87,
+    "hearConverted": m88,
     "hearConvertedHint": MessageLookupByLibrary.simpleMessage(
       "Your server converts the file before it sends it. Settings, Sound, chooses when.",
     ),
@@ -1240,21 +1247,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "hideSongs": MessageLookupByLibrary.simpleMessage("Hide the songs"),
     "highestFirst": MessageLookupByLibrary.simpleMessage("Highest first"),
     "homeAddress": MessageLookupByLibrary.simpleMessage("Home"),
-    "homeAgain": m88,
+    "homeAgain": m89,
     "homeOffline": MessageLookupByLibrary.simpleMessage(
       "You\'re offline. Your downloads still play.",
     ),
     "homeRefreshed": MessageLookupByLibrary.simpleMessage(
       "Home page refreshed",
     ),
-    "hoursAgo": m89,
-    "hoursAwayLabel": m90,
+    "hoursAgo": m90,
+    "hoursAwayLabel": m91,
     "hoursAwaySlider": MessageLookupByLibrary.simpleMessage("Hours away"),
-    "hoursCount": m91,
-    "hoursLength": m92,
-    "hoursMinutes": m93,
-    "hoursOnly": m94,
-    "hoursPadded": m95,
+    "hoursCount": m92,
+    "hoursLength": m93,
+    "hoursMinutes": m94,
+    "hoursOnly": m95,
+    "hoursPadded": m96,
     "howItFeels": MessageLookupByLibrary.simpleMessage("How it feels"),
     "ifSomethingIsWrong": MessageLookupByLibrary.simpleMessage(
       "If something’s wrong",
@@ -1264,6 +1271,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "inGoodShape": MessageLookupByLibrary.simpleMessage("In good shape"),
     "inTheLyrics": MessageLookupByLibrary.simpleMessage("In the lyrics"),
+    "inTheQueue": MessageLookupByLibrary.simpleMessage("In the queue"),
     "inUse": MessageLookupByLibrary.simpleMessage("In use"),
     "inYourLibraryNote": MessageLookupByLibrary.simpleMessage(
       "in your library",
@@ -1275,10 +1283,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Adds similar songs when the queue ends",
     ),
     "infoAdded": MessageLookupByLibrary.simpleMessage("Added"),
-    "infoAlbumGain": m96,
-    "infoBitDepth": m97,
+    "infoAlbumGain": m97,
+    "infoBitDepth": m98,
     "infoBitrate": MessageLookupByLibrary.simpleMessage("Bitrate"),
-    "infoBits": m98,
+    "infoBits": m99,
     "infoFormat": MessageLookupByLibrary.simpleMessage("Format"),
     "infoFromComputer": MessageLookupByLibrary.simpleMessage(
       "This computer, saved copy",
@@ -1292,20 +1300,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "infoPlaysFrom": MessageLookupByLibrary.simpleMessage("Plays from"),
     "infoReplayGain": MessageLookupByLibrary.simpleMessage("ReplayGain"),
     "infoSampleRate": MessageLookupByLibrary.simpleMessage("Sample rate"),
-    "infoTrackGain": m99,
-    "isNotInYourLibrary": m100,
+    "infoTrackGain": m100,
+    "isNotInYourLibrary": m101,
     "itsAddress": MessageLookupByLibrary.simpleMessage("Its address"),
     "journal": MessageLookupByLibrary.simpleMessage("Journal"),
-    "journalCounts": m101,
-    "journalCountsHere": m102,
+    "journalCounts": m102,
+    "journalCountsHere": m103,
     "journalNote": MessageLookupByLibrary.simpleMessage(
       "Each colour comes from the album you played. The journal stays on this computer. What you play on your phone comes in through ListenBrainz.",
     ),
     "jumpBackIn": MessageLookupByLibrary.simpleMessage("Jump back in"),
-    "jumpTo": m103,
+    "jumpTo": m104,
     "jumpToLetter": MessageLookupByLibrary.simpleMessage("Jump to letter"),
     "justNow": MessageLookupByLibrary.simpleMessage("just now"),
-    "kbps": m104,
+    "kbps": m105,
     "keepAsPlaylist": MessageLookupByLibrary.simpleMessage("Keep as playlist"),
     "keepDownload": MessageLookupByLibrary.simpleMessage("Keep download"),
     "keepIt": MessageLookupByLibrary.simpleMessage("Keep it"),
@@ -1327,7 +1335,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "keepTheDownload": MessageLookupByLibrary.simpleMessage(
       "Keep the download?",
     ),
-    "keepTheDownloadHint": m105,
+    "keepTheDownloadHint": m106,
     "keepTrip": MessageLookupByLibrary.simpleMessage("Keep it all"),
     "keepUpToDate": MessageLookupByLibrary.simpleMessage(
       "Keep themselves up to date",
@@ -1367,34 +1375,34 @@ class MessageLookup extends MessageLookupByLibrary {
     "less": MessageLookupByLibrary.simpleMessage("Less"),
     "letterIndex": MessageLookupByLibrary.simpleMessage("A to Z index"),
     "letters": MessageLookupByLibrary.simpleMessage("Letters"),
-    "librariesOn": m106,
+    "librariesOn": m107,
     "library": MessageLookupByLibrary.simpleMessage("Library"),
     "licences": MessageLookupByLibrary.simpleMessage("Licences"),
-    "lidarrAdded": m107,
+    "lidarrAdded": m108,
     "lidarrAllAlbums": MessageLookupByLibrary.simpleMessage(
       "All albums will be monitored",
     ),
-    "lidarrAlreadyAdded": m108,
+    "lidarrAlreadyAdded": m109,
     "lidarrChooseRootFolder": MessageLookupByLibrary.simpleMessage(
       "Choose a root folder for Lidarr in Settings first.",
     ),
     "lidarrConnectFirst": MessageLookupByLibrary.simpleMessage(
       "Connect your Lidarr server in Settings › Integrations.",
     ),
-    "lidarrCouldNotFind": m109,
+    "lidarrCouldNotFind": m110,
     "lidarrCouldNotReadFolders": MessageLookupByLibrary.simpleMessage(
       "Could not read the Lidarr root folders.",
     ),
-    "lidarrDownloaded": m110,
-    "lidarrDownloading": m111,
+    "lidarrDownloaded": m111,
+    "lidarrDownloading": m112,
     "lidarrFoundOne": MessageLookupByLibrary.simpleMessage("Lidarr found it."),
-    "lidarrFoundVersions": m112,
-    "lidarrGoesTo": m113,
+    "lidarrFoundVersions": m113,
+    "lidarrGoesTo": m114,
     "lidarrHint": MessageLookupByLibrary.simpleMessage(
       "Gets albums for your server",
     ),
-    "lidarrLookingUp": m114,
-    "lidarrLooksAgain": m115,
+    "lidarrLookingUp": m115,
+    "lidarrLooksAgain": m116,
     "lidarrMonitor": MessageLookupByLibrary.simpleMessage("Monitor"),
     "lidarrMonitorArtist": MessageLookupByLibrary.simpleMessage(
       "Monitor artist",
@@ -1402,7 +1410,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "lidarrMonitorArtistHint": MessageLookupByLibrary.simpleMessage(
       "Lidarr will also monitor the artist for new releases",
     ),
-    "lidarrMonitors": m116,
+    "lidarrMonitors": m117,
     "lidarrNeedsYou": MessageLookupByLibrary.simpleMessage(
       "Lidarr needs your help with this one",
     ),
@@ -1415,22 +1423,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "lidarrPick": MessageLookupByLibrary.simpleMessage(
       "Lidarr found these, pick the right one:",
     ),
-    "lidarrQuality": m117,
+    "lidarrQuality": m118,
     "lidarrReadingSettings": MessageLookupByLibrary.simpleMessage(
       "Reading Lidarr settings…",
     ),
-    "lidarrRootFolder": m118,
+    "lidarrRootFolder": m119,
     "lidarrSearchOnAdd": MessageLookupByLibrary.simpleMessage(
       "Let Lidarr search for new additions",
     ),
-    "lidarrUnmonitored": m119,
+    "lidarrUnmonitored": m120,
     "lidarrUnreachable": MessageLookupByLibrary.simpleMessage(
       "Lidarr doesn’t answer",
     ),
-    "lidarrWatches": m120,
+    "lidarrWatches": m121,
     "lidarrWillAdd": MessageLookupByLibrary.simpleMessage("Lidarr will add:"),
     "likedSongs": MessageLookupByLibrary.simpleMessage("Liked songs"),
-    "likesMoved": m121,
+    "likesMoved": m122,
     "listNotSaved": MessageLookupByLibrary.simpleMessage(
       "The list couldn’t be saved",
     ),
@@ -1447,12 +1455,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Top artists, albums and songs from ListenBrainz",
     ),
     "listens": MessageLookupByLibrary.simpleMessage("Listens"),
-    "listensCount": m122,
-    "listensPerDayIn": m123,
+    "listensCount": m123,
+    "listensPerDayIn": m124,
     "listensPerDayThisWeek": MessageLookupByLibrary.simpleMessage(
       "Listens per day, this week",
     ),
-    "listensPerMonthIn": m124,
+    "listensPerMonthIn": m125,
     "listensPerYear": MessageLookupByLibrary.simpleMessage("Listens per year"),
     "liveReleases": MessageLookupByLibrary.simpleMessage("Live"),
     "loading": MessageLookupByLibrary.simpleMessage("Loading…"),
@@ -1460,11 +1468,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "logOutAllMessage": MessageLookupByLibrary.simpleMessage(
       "You will be signed out of every server.",
     ),
-    "logOutDeletesDownloads": m125,
+    "logOutDeletesDownloads": m126,
     "logOutMessage": MessageLookupByLibrary.simpleMessage(
       "You will be signed out of this server.",
     ),
-    "logOutOf": m126,
+    "logOutOf": m127,
     "logOutOfAllServers": MessageLookupByLibrary.simpleMessage(
       "Log out of all servers",
     ),
@@ -1479,7 +1487,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "lookBeyondLibrary": MessageLookupByLibrary.simpleMessage(
       "Look beyond my library",
     ),
-    "lookBeyondLibraryHint": m127,
+    "lookBeyondLibraryHint": m128,
     "lookingForCopy": MessageLookupByLibrary.simpleMessage(
       "Looking for a copy",
     ),
@@ -1494,13 +1502,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "lowQuality": MessageLookupByLibrary.simpleMessage("Low quality"),
     "lowQualityText": MessageLookupByLibrary.simpleMessage("Under 192 kbps"),
     "lowestFirst": MessageLookupByLibrary.simpleMessage("Lowest first"),
-    "lyricLine": m128,
-    "lyricLineAt": m129,
+    "lyricLine": m129,
+    "lyricLineAt": m130,
     "lyrics": MessageLookupByLibrary.simpleMessage("Lyrics"),
     "lyricsAlignment": MessageLookupByLibrary.simpleMessage(
       "Lyrics text alignment",
     ),
-    "lyricsAlignmentButton": m130,
+    "lyricsAlignmentButton": m131,
     "lyricsFollow": MessageLookupByLibrary.simpleMessage("Follows the song"),
     "lyricsFollowDownload": MessageLookupByLibrary.simpleMessage(
       "Follows the song, saved with the download",
@@ -1535,14 +1543,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "metadataProfile": MessageLookupByLibrary.simpleMessage("Metadata profile"),
     "miniPlayer": MessageLookupByLibrary.simpleMessage("Mini player"),
     "minimiseWindow": MessageLookupByLibrary.simpleMessage("Minimise"),
-    "minutesAgo": m131,
-    "minutesLength": m132,
-    "minutesLong": m133,
-    "minutesOnly": m134,
-    "minutesShort": m135,
+    "minutesAgo": m132,
+    "minutesLength": m133,
+    "minutesLong": m134,
+    "minutesOnly": m135,
+    "minutesShort": m136,
     "minutesUnit": MessageLookupByLibrary.simpleMessage("min"),
     "minutesWord": MessageLookupByLibrary.simpleMessage("Minutes"),
-    "missingCount": m136,
+    "missingCount": m137,
     "mix": MessageLookupByLibrary.simpleMessage("Mix"),
     "monitorAllAlbums": MessageLookupByLibrary.simpleMessage("All albums"),
     "monitorFutureAlbums": MessageLookupByLibrary.simpleMessage(
@@ -1555,7 +1563,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Each month takes its colour from the album you played most.",
     ),
     "more": MessageLookupByLibrary.simpleMessage("More"),
-    "moreDownloadsWaiting": m137,
+    "moreDownloadsWaiting": m138,
     "moreForAlbum": MessageLookupByLibrary.simpleMessage("More for this album"),
     "moreForArtist": MessageLookupByLibrary.simpleMessage(
       "More for this artist",
@@ -1563,16 +1571,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "moreForPlaylist": MessageLookupByLibrary.simpleMessage(
       "More for this playlist",
     ),
-    "moreFrom": m138,
+    "moreFrom": m139,
     "moreLabel": MessageLookupByLibrary.simpleMessage("More"),
     "moreOptions": MessageLookupByLibrary.simpleMessage("More options"),
     "move": MessageLookupByLibrary.simpleMessage("Move"),
     "moveDown": MessageLookupByLibrary.simpleMessage("Move down"),
-    "moveDownloadsMessage": m139,
+    "moveDownloadsMessage": m140,
     "moveDownloadsTitle": MessageLookupByLibrary.simpleMessage(
       "Move your downloads?",
     ),
-    "moveRow": m140,
+    "moveRow": m141,
     "moveUp": MessageLookupByLibrary.simpleMessage("Move up"),
     "movingDownloads": MessageLookupByLibrary.simpleMessage(
       "Moving downloads…",
@@ -1645,10 +1653,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "noLyricsFound": MessageLookupByLibrary.simpleMessage(
       "No saved lyrics have these words",
     ),
-    "noPlaylistMatches": m141,
+    "noPlaylistMatches": m142,
     "noPlaylistsYet": MessageLookupByLibrary.simpleMessage("No playlists yet"),
     "noServer": MessageLookupByLibrary.simpleMessage("No server"),
-    "noSettingsFound": m142,
+    "noSettingsFound": m143,
     "noSongsFit": MessageLookupByLibrary.simpleMessage("No songs fit"),
     "noSongsInAlbum": MessageLookupByLibrary.simpleMessage(
       "No songs in this album",
@@ -1704,7 +1712,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "nothingOnTheWayMessage": MessageLookupByLibrary.simpleMessage(
       "Albums you get through Lidarr show here until they are on your server.",
     ),
-    "nothingOwnedMatches": m143,
+    "nothingOwnedMatches": m144,
     "nothingPlayedThen": MessageLookupByLibrary.simpleMessage("Nothing played"),
     "nothingPlayedThenText": MessageLookupByLibrary.simpleMessage(
       "Songs you listen to on this computer show up here.",
@@ -1713,15 +1721,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "nothingPlayingInfo": MessageLookupByLibrary.simpleMessage(
       "Play a song to see its details here.",
     ),
-    "nothingSavedMatches": m144,
+    "nothingSavedMatches": m145,
     "nothingToDownload": MessageLookupByLibrary.simpleMessage(
       "Nothing to download",
     ),
     "nothingToPin": MessageLookupByLibrary.simpleMessage(
       "Nothing found to pin.",
     ),
-    "nothingToPlay": m145,
-    "nothingToResume": m146,
+    "nothingToPlay": m146,
+    "nothingToResume": m147,
     "notifySongChanges": MessageLookupByLibrary.simpleMessage(
       "Notify when the song changes",
     ),
@@ -1733,7 +1741,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "octoHint": MessageLookupByLibrary.simpleMessage(
       "Plays what you don’t own",
     ),
-    "octoReadyFrom": m147,
+    "octoReadyFrom": m148,
     "ofThese": MessageLookupByLibrary.simpleMessage("of these"),
     "off": MessageLookupByLibrary.simpleMessage("Off"),
     "offerToGetAlbums": MessageLookupByLibrary.simpleMessage(
@@ -1801,12 +1809,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "openListenBrainz": MessageLookupByLibrary.simpleMessage(
       "Open ListenBrainz",
     ),
-    "openOn": m148,
+    "openOn": m149,
     "openPin": MessageLookupByLibrary.simpleMessage("Open"),
     "openPlayer": MessageLookupByLibrary.simpleMessage("Open player"),
     "openRondo": MessageLookupByLibrary.simpleMessage("Open Rondo"),
     "openServer": MessageLookupByLibrary.simpleMessage("Open"),
-    "optionsFor": m149,
+    "optionsFor": m150,
     "orStopAfter": MessageLookupByLibrary.simpleMessage("Or stop after"),
     "orStopAt": MessageLookupByLibrary.simpleMessage("Or stop at"),
     "orTypeItsAddress": MessageLookupByLibrary.simpleMessage(
@@ -1817,7 +1825,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "otherDisc": MessageLookupByLibrary.simpleMessage("Other"),
     "otherReleases": MessageLookupByLibrary.simpleMessage("Other releases"),
     "otherServers": MessageLookupByLibrary.simpleMessage("Other servers"),
-    "outputAndChange": m150,
+    "outputAndChange": m151,
     "outsideYourLibrary": MessageLookupByLibrary.simpleMessage(
       "Outside your library",
     ),
@@ -1830,7 +1838,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "packNew": MessageLookupByLibrary.simpleMessage(
       "Something I’ve never played",
     ),
-    "packNoRoom": m151,
+    "packNoRoom": m152,
     "packNothing": MessageLookupByLibrary.simpleMessage("Nothing to pack"),
     "packNothingChosen": MessageLookupByLibrary.simpleMessage(
       "No library to choose from yet.",
@@ -1845,22 +1853,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "packRemoveHint": MessageLookupByLibrary.simpleMessage(
       "Only what the trip brought, once this computer is back at your server",
     ),
-    "packShort": m152,
-    "packSize": m153,
+    "packShort": m153,
+    "packSize": m154,
     "packedForTrip": MessageLookupByLibrary.simpleMessage(
       "Packed for your trip",
     ),
-    "packingForTrip": m154,
+    "packingForTrip": m155,
     "password": MessageLookupByLibrary.simpleMessage("Password"),
     "pause": MessageLookupByLibrary.simpleMessage("Pause"),
     "pauseAll": MessageLookupByLibrary.simpleMessage("Pause all"),
-    "peak": m155,
+    "peak": m156,
     "perAlbum": MessageLookupByLibrary.simpleMessage("Per album"),
     "perSong": MessageLookupByLibrary.simpleMessage("Per song"),
-    "periodDays": m156,
-    "periodMonths": m157,
+    "periodDays": m157,
+    "periodMonths": m158,
     "periodUnit": MessageLookupByLibrary.simpleMessage("Days, weeks or months"),
-    "periodWeeks": m158,
+    "periodWeeks": m159,
     "pickCoverText": MessageLookupByLibrary.simpleMessage(
       "Pick the right one. It shows in Rondo on this computer; your files stay untouched.",
     ),
@@ -1886,12 +1894,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "pinsLongevityHint": MessageLookupByLibrary.simpleMessage(
       "Auto expire pins to keep it always fresh",
     ),
-    "placeAndLeft": m159,
+    "placeAndLeft": m160,
     "play": MessageLookupByLibrary.simpleMessage("Play"),
     "playAll": MessageLookupByLibrary.simpleMessage("Play all"),
-    "playCount": m160,
+    "playCount": m161,
     "playDisc": MessageLookupByLibrary.simpleMessage("Play disc"),
-    "playItem": m161,
+    "playItem": m162,
     "playNext": MessageLookupByLibrary.simpleMessage("Play next"),
     "playOn": MessageLookupByLibrary.simpleMessage("Play on"),
     "playOnDevice": MessageLookupByLibrary.simpleMessage(
@@ -1904,7 +1912,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "playPreviewsHint": MessageLookupByLibrary.simpleMessage(
       "Previews stream from Deezer, which sees which track you preview.",
     ),
-    "playSongsCount": m162,
+    "playSongsCount": m163,
     "playTheLot": MessageLookupByLibrary.simpleMessage("Play the lot"),
     "playThrough": MessageLookupByLibrary.simpleMessage("Play through"),
     "playThroughHint": MessageLookupByLibrary.simpleMessage(
@@ -1912,7 +1920,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "playback": MessageLookupByLibrary.simpleMessage("Playback"),
     "playbackPosition": MessageLookupByLibrary.simpleMessage("Position"),
-    "playedThroughTimes": m163,
+    "playedThroughTimes": m164,
     "playingFrom": MessageLookupByLibrary.simpleMessage("Playing from"),
     "playingFromAlbum": MessageLookupByLibrary.simpleMessage(
       "Playing from album",
@@ -1929,7 +1937,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "playingHere": MessageLookupByLibrary.simpleMessage("Playing here"),
     "playingNext": MessageLookupByLibrary.simpleMessage("Playing next"),
     "playingNowLower": MessageLookupByLibrary.simpleMessage("playing now"),
-    "playingOn": m164,
+    "playingOn": m165,
     "playlist": MessageLookupByLibrary.simpleMessage("Playlist"),
     "playlistCover": MessageLookupByLibrary.simpleMessage("Playlist cover"),
     "playlistHasNoSongs": MessageLookupByLibrary.simpleMessage(
@@ -1946,13 +1954,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "plays": MessageLookupByLibrary.simpleMessage("Plays"),
     "playsForgotten": MessageLookupByLibrary.simpleMessage("Forgotten"),
-    "playsOfSong": m165,
-    "playsShort": m166,
+    "playsOfSong": m166,
+    "playsShort": m167,
     "playsThroughOcto": MessageLookupByLibrary.simpleMessage(
       "Songs play in full through Octo",
     ),
     "popular": MessageLookupByLibrary.simpleMessage("Popular"),
-    "previewsFrom": m167,
+    "previewsFrom": m168,
     "previousTrack": MessageLookupByLibrary.simpleMessage("Previous track"),
     "privacy": MessageLookupByLibrary.simpleMessage("Privacy"),
     "privacyIntro": MessageLookupByLibrary.simpleMessage(
@@ -1976,20 +1984,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "quarterLater": MessageLookupByLibrary.simpleMessage("15 minutes later"),
     "queue": MessageLookupByLibrary.simpleMessage("Queue"),
     "queueCache": MessageLookupByLibrary.simpleMessage("Queue cache"),
+    "queueCacheOff": MessageLookupByLibrary.simpleMessage(
+      "Getting the next songs ready is off. Turn it on in Quality and storage.",
+    ),
     "queueEmpty": MessageLookupByLibrary.simpleMessage("The queue is empty"),
     "queueEmptyMessage": MessageLookupByLibrary.simpleMessage(
       "Play an album, a playlist or a song to start one.",
     ),
-    "queueNextFrom": m168,
+    "queueNextFrom": m169,
     "queueNowPlaying": MessageLookupByLibrary.simpleMessage("Now playing"),
     "queuePlayed": MessageLookupByLibrary.simpleMessage("Played"),
     "queueUpNext": MessageLookupByLibrary.simpleMessage("Next up"),
     "quickConnect": MessageLookupByLibrary.simpleMessage("Quick Connect"),
     "quitApp": MessageLookupByLibrary.simpleMessage("Quit"),
     "quitRondo": MessageLookupByLibrary.simpleMessage("Quit Rondo"),
-    "rangeOf": m169,
-    "rateStars": m170,
-    "ratingLabel": m171,
+    "rangeOf": m170,
+    "rateStars": m171,
+    "ratingLabel": m172,
     "readLess": MessageLookupByLibrary.simpleMessage("Read less"),
     "readMore": MessageLookupByLibrary.simpleMessage("Read more"),
     "readThisAs": MessageLookupByLibrary.simpleMessage("Rondo read this as"),
@@ -2012,7 +2023,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "releaseLive": MessageLookupByLibrary.simpleMessage("Live album"),
     "releaseSingle": MessageLookupByLibrary.simpleMessage("Single"),
     "released": MessageLookupByLibrary.simpleMessage("Released"),
-    "releasedOn": m172,
+    "releasedOn": m173,
     "rememberServer": MessageLookupByLibrary.simpleMessage(
       "Remember this server on this computer",
     ),
@@ -2022,11 +2033,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "remove": MessageLookupByLibrary.simpleMessage("Remove"),
     "removeDownload": MessageLookupByLibrary.simpleMessage("Remove download"),
-    "removeDownloadLabel": m173,
+    "removeDownloadLabel": m174,
     "removeDownloadMessage": MessageLookupByLibrary.simpleMessage(
       "Its songs will be deleted from this computer. You can download it again.",
     ),
-    "removeDownloadOf": m174,
+    "removeDownloadOf": m175,
     "removeFavourite": MessageLookupByLibrary.simpleMessage(
       "Remove from favourites",
     ),
@@ -2036,7 +2047,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "removeFromFavourites": MessageLookupByLibrary.simpleMessage(
       "Remove from favourites",
     ),
-    "removeFromGroup": m175,
+    "removeFromGroup": m176,
     "removeFromPlaylist": MessageLookupByLibrary.simpleMessage(
       "Remove from playlist",
     ),
@@ -2044,16 +2055,16 @@ class MessageLookup extends MessageLookupByLibrary {
       "Remove from queue",
     ),
     "removeGroup": MessageLookupByLibrary.simpleMessage("Remove this group"),
-    "removeItem": m176,
+    "removeItem": m177,
     "removeKeys": MessageLookupByLibrary.simpleMessage("Remove keys"),
-    "removeName": m177,
+    "removeName": m178,
     "removeRemoteAddress": MessageLookupByLibrary.simpleMessage(
       "Remove remote address",
     ),
     "removeRule": MessageLookupByLibrary.simpleMessage("Remove this rule"),
-    "removeSavedOf": m178,
+    "removeSavedOf": m179,
     "removeTrip": MessageLookupByLibrary.simpleMessage("Remove it all"),
-    "removeTripMessage": m179,
+    "removeTripMessage": m180,
     "removeTripTitle": MessageLookupByLibrary.simpleMessage(
       "Remove what you packed?",
     ),
@@ -2063,11 +2074,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "repeat": MessageLookupByLibrary.simpleMessage("Repeat"),
     "resetFilters": MessageLookupByLibrary.simpleMessage("Reset filters"),
     "restoreWindow": MessageLookupByLibrary.simpleMessage("Restore"),
-    "resultsFor": m180,
+    "resultsFor": m181,
     "resumeAll": MessageLookupByLibrary.simpleMessage("Resume"),
-    "resumeAt": m181,
-    "resumeItem": m182,
-    "resumeSong": m183,
+    "resumeAt": m182,
+    "resumeItem": m183,
+    "resumeSong": m184,
     "retry": MessageLookupByLibrary.simpleMessage("Retry"),
     "rondoForDesktop": MessageLookupByLibrary.simpleMessage(
       "Rondo for desktop",
@@ -2076,7 +2087,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "rowHeight": MessageLookupByLibrary.simpleMessage("Rows"),
     "rows": MessageLookupByLibrary.simpleMessage("Rows"),
     "ruleField": MessageLookupByLibrary.simpleMessage("What to look at"),
-    "ruleListOr": m184,
+    "ruleListOr": m185,
     "ruleTest": MessageLookupByLibrary.simpleMessage("How to compare"),
     "rulesIncomplete": MessageLookupByLibrary.simpleMessage(
       "Some rules are incomplete.",
@@ -2101,10 +2112,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "savedByPlaylists": MessageLookupByLibrary.simpleMessage("From playlists"),
     "savedByYou": MessageLookupByLibrary.simpleMessage("Saved by you"),
     "savedSongs": MessageLookupByLibrary.simpleMessage("Saved songs"),
-    "savingItem": m185,
+    "savingItem": m186,
     "savingPaused": MessageLookupByLibrary.simpleMessage("Paused"),
-    "savingProgress": m186,
-    "savingSongs": m187,
+    "savingProgress": m187,
+    "savingSongs": m188,
     "scanAgain": MessageLookupByLibrary.simpleMessage("Scan again"),
     "scrobbling": MessageLookupByLibrary.simpleMessage("Scrobbling"),
     "searchAgain": MessageLookupByLibrary.simpleMessage("Search again"),
@@ -2112,7 +2123,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Check the connection and try again.",
     ),
     "searchFailed": MessageLookupByLibrary.simpleMessage("Search failed"),
-    "searchHiddenSongs": m188,
+    "searchHiddenSongs": m189,
     "searchHistoryMessage": MessageLookupByLibrary.simpleMessage(
       "Playlists, albums, artists and songs.",
     ),
@@ -2125,8 +2136,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "searchKeysHint": MessageLookupByLibrary.simpleMessage(
       "Enter shows everything that matches. The arrow keys pick a row.",
     ),
-    "searchMixName": m189,
-    "searchMixSubtitle": m190,
+    "searchMixName": m190,
+    "searchMixSubtitle": m191,
     "searchMove": MessageLookupByLibrary.simpleMessage("move"),
     "searchNothingFound": MessageLookupByLibrary.simpleMessage("Nothing found"),
     "searchNothingMatchesFilters": MessageLookupByLibrary.simpleMessage(
@@ -2141,7 +2152,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Songs, albums, artists, words in lyrics",
     ),
     "searchResults": MessageLookupByLibrary.simpleMessage("Search"),
-    "searchResultsCount": m191,
+    "searchResultsCount": m192,
     "searchSettings": MessageLookupByLibrary.simpleMessage("Search settings"),
     "searchTryAnother": MessageLookupByLibrary.simpleMessage(
       "Try another spelling, or a shorter word.",
@@ -2150,7 +2161,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Turn a filter off to see more.",
     ),
     "searchWord": MessageLookupByLibrary.simpleMessage("Search"),
-    "searchWordsInstead": m192,
+    "searchWordsInstead": m193,
     "searchedBefore": MessageLookupByLibrary.simpleMessage("Searched before"),
     "searching": MessageLookupByLibrary.simpleMessage("Searching…"),
     "searchingShort": MessageLookupByLibrary.simpleMessage("searching"),
@@ -2173,7 +2184,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Type your server’s address",
     ),
     "serverAway": MessageLookupByLibrary.simpleMessage("Your server is away"),
-    "serverFound": m193,
+    "serverFound": m194,
     "serverSignedOut": MessageLookupByLibrary.simpleMessage("Signed out"),
     "serverUrl": MessageLookupByLibrary.simpleMessage("Server URL"),
     "serverUrlAndLoginRequired": MessageLookupByLibrary.simpleMessage(
@@ -2238,8 +2249,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Media keys work when Rondo is in the background.",
     ),
     "showAll": MessageLookupByLibrary.simpleMessage("Show all"),
-    "showAllCount": m194,
-    "showAllSongs": m195,
+    "showAllCount": m195,
+    "showAllSongs": m196,
     "showFullAlbum": MessageLookupByLibrary.simpleMessage("Show full album"),
     "showInSystemMediaControls": MessageLookupByLibrary.simpleMessage(
       "Show in system media controls",
@@ -2255,7 +2266,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Adds a switch to the sidebar that stops all streaming, downloads and caching.",
     ),
     "showOnHome": MessageLookupByLibrary.simpleMessage("Show on Home"),
-    "showOnHomeLabel": m196,
+    "showOnHomeLabel": m197,
     "showOnly": MessageLookupByLibrary.simpleMessage("Show only"),
     "showOnlyMySongs": MessageLookupByLibrary.simpleMessage(
       "Show only my songs",
@@ -2275,13 +2286,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "shuffleQueue": MessageLookupByLibrary.simpleMessage("Shuffle queue"),
     "signIn": MessageLookupByLibrary.simpleMessage("Sign In"),
     "signInAgain": MessageLookupByLibrary.simpleMessage("Sign in again"),
-    "signInAt": m197,
+    "signInAt": m198,
     "signInButton": MessageLookupByLibrary.simpleMessage("Sign in"),
     "signInSubtitle": MessageLookupByLibrary.simpleMessage(
       "Navidrome, Subsonic or OpenSubsonic",
     ),
     "signInToRondo": MessageLookupByLibrary.simpleMessage("Sign in to Rondo"),
-    "signedInAs": m198,
+    "signedInAs": m199,
     "signedOut": MessageLookupByLibrary.simpleMessage("signed out"),
     "signingIn": MessageLookupByLibrary.simpleMessage("Signing in…"),
     "similarInLibrary": MessageLookupByLibrary.simpleMessage(
@@ -2304,22 +2315,22 @@ class MessageLookup extends MessageLookupByLibrary {
       "Skip songs already there",
     ),
     "sleep": MessageLookupByLibrary.simpleMessage("Sleep"),
-    "sleepAfterSongs": m199,
+    "sleepAfterSongs": m200,
     "sleepClock": MessageLookupByLibrary.simpleMessage("Clock"),
     "sleepEndOfSong": MessageLookupByLibrary.simpleMessage("End of this song"),
-    "sleepFromNow": m200,
-    "sleepMinutes": m201,
+    "sleepFromNow": m201,
+    "sleepMinutes": m202,
     "sleepMinutesUnit": MessageLookupByLibrary.simpleMessage("minutes"),
-    "sleepSongs": m202,
-    "sleepSongsLeft": m203,
-    "sleepSongsUnit": m204,
+    "sleepSongs": m203,
+    "sleepSongsLeft": m204,
+    "sleepSongsUnit": m205,
     "sleepStopAfter": MessageLookupByLibrary.simpleMessage("Or stop after"),
     "sleepStopAt": MessageLookupByLibrary.simpleMessage("Or stop at"),
-    "sleepStopsAt": m205,
-    "sleepStopsIn": m206,
+    "sleepStopsAt": m206,
+    "sleepStopsIn": m207,
     "sleepTime": MessageLookupByLibrary.simpleMessage("Time"),
     "sleepTimer": MessageLookupByLibrary.simpleMessage("Sleep timer"),
-    "sleepTimerOn": m207,
+    "sleepTimerOn": m208,
     "sleepTracks": MessageLookupByLibrary.simpleMessage("Tracks"),
     "sleepWhenAlbumEnds": MessageLookupByLibrary.simpleMessage(
       "When the album ends",
@@ -2327,7 +2338,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "sleepWhenSongEnds": MessageLookupByLibrary.simpleMessage(
       "When this song ends",
     ),
-    "sleepWillStopAt": m208,
+    "sleepWillStopAt": m209,
     "smallerLyrics": MessageLookupByLibrary.simpleMessage(
       "Smaller lyrics text",
     ),
@@ -2338,23 +2349,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "smartTruncated": MessageLookupByLibrary.simpleMessage(
       "These rules cover a large part of the library, so only part of it was checked.",
     ),
-    "someOfSongs": m209,
+    "someOfSongs": m210,
     "someWorkToDo": MessageLookupByLibrary.simpleMessage("Some work to do"),
     "song": MessageLookupByLibrary.simpleMessage("Song"),
-    "songCount": m210,
+    "songCount": m211,
     "songInfo": MessageLookupByLibrary.simpleMessage("Info"),
-    "songNotInLibrary": m211,
-    "songOfSongs": m212,
+    "songNotInLibrary": m212,
+    "songOfSongs": m213,
     "songOptions": MessageLookupByLibrary.simpleMessage("Song options"),
     "songs": MessageLookupByLibrary.simpleMessage("Songs"),
-    "songsAndTimeLeft": m213,
-    "songsHasSome": m214,
+    "songsAndTimeLeft": m214,
+    "songsHasSome": m215,
     "songsIDontOwn": MessageLookupByLibrary.simpleMessage("Songs I don’t own"),
-    "songsKept": m215,
-    "songsLow": m216,
-    "songsMatchNow": m217,
-    "songsMissing": m218,
-    "songsSelected": m219,
+    "songsKept": m216,
+    "songsLow": m217,
+    "songsMatchNow": m218,
+    "songsMissing": m219,
+    "songsSelected": m220,
     "songsThatMatch": MessageLookupByLibrary.simpleMessage("Songs that match"),
     "sortAlbumArtist": MessageLookupByLibrary.simpleMessage("Album artist"),
     "sortBy": MessageLookupByLibrary.simpleMessage("Sort by"),
@@ -2367,15 +2378,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "sortRecentlyUpdated": MessageLookupByLibrary.simpleMessage(
       "Recently updated",
     ),
-    "sortedBy": m220,
+    "sortedBy": m221,
     "sourceCode": MessageLookupByLibrary.simpleMessage("Source code"),
     "spanDay": MessageLookupByLibrary.simpleMessage("Day"),
     "spanMonth": MessageLookupByLibrary.simpleMessage("Month"),
-    "spanRingLabel": m221,
+    "spanRingLabel": m222,
     "spanWeek": MessageLookupByLibrary.simpleMessage("Week"),
     "spanYear": MessageLookupByLibrary.simpleMessage("Year"),
     "stageView": MessageLookupByLibrary.simpleMessage("Full window player"),
-    "starCount": m222,
+    "starCount": m223,
     "start": MessageLookupByLibrary.simpleMessage("Start"),
     "startArtistMix": MessageLookupByLibrary.simpleMessage("Start artist mix"),
     "startFrom": MessageLookupByLibrary.simpleMessage("Start from"),
@@ -2475,9 +2486,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "tiles": MessageLookupByLibrary.simpleMessage("Tiles"),
     "time": MessageLookupByLibrary.simpleMessage("Time"),
     "timeLabel": MessageLookupByLibrary.simpleMessage("Time"),
-    "timeLeft": m223,
+    "timeLeft": m224,
     "timesInTheLast": MessageLookupByLibrary.simpleMessage("times in the last"),
-    "timesPlayed": m224,
+    "timesPlayed": m225,
     "tintAlbumPages": MessageLookupByLibrary.simpleMessage(
       "Tint album pages with cover art colours",
     ),
@@ -2486,11 +2497,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "titleBarHint": MessageLookupByLibrary.simpleMessage(
       "Linux only: use your desktop\'s own title bar",
     ),
-    "todayAt": m225,
+    "todayAt": m226,
     "topAlbums": MessageLookupByLibrary.simpleMessage("Top albums"),
     "topArtists": MessageLookupByLibrary.simpleMessage("Top artists"),
     "topSongs": MessageLookupByLibrary.simpleMessage("Top songs"),
-    "trackOfCount": m226,
+    "trackOfCount": m227,
     "tripFlight": MessageLookupByLibrary.simpleMessage("Flight"),
     "tripGoes": MessageLookupByLibrary.simpleMessage(
       "they go when you’re home again",
@@ -2515,15 +2526,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "unpin": MessageLookupByLibrary.simpleMessage("Unpin"),
     "unpinFromHome": MessageLookupByLibrary.simpleMessage("Unpin from home"),
     "upToDate": MessageLookupByLibrary.simpleMessage("Rondo is up to date"),
-    "updateAvailable": m227,
+    "updateAvailable": m228,
     "updateTimer": MessageLookupByLibrary.simpleMessage("Update"),
-    "updatedAgo": m228,
+    "updatedAgo": m229,
     "updates": MessageLookupByLibrary.simpleMessage("Updates"),
     "updatesByHand": MessageLookupByLibrary.simpleMessage(
       "Updates when you ask",
     ),
     "updatesDaily": MessageLookupByLibrary.simpleMessage("Updates daily"),
-    "updatesEvery": m229,
+    "updatesEvery": m230,
     "updatesLive": MessageLookupByLibrary.simpleMessage("Updates as you play"),
     "updatesWeekly": MessageLookupByLibrary.simpleMessage("Updates weekly"),
     "useTheFourCovers": MessageLookupByLibrary.simpleMessage(
@@ -2532,15 +2543,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "useThisCover": MessageLookupByLibrary.simpleMessage("Use this cover"),
     "useThisServer": MessageLookupByLibrary.simpleMessage("Use this"),
     "useYourOwnKeys": MessageLookupByLibrary.simpleMessage("Use your own keys"),
-    "usedSize": m230,
+    "usedOf": m231,
+    "usedSize": m232,
     "usingYourFanartKey": MessageLookupByLibrary.simpleMessage(
       "Using your fanart.tv key",
     ),
-    "valueFor": m231,
-    "valueStars": m232,
-    "versionBuild": m233,
-    "versionIsAvailable": m234,
-    "versionLabel": m235,
+    "valueFor": m233,
+    "valueStars": m234,
+    "versionBuild": m235,
+    "versionIsAvailable": m236,
+    "versionLabel": m237,
     "volume": MessageLookupByLibrary.simpleMessage("Volume"),
     "volumeNormalization": MessageLookupByLibrary.simpleMessage(
       "Volume normalization",
@@ -2592,7 +2604,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "yearLabel": MessageLookupByLibrary.simpleMessage("Year"),
     "yesterday": MessageLookupByLibrary.simpleMessage("yesterday"),
-    "yesterdayAt": m236,
+    "yesterdayAt": m238,
     "youAreOffline": MessageLookupByLibrary.simpleMessage("You\'re offline"),
     "youMayAlsoLike": MessageLookupByLibrary.simpleMessage("You may also like"),
     "youPlayTheseMost": MessageLookupByLibrary.simpleMessage(
@@ -2600,6 +2612,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "youQueuedIt": MessageLookupByLibrary.simpleMessage("You queued it"),
     "yourServer": MessageLookupByLibrary.simpleMessage("Your server"),
-    "yourYear": m237,
+    "yourYear": m239,
   };
 }
