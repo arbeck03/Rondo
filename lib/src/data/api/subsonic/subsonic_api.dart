@@ -94,19 +94,47 @@ class SubsonicApi {
     Map<String, Object?> params,
   ) async {
     final query = location(method, params).queryParametersAll;
-    final response = await _dio.postUri<Object?>(
-      resolve(Uri(path: 'rest/$method')),
-      data: Uri(queryParameters: query).query,
-      options: Options(
-        responseType: ResponseType.json,
-        contentType: Headers.formUrlEncodedContentType,
-      ),
+    final data = Uri(queryParameters: query).query;
+    final options = Options(
+      responseType: ResponseType.json,
+      contentType: Headers.formUrlEncodedContentType,
     );
-    final envelope = envelopeOf(response.data);
-    if (envelope == null) {
-      throw const MediaServerException(MediaServerErrorKind.unavailable);
+    var target = resolve(Uri(path: 'rest/$method'));
+    for (var redirects = 0; ; redirects++) {
+      try {
+        final response = await _dio.postUri<Object?>(
+          target,
+          data: data,
+          options: options,
+        );
+        final envelope = envelopeOf(response.data);
+        if (envelope == null) {
+          throw const MediaServerException(MediaServerErrorKind.unavailable);
+        }
+        return envelope;
+      } on DioException catch (error) {
+        // Redirects are only followed for addresses, not for bodies: an
+        // http:// server behind a proxy that wants https:// is common.
+        final next = _redirectOf(error, target);
+        if (next == null || redirects >= 3) rethrow;
+        target = next;
+      }
     }
-    return envelope;
+  }
+
+  /// Where [error] sends a request to [from]; null when it isn't a redirect
+  /// or leads to another host, which must not get the login.
+  static Uri? _redirectOf(DioException error, Uri from) {
+    final status = error.response?.statusCode;
+    if (!const {301, 302, 307, 308}.contains(status)) return null;
+    final location = Uri.tryParse(
+      error.response?.headers.value('location') ?? '',
+    );
+    if (location == null) return null;
+    final next = from.resolveUri(location);
+    final sameHost = next.host == from.host;
+    final downgraded = from.isScheme('https') && !next.isScheme('https');
+    return sameHost && !downgraded && next != from ? next : null;
   }
 
   /// Makes [songId] the whole contents of a playlist, in one request.
@@ -314,7 +342,7 @@ class SubsonicApi {
     String? playlistId,
     List<String> songId = const [],
   }) async {
-    final body = await call('createPlaylist', {
+    final body = await _command('createPlaylist', {
       'name': name,
       'playlistId': playlistId,
       'songId': songId,

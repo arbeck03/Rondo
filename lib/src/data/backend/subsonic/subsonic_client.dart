@@ -1183,7 +1183,18 @@ class SubsonicClient implements MediaServerClient {
     }
     // In one go, so a lost connection can't leave half a playlist.
     if (await _supports(formPostExtension)) {
-      return _api.replacePlaylist(playlistId, itemIds);
+      try {
+        return await _api.replacePlaylist(playlistId, itemIds);
+      } on DioException catch (error) {
+        final status = error.response?.statusCode ?? 0;
+        // The server's own answer is final. Anything else came from a proxy
+        // that doesn't let a body through: the address may still work.
+        if (status < 300 ||
+            status >= 500 ||
+            SubsonicApi.envelopeOf(error.response?.data) != null) {
+          rethrow;
+        }
+      }
     }
     await _api.createPlaylist(
       playlistId: playlistId,

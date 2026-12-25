@@ -7876,5 +7876,14 @@
         "type": "int"
       }
     }
+  },
+  "saveServerRefusedBecause": "Your server refused the change ({reason}). Nothing you chose is lost.",
+  "@saveServerRefusedBecause": {
+    "description": "Adding songs to a playlist",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
   }
 }

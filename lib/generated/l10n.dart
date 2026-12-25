@@ -14474,6 +14474,16 @@ class S {
       args: [count],
     );
   }
+
+  /// `Your server refused the change ({reason}). Nothing you chose is lost.`
+  String saveServerRefusedBecause(String reason) {
+    return Intl.message(
+      'Your server refused the change ($reason). Nothing you chose is lost.',
+      name: 'saveServerRefusedBecause',
+      desc: 'Adding songs to a playlist',
+      args: [reason],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {
