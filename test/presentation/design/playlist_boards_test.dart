@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/core/exceptions/exceptions.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_evaluator.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_rules.dart';
+import 'package:jplayer/src/data/backend/playlist_songs_batch.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
 import 'package:jplayer/src/domain/providers/library_keeper_provider.dart';
+import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/smart_playlists/smart_playlist_refresher.dart';
@@ -49,6 +52,25 @@ class _Refresher extends Mock implements SmartPlaylistRefresher {
     truncated: false,
     evaluatedAt: DateTime(2026),
   );
+}
+
+class _NothingDownloaded extends Mock implements PlaylistSongsSource {
+  @override
+  Future<List<LibraryItem>> downloadedSnapshot(String playlistId) async =>
+      const [];
+}
+
+/// Stops answering after [songs].
+class _BreakingClient extends BoardClient {
+  _BreakingClient(this.songs);
+
+  final List<LibraryItem> songs;
+
+  @override
+  Stream<PlaylistSongsBatch> streamPlaylistSongs(String playlistId) async* {
+    if (songs.isNotEmpty) yield PlaylistSongsBatch(songs: songs);
+    throw const OfflineException();
+  }
 }
 
 /// Playlists next to their boards in `design/v2` (`Playlist`,
@@ -141,8 +163,27 @@ void main() {
     final client = BoardClient()..playlistSongs = const [];
     await pumpBoard(tester, PlaylistPage(playlist: playlist), client: client);
     expect(find.text('No songs yet'), findsOneWidget);
-    expect(icon(RondoIcons.edit), findsNothing);
+    await tester.tap(icon(RondoIcons.edit));
+    await settleBoard(tester);
+    expect(find.text('Edit playlist'), findsOneWidget);
+    expect(find.text('Add songs'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
+
+  for (final loaded in [0, 3]) {
+    testWidgets('no pencil when only $loaded songs came', (tester) async {
+      final client = _BreakingClient(boardSongs.take(loaded).toList());
+      await pumpBoard(
+        tester,
+        PlaylistPage(playlist: playlist),
+        client: client,
+        overrides: [
+          playlistSongsSourceProvider.overrideWithValue(_NothingDownloaded()),
+        ],
+      );
+      expect(icon(RondoIcons.edit), findsNothing);
+    });
+  }
 
   testWidgets('a playlist that lost songs offers them back', (tester) async {
     final keeper = BoardKeeper();

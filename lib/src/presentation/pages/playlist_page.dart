@@ -54,6 +54,10 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   List<LibraryItem> songs = [];
   bool _songsLoaded = false;
   bool _songsLoading = false;
+
+  /// The server gave every song. Saving an edit replaces them all, so a
+  /// list that is only part of them must not be edited.
+  bool _songsWhole = false;
   int? _expectedTotal;
   StreamSubscription<PlaylistSongsBatch>? _songsSubscription;
   SmartSnapshot? _snapshot;
@@ -127,6 +131,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       setState(() {
         songs = loaded;
         _songsLoaded = true;
+        _songsWhole = whole;
         _songsLoading = false;
         _expectedTotal = null;
       });
@@ -152,6 +157,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
             if (loaded.isEmpty) {
               setState(() {
                 _songsLoading = false;
+                _songsWhole = false;
                 _expectedTotal = null;
               });
               unawaited(_getDownloadedSongs());
@@ -399,9 +405,8 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   bool get _canEdit =>
       !_smart &&
       !widget.playlist.readOnly &&
-      _songsLoaded &&
+      _songsWhole &&
       !_songsLoading &&
-      songs.isNotEmpty &&
       !ref.watch(isOfflineProvider);
 
   Future<void> _onEdit() async {

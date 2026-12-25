@@ -452,4 +452,4 @@ Music that goes on without end, started from the ring on top of Home. Boards `Dr
   the server for the rest, 4 lines at a time.
 - **Other than the boards:** "All … songs" after the first 12 results; the album shown for a line with several matches;
   "Paste a list" makes the first heading 10 dp taller.
-- An empty playlist has no pencil, so "Add songs" isn't reachable there.
+- **The pencil** also shows on an empty playlist, and only when the server gave the whole list: saving replaces it all.
