@@ -32,6 +32,7 @@ import 'package:url_launcher/url_launcher.dart';
 /// "412.6 MB": a download's size as the board writes it.
 String downloadSize(int bytes) {
   const units = ['KB', 'MB', 'GB', 'TB'];
+  if (bytes == 0) return '0 KB';
   var value = bytes / 1024;
   var unit = 0;
   while (value >= 1024 && unit < units.length - 1) {
@@ -245,12 +246,14 @@ class _DeskDownloadsPageState extends ConsumerState<DeskDownloadsPage> {
                     _shuffle([for (final song in all) song.item]),
                   ),
                 ),
-              PillButton(
-                label: s.packForTrip,
-                icon: DeskIcons.bag,
-                height: 40,
-                onPressed: () => unawaited(showPackDialog(context)),
-              ),
+              // An empty page offers it in its middle.
+              if (view != null)
+                PillButton(
+                  label: s.packForTrip,
+                  icon: DeskIcons.bag,
+                  height: 40,
+                  onPressed: () => unawaited(showPackDialog(context)),
+                ),
             ],
           ),
           const SizedBox(height: 22),

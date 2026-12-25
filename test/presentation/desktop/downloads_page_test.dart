@@ -4,7 +4,7 @@ import 'package:jplayer/src/presentation/desktop/pages/downloads/downloads_page.
 
 void main() {
   test('downloadSize writes one decimal and the right unit', () {
-    expect(downloadSize(0), '0.0 KB');
+    expect(downloadSize(0), '0 KB');
     expect(downloadSize(1536), '1.5 KB');
     expect(downloadSize(432640819), '412.6 MB');
     expect(downloadSize(3 * 1024 * 1024 * 1024), '3.0 GB');

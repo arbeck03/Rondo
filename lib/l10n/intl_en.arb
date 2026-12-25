@@ -62,10 +62,6 @@
   "@previousTrack": {
     "description": "Button that goes back to the previous song."
   },
-  "playOnDevice": "Play on another device",
-  "@playOnDevice": {
-    "description": "Button that opens the device picker."
-  },
   "openPlayer": "Open player",
   "@openPlayer": {
     "description": "Screen-reader action of the mini player."
@@ -228,30 +224,6 @@
   "@sortPlaylists": {
     "description": "Sort button next to Playlists on Home."
   },
-  "trackOfCount": "Track {index} of {count}",
-  "@trackOfCount": {
-    "description": "Screen-reader progress of a set to resume.",
-    "placeholders": {
-      "index": {
-        "type": "int",
-        "example": "3"
-      },
-      "count": {
-        "type": "int",
-        "example": "12"
-      }
-    }
-  },
-  "resumeItem": "Resume {name}",
-  "@resumeItem": {
-    "description": "Play button on a Jump back in card.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Album name"
-      }
-    }
-  },
   "signInToRondo": "Sign in to Rondo",
   "@signInToRondo": {
     "description": "Title of the sign-in screen."
@@ -375,11 +347,8 @@
     "description": "Hint in the desktop search field."
   },
   "searchOnlyIn": "Search only in",
-  "recentSearches": "Recent searches",
   "recentlyOpened": "Recently opened",
   "clearAll": "Clear all",
-  "searchMove": "move",
-  "searchOpen": "open",
   "searchHistoryTitle": "Search everything",
   "searchHistoryMessage": "Playlists, albums, artists and songs.",
   "edit": "Edit the search",
@@ -387,7 +356,6 @@
   "clearSearch": "Clear search",
   "song": "Song",
   "lossless": "Lossless",
-  "typeLabel": "Type",
   "showOnly": "Show only",
   "released": "Released",
   "resetFilters": "Reset filters",
@@ -395,20 +363,6 @@
   "anyLabel": "Any",
   "older": "Older",
   "moreLabel": "More",
-  "resultsFor": "Results for “{query}”",
-  "@resultsFor": {
-    "placeholders": {
-      "query": {}
-    }
-  },
-  "searchResultsCount": "{count, plural, one{{count} result} other{{count} results}}",
-  "@searchResultsCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "searchMixName": "{query} Mix",
   "@searchMixName": {
     "placeholders": {
@@ -433,8 +387,6 @@
     }
   },
   "showAll": "Show all",
-  "artistsYouDontTrack": "Artists you don't track",
-  "albumsYouDontHave": "Albums you don't have",
   "notInYourLibrary": "Not in your library",
   "searchNothingFound": "Nothing found",
   "searchNothingMatchesFilters": "Nothing matches these filters",
@@ -449,7 +401,6 @@
       "query": {}
     }
   },
-  "searchOffline": "You're offline, so search needs a connection.",
   "addToLidarr": "Add to Lidarr",
   "lidarrLookingUp": "Looking up “{title}” in Lidarr…",
   "@lidarrLookingUp": {
@@ -463,8 +414,6 @@
       "title": {}
     }
   },
-  "lidarrWillAdd": "Lidarr will add:",
-  "lidarrPick": "Lidarr found these, pick the right one:",
   "lidarrMonitorArtist": "Monitor artist",
   "lidarrMonitorArtistHint": "Lidarr will also monitor the artist for new releases",
   "lidarrAdded": "Added “{name}” to Lidarr",
@@ -512,13 +461,6 @@
       "folder": {}
     }
   },
-  "lidarrQuality": "Quality: {quality}",
-  "@lidarrQuality": {
-    "placeholders": {
-      "quality": {}
-    }
-  },
-  "lidarrOnlyThisAlbum": "Only this album will be monitored",
   "lidarrAllAlbums": "All albums will be monitored",
   "lidarrReadingSettings": "Reading Lidarr settings…",
   "lidarrCouldNotReadFolders": "Could not read the Lidarr root folders.",
@@ -544,7 +486,6 @@
       "source": {}
     }
   },
-  "openAlbum": "Open album",
   "eps": "EPs",
   "singles": "Singles",
   "compilations": "Compilations",
@@ -553,7 +494,6 @@
   "catalogueCouldNotLoad": "Could not load this artist.",
   "catalogueCouldNotLoadAlbum": "Could not load this album.",
   "catalogueNoPreview": "Previews are off",
-  "catalogueNotInLibrary": "Not in your library",
   "playPreview": "Play preview",
   "stopPreview": "Stop preview",
   "goBack": "Back",
@@ -604,10 +544,6 @@
   "@stageView": {
     "description": "Full-window player."
   },
-  "songInfo": "Info",
-  "@songInfo": {
-    "description": "Tab of the Now panel with file details."
-  },
   "nowPanel": "Now panel",
   "@nowPanel": {
     "description": "Name of the panel with queue, lyrics and info."
@@ -644,40 +580,16 @@
   "@noServer": {
     "description": "Server card when not signed in."
   },
-  "notSignedIn": "Not signed in",
-  "@notSignedIn": {
-    "description": "Server card when not signed in."
-  },
   "settingsServers": "Servers",
   "@settingsServers": {
-    "description": "Settings section."
-  },
-  "settingsConnection": "Connection",
-  "@settingsConnection": {
     "description": "Settings section."
   },
   "settingsHome": "Home",
   "@settingsHome": {
     "description": "Settings section."
   },
-  "settingsInterface": "Interface",
-  "@settingsInterface": {
-    "description": "Settings section."
-  },
-  "settingsPlayer": "Player",
-  "@settingsPlayer": {
-    "description": "Settings section."
-  },
-  "settingsIntegrations": "Integrations",
-  "@settingsIntegrations": {
-    "description": "Settings section."
-  },
   "settingsDesktop": "Desktop",
   "@settingsDesktop": {
-    "description": "Settings section."
-  },
-  "settingsSupport": "Support",
-  "@settingsSupport": {
     "description": "Settings section."
   },
   "settingsAbout": "About",
@@ -695,11 +607,8 @@
   "recentlyPlayed": "Recently played",
   "frequentlyPlayed": "Frequently played",
   "openItem": "Open",
-  "showOnHome": "Show on Home",
   "homeRefreshed": "Home page refreshed",
-  "editRows": "Edit rows",
   "refreshHome": "Refresh Home",
-  "homeOffline": "You're offline. Your downloads still play.",
   "last30Days": "Last 30 days",
   "artistAndMore": "{name} and more",
   "@artistAndMore": {
@@ -722,7 +631,6 @@
     }
   },
   "nothingHereYet": "Nothing here yet.",
-  "selectLibraryTitle": "Select library",
   "noLibrariesFound": "This server has no music libraries.",
   "continueLabel": "Continue",
   "logOut": "Log out",
@@ -735,12 +643,9 @@
   },
   "trustCertificate": "Trust this certificate",
   "addServer": "Add server",
-  "rememberServer": "Remember this server on this computer",
   "signingIn": "Signing in…",
   "signInButton": "Sign in",
-  "welcomeTagline": "Your Navidrome, Subsonic or OpenSubsonic library, on your desktop.",
   "signInAgain": "Sign in again",
-  "openServer": "Open",
   "manageServers": "Manage servers",
   "logOutOf": "Log out of {name}?",
   "@logOutOf": {
@@ -764,7 +669,6 @@
   "updatesDaily": "Updates daily",
   "updatesWeekly": "Updates weekly",
   "updatesByHand": "Updates when you ask",
-  "smartPlaylists": "Smart playlists",
   "playItem": "Play {name}",
   "@playItem": {
     "placeholders": {
@@ -788,7 +692,6 @@
   "tiles": "Tiles",
   "cards": "Cards",
   "rows": "Rows",
-  "newLabel": "New",
   "newPlaylist": "New playlist",
   "allGenres": "All genres",
   "albumArtists": "Album artists",
@@ -882,12 +785,6 @@
   },
   "youMayAlsoLike": "You may also like",
   "nothingToDownload": "Nothing to download",
-  "removeDownloadOf": "Remove the download of \"{name}\"?",
-  "@removeDownloadOf": {
-    "placeholders": {
-      "name": {}
-    }
-  },
   "removeDownloadMessage": "Its songs will be deleted from this computer. You can download it again.",
   "removeDownload": "Remove download",
   "downloadRemoved": "Download removed",
@@ -900,10 +797,7 @@
   },
   "appearsOn": "Appears on",
   "artistOffline": "You're offline. This artist needs a connection.",
-  "startArtistMix": "Start artist mix",
   "startGenreMix": "Start genre mix",
-  "pinToHome": "Pin to home",
-  "unpinFromHome": "Unpin from home",
   "popular": "Popular",
   "playCount": "{count, plural, =1{1 play} other{{count} plays}}",
   "@playCount": {
@@ -947,7 +841,6 @@
   "refreshNow": "Refresh now",
   "smartTruncated": "These rules cover a large part of the library, so only part of it was checked.",
   "genreNeedsConnection": "You're offline. This genre needs a connection.",
-  "shuffleFavourites": "Shuffle favourites",
   "noFavouritesHere": "None of your favourites are on this computer",
   "removeSavedOf": "Remove “{name}” from this computer?",
   "@removeSavedOf": {
@@ -955,17 +848,9 @@
       "name": {}
     }
   },
-  "favouritesNeedConnection": "You're offline. Favourites need a connection; liked songs you downloaded are in Downloads.",
   "noFavouritesYet": "No favourites yet",
   "noFavouritesMessage": "Use the heart on an album, artist or song to keep it here.",
-  "showAllSongs": "Show all {count} songs",
-  "@showAllSongs": {
-    "placeholders": {
-      "count": {}
-    }
-  },
   "likedSongs": "Liked songs",
-  "queueNowPlaying": "Now playing",
   "queuePlayed": "Played",
   "queueNextFrom": "Next from {name}",
   "@queueNextFrom": {
@@ -984,7 +869,6 @@
   "moveUp": "Move up",
   "moveDown": "Move down",
   "needsConnection": "This action needs a connection",
-  "lyricsSynced": "Synced",
   "lyricsFromServer": "From your server",
   "lyricsFromLrclib": "From LRCLIB",
   "lyricsFromDownload": "Saved with the download",
@@ -1000,16 +884,7 @@
   "smallerLyrics": "Smaller lyrics text",
   "largerLyrics": "Larger lyrics text",
   "infoFormat": "Format",
-  "infoBitDepth": "{format} · {bits}-bit",
-  "@infoBitDepth": {
-    "placeholders": {
-      "format": {},
-      "bits": {}
-    }
-  },
   "infoBitrate": "Bitrate",
-  "infoSampleRate": "Sample rate",
-  "infoReplayGain": "ReplayGain",
   "infoTrackGain": "{gain} dB track",
   "@infoTrackGain": {
     "placeholders": {
@@ -1024,7 +899,6 @@
   },
   "infoLastPlayed": "Last played",
   "infoAdded": "Added",
-  "infoPath": "Path",
   "todayAt": "Today, {time}",
   "@todayAt": {
     "placeholders": {
@@ -1053,22 +927,6 @@
   "nothingPlayingInfo": "Play a song to see its details here.",
   "start": "Start",
   "updateTimer": "Update",
-  "fiveMinutesLess": "5 minutes less",
-  "fiveMinutesMore": "5 minutes more",
-  "oneSongLess": "One song less",
-  "oneSongMore": "One song more",
-  "quarterEarlier": "15 minutes earlier",
-  "quarterLater": "15 minutes later",
-  "sleepSongs": "{count, plural, one{1 song} other{{count} songs}}",
-  "@sleepSongs": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "sleepStopAfter": "Or stop after",
-  "sleepStopAt": "Or stop at",
   "sleepEndOfSong": "End of this song",
   "sleepAfterSongs": "After {count} songs",
   "@sleepAfterSongs": {
@@ -1154,21 +1012,14 @@
       }
     }
   },
-  "playlistCover": "Playlist cover",
   "coverShape": "Shape",
   "coverColours": "Colours",
   "coverTitle": "Title",
-  "coverTitlePosition": "Title position",
   "coverFontSize": "Font size",
-  "coverFont": "Font",
   "coverIcon": "Icon",
   "coverNoIcon": "None",
-  "coverHidden": "Hidden",
   "coverTop": "Top",
-  "coverCentre": "Centre",
   "coverBottom": "Bottom",
-  "coverShuffle": "Shuffle the shapes",
-  "coverUseOriginal": "Use original",
   "coverFromArtwork": "From the artwork",
   "coverColourOption": "Colours {number}",
   "@coverColourOption": {
@@ -1194,7 +1045,6 @@
   "removedFromPlaylist": "Removed from the playlist",
   "couldNotRemoveFromPlaylist": "Could not remove the song from the playlist",
   "couldNotReorderPlaylist": "Could not save the new order",
-  "shuffleDownloads": "Shuffle downloads",
   "downloadsCountAlbums": "{count, plural, =1{1 album} other{{count} albums}}",
   "@downloadsCountAlbums": {
     "placeholders": {
@@ -1211,27 +1061,6 @@
       }
     }
   },
-  "followsYourServer": "follows your server",
-  "downloadedLabel": "Downloaded",
-  "downloadingProgress": "Downloading {done} of {total}",
-  "@downloadingProgress": {
-    "placeholders": {
-      "done": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "downloadingSongs": "{count, plural, =1{Downloading 1 song} other{Downloading {count} songs}}",
-  "@downloadingSongs": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "moreDownloadsWaiting": "{count, plural, =1{1 more download waiting} other{{count} more downloads waiting}}",
   "@moreDownloadsWaiting": {
     "placeholders": {
@@ -1240,7 +1069,6 @@
       }
     }
   },
-  "downloadsPaused": "Paused",
   "pauseAll": "Pause all",
   "resumeAll": "Resume",
   "onThisComputer": "On this computer",
@@ -1283,13 +1111,7 @@
   "couldNotOpenFolder": "Could not open the folder",
   "noDownloadsYet": "No downloads yet",
   "noDownloadsMessage": "Download albums, playlists or songs from their menu to play them offline.",
-  "offlineModeOn": "Offline mode is on",
-  "offlineModeMessage": "Streaming, downloads and caching are stopped. Only downloaded songs play.",
   "goOnline": "Go online",
-  "showingDownloads": "Showing what is on this computer",
-  "downloadedPlaylists": "Downloaded playlists",
-  "downloadedAlbums": "Downloaded albums",
-  "downloadedSongs": "Downloaded songs",
   "removeDownloadLabel": "Remove download of {name}",
   "@removeDownloadLabel": {
     "placeholders": {
@@ -1306,7 +1128,6 @@
   "cache": "Cache",
   "cacheAhead": "Cache ahead",
   "cacheEmptied": "Cache emptied",
-  "cacheLimit": "Cache limit",
   "change": "Change",
   "changelog": "Changelog",
   "check": "Check",
@@ -1314,7 +1135,6 @@
   "checkNow": "Check now",
   "checking": "Checking…",
   "clear": "Clear",
-  "clearImageCache": "Clear image cache",
   "clearImageCacheMessage": "Artwork is downloaded again from your server as you browse.",
   "clearImageCacheQuestion": "Clear the image cache?",
   "colourScheme": "Colour scheme",
@@ -1339,8 +1159,6 @@
       }
     }
   },
-  "createGithubIssue": "Create a GitHub issue",
-  "createGithubIssueHint": "Report a bug or request a feature",
   "daysCount": "{count} days",
   "@daysCount": {
     "placeholders": {
@@ -1351,18 +1169,8 @@
   },
   "defaultBrowseTab": "Default browse tab",
   "defaultStartPage": "Default start page",
-  "disableGeneratedPlaylists": "Disable auto-generated playlists",
   "disconnect": "Disconnect",
   "discover": "Discover",
-  "discoverMusicOn": "Discover music on {service}",
-  "@discoverMusicOn": {
-    "placeholders": {
-      "service": {
-        "type": "String"
-      }
-    }
-  },
-  "downloadLocation": "Download location",
   "downloadQuality": "Download quality",
   "downloadQualityHint": "Applies to new downloads only",
   "empty": "Empty",
@@ -1374,18 +1182,8 @@
   "fanartBackgrounds": "Show fanart.tv backgrounds on artist pages",
   "fanartKeys": "fanart.tv keys",
   "fanartNeedsKey": "Artist backgrounds need your own fanart.tv API key.",
-  "findLyricsOnLrclib": "Find missing lyrics on LRCLIB",
-  "findLyricsOnLrclibHint": "When your server has no lyrics for a song, looks them up on lrclib.net, a free public lyrics library.",
   "forkOfJellyBox": "A fork of JellyBox Player",
-  "hideAddToLidarr": "Hide “Add to Lidarr”",
-  "hideFavourites": "Hide favourites",
-  "hideFrequentlyPlayed": "Hide frequently played",
-  "hidePlaylists": "Hide playlists",
-  "hideRecentReleases": "Hide recent releases",
-  "hideRecentlyAdded": "Hide recently added",
-  "hideRecentlyPlayed": "Hide recently played",
   "hideSongRatings": "Hide song ratings",
-  "homeAddress": "Home",
   "imageCacheCleared": "Image cache cleared",
   "inUse": "In use",
   "kbps": "{rate} kbps",
@@ -1398,7 +1196,6 @@
   },
   "keepScreenOn": "Keep the screen on",
   "keyboardShortcuts": "Keyboard shortcuts",
-  "learnFromListening": "Learn from my listening",
   "learnFromListeningHint": "Infinite playback and the daily playlists follow what you play, like and skip. Everything is worked out on this computer.",
   "lidarrSearchOnAdd": "Let Lidarr search for new additions",
   "listeningStats": "Listening stats",
@@ -1450,17 +1247,13 @@
   "qualityProfile": "Quality profile",
   "queueCache": "Queue cache",
   "readingLidarr": "Reading the Lidarr settings…",
-  "recentReleasesHint": "Albums ordered by release year, so new music stays visible when older albums are added.",
   "refresh": "Refresh",
-  "remoteAddress": "Remote",
   "remoteAddressHint": "A second address for the same server, used when the home address does not answer",
   "removeKeys": "Remove keys",
   "removeRemoteAddress": "Remove remote address",
   "rootFolder": "Root folder",
   "saveCopy": "Save a copy",
   "scrobbling": "Scrobbling",
-  "sendAppLog": "Send the app log",
-  "sendAppLogHint": "Playback, connections and errors from the last days. It contains your server addresses and song titles.",
   "shortcutBack": "Back",
   "shortcutForward": "Forward",
   "shortcutJumpToSection": "Jump to a section",
@@ -1479,9 +1272,7 @@
   "sourceCode": "Source code",
   "streamQualityNote": "Songs above the limit are converted by your server. Changes apply from the next song.",
   "streamingQuality": "Streaming quality",
-  "supportNote": "Questions, problems or ideas? Report as many details as you can.",
   "sync": "Sync",
-  "tintAlbumPages": "Tint album pages with cover art colours",
   "upToDate": "Rondo is up to date",
   "updateAvailable": "Rondo {version} is available",
   "@updateAvailable": {
@@ -1511,9 +1302,7 @@
     }
   },
   "volumeNormalization": "Volume normalization",
-  "volumeNormalizationHint": "Uses the ReplayGain values your server reports. Per album keeps the differences inside an album. Not when casting.",
   "whileCharging": "While charging",
-  "editButton": "Edit",
   "logOutAllMessage": "You will be signed out of every server.",
   "allTime": "All time",
   "thisWeek": "This week",
@@ -1672,18 +1461,9 @@
   "youAreOffline": "You're offline",
   "systemDefaultOutput": "System default",
   "thisComputer": "This computer",
-  "outputAndChange": "{output} · change output",
-  "@outputAndChange": {
-    "placeholders": {
-      "output": {
-        "type": "String"
-      }
-    }
-  },
   "changeOutput": "Change output",
   "onYourNetwork": "On your network",
   "beta": "Beta",
-  "noDlnaDevices": "No DLNA devices found on this network.",
   "addToGroup": "Add {name} to the group",
   "@addToGroup": {
     "placeholders": {
@@ -1727,7 +1507,6 @@
   "showInSystemMediaControls": "Show in system media controls",
   "systemMediaControlsHint": "macOS Now Playing, Windows media overlay, Linux MPRIS. Media keys reach Rondo through them. Applies after a restart.",
   "notifySongChanges": "Notify when the song changes",
-  "noTrayHint": "Closing quits Rondo while your desktop shows no tray icons.",
   "versionIsAvailable": "Version {version} is available",
   "@versionIsAvailable": {
     "placeholders": {
@@ -1889,7 +1668,6 @@
   },
   "playTheLot": "Play the lot",
   "mix": "Mix",
-  "youPlayTheseMost": "You play these most",
   "missingCount": "Missing {count}",
   "@missingCount": {
     "placeholders": {
@@ -1899,7 +1677,7 @@
   "playingNowLower": "playing now",
   "similarInLibrary": "Similar, in your library",
   "keepTheDownload": "Keep the download?",
-  "keepTheDownloadHint": "Playlists that update every time change whenever you open them, so their download can't be kept up to date. Keep the songs of “{name}” that are on this computer now, or remove them.",
+  "keepTheDownloadHint": "Playlists that update every time change whenever you open them, so their download can’t be kept up to date. Keep the songs of “{name}” that are on this computer now, or remove them.",
   "@keepTheDownloadHint": {
     "placeholders": {
       "name": {}
@@ -1908,7 +1686,7 @@
   "keepDownload": "Keep download",
   "rulesUseThisPlaylist": "A playlist in these rules already uses this one.",
   "rulesIncomplete": "Some rules are incomplete.",
-  "couldNotSaveRules": "Couldn't save the playlist. Try again.",
+  "couldNotSaveRules": "Couldn’t save the playlist. Try again.",
   "startFrom": "Start from",
   "addRule": "Rule",
   "groupOfRules": "Group of rules",
@@ -1945,7 +1723,7 @@
       "count": {}
     }
   },
-  "couldNotCheckLibrary": "Couldn't check the library. Try again later.",
+  "couldNotCheckLibrary": "Couldn’t check the library. Try again later.",
   "songsThatMatch": "Songs that match",
   "matchAll": "all",
   "matchAny": "any",
@@ -1970,7 +1748,7 @@
   "timesInTheLast": "times in the last",
   "periodUnit": "Days, weeks or months",
   "choose": "Choose…",
-  "couldNotLoadList": "Couldn't load the list.",
+  "couldNotLoadList": "Couldn’t load the list.",
   "playlistHasNoSongs": "This playlist has no songs yet.",
   "minutesUnit": "min",
   "minutesWord": "Minutes",
@@ -2918,7 +2696,9 @@
   "likesMoved": "{count, plural, one{A liked song was replaced on the server. The new file has your like.} other{{count} liked songs were replaced on the server. The new files have your likes.}}",
   "@likesMoved": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "couldNotSaveOnServer": "Could not save this on the server",
@@ -2952,7 +2732,9 @@
   "downloadNewSongs": "{count, plural, one{Download 1 new song} other{Download {count} new songs}}",
   "@downloadNewSongs": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "octoReadyFrom": "Tracks missing from your library stream on demand, from {url}",

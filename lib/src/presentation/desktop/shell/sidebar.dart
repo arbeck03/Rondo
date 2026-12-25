@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
+import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
@@ -354,6 +355,7 @@ class _PinRow extends ConsumerWidget {
       ItemKind.genre => s.pinnedGenre,
       _ => s.pinnedAlbum,
     };
+    final client = ref.watch(mediaServerClientProvider);
     final cover = DeskCover(
       size: 32,
       radius: DeskRadius.smallCover,
@@ -361,6 +363,9 @@ class _PinRow extends ConsumerWidget {
       image: images.checkedArtworkOrNull(
         pin.imageUrl,
         size: (32 * MediaQuery.devicePixelRatioOf(context)).round(),
+        item: pin.kind == ItemKind.album || pin.kind == ItemKind.song
+            ? () => client.getItem(pin.itemId, kind: pin.kind)
+            : null,
       ),
     );
 

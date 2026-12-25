@@ -78,7 +78,8 @@ Map<CheckUpKind, List<CheckUpFinding>> checkUp(Iterable<HistoryAlbum> albums) {
       for (final same in byName.values)
         if (same.length > 1)
           for (final album in same)
-            CheckUpFinding(album, formats: formatsOf(album)),
+            if (same.any((other) => other != album && _alike(album, other)))
+              CheckUpFinding(album, formats: formatsOf(album)),
     ],
     CheckUpKind.tags: tags,
   };
@@ -146,3 +147,8 @@ String checkUpText(
   }
   return text.toString();
 }
+
+/// Whether two albums of one name can be copies: a single named like its
+/// album has far fewer songs.
+bool _alike(HistoryAlbum a, HistoryAlbum b) =>
+    a.length * 3 >= b.length * 2 && b.length * 3 >= a.length * 2;

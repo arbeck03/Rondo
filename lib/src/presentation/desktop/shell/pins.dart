@@ -235,7 +235,12 @@ class _PinChoice extends ConsumerWidget {
                     style: DeskText.body.copyWith(color: palette.text),
                   ),
                   Text(
-                    kind,
+                    [
+                      kind,
+                      if (item.kind == ItemKind.album) ?item.albumArtist,
+                    ].join(', '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: DeskText.caption.copyWith(color: palette.muted),
                   ),
                 ],

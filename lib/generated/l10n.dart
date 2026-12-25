@@ -195,16 +195,6 @@ class S {
     );
   }
 
-  /// `Play on another device`
-  String get playOnDevice {
-    return Intl.message(
-      'Play on another device',
-      name: 'playOnDevice',
-      desc: 'Button that opens the device picker.',
-      args: [],
-    );
-  }
-
   /// `Open player`
   String get openPlayer {
     return Intl.message(
@@ -567,26 +557,6 @@ class S {
     );
   }
 
-  /// `Track {index} of {count}`
-  String trackOfCount(int index, int count) {
-    return Intl.message(
-      'Track $index of $count',
-      name: 'trackOfCount',
-      desc: 'Screen-reader progress of a set to resume.',
-      args: [index, count],
-    );
-  }
-
-  /// `Resume {name}`
-  String resumeItem(String name) {
-    return Intl.message(
-      'Resume $name',
-      name: 'resumeItem',
-      desc: 'Play button on a Jump back in card.',
-      args: [name],
-    );
-  }
-
   /// `Sign in to Rondo`
   String get signInToRondo {
     return Intl.message(
@@ -888,16 +858,6 @@ class S {
     );
   }
 
-  /// `Recent searches`
-  String get recentSearches {
-    return Intl.message(
-      'Recent searches',
-      name: 'recentSearches',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Recently opened`
   String get recentlyOpened {
     return Intl.message(
@@ -911,16 +871,6 @@ class S {
   /// `Clear all`
   String get clearAll {
     return Intl.message('Clear all', name: 'clearAll', desc: '', args: []);
-  }
-
-  /// `move`
-  String get searchMove {
-    return Intl.message('move', name: 'searchMove', desc: '', args: []);
-  }
-
-  /// `open`
-  String get searchOpen {
-    return Intl.message('open', name: 'searchOpen', desc: '', args: []);
   }
 
   /// `Search everything`
@@ -973,11 +923,6 @@ class S {
     return Intl.message('Lossless', name: 'lossless', desc: '', args: []);
   }
 
-  /// `Type`
-  String get typeLabel {
-    return Intl.message('Type', name: 'typeLabel', desc: '', args: []);
-  }
-
   /// `Show only`
   String get showOnly {
     return Intl.message('Show only', name: 'showOnly', desc: '', args: []);
@@ -1018,28 +963,6 @@ class S {
     return Intl.message('More', name: 'moreLabel', desc: '', args: []);
   }
 
-  /// `Results for “{query}”`
-  String resultsFor(Object query) {
-    return Intl.message(
-      'Results for “$query”',
-      name: 'resultsFor',
-      desc: '',
-      args: [query],
-    );
-  }
-
-  /// `{count, plural, one{{count} result} other{{count} results}}`
-  String searchResultsCount(int count) {
-    return Intl.plural(
-      count,
-      one: '$count result',
-      other: '$count results',
-      name: 'searchResultsCount',
-      desc: '',
-      args: [count],
-    );
-  }
-
   /// `{query} Mix`
   String searchMixName(Object query) {
     return Intl.message(
@@ -1075,26 +998,6 @@ class S {
   /// `Show all`
   String get showAll {
     return Intl.message('Show all', name: 'showAll', desc: '', args: []);
-  }
-
-  /// `Artists you don't track`
-  String get artistsYouDontTrack {
-    return Intl.message(
-      'Artists you don\'t track',
-      name: 'artistsYouDontTrack',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Albums you don't have`
-  String get albumsYouDontHave {
-    return Intl.message(
-      'Albums you don\'t have',
-      name: 'albumsYouDontHave',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Not in your library`
@@ -1187,16 +1090,6 @@ class S {
     );
   }
 
-  /// `You're offline, so search needs a connection.`
-  String get searchOffline {
-    return Intl.message(
-      'You\'re offline, so search needs a connection.',
-      name: 'searchOffline',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Add to Lidarr`
   String get addToLidarr {
     return Intl.message(
@@ -1224,26 +1117,6 @@ class S {
       name: 'lidarrCouldNotFind',
       desc: '',
       args: [title],
-    );
-  }
-
-  /// `Lidarr will add:`
-  String get lidarrWillAdd {
-    return Intl.message(
-      'Lidarr will add:',
-      name: 'lidarrWillAdd',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Lidarr found these, pick the right one:`
-  String get lidarrPick {
-    return Intl.message(
-      'Lidarr found these, pick the right one:',
-      name: 'lidarrPick',
-      desc: '',
-      args: [],
     );
   }
 
@@ -1352,26 +1225,6 @@ class S {
     );
   }
 
-  /// `Quality: {quality}`
-  String lidarrQuality(Object quality) {
-    return Intl.message(
-      'Quality: $quality',
-      name: 'lidarrQuality',
-      desc: '',
-      args: [quality],
-    );
-  }
-
-  /// `Only this album will be monitored`
-  String get lidarrOnlyThisAlbum {
-    return Intl.message(
-      'Only this album will be monitored',
-      name: 'lidarrOnlyThisAlbum',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `All albums will be monitored`
   String get lidarrAllAlbums {
     return Intl.message(
@@ -1452,11 +1305,6 @@ class S {
     );
   }
 
-  /// `Open album`
-  String get openAlbum {
-    return Intl.message('Open album', name: 'openAlbum', desc: '', args: []);
-  }
-
   /// `EPs`
   String get eps {
     return Intl.message('EPs', name: 'eps', desc: '', args: []);
@@ -1517,16 +1365,6 @@ class S {
     return Intl.message(
       'Previews are off',
       name: 'catalogueNoPreview',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Not in your library`
-  String get catalogueNotInLibrary {
-    return Intl.message(
-      'Not in your library',
-      name: 'catalogueNotInLibrary',
       desc: '',
       args: [],
     );
@@ -1662,16 +1500,6 @@ class S {
     );
   }
 
-  /// `Info`
-  String get songInfo {
-    return Intl.message(
-      'Info',
-      name: 'songInfo',
-      desc: 'Tab of the Now panel with file details.',
-      args: [],
-    );
-  }
-
   /// `Now panel`
   String get nowPanel {
     return Intl.message(
@@ -1762,31 +1590,11 @@ class S {
     );
   }
 
-  /// `Not signed in`
-  String get notSignedIn {
-    return Intl.message(
-      'Not signed in',
-      name: 'notSignedIn',
-      desc: 'Server card when not signed in.',
-      args: [],
-    );
-  }
-
   /// `Servers`
   String get settingsServers {
     return Intl.message(
       'Servers',
       name: 'settingsServers',
-      desc: 'Settings section.',
-      args: [],
-    );
-  }
-
-  /// `Connection`
-  String get settingsConnection {
-    return Intl.message(
-      'Connection',
-      name: 'settingsConnection',
       desc: 'Settings section.',
       args: [],
     );
@@ -1802,51 +1610,11 @@ class S {
     );
   }
 
-  /// `Interface`
-  String get settingsInterface {
-    return Intl.message(
-      'Interface',
-      name: 'settingsInterface',
-      desc: 'Settings section.',
-      args: [],
-    );
-  }
-
-  /// `Player`
-  String get settingsPlayer {
-    return Intl.message(
-      'Player',
-      name: 'settingsPlayer',
-      desc: 'Settings section.',
-      args: [],
-    );
-  }
-
-  /// `Integrations`
-  String get settingsIntegrations {
-    return Intl.message(
-      'Integrations',
-      name: 'settingsIntegrations',
-      desc: 'Settings section.',
-      args: [],
-    );
-  }
-
   /// `Desktop`
   String get settingsDesktop {
     return Intl.message(
       'Desktop',
       name: 'settingsDesktop',
-      desc: 'Settings section.',
-      args: [],
-    );
-  }
-
-  /// `Support`
-  String get settingsSupport {
-    return Intl.message(
-      'Support',
-      name: 'settingsSupport',
       desc: 'Settings section.',
       args: [],
     );
@@ -1932,11 +1700,6 @@ class S {
     return Intl.message('Open', name: 'openItem', desc: '', args: []);
   }
 
-  /// `Show on Home`
-  String get showOnHome {
-    return Intl.message('Show on Home', name: 'showOnHome', desc: '', args: []);
-  }
-
   /// `Home page refreshed`
   String get homeRefreshed {
     return Intl.message(
@@ -1947,26 +1710,11 @@ class S {
     );
   }
 
-  /// `Edit rows`
-  String get editRows {
-    return Intl.message('Edit rows', name: 'editRows', desc: '', args: []);
-  }
-
   /// `Refresh Home`
   String get refreshHome {
     return Intl.message(
       'Refresh Home',
       name: 'refreshHome',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `You're offline. Your downloads still play.`
-  String get homeOffline {
-    return Intl.message(
-      'You\'re offline. Your downloads still play.',
-      name: 'homeOffline',
       desc: '',
       args: [],
     );
@@ -2017,16 +1765,6 @@ class S {
     return Intl.message(
       'Nothing here yet.',
       name: 'nothingHereYet',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Select library`
-  String get selectLibraryTitle {
-    return Intl.message(
-      'Select library',
-      name: 'selectLibraryTitle',
       desc: '',
       args: [],
     );
@@ -2087,16 +1825,6 @@ class S {
     return Intl.message('Add server', name: 'addServer', desc: '', args: []);
   }
 
-  /// `Remember this server on this computer`
-  String get rememberServer {
-    return Intl.message(
-      'Remember this server on this computer',
-      name: 'rememberServer',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Signing in…`
   String get signingIn {
     return Intl.message('Signing in…', name: 'signingIn', desc: '', args: []);
@@ -2107,16 +1835,6 @@ class S {
     return Intl.message('Sign in', name: 'signInButton', desc: '', args: []);
   }
 
-  /// `Your Navidrome, Subsonic or OpenSubsonic library, on your desktop.`
-  String get welcomeTagline {
-    return Intl.message(
-      'Your Navidrome, Subsonic or OpenSubsonic library, on your desktop.',
-      name: 'welcomeTagline',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Sign in again`
   String get signInAgain {
     return Intl.message(
@@ -2125,11 +1843,6 @@ class S {
       desc: '',
       args: [],
     );
-  }
-
-  /// `Open`
-  String get openServer {
-    return Intl.message('Open', name: 'openServer', desc: '', args: []);
   }
 
   /// `Manage servers`
@@ -2244,16 +1957,6 @@ class S {
     return Intl.message(
       'Updates when you ask',
       name: 'updatesByHand',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Smart playlists`
-  String get smartPlaylists {
-    return Intl.message(
-      'Smart playlists',
-      name: 'smartPlaylists',
       desc: '',
       args: [],
     );
@@ -2377,11 +2080,6 @@ class S {
   /// `Rows`
   String get rows {
     return Intl.message('Rows', name: 'rows', desc: '', args: []);
-  }
-
-  /// `New`
-  String get newLabel {
-    return Intl.message('New', name: 'newLabel', desc: '', args: []);
   }
 
   /// `New playlist`
@@ -2771,16 +2469,6 @@ class S {
     );
   }
 
-  /// `Remove the download of "{name}"?`
-  String removeDownloadOf(Object name) {
-    return Intl.message(
-      'Remove the download of "$name"?',
-      name: 'removeDownloadOf',
-      desc: '',
-      args: [name],
-    );
-  }
-
   /// `Its songs will be deleted from this computer. You can download it again.`
   String get removeDownloadMessage {
     return Intl.message(
@@ -2848,36 +2536,11 @@ class S {
     );
   }
 
-  /// `Start artist mix`
-  String get startArtistMix {
-    return Intl.message(
-      'Start artist mix',
-      name: 'startArtistMix',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Start genre mix`
   String get startGenreMix {
     return Intl.message(
       'Start genre mix',
       name: 'startGenreMix',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Pin to home`
-  String get pinToHome {
-    return Intl.message('Pin to home', name: 'pinToHome', desc: '', args: []);
-  }
-
-  /// `Unpin from home`
-  String get unpinFromHome {
-    return Intl.message(
-      'Unpin from home',
-      name: 'unpinFromHome',
       desc: '',
       args: [],
     );
@@ -3040,16 +2703,6 @@ class S {
     );
   }
 
-  /// `Shuffle favourites`
-  String get shuffleFavourites {
-    return Intl.message(
-      'Shuffle favourites',
-      name: 'shuffleFavourites',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `None of your favourites are on this computer`
   String get noFavouritesHere {
     return Intl.message(
@@ -3067,16 +2720,6 @@ class S {
       name: 'removeSavedOf',
       desc: '',
       args: [name],
-    );
-  }
-
-  /// `You're offline. Favourites need a connection; liked songs you downloaded are in Downloads.`
-  String get favouritesNeedConnection {
-    return Intl.message(
-      'You\'re offline. Favourites need a connection; liked songs you downloaded are in Downloads.',
-      name: 'favouritesNeedConnection',
-      desc: '',
-      args: [],
     );
   }
 
@@ -3100,29 +2743,9 @@ class S {
     );
   }
 
-  /// `Show all {count} songs`
-  String showAllSongs(Object count) {
-    return Intl.message(
-      'Show all $count songs',
-      name: 'showAllSongs',
-      desc: '',
-      args: [count],
-    );
-  }
-
   /// `Liked songs`
   String get likedSongs {
     return Intl.message('Liked songs', name: 'likedSongs', desc: '', args: []);
-  }
-
-  /// `Now playing`
-  String get queueNowPlaying {
-    return Intl.message(
-      'Now playing',
-      name: 'queueNowPlaying',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Played`
@@ -3230,11 +2853,6 @@ class S {
     );
   }
 
-  /// `Synced`
-  String get lyricsSynced {
-    return Intl.message('Synced', name: 'lyricsSynced', desc: '', args: []);
-  }
-
   /// `From your server`
   String get lyricsFromServer {
     return Intl.message(
@@ -3315,39 +2933,9 @@ class S {
     return Intl.message('Format', name: 'infoFormat', desc: '', args: []);
   }
 
-  /// `{format} · {bits}-bit`
-  String infoBitDepth(Object format, Object bits) {
-    return Intl.message(
-      '$format · $bits-bit',
-      name: 'infoBitDepth',
-      desc: '',
-      args: [format, bits],
-    );
-  }
-
   /// `Bitrate`
   String get infoBitrate {
     return Intl.message('Bitrate', name: 'infoBitrate', desc: '', args: []);
-  }
-
-  /// `Sample rate`
-  String get infoSampleRate {
-    return Intl.message(
-      'Sample rate',
-      name: 'infoSampleRate',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `ReplayGain`
-  String get infoReplayGain {
-    return Intl.message(
-      'ReplayGain',
-      name: 'infoReplayGain',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `{gain} dB track`
@@ -3383,11 +2971,6 @@ class S {
   /// `Added`
   String get infoAdded {
     return Intl.message('Added', name: 'infoAdded', desc: '', args: []);
-  }
-
-  /// `Path`
-  String get infoPath {
-    return Intl.message('Path', name: 'infoPath', desc: '', args: []);
   }
 
   /// `Today, {time}`
@@ -3453,93 +3036,6 @@ class S {
   /// `Update`
   String get updateTimer {
     return Intl.message('Update', name: 'updateTimer', desc: '', args: []);
-  }
-
-  /// `5 minutes less`
-  String get fiveMinutesLess {
-    return Intl.message(
-      '5 minutes less',
-      name: 'fiveMinutesLess',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `5 minutes more`
-  String get fiveMinutesMore {
-    return Intl.message(
-      '5 minutes more',
-      name: 'fiveMinutesMore',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `One song less`
-  String get oneSongLess {
-    return Intl.message(
-      'One song less',
-      name: 'oneSongLess',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `One song more`
-  String get oneSongMore {
-    return Intl.message(
-      'One song more',
-      name: 'oneSongMore',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `15 minutes earlier`
-  String get quarterEarlier {
-    return Intl.message(
-      '15 minutes earlier',
-      name: 'quarterEarlier',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `15 minutes later`
-  String get quarterLater {
-    return Intl.message(
-      '15 minutes later',
-      name: 'quarterLater',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `{count, plural, one{1 song} other{{count} songs}}`
-  String sleepSongs(int count) {
-    return Intl.plural(
-      count,
-      one: '1 song',
-      other: '$count songs',
-      name: 'sleepSongs',
-      desc: '',
-      args: [count],
-    );
-  }
-
-  /// `Or stop after`
-  String get sleepStopAfter {
-    return Intl.message(
-      'Or stop after',
-      name: 'sleepStopAfter',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Or stop at`
-  String get sleepStopAt {
-    return Intl.message('Or stop at', name: 'sleepStopAt', desc: '', args: []);
   }
 
   /// `End of this song`
@@ -3751,16 +3247,6 @@ class S {
     );
   }
 
-  /// `Playlist cover`
-  String get playlistCover {
-    return Intl.message(
-      'Playlist cover',
-      name: 'playlistCover',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Shape`
   String get coverShape {
     return Intl.message('Shape', name: 'coverShape', desc: '', args: []);
@@ -3776,24 +3262,9 @@ class S {
     return Intl.message('Title', name: 'coverTitle', desc: '', args: []);
   }
 
-  /// `Title position`
-  String get coverTitlePosition {
-    return Intl.message(
-      'Title position',
-      name: 'coverTitlePosition',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Font size`
   String get coverFontSize {
     return Intl.message('Font size', name: 'coverFontSize', desc: '', args: []);
-  }
-
-  /// `Font`
-  String get coverFont {
-    return Intl.message('Font', name: 'coverFont', desc: '', args: []);
   }
 
   /// `Icon`
@@ -3806,44 +3277,14 @@ class S {
     return Intl.message('None', name: 'coverNoIcon', desc: '', args: []);
   }
 
-  /// `Hidden`
-  String get coverHidden {
-    return Intl.message('Hidden', name: 'coverHidden', desc: '', args: []);
-  }
-
   /// `Top`
   String get coverTop {
     return Intl.message('Top', name: 'coverTop', desc: '', args: []);
   }
 
-  /// `Centre`
-  String get coverCentre {
-    return Intl.message('Centre', name: 'coverCentre', desc: '', args: []);
-  }
-
   /// `Bottom`
   String get coverBottom {
     return Intl.message('Bottom', name: 'coverBottom', desc: '', args: []);
-  }
-
-  /// `Shuffle the shapes`
-  String get coverShuffle {
-    return Intl.message(
-      'Shuffle the shapes',
-      name: 'coverShuffle',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Use original`
-  String get coverUseOriginal {
-    return Intl.message(
-      'Use original',
-      name: 'coverUseOriginal',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `From the artwork`
@@ -3971,16 +3412,6 @@ class S {
     );
   }
 
-  /// `Shuffle downloads`
-  String get shuffleDownloads {
-    return Intl.message(
-      'Shuffle downloads',
-      name: 'shuffleDownloads',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `{count, plural, =1{1 album} other{{count} albums}}`
   String downloadsCountAlbums(int count) {
     return Intl.plural(
@@ -4005,48 +3436,6 @@ class S {
     );
   }
 
-  /// `follows your server`
-  String get followsYourServer {
-    return Intl.message(
-      'follows your server',
-      name: 'followsYourServer',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Downloaded`
-  String get downloadedLabel {
-    return Intl.message(
-      'Downloaded',
-      name: 'downloadedLabel',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Downloading {done} of {total}`
-  String downloadingProgress(int done, int total) {
-    return Intl.message(
-      'Downloading $done of $total',
-      name: 'downloadingProgress',
-      desc: '',
-      args: [done, total],
-    );
-  }
-
-  /// `{count, plural, =1{Downloading 1 song} other{Downloading {count} songs}}`
-  String downloadingSongs(int count) {
-    return Intl.plural(
-      count,
-      one: 'Downloading 1 song',
-      other: 'Downloading $count songs',
-      name: 'downloadingSongs',
-      desc: '',
-      args: [count],
-    );
-  }
-
   /// `{count, plural, =1{1 more download waiting} other{{count} more downloads waiting}}`
   String moreDownloadsWaiting(int count) {
     return Intl.plural(
@@ -4057,11 +3446,6 @@ class S {
       desc: '',
       args: [count],
     );
-  }
-
-  /// `Paused`
-  String get downloadsPaused {
-    return Intl.message('Paused', name: 'downloadsPaused', desc: '', args: []);
   }
 
   /// `Pause all`
@@ -4219,69 +3603,9 @@ class S {
     );
   }
 
-  /// `Offline mode is on`
-  String get offlineModeOn {
-    return Intl.message(
-      'Offline mode is on',
-      name: 'offlineModeOn',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Streaming, downloads and caching are stopped. Only downloaded songs play.`
-  String get offlineModeMessage {
-    return Intl.message(
-      'Streaming, downloads and caching are stopped. Only downloaded songs play.',
-      name: 'offlineModeMessage',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Go online`
   String get goOnline {
     return Intl.message('Go online', name: 'goOnline', desc: '', args: []);
-  }
-
-  /// `Showing what is on this computer`
-  String get showingDownloads {
-    return Intl.message(
-      'Showing what is on this computer',
-      name: 'showingDownloads',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Downloaded playlists`
-  String get downloadedPlaylists {
-    return Intl.message(
-      'Downloaded playlists',
-      name: 'downloadedPlaylists',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Downloaded albums`
-  String get downloadedAlbums {
-    return Intl.message(
-      'Downloaded albums',
-      name: 'downloadedAlbums',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Downloaded songs`
-  String get downloadedSongs {
-    return Intl.message(
-      'Downloaded songs',
-      name: 'downloadedSongs',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Remove download of {name}`
@@ -4339,11 +3663,6 @@ class S {
     );
   }
 
-  /// `Cache limit`
-  String get cacheLimit {
-    return Intl.message('Cache limit', name: 'cacheLimit', desc: '', args: []);
-  }
-
   /// `Change`
   String get change {
     return Intl.message('Change', name: 'change', desc: '', args: []);
@@ -4382,16 +3701,6 @@ class S {
   /// `Clear`
   String get clear {
     return Intl.message('Clear', name: 'clear', desc: '', args: []);
-  }
-
-  /// `Clear image cache`
-  String get clearImageCache {
-    return Intl.message(
-      'Clear image cache',
-      name: 'clearImageCache',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Artwork is downloaded again from your server as you browse.`
@@ -4489,26 +3798,6 @@ class S {
     );
   }
 
-  /// `Create a GitHub issue`
-  String get createGithubIssue {
-    return Intl.message(
-      'Create a GitHub issue',
-      name: 'createGithubIssue',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Report a bug or request a feature`
-  String get createGithubIssueHint {
-    return Intl.message(
-      'Report a bug or request a feature',
-      name: 'createGithubIssueHint',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `{count} days`
   String daysCount(int count) {
     return Intl.message(
@@ -4539,16 +3828,6 @@ class S {
     );
   }
 
-  /// `Disable auto-generated playlists`
-  String get disableGeneratedPlaylists {
-    return Intl.message(
-      'Disable auto-generated playlists',
-      name: 'disableGeneratedPlaylists',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Disconnect`
   String get disconnect {
     return Intl.message('Disconnect', name: 'disconnect', desc: '', args: []);
@@ -4557,26 +3836,6 @@ class S {
   /// `Discover`
   String get discover {
     return Intl.message('Discover', name: 'discover', desc: '', args: []);
-  }
-
-  /// `Discover music on {service}`
-  String discoverMusicOn(String service) {
-    return Intl.message(
-      'Discover music on $service',
-      name: 'discoverMusicOn',
-      desc: '',
-      args: [service],
-    );
-  }
-
-  /// `Download location`
-  String get downloadLocation {
-    return Intl.message(
-      'Download location',
-      name: 'downloadLocation',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Download quality`
@@ -4674,101 +3933,11 @@ class S {
     );
   }
 
-  /// `Find missing lyrics on LRCLIB`
-  String get findLyricsOnLrclib {
-    return Intl.message(
-      'Find missing lyrics on LRCLIB',
-      name: 'findLyricsOnLrclib',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `When your server has no lyrics for a song, looks them up on lrclib.net, a free public lyrics library.`
-  String get findLyricsOnLrclibHint {
-    return Intl.message(
-      'When your server has no lyrics for a song, looks them up on lrclib.net, a free public lyrics library.',
-      name: 'findLyricsOnLrclibHint',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `A fork of JellyBox Player`
   String get forkOfJellyBox {
     return Intl.message(
       'A fork of JellyBox Player',
       name: 'forkOfJellyBox',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Hide “Add to Lidarr”`
-  String get hideAddToLidarr {
-    return Intl.message(
-      'Hide “Add to Lidarr”',
-      name: 'hideAddToLidarr',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Hide favourites`
-  String get hideFavourites {
-    return Intl.message(
-      'Hide favourites',
-      name: 'hideFavourites',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Hide frequently played`
-  String get hideFrequentlyPlayed {
-    return Intl.message(
-      'Hide frequently played',
-      name: 'hideFrequentlyPlayed',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Hide playlists`
-  String get hidePlaylists {
-    return Intl.message(
-      'Hide playlists',
-      name: 'hidePlaylists',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Hide recent releases`
-  String get hideRecentReleases {
-    return Intl.message(
-      'Hide recent releases',
-      name: 'hideRecentReleases',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Hide recently added`
-  String get hideRecentlyAdded {
-    return Intl.message(
-      'Hide recently added',
-      name: 'hideRecentlyAdded',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Hide recently played`
-  String get hideRecentlyPlayed {
-    return Intl.message(
-      'Hide recently played',
-      name: 'hideRecentlyPlayed',
       desc: '',
       args: [],
     );
@@ -4782,11 +3951,6 @@ class S {
       desc: '',
       args: [],
     );
-  }
-
-  /// `Home`
-  String get homeAddress {
-    return Intl.message('Home', name: 'homeAddress', desc: '', args: []);
   }
 
   /// `Image cache cleared`
@@ -4824,16 +3988,6 @@ class S {
     return Intl.message(
       'Keyboard shortcuts',
       name: 'keyboardShortcuts',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Learn from my listening`
-  String get learnFromListening {
-    return Intl.message(
-      'Learn from my listening',
-      name: 'learnFromListening',
       desc: '',
       args: [],
     );
@@ -5141,24 +4295,9 @@ class S {
     );
   }
 
-  /// `Albums ordered by release year, so new music stays visible when older albums are added.`
-  String get recentReleasesHint {
-    return Intl.message(
-      'Albums ordered by release year, so new music stays visible when older albums are added.',
-      name: 'recentReleasesHint',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Refresh`
   String get refresh {
     return Intl.message('Refresh', name: 'refresh', desc: '', args: []);
-  }
-
-  /// `Remote`
-  String get remoteAddress {
-    return Intl.message('Remote', name: 'remoteAddress', desc: '', args: []);
   }
 
   /// `A second address for the same server, used when the home address does not answer`
@@ -5199,26 +4338,6 @@ class S {
   /// `Scrobbling`
   String get scrobbling {
     return Intl.message('Scrobbling', name: 'scrobbling', desc: '', args: []);
-  }
-
-  /// `Send the app log`
-  String get sendAppLog {
-    return Intl.message(
-      'Send the app log',
-      name: 'sendAppLog',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Playback, connections and errors from the last days. It contains your server addresses and song titles.`
-  String get sendAppLogHint {
-    return Intl.message(
-      'Playback, connections and errors from the last days. It contains your server addresses and song titles.',
-      name: 'sendAppLogHint',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Back`
@@ -5371,29 +4490,9 @@ class S {
     );
   }
 
-  /// `Questions, problems or ideas? Report as many details as you can.`
-  String get supportNote {
-    return Intl.message(
-      'Questions, problems or ideas? Report as many details as you can.',
-      name: 'supportNote',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Sync`
   String get sync {
     return Intl.message('Sync', name: 'sync', desc: '', args: []);
-  }
-
-  /// `Tint album pages with cover art colours`
-  String get tintAlbumPages {
-    return Intl.message(
-      'Tint album pages with cover art colours',
-      name: 'tintAlbumPages',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Rondo is up to date`
@@ -5466,16 +4565,6 @@ class S {
     );
   }
 
-  /// `Uses the ReplayGain values your server reports. Per album keeps the differences inside an album. Not when casting.`
-  String get volumeNormalizationHint {
-    return Intl.message(
-      'Uses the ReplayGain values your server reports. Per album keeps the differences inside an album. Not when casting.',
-      name: 'volumeNormalizationHint',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `While charging`
   String get whileCharging {
     return Intl.message(
@@ -5484,11 +4573,6 @@ class S {
       desc: '',
       args: [],
     );
-  }
-
-  /// `Edit`
-  String get editButton {
-    return Intl.message('Edit', name: 'editButton', desc: '', args: []);
   }
 
   /// `You will be signed out of every server.`
@@ -5922,16 +5006,6 @@ class S {
     );
   }
 
-  /// `{output} · change output`
-  String outputAndChange(String output) {
-    return Intl.message(
-      '$output · change output',
-      name: 'outputAndChange',
-      desc: '',
-      args: [output],
-    );
-  }
-
   /// `Change output`
   String get changeOutput {
     return Intl.message(
@@ -5955,16 +5029,6 @@ class S {
   /// `Beta`
   String get beta {
     return Intl.message('Beta', name: 'beta', desc: '', args: []);
-  }
-
-  /// `No DLNA devices found on this network.`
-  String get noDlnaDevices {
-    return Intl.message(
-      'No DLNA devices found on this network.',
-      name: 'noDlnaDevices',
-      desc: '',
-      args: [],
-    );
   }
 
   /// `Add {name} to the group`
@@ -6147,16 +5211,6 @@ class S {
     return Intl.message(
       'Notify when the song changes',
       name: 'notifySongChanges',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Closing quits Rondo while your desktop shows no tray icons.`
-  String get noTrayHint {
-    return Intl.message(
-      'Closing quits Rondo while your desktop shows no tray icons.',
-      name: 'noTrayHint',
       desc: '',
       args: [],
     );
@@ -6624,16 +5678,6 @@ class S {
     return Intl.message('Mix', name: 'mix', desc: '', args: []);
   }
 
-  /// `You play these most`
-  String get youPlayTheseMost {
-    return Intl.message(
-      'You play these most',
-      name: 'youPlayTheseMost',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Missing {count}`
   String missingCount(Object count) {
     return Intl.message(
@@ -6674,10 +5718,10 @@ class S {
     );
   }
 
-  /// `Playlists that update every time change whenever you open them, so their download can't be kept up to date. Keep the songs of “{name}” that are on this computer now, or remove them.`
+  /// `Playlists that update every time change whenever you open them, so their download can’t be kept up to date. Keep the songs of “{name}” that are on this computer now, or remove them.`
   String keepTheDownloadHint(Object name) {
     return Intl.message(
-      'Playlists that update every time change whenever you open them, so their download can\'t be kept up to date. Keep the songs of “$name” that are on this computer now, or remove them.',
+      'Playlists that update every time change whenever you open them, so their download can’t be kept up to date. Keep the songs of “$name” that are on this computer now, or remove them.',
       name: 'keepTheDownloadHint',
       desc: '',
       args: [name],
@@ -6714,10 +5758,10 @@ class S {
     );
   }
 
-  /// `Couldn't save the playlist. Try again.`
+  /// `Couldn’t save the playlist. Try again.`
   String get couldNotSaveRules {
     return Intl.message(
-      'Couldn\'t save the playlist. Try again.',
+      'Couldn’t save the playlist. Try again.',
       name: 'couldNotSaveRules',
       desc: '',
       args: [],
@@ -6861,10 +5905,10 @@ class S {
     );
   }
 
-  /// `Couldn't check the library. Try again later.`
+  /// `Couldn’t check the library. Try again later.`
   String get couldNotCheckLibrary {
     return Intl.message(
-      'Couldn\'t check the library. Try again later.',
+      'Couldn’t check the library. Try again later.',
       name: 'couldNotCheckLibrary',
       desc: '',
       args: [],
@@ -6983,10 +6027,10 @@ class S {
     return Intl.message('Choose…', name: 'choose', desc: '', args: []);
   }
 
-  /// `Couldn't load the list.`
+  /// `Couldn’t load the list.`
   String get couldNotLoadList {
     return Intl.message(
-      'Couldn\'t load the list.',
+      'Couldn’t load the list.',
       name: 'couldNotLoadList',
       desc: '',
       args: [],

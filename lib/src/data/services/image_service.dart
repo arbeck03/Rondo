@@ -151,8 +151,13 @@ class ImageService {
   }
 
   /// As [artworkImageOrNull], for a cover kept by its address alone: the
-  /// server's logo, sent for a missing cover, fails like no picture.
-  ImageProvider? checkedArtworkOrNull(Uri? uri, {required int size}) {
+  /// server's logo, sent for a missing cover, fails like no picture. [item]
+  /// fetches what the cover belongs to, only then, to find another one.
+  ImageProvider? checkedArtworkOrNull(
+    Uri? uri, {
+    required int size,
+    Future<LibraryItem> Function()? item,
+  }) {
     if (uri == null || !uri.isScheme('http') && !uri.isScheme('https')) {
       return _imageOf(uri);
     }
@@ -161,6 +166,9 @@ class ImageService {
       url,
       cacheKey: ArtworkCache.cacheKeyFor(url),
       cacheManager: _cacheManager?.call(),
+      replacement: item == null
+          ? null
+          : () async => _replacementFor(await item()),
     );
   }
 

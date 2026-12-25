@@ -1069,3 +1069,43 @@ sign-in title bar also showed in the full-window player, under *Close* and
 Checks for 6d: analyzer 698 notes / 44 warnings / 0 errors; 3047 tests,
 failing only the date-dependent phone screenshot. Android debug APK and Linux
 build fine. Two of the warnings were new and are fixed.
+
+### Whole app walked through again, 2026-12-25
+
+Every page, menu, dialog and shortcut was used in the running Linux app with a
+real library (about 18,000 songs). Found and fixed:
+
+**Did not work**
+- Plays were never recorded on the desktop, so the Journal, *On Repeat*, the
+  taste behind Drift, ListenBrainz and Last.fm got nothing.
+- A server that went away was not noticed: pages showed errors and the sidebar
+  still said connected. The phone asks when its network changes or it returns
+  to the front; a computer does neither. Now an unanswered request is the sign
+  to ask, and an absent server is asked every 20 s (`system/server_watch.dart`).
+  *Offline mode* asks nothing.
+- A saved song's menu offered *Save on this computer*, which deleted it.
+- *Offline mode* still listed and searched the whole library.
+- Without NetworkManager, errors nobody caught; closing a page during a slow
+  action (undo, like, order, move folder) broke that action.
+- Sign-in took addresses that can't be one.
+- A space typed quickly after Ctrl+K paused the music.
+
+**Felt unfinished**
+- The shared connection forms looked like the phone's; *Licences* covered the
+  window without a way back by Escape; *Queue cache* was the phone's page.
+- The keyboard's place got lost on opening a page; a mouse click left a ring.
+- Undo after removing a song from a playlist; Songs and Playlists start A to Z
+  with a letter ruler; menus open with the letter typed; the selection's menu
+  acts on the whole selection; Escape clears it.
+- *Your year* as a picture had its buttons on it.
+- Black & Bone: on and off looked alike, so what is on has a dot.
+- Navidrome's own logo no longer stands in for a cover.
+- Pins: a cover the server doesn't have is filled in as everywhere else, and the
+  dialog names an album's artist.
+- *Same album twice* no longer counts a single named like its album.
+- 105 texts of the old desktop pages removed.
+
+**Seen and left**, because the code is shared with the phone: a playlist
+download cut off by closing the app doesn't go on after a restart; the top
+search result doesn't weigh punctuation; the phone's Last.fm form still says
+JellyBox.

@@ -96,6 +96,21 @@ void main() {
     );
   });
 
+  test('a single named like its album is no copy of it', () {
+    final songs = [for (var i = 1; i <= 12; i++) _song(i)];
+    final result = checkUp([
+      _album('album', songs),
+      _album('single', [_song(1), _song(2)]),
+    ])[CheckUpKind.twice]!;
+    expect(result, isEmpty);
+    final again = checkUp([
+      _album('album', songs),
+      _album('single', [_song(1), _song(2)]),
+      _album('copy', songs.take(11).toList()),
+    ])[CheckUpKind.twice]!;
+    expect([for (final f in again) f.album.id], ['album', 'copy']);
+  });
+
   test('no year or genre only when no song has it', () {
     final result = checkUp([
       _album('a', [_song(1, year: null, genres: const []), _song(2)]),
