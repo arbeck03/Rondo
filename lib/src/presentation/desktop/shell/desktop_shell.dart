@@ -8,13 +8,13 @@ import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
-import 'package:jplayer/src/domain/providers/search_words_provider.dart';
 import 'package:jplayer/src/presentation/desktop/design/motion.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/history.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/shortcuts.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/browse_toolbar.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
 import 'package:jplayer/src/presentation/desktop/pages/search/quick_search.dart';
@@ -29,7 +29,6 @@ import 'package:jplayer/src/presentation/desktop/system/desktop_settings.dart';
 import 'package:jplayer/src/presentation/desktop/system/system_host.dart';
 import 'package:jplayer/src/presentation/desktop/window/desktop_window.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 /// The window around every signed-in page: title bar, sidebar, content, Now
 /// panel and the player bar.
@@ -141,7 +140,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
           : ref.read(quickResultsProvider(query)).valueOrNull ?? const [],
       query.trim().isEmpty
           ? const []
-          : ref.read(shownLyricsMatchesProvider(query)),
+          : ref.read(deskLyricsMatchesProvider(query)),
       ref.read(searchHistoryProvider),
       query,
     );
@@ -293,7 +292,7 @@ class _DesktopShellState extends ConsumerState<DesktopShell> {
       DeskAction.volumeDown: () => _stepVolume(-0.05),
       DeskAction.search: _openSearch,
       DeskAction.newPlaylist: () {
-        if (!ref.read(isOfflineProvider)) {
+        if (!ref.read(deskOfflineProvider)) {
           unawaited(showNewPlaylistDialog(context, ref));
         }
       },

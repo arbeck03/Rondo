@@ -42,10 +42,20 @@ final deskFontProvider = Provider<AppFont>(
 
 /// The app theme on [deskPalette].
 final deskThemeProvider = Provider<ThemeData>(
-  (ref) => Themes.build(
-    deskPalette(ref.watch(colorThemeProvider)),
-    Themes.fontFamily(ref.watch(deskFontProvider)),
-  ),
+  (ref) {
+    final font = Themes.fontFamily(ref.watch(deskFontProvider));
+    final theme = Themes.build(
+      deskPalette(ref.watch(colorThemeProvider)),
+      font,
+    );
+    // The shared tooltip names no font, so the system's would show.
+    final tooltip = theme.tooltipTheme;
+    return theme.copyWith(
+      tooltipTheme: tooltip.copyWith(
+        textStyle: tooltip.textStyle?.copyWith(fontFamily: font),
+      ),
+    );
+  },
 );
 
 class DesktopApp extends ConsumerStatefulWidget {

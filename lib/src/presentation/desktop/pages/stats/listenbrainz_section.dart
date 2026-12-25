@@ -22,12 +22,12 @@ import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/listenbrainz_connect_form.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -37,7 +37,8 @@ class ListenBrainzSection extends ConsumerStatefulWidget {
   const ListenBrainzSection({super.key});
 
   @override
-  ConsumerState<ListenBrainzSection> createState() => _ListenBrainzSectionState();
+  ConsumerState<ListenBrainzSection> createState() =>
+      _ListenBrainzSectionState();
 }
 
 /// The gap between the page's cards.
@@ -194,51 +195,51 @@ class _ListenBrainzSectionState extends ConsumerState<ListenBrainzSection> {
     if (account.userName == null) {
       return [
         DeskEmptyState(
-            icon: DeskIcons.stats,
-            title: s.connectListenBrainzForStats,
-            message: s.connectListenBrainzForStatsMessage,
-            actionLabel: s.connect,
-            onAction: () => unawaited(
-              showDeskForm<void>(
-                context,
-                builder: (_) => const ListenBrainzConnectForm(),
-              ),
+          icon: DeskIcons.stats,
+          title: s.connectListenBrainzForStats,
+          message: s.connectListenBrainzForStatsMessage,
+          actionLabel: s.connect,
+          onAction: () => unawaited(
+            showDeskForm<void>(
+              context,
+              builder: (_) => const ListenBrainzConnectForm(),
             ),
           ),
+        ),
       ];
     }
     return stats.when(
       skipLoadingOnRefresh: false,
       loading: () => [
         Center(
-            child: SizedBox.square(
-              dimension: 28,
-              child: CircularProgressIndicator(
-                strokeWidth: 3,
-                color: AppPalette.from(context).accent,
-              ),
+          child: SizedBox.square(
+            dimension: 28,
+            child: CircularProgressIndicator(
+              strokeWidth: 3,
+              color: AppPalette.from(context).accent,
             ),
           ),
+        ),
       ],
       error: (_, _) => [
         DeskEmptyState(
-            icon: DeskIcons.offline,
-            title: ref.watch(isOfflineProvider)
-                ? s.youAreOffline
-                : s.couldNotLoadStats,
-            message: s.listenBrainzUnreachable,
-            actionLabel: s.retry,
-            onAction: _refresh,
-          ),
+          icon: DeskIcons.offline,
+          title: ref.watch(deskOfflineProvider)
+              ? s.youAreOffline
+              : s.couldNotLoadStats,
+          message: s.listenBrainzUnreachable,
+          actionLabel: s.retry,
+          onAction: _refresh,
+        ),
       ],
       data: (data) {
         if (data == null || data.isEmpty) {
           return [
             DeskEmptyState(
-                icon: DeskIcons.stats,
-                title: s.noStatsYet,
-                message: s.noStatsYetMessage,
-              ),
+              icon: DeskIcons.stats,
+              title: s.noStatsYet,
+              message: s.noStatsYetMessage,
+            ),
           ];
         }
         final chart = activityChart(data.range, data.activity);
@@ -1133,7 +1134,7 @@ class _TopSongs extends ConsumerWidget {
     final s = S.of(context);
     final songs = stats.songs;
     final shown = all ? songs : songs.take(_collapsed).toList();
-    final offline = ref.watch(isOfflineProvider);
+    final offline = ref.watch(deskOfflineProvider);
     return _ListCard(
       title: s.topSongs,
       action: offline

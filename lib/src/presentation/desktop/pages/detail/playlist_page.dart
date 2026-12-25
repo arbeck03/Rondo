@@ -21,6 +21,7 @@ import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/browse_items.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_hero.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/download_button.dart';
@@ -36,7 +37,6 @@ import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart';
 import 'package:jplayer/src/presentation/utils/smart_rule_labels.dart';
 import 'package:jplayer/src/presentation/utils/toggle_favourite.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
 /// A playlist, a smart playlist or a mix: its header, sort and search, and
@@ -105,7 +105,7 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
   Future<void> _load() async {
     await _stream?.cancel();
     if (_smart) return _loadSmart();
-    if (ref.read(isOfflineProvider)) return _loadDownloaded();
+    if (ref.read(deskOfflineProvider)) return _loadDownloaded();
     final id = _id;
     final loaded = <LibraryItem>[];
     final progressive = _songs.isEmpty;
@@ -502,7 +502,7 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
     // Dragging needs the playlist's own order, unfiltered and all loaded.
     final reorderable =
         editable &&
-        !ref.watch(isOfflineProvider) &&
+        !ref.watch(deskOfflineProvider) &&
         !_loading &&
         query.isEmpty &&
         ref.watch(playlistSongOrderProvider(_id)).isDefault;

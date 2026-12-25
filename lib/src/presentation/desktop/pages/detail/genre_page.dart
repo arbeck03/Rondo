@@ -15,6 +15,7 @@ import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/browse_items.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/browse_page.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_hero.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
@@ -24,7 +25,6 @@ import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
 import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
 import 'package:jplayer/src/presentation/utils/toggle_favourite.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
 /// A genre: its drawn art in its colours, Play, Shuffle and a mix, and its
@@ -183,7 +183,7 @@ class DeskGenrePage extends ConsumerWidget {
                   },
                 ),
                 AsyncError() => SliverToBoxAdapter(
-                  child: ref.watch(isOfflineProvider)
+                  child: ref.watch(deskOfflineProvider)
                       ? DeskEmptyState(
                           icon: DeskIcons.offline,
                           title: s.genreNeedsConnection,

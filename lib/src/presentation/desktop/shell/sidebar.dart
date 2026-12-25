@@ -12,11 +12,11 @@ import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
 import 'package:jplayer/src/presentation/desktop/shell/pins.dart';
 import 'package:jplayer/src/presentation/desktop/shell/server_switcher.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
@@ -142,8 +142,7 @@ class _ServerButton extends ConsumerWidget {
         .firstOrNull;
     // Keeps the libraries loaded for the switcher.
     ref.watch(librariesProvider);
-    final offline =
-        ref.watch(isOfflineProvider) || ref.watch(manualOfflineProvider);
+    final offline = ref.watch(deskOfflineProvider);
     final name = account?.displayName ?? s.noServer;
     final dot = Container(
       width: 8,
@@ -236,7 +235,8 @@ class _NavRow extends StatelessWidget {
           height: rail ? 44 : 42,
           padding: rail
               ? EdgeInsets.zero
-              : const EdgeInsets.symmetric(horizontal: 14),
+              // The longest label still fits beside its badge.
+              : EdgeInsets.only(left: 14, right: badge == null ? 14 : 8),
           decoration: BoxDecoration(
             color: _fill(context, selected || hovered),
             borderRadius: BorderRadius.circular(DeskRadius.button),
@@ -255,9 +255,9 @@ class _NavRow extends StatelessWidget {
                   ],
                 )
               : Row(
-                  spacing: 12,
                   children: [
                     DeskIcon(icon, size: 21, color: ink),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
                         label,
@@ -266,7 +266,10 @@ class _NavRow extends StatelessWidget {
                         style: DeskText.body.copyWith(color: ink),
                       ),
                     ),
-                    if (badge != null) DeskBadge(badge!, accent: true),
+                    if (badge != null) ...[
+                      const SizedBox(width: 4),
+                      DeskBadge(badge!, accent: true),
+                    ],
                   ],
                 ),
         ),

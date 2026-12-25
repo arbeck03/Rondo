@@ -11,9 +11,9 @@ import 'package:jplayer/src/domain/providers/downloads_revision_provider.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/dialog.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 /// The header's download button of an album or playlist, as the phone's:
 /// download, stop while it runs, remove once done.
@@ -70,7 +70,7 @@ class _CollectionDownloadIconState
 
   bool get _canCheck =>
       widget.canDownload &&
-      !ref.read(isOfflineProvider) &&
+      !ref.read(deskOfflineProvider) &&
       ref.read(downloadBadgeProvider((_item.kind, _item.id))) ==
           DownloadBadge.downloaded;
 
@@ -169,7 +169,7 @@ class _CollectionDownloadIconState
     final s = S.of(context);
     final sure = await confirmDesk(
       context,
-      title: s.removeDownloadOf(_item.name),
+      title: s.removeSavedOf(_item.name),
       message: s.removeDownloadMessage,
       confirmLabel: s.removeDownload,
       cancelLabel: s.keepIt,
@@ -190,12 +190,12 @@ class _CollectionDownloadIconState
       ..listen(downloadsRevisionProvider, (previous, next) {
         if (next != previous) unawaited(_checkMissing(refetch: false));
       })
-      ..listen(isOfflineProvider, (previous, next) {
+      ..listen(deskOfflineProvider, (previous, next) {
         if (next != previous) unawaited(_checkMissing());
       });
     final badge = ref.watch(downloadBadgeProvider((_item.kind, _item.id)));
     if (badge == null &&
-        (!widget.canDownload || ref.watch(isOfflineProvider))) {
+        (!widget.canDownload || ref.watch(deskOfflineProvider))) {
       return const SizedBox.shrink();
     }
     if (_preparing || badge == DownloadBadge.downloading) {
@@ -236,7 +236,7 @@ class _CollectionDownloadIconState
     if (!done ||
         missing == 0 ||
         !widget.canDownload ||
-        ref.watch(isOfflineProvider)) {
+        ref.watch(deskOfflineProvider)) {
       return button;
     }
     return Row(

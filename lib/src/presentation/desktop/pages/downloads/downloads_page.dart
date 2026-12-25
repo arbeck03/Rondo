@@ -483,7 +483,7 @@ class _SavedRow extends ConsumerWidget {
     final s = S.of(context);
     final confirmed = await confirmDesk(
       context,
-      title: s.removeDownloadOf(saved.item.name),
+      title: s.removeSavedOf(saved.item.name),
       message: s.removeDownloadMessage,
       confirmLabel: s.remove,
       cancelLabel: s.keepIt,
@@ -715,7 +715,7 @@ class _ActiveCardState extends ConsumerState<_ActiveCard> {
           job.songs.length,
         ),
         if (waiting > 0) s.moreDownloadsWaiting(waiting),
-      ].join(' ');
+      ].join(', ');
       final (start, end) = downloadWindow(job.progress);
       for (var i = start; i < end; i++) {
         rows.add(

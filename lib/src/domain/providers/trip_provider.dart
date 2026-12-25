@@ -28,7 +28,8 @@ import 'package:jplayer/src/providers/current_server_id_provider.dart';
 typedef PackWish = ({int hours, bool middle, bool due, bool unplayed});
 
 /// Albums nothing was ever played of. The artists who are played most come
-/// first, and among equals another order every day.
+/// first, two albums of each at a time, and among equals another order every
+/// day.
 final unplayedAlbumsProvider = Provider<List<HistoryAlbum>>((ref) {
   final history = ref.watch(listeningHistoryProvider).valueOrNull;
   if (history == null) return const [];
@@ -39,15 +40,30 @@ final unplayedAlbumsProvider = Provider<List<HistoryAlbum>>((ref) {
     byArtist[key] = (byArtist[key] ?? 0) + 1;
   }
   int plays(HistoryAlbum album) => byArtist[nameKey(album.artist)] ?? 0;
+  final albums =
+      [
+          for (final album in history.albums.values)
+            if (album.length > 1 &&
+                !played.contains(album.id) &&
+                album.songs.every((song) => song.userData.playCount == 0))
+              album,
+        ]
+        ..shuffle(Random(ref.watch(currentDayProvider).hashCode))
+        ..sort((a, b) => plays(b).compareTo(plays(a)));
+  // Without this one artist's whole work would fill the bag.
+  final turns = <int, List<HistoryAlbum>>{};
+  final seen = <String, int>{};
+  for (final album in albums) {
+    final before = seen.update(
+      nameKey(album.artist),
+      (n) => n + 1,
+      ifAbsent: () => 0,
+    );
+    (turns[before ~/ 2] ??= []).add(album);
+  }
   return [
-      for (final album in history.albums.values)
-        if (album.length > 1 &&
-            !played.contains(album.id) &&
-            album.songs.every((song) => song.userData.playCount == 0))
-          album,
-    ]
-    ..shuffle(Random(ref.watch(currentDayProvider).hashCode))
-    ..sort((a, b) => plays(b).compareTo(plays(a)));
+    for (final turn in turns.keys.toList()..sort()) ...turns[turn]!,
+  ];
 });
 
 /// Albums saved as a whole, not for a playlist or as single songs.

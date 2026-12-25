@@ -391,7 +391,7 @@ class _SpanView extends ConsumerWidget {
   }
 }
 
-/// The seven days up to [day] as bars, on the weekday they were; a click
+/// The seven days up to [day] as bars, [day] last; a click
 /// opens the day.
 class _LastDays extends ConsumerWidget {
   const _LastDays({required this.day});
@@ -403,9 +403,9 @@ class _LastDays extends ConsumerWidget {
     final s = S.of(context);
     final palette = AppPalette.from(context);
     final days = [
-      for (var back = 0; back < 7; back++)
+      for (var back = 6; back >= 0; back--)
         DateTime(day.year, day.month, day.day - back),
-    ]..sort((a, b) => a.weekday.compareTo(b.weekday));
+    ];
     final journals = [
       for (final day in days)
         ref.watch(journalProvider(JournalSpan.day.around(day))),

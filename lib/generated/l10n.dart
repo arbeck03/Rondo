@@ -1167,6 +1167,26 @@ class S {
     );
   }
 
+  /// `You’re offline, so only the music on this computer is searched.`
+  String get offlineSearchHint {
+    return Intl.message(
+      'You’re offline, so only the music on this computer is searched.',
+      name: 'offlineSearchHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nothing on this computer matches “{query}”`
+  String nothingSavedMatches(Object query) {
+    return Intl.message(
+      'Nothing on this computer matches “$query”',
+      name: 'nothingSavedMatches',
+      desc: '',
+      args: [query],
+    );
+  }
+
   /// `You're offline, so search needs a connection.`
   String get searchOffline {
     return Intl.message(
@@ -3007,6 +3027,26 @@ class S {
       name: 'shuffleFavourites',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `None of your favourites are on this computer`
+  String get noFavouritesHere {
+    return Intl.message(
+      'None of your favourites are on this computer',
+      name: 'noFavouritesHere',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove “{name}” from this computer?`
+  String removeSavedOf(Object name) {
+    return Intl.message(
+      'Remove “$name” from this computer?',
+      name: 'removeSavedOf',
+      desc: '',
+      args: [name],
     );
   }
 
@@ -6614,10 +6654,10 @@ class S {
     );
   }
 
-  /// `Playlists that update every time change whenever you open them, so their download can't be kept up to date. Keep the songs of "{name}" that are on this computer now, or remove them.`
+  /// `Playlists that update every time change whenever you open them, so their download can't be kept up to date. Keep the songs of “{name}” that are on this computer now, or remove them.`
   String keepTheDownloadHint(Object name) {
     return Intl.message(
-      'Playlists that update every time change whenever you open them, so their download can\'t be kept up to date. Keep the songs of "$name" that are on this computer now, or remove them.',
+      'Playlists that update every time change whenever you open them, so their download can\'t be kept up to date. Keep the songs of “$name” that are on this computer now, or remove them.',
       name: 'keepTheDownloadHint',
       desc: '',
       args: [name],
@@ -7410,10 +7450,10 @@ class S {
     );
   }
 
-  /// `Song {song} of {total}.`
+  /// `Song {song} of {total}`
   String savingProgress(Object song, Object total) {
     return Intl.message(
-      'Song $song of $total.',
+      'Song $song of $total',
       name: 'savingProgress',
       desc: '',
       args: [song, total],

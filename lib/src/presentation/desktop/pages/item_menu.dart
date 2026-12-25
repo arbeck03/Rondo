@@ -171,7 +171,11 @@ List<DeskMenuEntry> deskItemMenuEntries(
     context,
     ref,
     item,
-    scope: scope,
+    // The phone leaves Add to playlist out on a playlist's own page; here a
+    // song can go on to another one.
+    scope: item.kind == ItemKind.song && scope == ContextMenuScope.playlistPage
+        ? ContextMenuScope.browse
+        : scope,
     onLike: onLike,
     onDeleted: onDeleted,
     host: _DeskHost(context),

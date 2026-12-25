@@ -4,10 +4,13 @@ import 'package:jplayer/src/core/recommendations/listening_graph.dart';
 import 'package:jplayer/src/core/search/search_ranker.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/domain/providers/search_words_provider.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
+import 'package:jplayer/src/presentation/desktop/pages/search/offline_search.dart';
 
 /// How long typing pauses before the server is asked.
 @visibleForTesting
@@ -26,7 +29,11 @@ final AutoDisposeFutureProviderFamily<List<LibraryItem>, String>
 quickSearchProvider = FutureProvider.autoDispose
     .family<List<LibraryItem>, String>((ref, words) async {
       final query = words.trim();
-      if (query.isEmpty || ref.watch(isOfflineProvider)) return const [];
+      if (query.isEmpty) return const [];
+      if (ref.watch(deskOfflineProvider)) {
+        final saved = ref.watch(savedSearchProvider(query));
+        return [...saved.albums.take(quickSearchRows ~/ 2), ...saved.songs];
+      }
       var typedOn = false;
       ref.onDispose(() => typedOn = true);
       await Future<void>.delayed(quickSearchPause);
@@ -88,4 +95,17 @@ quickResultsProvider = Provider.autoDispose
                 .take(quickSearchRows)
                 .toList(),
           );
+    });
+
+/// The songs with the words in their lyrics; offline only the saved ones.
+final AutoDisposeProviderFamily<List<LyricsMatch>, String>
+deskLyricsMatchesProvider = Provider.autoDispose
+    .family<List<LyricsMatch>, String>((ref, words) {
+      final found = ref.watch(shownLyricsMatchesProvider(words));
+      if (!ref.watch(deskOfflineProvider)) return found;
+      final saved = ref.watch(downloadedIdsProvider);
+      return [
+        for (final match in found)
+          if (saved.contains(match.song)) match,
+      ];
     });

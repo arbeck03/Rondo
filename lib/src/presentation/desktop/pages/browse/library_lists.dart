@@ -8,14 +8,14 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/browse_source.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
 import 'package:jplayer/src/providers/current_server_type_provider.dart';
 
 /// Every genre of the library by name, for the menus: the Genres view only
 /// loads the pages that scroll into view.
 final AutoDisposeFutureProvider<List<LibraryItem>> allGenresProvider =
     FutureProvider.autoDispose((ref) async {
-      if (ref.watch(isOfflineProvider)) return const [];
+      if (ref.watch(deskOfflineProvider)) return const [];
       final client = ref.watch(mediaServerClientProvider);
       final library = (await ref.watch(currentLibraryProvider.future))?.id;
       const page = 500;
@@ -41,7 +41,7 @@ final AutoDisposeFutureProvider<List<LibraryItem>> allGenresProvider =
 final AutoDisposeProvider<bool> songsSortedHereProvider = Provider.autoDispose(
   (ref) =>
       ref.watch(currentServerTypeProvider) == ServerType.subsonic &&
-      !ref.watch(isOfflineProvider) &&
+      !ref.watch(deskOfflineProvider) &&
       ref.watch(filterProvider).orderBy != EntityFilter.random,
 );
 

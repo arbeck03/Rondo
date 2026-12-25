@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/core/scrobbling/scrobble_handler.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
@@ -15,6 +16,9 @@ import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
 import 'package:jplayer/src/presentation/desktop/desktop_main.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/library_lists.dart';
+import 'package:jplayer/src/presentation/desktop/pages/browse/song_selection.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
+import 'package:jplayer/src/presentation/desktop/pages/search/offline_search.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/current_server_type_provider.dart';
@@ -98,6 +102,43 @@ void main() {
     expect(ScrobbleHandler.services, contains('play-history'));
   });
 
+  test('offline mode counts as offline while the server answers', () async {
+    final container = createProviderContainer(overrides: overrides());
+    expect(container.read(deskOfflineProvider), isFalse);
+    container.read(appSettingsProvider.notifier)
+      ..setEnabled(AppSetting.offlineModeToggle, value: true)
+      ..setEnabled(AppSetting.manualOffline, value: true);
+    expect(container.read(deskOfflineProvider), isTrue);
+    expect(container.read(songsSortedHereProvider), isFalse);
+  });
+
+  test('offline search looks at saved names, artists and albums', () {
+    LibraryItem song(String name, String artist) => _song(name, 'a').copyWith(
+      artists: [ArtistRef(id: artist, name: artist)],
+    );
+    final found = searchSaved(
+      'tide',
+      albums: [
+        const LibraryItem(id: 'x', name: 'Low Tide', kind: ItemKind.album),
+        const LibraryItem(id: 'y', name: 'Harbour', kind: ItemKind.album),
+      ],
+      songs: [
+        song('Boat', 'Tide Club'),
+        song('High tide', 'B'),
+        song('Tide', 'C'),
+      ],
+    );
+    expect([for (final album in found.albums) album.name], ['Low Tide']);
+    expect(
+      [for (final song in found.songs) song.name],
+      ['Tide', 'High tide', 'Boat'],
+    );
+    expect(
+      searchSaved(' ', albums: [], songs: [song('A', 'B')]).songs,
+      isEmpty,
+    );
+  });
+
   test('genre menus get every genre, not the first page', () async {
     final all = [
       for (var i = 0; i < 700; i++)
@@ -173,6 +214,40 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(chosen, ['trip']);
+  });
+
+  testWidgets('one menu for all the selected songs', (tester) async {
+    final selection = SongSelection()
+      ..addAll([_song('Tide', 'a'), _song('Cold', 'a')]);
+    addTearDown(selection.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: overrides(),
+        child: MaterialApp(
+          theme: Themes.of(ColorTheme.blackIce),
+          localizationsDelegates: const [S.delegate],
+          home: Consumer(
+            builder: (context, ref, _) => TextButton(
+              onPressed: () => showSelectionMenu(
+                context,
+                ref,
+                selection: selection,
+                position: Offset.zero,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add to playlist'), findsOneWidget);
+    expect(find.text('Save on this computer'), findsOneWidget);
+    await tester.tap(find.text('Clear selection'));
+    await tester.pumpAndSettle();
+    expect(selection.isNotEmpty, isFalse);
   });
 
   testWidgets('a narrow table leaves the title room', (tester) async {

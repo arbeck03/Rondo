@@ -18,6 +18,7 @@ import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
@@ -32,7 +33,6 @@ import 'package:jplayer/src/presentation/utils/toggle_favourite.dart';
 import 'package:jplayer/src/presentation/widgets/catalog_source_badge.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
 /// An artist: the banner, popular songs, the newest release, what they're
@@ -82,7 +82,7 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
   }
 
   void _load() {
-    if (ref.read(isOfflineProvider)) {
+    if (ref.read(deskOfflineProvider)) {
       setState(() => _loaded = true);
       return;
     }
@@ -438,10 +438,10 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
                     Padding(
                       padding: const EdgeInsets.only(top: 48),
                       child: DeskEmptyState(
-                        icon: ref.watch(isOfflineProvider)
+                        icon: ref.watch(deskOfflineProvider)
                             ? DeskIcons.offline
                             : DeskIcons.browse,
-                        title: ref.watch(isOfflineProvider)
+                        title: ref.watch(deskOfflineProvider)
                             ? s.artistOffline
                             : s.nothingHereYet,
                       ),

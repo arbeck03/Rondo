@@ -13,6 +13,7 @@ import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
@@ -20,7 +21,6 @@ import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
 import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
 import 'package:jplayer/src/presentation/utils/toggle_favourite.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
 /// Liked albums, playlists, artists and songs, as on the phone.
@@ -62,13 +62,32 @@ class _DeskFavouritesPageState extends ConsumerState<DeskFavouritesPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final offline = ref.watch(isOfflineProvider);
-    final albums = ref.watch(favouriteAlbumsProvider).valueOrNull ?? const [];
-    final artists = ref.watch(favouriteArtistsProvider).valueOrNull ?? const [];
-    final playlists =
+    final offline = ref.watch(deskOfflineProvider);
+    var albums = ref.watch(favouriteAlbumsProvider).valueOrNull ?? const [];
+    var artists = ref.watch(favouriteArtistsProvider).valueOrNull ?? const [];
+    var playlists =
         ref.watch(favouritePlaylistsProvider).valueOrNull ?? const [];
-    final songs =
+    var songs =
         ref.watch(favouriteSongsProvider).valueOrNull ?? const LibraryPage();
+    if (offline) {
+      // Only what can be played without the server.
+      final saved = {
+        for (final album
+            in ref.watch(downloadedAlbumsProvider).valueOrNull ?? const [])
+          album.item.id,
+        for (final playlist
+            in ref.watch(downloadedPlaylistsProvider).valueOrNull ?? const [])
+          playlist.item.id,
+      };
+      final savedSongs = ref.watch(savedSongIdsProvider);
+      albums = [...albums.where((album) => saved.contains(album.id))];
+      playlists = [...playlists.where((list) => saved.contains(list.id))];
+      artists = const [];
+      final here = [
+        ...songs.items.where((song) => savedSongs.contains(song.id)),
+      ];
+      songs = LibraryPage(items: here, totalRecordCount: here.length);
+    }
     final loading =
         ref.watch(favouriteAlbumsProvider).isLoading ||
         ref.watch(favouriteArtistsProvider).isLoading ||
@@ -142,9 +161,7 @@ class _DeskFavouritesPageState extends ConsumerState<DeskFavouritesPage> {
                       padding: const EdgeInsets.only(top: 80),
                       child: DeskEmptyState(
                         icon: offline ? DeskIcons.offline : DeskIcons.heart,
-                        title: offline
-                            ? s.favouritesNeedConnection
-                            : s.noFavouritesYet,
+                        title: offline ? s.noFavouritesHere : s.noFavouritesYet,
                         message: offline ? null : s.noFavouritesMessage,
                         actionLabel: offline ? null : s.goToYourLibrary,
                         actionIcon: DeskIcons.browse,

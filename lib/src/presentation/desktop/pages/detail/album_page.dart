@@ -15,6 +15,7 @@ import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
 import 'package:jplayer/src/presentation/desktop/design/stars.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_hero.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/download_button.dart';
@@ -63,7 +64,7 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
   }
 
   bool get _canShowFull =>
-      !ref.read(isOfflineProvider) &&
+      !ref.read(deskOfflineProvider) &&
       ref.read(installedCatalogSourcesProvider).isNotEmpty;
 
   @override
@@ -108,7 +109,7 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
 
   Future<void> _fetch({bool silent = true}) async {
     final id = _album.id;
-    if (ref.read(isOfflineProvider)) {
+    if (ref.read(deskOfflineProvider)) {
       if (mounted) {
         setState(() {
           _loading = false;
@@ -138,7 +139,7 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
   /// The server's latest word on the album: its description and genres.
   Future<void> _refreshAlbum() async {
     // Runs after the songs load: the page may have closed meanwhile.
-    if (!mounted || ref.read(isOfflineProvider)) return;
+    if (!mounted || ref.read(deskOfflineProvider)) return;
     try {
       final fresh = await ref
           .read(mediaServerClientProvider)
@@ -459,7 +460,7 @@ class _DeskAlbumPageState extends ConsumerState<DeskAlbumPage> {
   Widget _table(S s) {
     if (_songs.isEmpty) {
       if (_loading) return const SizedBox(height: 240);
-      final offline = ref.watch(isOfflineProvider);
+      final offline = ref.watch(deskOfflineProvider);
       if (_failed || offline) {
         return DeskEmptyState(
           icon: offline ? DeskIcons.offline : DeskIcons.warning,
@@ -804,6 +805,7 @@ class _MoreFrom extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
+    if (ref.watch(deskOfflineProvider)) return const SizedBox.shrink();
     final albums = ref
         .watch(moreFromArtistProvider((artistId: artist.id, albumId: album.id)))
         .valueOrNull;
@@ -842,6 +844,7 @@ class _Suggested extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = S.of(context);
+    if (ref.watch(deskOfflineProvider)) return const SizedBox.shrink();
     final albums = ref.watch(similarAlbumsProvider(album.id)).valueOrNull;
     if (albums == null || albums.isEmpty) return const SizedBox.shrink();
     final images = ref.watch(imageServiceProvider);

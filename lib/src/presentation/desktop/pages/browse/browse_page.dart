@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -22,10 +23,10 @@ import 'package:jplayer/src/presentation/desktop/pages/browse/browse_toolbar.dar
 import 'package:jplayer/src/presentation/desktop/pages/browse/letter_ruler.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/library_lists.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/song_selection.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 
 /// "Downloaded" on a Browse view: what is on this computer instead of the
@@ -59,6 +60,7 @@ class _DeskBrowsePageState extends ConsumerState<DeskBrowsePage> {
   @override
   void initState() {
     super.initState();
+    HardwareKeyboard.instance.addHandler(_onKey);
     // The sort is shared by all views, as on the phone: each view brings
     // back the one saved for it before its list loads.
     scheduleMicrotask(() {
@@ -76,9 +78,22 @@ class _DeskBrowsePageState extends ConsumerState<DeskBrowsePage> {
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
     _scroll.dispose();
     _selection.dispose();
     super.dispose();
+  }
+
+  /// Esc lets go of the selected songs, unless a menu or dialog is open.
+  bool _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape ||
+        !_selection.isNotEmpty ||
+        !(ModalRoute.of(context)?.isCurrent ?? true)) {
+      return false;
+    }
+    _selection.clear();
+    return true;
   }
 
   Filter _savedSort() {
@@ -137,7 +152,7 @@ class _DeskBrowsePageState extends ConsumerState<DeskBrowsePage> {
     final s = S.of(context);
     final downloaded = ref.watch(deskDownloadedOnlyProvider(_view));
     final layout = ref.watch(browseLayoutProvider);
-    final offline = ref.watch(isOfflineProvider);
+    final offline = ref.watch(deskOfflineProvider);
     // Offline, only what is on this computer can be shown.
     final local = downloaded || offline;
 

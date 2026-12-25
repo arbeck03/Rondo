@@ -22,18 +22,20 @@ import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/library_lists.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_routes.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
 import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
+import 'package:jplayer/src/presentation/desktop/pages/search/offline_search.dart';
 import 'package:jplayer/src/presentation/desktop/pages/search/plain_search.dart';
+import 'package:jplayer/src/presentation/desktop/pages/search/quick_search.dart';
 import 'package:jplayer/src/presentation/desktop/pages/search/search_dropdown.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/search_categories.dart';
 import 'package:jplayer/src/presentation/utils/toggle_favourite.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
 /// Whether the results show music from outside the library.
@@ -84,12 +86,7 @@ class _DeskSearchPageState extends ConsumerState<DeskSearchPage> {
   @override
   Widget build(BuildContext context) {
     final query = widget.query.trim();
-    if (ref.watch(isOfflineProvider)) {
-      return DeskEmptyState(
-        icon: DeskIcons.offline,
-        title: S.of(context).searchOffline,
-      );
-    }
+    final offline = ref.watch(deskOfflineProvider);
     // Described rather than named: "jazz I never played".
     final words = ref.watch(searchProvider) == query
         ? ref.watch(plainWordsProvider)
@@ -107,7 +104,9 @@ class _DeskSearchPageState extends ConsumerState<DeskSearchPage> {
             children: [
               DeskPageHeader(title: query),
               const SizedBox(height: 18),
-              if (words != null)
+              if (offline)
+                OfflineSearch(query: query)
+              else if (words != null)
                 PlainSearch(query: query, words: words)
               else ...[
                 _TypeChips(query: query),
@@ -168,7 +167,7 @@ class _TypeChips extends ConsumerWidget {
       return count == 0 ? name : '$name $count';
     }
 
-    final lyrics = ref.watch(shownLyricsMatchesProvider(query)).length;
+    final lyrics = ref.watch(deskLyricsMatchesProvider(query)).length;
     final lyricsOnly = ref.watch(searchLyricsOnlyProvider);
     // Null is Lyrics, which isn't one of the server's kinds.
     return DeskChips<SearchScope?>(
@@ -502,7 +501,7 @@ class _Results extends ConsumerWidget {
           category: ref.watch(filteredSearchItemsProvider(category)),
     };
     final category = scope.category;
-    final lyrics = ref.watch(shownLyricsMatchesProvider(query));
+    final lyrics = ref.watch(deskLyricsMatchesProvider(query));
     if (ref.watch(searchLyricsOnlyProvider)) {
       return _LyricsSection(matches: lyrics, all: true);
     }

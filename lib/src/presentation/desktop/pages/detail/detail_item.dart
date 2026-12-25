@@ -7,7 +7,7 @@ import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
 
 typedef DetailKey = ({ItemKind kind, String id});
 
@@ -23,7 +23,7 @@ deskDetailItemProvider = FutureProvider.autoDispose
         return smart.item;
       }
       Object? failure;
-      if (!ref.read(isOfflineProvider)) {
+      if (!ref.read(deskOfflineProvider)) {
         try {
           return await ref
               .read(mediaServerClientProvider)

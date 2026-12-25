@@ -15,12 +15,12 @@ import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/stars.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/shell/now_panel.dart';
 import 'package:jplayer/src/presentation/desktop/shell/stage_view.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// "−6.2" for a gain in dB, with a true minus sign.
@@ -166,7 +166,7 @@ class DeskInfoTab extends ConsumerWidget {
                       offset: const Offset(-2, 0),
                       child: DeskStars(
                         rating: song.userData.rating,
-                        onChanged: ref.watch(isOfflineProvider)
+                        onChanged: ref.watch(deskOfflineProvider)
                             ? null
                             : (rating) =>
                                   unawaited(_rate(context, ref, song, rating)),

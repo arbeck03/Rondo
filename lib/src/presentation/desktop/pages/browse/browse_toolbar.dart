@@ -460,10 +460,15 @@ class _NewPlaylistDialogState extends ConsumerState<_NewPlaylistDialog> {
           label: s.cancel,
           onPressed: () => Navigator.of(context).pop(),
         ),
-        PillButton(
-          label: s.create,
-          style: PillStyle.primary,
-          onPressed: _submitting ? null : () => unawaited(_create()),
+        ListenableBuilder(
+          listenable: _name,
+          builder: (context, _) => PillButton(
+            label: s.create,
+            style: PillStyle.primary,
+            onPressed: _submitting || _name.text.trim().isEmpty
+                ? null
+                : () => unawaited(_create()),
+          ),
         ),
       ],
       child: Column(

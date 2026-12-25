@@ -6,7 +6,6 @@ import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
-import 'package:jplayer/src/domain/providers/search_words_provider.dart';
 import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
@@ -84,7 +83,7 @@ class DeskSearchDropdown extends ConsumerWidget {
         ? results?.valueOrNull ?? const <LibraryItem>[]
         : history.opened;
     final lyrics = typing
-        ? ref.watch(shownLyricsMatchesProvider(query))
+        ? ref.watch(deskLyricsMatchesProvider(query))
         : const <LyricsMatch>[];
 
     void setFilters(SearchFilters next) =>

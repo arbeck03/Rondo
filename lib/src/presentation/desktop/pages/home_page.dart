@@ -15,6 +15,7 @@ import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/continue_card.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
 import 'package:jplayer/src/presentation/desktop/pages/home/home_top.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
@@ -26,7 +27,6 @@ import 'package:jplayer/src/presentation/desktop/pages/update_banner.dart';
 import 'package:jplayer/src/presentation/desktop/system/home_layout.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/refresh_home_sections.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
 const _gap = 20.0;
@@ -53,7 +53,7 @@ class _DeskHomePageState extends ConsumerState<DeskHomePage> {
       final every = interval.duration;
       if (every == null) return;
       _updates = Timer.periodic(every, (_) {
-        if (!ref.read(isOfflineProvider)) ref.refreshHomeSections();
+        if (!ref.read(deskOfflineProvider)) ref.refreshHomeSections();
       });
     }, fireImmediately: true);
   }
@@ -149,9 +149,8 @@ class _DeskHomePageState extends ConsumerState<DeskHomePage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final manualOffline = ref.watch(manualOfflineProvider);
     // With offline mode on, Home shows only what is on this computer.
-    final offline = ref.watch(isOfflineProvider) || manualOffline;
+    final offline = ref.watch(deskOfflineProvider);
     final layout = ref.watch(homeLayoutProvider);
 
     return LayoutBuilder(

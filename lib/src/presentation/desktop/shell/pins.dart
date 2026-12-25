@@ -14,9 +14,9 @@ import 'package:jplayer/src/presentation/desktop/design/fields.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
 /// Opens a pin's page. A song's page is its album, which only the server
@@ -89,7 +89,7 @@ class _PinPickerState extends ConsumerState<_PinPicker> {
   }
 
   Future<void> _search(String term, int asked) async {
-    if (ref.read(isOfflineProvider)) {
+    if (ref.read(deskOfflineProvider)) {
       final lower = term.toLowerCase();
       setState(
         () => _found = [

@@ -13,11 +13,11 @@ import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/fields.dart';
 import 'package:jplayer/src/presentation/desktop/design/pressable.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
 import 'package:jplayer/src/presentation/desktop/pages/welcome_layout.dart';
 import 'package:jplayer/src/presentation/desktop/shell/server_switcher.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
@@ -91,7 +91,7 @@ class _DeskLibraryPageState extends ConsumerState<DeskLibraryPage> {
             ],
             error: (_, _) => [
               DeskErrorLine(
-                ref.watch(isOfflineProvider)
+                ref.watch(deskOfflineProvider)
                     ? s.offlineLibraries
                     : s.couldNotLoadLibraries,
               ),

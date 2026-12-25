@@ -442,6 +442,13 @@
   "searchTryAnother": "Try another spelling, or a shorter word.",
   "searchTurnFilterOff": "Turn a filter off to see more.",
   "searchCheckConnection": "Check the connection and try again.",
+  "offlineSearchHint": "You’re offline, so only the music on this computer is searched.",
+  "nothingSavedMatches": "Nothing on this computer matches “{query}”",
+  "@nothingSavedMatches": {
+    "placeholders": {
+      "query": {}
+    }
+  },
   "searchOffline": "You're offline, so search needs a connection.",
   "addToLidarr": "Add to Lidarr",
   "lidarrLookingUp": "Looking up “{title}” in Lidarr…",
@@ -934,6 +941,13 @@
   "smartTruncated": "These rules cover a large part of the library, so only part of it was checked.",
   "genreNeedsConnection": "You're offline. This genre needs a connection.",
   "shuffleFavourites": "Shuffle favourites",
+  "noFavouritesHere": "None of your favourites are on this computer",
+  "removeSavedOf": "Remove “{name}” from this computer?",
+  "@removeSavedOf": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "favouritesNeedConnection": "You're offline. Favourites need a connection; liked songs you downloaded are in Downloads.",
   "noFavouritesYet": "No favourites yet",
   "noFavouritesMessage": "Use the heart on an album, artist or song to keep it here.",
@@ -1878,7 +1892,7 @@
   "playingNowLower": "playing now",
   "similarInLibrary": "Similar, in your library",
   "keepTheDownload": "Keep the download?",
-  "keepTheDownloadHint": "Playlists that update every time change whenever you open them, so their download can't be kept up to date. Keep the songs of \"{name}\" that are on this computer now, or remove them.",
+  "keepTheDownloadHint": "Playlists that update every time change whenever you open them, so their download can't be kept up to date. Keep the songs of “{name}” that are on this computer now, or remove them.",
   "@keepTheDownloadHint": {
     "placeholders": {
       "name": {}
@@ -2089,7 +2103,7 @@
       "name": {}
     }
   },
-  "savingProgress": "Song {song} of {total}.",
+  "savingProgress": "Song {song} of {total}",
   "@savingProgress": {
     "placeholders": {
       "song": {},

@@ -109,7 +109,18 @@ class BrowseItems extends ConsumerWidget {
       return SongsTable(
         source: source,
         selection: selection,
-        onMenu: menu,
+        // A menu on one of several selected songs is for all of them.
+        onMenu: (song, position) =>
+            selection.contains(song) && selection.songs.length > 1
+            ? unawaited(
+                showSelectionMenu(
+                  context,
+                  ref,
+                  selection: selection,
+                  position: position,
+                ),
+              )
+            : menu(song, position),
         onLike: like,
       );
     }

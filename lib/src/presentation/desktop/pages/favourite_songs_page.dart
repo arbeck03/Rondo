@@ -14,12 +14,12 @@ import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/design/song_table.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
+import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_text.dart';
 import 'package:jplayer/src/presentation/desktop/pages/play_actions.dart';
 import 'package:jplayer/src/presentation/utils/toggle_favourite.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
 /// Every liked song, a page at a time, as the phone's Liked songs.
@@ -58,7 +58,12 @@ class _DeskFavouriteSongsPageState
     final images = ref.watch(imageServiceProvider);
     final playing = ref.watch(barSongProvider)?.id;
     final saved = ref.watch(savedSongIdsProvider);
-    final songs = state.valueOrNull?.items ?? const <LibraryItem>[];
+    final offline = ref.watch(deskOfflineProvider);
+    final songs = [
+      for (final song in state.valueOrNull?.items ?? const <LibraryItem>[])
+        // Offline, only what can be played without the server.
+        if (!offline || saved.contains(song.id)) song,
+    ];
     final columns = [
       SongColumn(label: s.artist, width: 170, artist: true, hideBelow: 640),
       SongColumn(label: s.album, width: 180, hideBelow: 760),
@@ -85,7 +90,7 @@ class _DeskFavouriteSongsPageState
             child: DeskPageHeader(
               title: s.likedSongs,
               actions: [
-                if (!ref.watch(isOfflineProvider))
+                if (!offline)
                   _SortSelect(
                     filter: filter,
                     likedTimestamp: ref
@@ -126,8 +131,8 @@ class _DeskFavouriteSongsPageState
           sliver: switch (state) {
             AsyncData() when songs.isEmpty => SliverToBoxAdapter(
               child: DeskEmptyState(
-                icon: DeskIcons.heart,
-                title: s.noFavouritesYet,
+                icon: offline ? DeskIcons.offline : DeskIcons.heart,
+                title: offline ? s.noFavouritesHere : s.noFavouritesYet,
               ),
             ),
             AsyncData(:final value) => SliverMainAxisGroup(
@@ -202,10 +207,10 @@ class _DeskFavouriteSongsPageState
               ],
             ),
             AsyncError() => SliverToBoxAdapter(
-              child: ref.watch(isOfflineProvider)
+              child: offline
                   ? DeskEmptyState(
                       icon: DeskIcons.offline,
-                      title: s.favouritesNeedConnection,
+                      title: s.noFavouritesHere,
                     )
                   : DeskSectionError(
                       onRetry: () =>
