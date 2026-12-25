@@ -8,6 +8,7 @@ import 'package:jplayer/src/core/playlists/song_basket.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/song_finder_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/pages/add_lines_page.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/device_type.dart';
 import 'package:jplayer/src/presentation/utils/save_failure.dart';
@@ -49,9 +50,13 @@ sealed class _Line {
 }
 
 class _HeadingLine extends _Line {
-  const _HeadingLine(this.text) : super('heading:$text');
+  const _HeadingLine(this.text, {this.pasting = false})
+    : super('heading:$text');
 
   final String text;
+
+  /// With "Paste a list" at its end.
+  final bool pasting;
 }
 
 class _SongLine extends _Line {
@@ -236,10 +241,14 @@ class _AddSongsPageState extends ConsumerState<AddSongsPage> {
     }
     if (_query.isEmpty) {
       final suggested = _suggested;
-      if (suggested == null || suggested.songs.isEmpty) return const [];
+      if (suggested == null) return const [];
+      if (suggested.songs.isEmpty) {
+        return [_HeadingLine(s.searchToAdd, pasting: true)];
+      }
       return [
         _HeadingLine(
           suggested.lately ? s.playedTheseLately : s.goWellWithPlaylist,
+          pasting: true,
         ),
         ..._withSimilar(_unique(suggested.songs)),
       ];
@@ -299,7 +308,15 @@ class _AddSongsPageState extends ConsumerState<AddSongsPage> {
     _textHeight(RondoText.menuRow) + _textHeight(RondoText.caption) + 9,
   );
 
+  /// Room for two lines of the heading once the text is larger, next to a
+  /// button of 48.
+  double get _pastingHeight => math.max(
+    48,
+    _textHeight(RondoText.chip) * (_textScaler.scale(10) > 11 ? 2 : 1) + 18,
+  );
+
   double _heightOf(_Line line) => switch (line) {
+    _HeadingLine(pasting: true) => _pastingHeight,
     _HeadingLine() => math.max(38, _textHeight(RondoText.chip) + 18),
     _SongLine() || _AlbumLine() => _rowHeight,
     _LikeLine() =>
@@ -409,6 +426,21 @@ class _AddSongsPageState extends ConsumerState<AddSongsPage> {
         for (final other in songs)
           if (!shown.contains(other.id)) other,
       ]);
+    });
+  }
+
+  /// Ticks the songs of a pasted list.
+  Future<void> _paste() async {
+    if (_saving) return;
+    final songs = await showAddLines(
+      context,
+      widget.playlist,
+      inside: widget.inside,
+    );
+    if (songs == null || !mounted) return;
+    _change(() {
+      _basket.tickAll(songs);
+      _afterTick();
     });
   }
 
@@ -626,10 +658,19 @@ class _AddSongsPageState extends ConsumerState<AddSongsPage> {
     if (_lines.isEmpty) {
       final Widget child;
       if (_query.isEmpty ? _suggested == null : _searching) {
-        child = SongRowsShimmer(
-          device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
-          count: 8,
-          edgePadding: _edge,
+        child = Column(
+          children: [
+            if (_query.isEmpty)
+              SizedBox(
+                height: _pastingHeight,
+                child: _HeadingRow('', onPaste: () => unawaited(_paste())),
+              ),
+            SongRowsShimmer(
+              device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
+              count: 8,
+              edgePadding: _edge,
+            ),
+          ],
         );
       } else if (_failed) {
         final offline = ref.watch(isOfflineProvider);
@@ -648,7 +689,7 @@ class _AddSongsPageState extends ConsumerState<AddSongsPage> {
           child: Semantics(
             liveRegion: true,
             child: Text(
-              _query.isEmpty ? s.searchToAdd : s.nothingFoundFor(_query),
+              s.nothingFoundFor(_query),
               style: RondoText.body.copyWith(
                 fontSize: 15,
                 color: AppPalette.from(context).muted,
@@ -704,7 +745,10 @@ class _AddSongsPageState extends ConsumerState<AddSongsPage> {
   }
 
   Widget _line(BuildContext context, _Line line) => switch (line) {
-    _HeadingLine(:final text) => _HeadingRow(text),
+    _HeadingLine(:final text, :final pasting) => _HeadingRow(
+      text,
+      onPaste: pasting ? () => unawaited(_paste()) : null,
+    ),
     _SongLine(:final song, :final similar) => _TickRow(
       song: song,
       similar: similar,
@@ -868,28 +912,51 @@ class _AddSongsPageState extends ConsumerState<AddSongsPage> {
 }
 
 class _HeadingRow extends StatelessWidget {
-  const _HeadingRow(this.text);
+  const _HeadingRow(this.text, {this.onPaste});
 
   final String text;
 
+  /// Shows "Paste a list" at the end.
+  final VoidCallback? onPaste;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-    child: Align(
-      alignment: Alignment.bottomLeft,
-      child: Semantics(
-        header: true,
-        child: Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: RondoText.chip.copyWith(
-            color: AppPalette.from(context).muted,
+  Widget build(BuildContext context) {
+    final p = AppPalette.from(context);
+    final paste = onPaste;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 0, paste == null ? 20 : 4, 4),
+            child: Semantics(
+              header: true,
+              child: Text(
+                text,
+                maxLines: paste == null ? 1 : 2,
+                overflow: TextOverflow.ellipsis,
+                style: RondoText.chip.copyWith(color: p.muted),
+              ),
+            ),
           ),
         ),
-      ),
-    ),
-  );
+        if (paste != null)
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: TextButton(
+              onPressed: paste,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+                alignment: Alignment.bottomRight,
+                foregroundColor: p.text,
+              ),
+              child: Text(S.of(context).pasteList, style: RondoText.chip),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 /// Set in from the edge along a thin line: songs like the one above.

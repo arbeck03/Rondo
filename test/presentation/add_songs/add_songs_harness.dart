@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/src/core/playlists/song_lines.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/song_finder_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
@@ -79,6 +80,24 @@ class FakeFinder extends Mock implements SongFinder {
   }) async {
     await similarWaits?.future;
     return alike[song.name] ?? const [];
+  }
+
+  /// Lines being looked up now, and the most there ever were.
+  int looking = 0;
+  int mostLooking = 0;
+  final looked = <String>[];
+  bool silent = false;
+  List<LibraryItem> library = addLibrary;
+
+  @override
+  Future<LineMatch> matchLine(String line, {bool askServer = true}) async {
+    looked.add(line);
+    looking++;
+    if (looking > mostLooking) mostLooking = looking;
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    looking--;
+    final songs = SongLineIndex(library).find(line);
+    return (songs: songs, sure: songs.isNotEmpty || !silent);
   }
 
   FoundSongs found(String term) {

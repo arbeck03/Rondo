@@ -6400,7 +6400,7 @@ class S {
     return Intl.message(
       'Not in your library',
       name: 'notInYourLibrary',
-      desc: 'Not in your library',
+      desc: 'A pasted list of songs',
       args: [],
     );
   }
@@ -14362,6 +14362,116 @@ class S {
       name: 'likeSong',
       desc: 'Above songs similar to the one just ticked',
       args: [title],
+    );
+  }
+
+  /// `Paste a list`
+  String get pasteList {
+    return Intl.message(
+      'Paste a list',
+      name: 'pasteList',
+      desc: 'A pasted list of songs',
+      args: [],
+    );
+  }
+
+  /// `One song per line. You can paste a list.`
+  String get oneSongPerLine {
+    return Intl.message(
+      'One song per line. You can paste a list.',
+      name: 'oneSongPerLine',
+      desc: 'A pasted list of songs',
+      args: [],
+    );
+  }
+
+  /// `Song, or song and artist`
+  String get songLineHint {
+    return Intl.message(
+      'Song, or song and artist',
+      name: 'songLineHint',
+      desc: 'A pasted list of songs',
+      args: [],
+    );
+  }
+
+  /// `Found {found} of {count}`
+  String foundOfLines(int found, int count) {
+    return Intl.message(
+      'Found $found of $count',
+      name: 'foundOfLines',
+      desc: 'A pasted list of songs',
+      args: [found, count],
+    );
+  }
+
+  /// `Couldn’t look it up`
+  String get lineNotLookedUp {
+    return Intl.message(
+      'Couldn’t look it up',
+      name: 'lineNotLookedUp',
+      desc: 'A pasted list of songs',
+      args: [],
+    );
+  }
+
+  /// `{count} not found`
+  String countNotFound(int count) {
+    return Intl.message(
+      '$count not found',
+      name: 'countNotFound',
+      desc: 'A pasted list of songs',
+      args: [count],
+    );
+  }
+
+  /// `All found`
+  String get allLinesFound {
+    return Intl.message(
+      'All found',
+      name: 'allLinesFound',
+      desc: 'A pasted list of songs',
+      args: [],
+    );
+  }
+
+  /// `Searching…`
+  String get lookingUpLines {
+    return Intl.message(
+      'Searching…',
+      name: 'lookingUpLines',
+      desc: 'A pasted list of songs',
+      args: [],
+    );
+  }
+
+  /// `{number} of {count}`
+  String matchOfMatches(int number, int count) {
+    return Intl.message(
+      '$number of $count',
+      name: 'matchOfMatches',
+      desc: 'A pasted list of songs',
+      args: [number, count],
+    );
+  }
+
+  /// `Another match for {line}`
+  String anotherMatch(String line) {
+    return Intl.message(
+      'Another match for $line',
+      name: 'anotherMatch',
+      desc: 'A pasted list of songs',
+      args: [line],
+    );
+  }
+
+  /// `The list is too long. Only the first {count} lines are used.`
+  String onlyFirstLines(int count) {
+    return Intl.message(
+      'The list is too long. Only the first $count lines are used.',
+      name: 'onlyFirstLines',
+      desc: 'A pasted list of songs',
+      args: [count],
     );
   }
 }

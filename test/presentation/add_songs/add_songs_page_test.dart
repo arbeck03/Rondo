@@ -447,7 +447,7 @@ void main() {
       await open(tester, size: const Size(360, 640), keyboard: 260);
       await tester.tick('Undersea');
       final list = find.byType(Scrollable).last;
-      await tester.drag(list, const Offset(0, -150));
+      await tester.drag(list, const Offset(0, -165));
       await tester.steps(8);
       expect(
         tester.getRect(find.text('Undersea', skipOffstage: false)).bottom,

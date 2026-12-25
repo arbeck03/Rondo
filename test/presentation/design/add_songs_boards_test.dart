@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/song_finder_provider.dart';
+import 'package:jplayer/src/presentation/pages/add_lines_page.dart';
 import 'package:jplayer/src/presentation/pages/add_songs_page.dart';
 
 import '../add_songs/add_songs_harness.dart';
@@ -104,4 +105,22 @@ void main() {
     }
     await done(tester, 'add_basket_small');
   });
+
+  for (final small in [false, true]) {
+    testWidgets('AddLines${small ? ', small, 130% text' : ''}', (tester) async {
+      await pumpBoard(
+        tester,
+        AddLinesPage(playlist: boardPlaylists.first, inside: insidePlaylist),
+        size: small ? const Size(360, 640) : const Size(411, 854),
+        textScale: small ? 1.3 : 1,
+        overrides: [songFinderProvider.overrideWithValue(FakeFinder())],
+      );
+      await tester.enterText(
+        find.byType(TextField),
+        'low cloud\nfern line\nharbor\nharbour lights\ntide machine',
+      );
+      await tester.steps(8);
+      await done(tester, small ? 'add_lines_small' : 'add_lines');
+    });
+  }
 }

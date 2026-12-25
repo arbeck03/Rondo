@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/exceptions/exceptions.dart';
+import 'package:jplayer/src/core/playlists/song_lines.dart';
 import 'package:jplayer/src/core/recommendations/listening_graph.dart';
 import 'package:jplayer/src/core/recommendations/recommender.dart';
 import 'package:jplayer/src/core/search/search_ranker.dart';
@@ -27,6 +28,10 @@ typedef FoundSongs = ({
 /// of what fits the playlist.
 typedef SuggestedSongs = ({List<LibraryItem> songs, bool lately});
 
+/// The songs a line of a list may mean. `sure` is false when there are none
+/// but the server, which may know more, didn't answer.
+typedef LineMatch = ({List<LibraryItem> songs, bool sure});
+
 /// Finds songs of the library to put into a playlist. Only songs the server
 /// has: anything else can't be in a playlist.
 class SongFinder {
@@ -42,6 +47,10 @@ class SongFinder {
 
   final Ref _ref;
   Recommender? _prepared;
+
+  /// The library as it was indexed for [matchLine].
+  List<LibraryItem>? _indexed;
+  Future<SongLineIndex>? _index;
 
   bool get _offline => _ref.read(isOfflineProvider);
 
@@ -282,6 +291,41 @@ class SongFinder {
       for (final other in await _mixOf(song))
         if (_addable(other) && !ids.contains(other.id)) other,
     ].take(count).toList();
+  }
+
+  /// The songs [line] of a list means: from the phone's copy of the library,
+  /// and from the server what that doesn't have. [askServer] is for when it
+  /// is known not to answer.
+  Future<LineMatch> matchLine(String line, {bool askServer = true}) async {
+    final library = await _library(wait: true);
+    if (!identical(library, _indexed) || _index == null) {
+      _indexed = library;
+      _index = SongLineIndex.inSteps(library.where(_addable));
+    }
+    final index = await _index!;
+    final songs = index.find(line);
+    if (songs.isNotEmpty) return (songs: songs, sure: true);
+    if (_offline) return (songs: songs, sure: !index.isEmpty);
+    if (!askServer) return (songs: songs, sure: false);
+    try {
+      for (final term in SongLineIndex.termsOf(line)) {
+        final page = await _ref
+            .read(mediaServerClientProvider)
+            .searchSongs(
+              SearchQuery(
+                term: term,
+                libraryId: _ref.read(currentLibraryProvider).valueOrNull?.id,
+              ),
+            )
+            .timeout(_patience);
+        final found = SongLineIndex(page.items.where(_addable)).find(line);
+        if (found.isNotEmpty) return (songs: found, sure: true);
+      }
+      return (songs: songs, sure: true);
+    } on Object catch (error) {
+      debugPrint('[AddSongs] line not looked up: $error');
+      return (songs: songs, sure: false);
+    }
   }
 
   Future<List<LibraryItem>> _mixOf(LibraryItem song) async {

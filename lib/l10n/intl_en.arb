@@ -3468,7 +3468,7 @@
   },
   "notInYourLibrary": "Not in your library",
   "@notInYourLibrary": {
-    "description": "Not in your library"
+    "description": "A pasted list of songs"
   },
   "outsideLibrary": "Outside your library",
   "@outsideLibrary": {
@@ -7799,6 +7799,81 @@
     "placeholders": {
       "title": {
         "type": "String"
+      }
+    }
+  },
+  "pasteList": "Paste a list",
+  "@pasteList": {
+    "description": "A pasted list of songs"
+  },
+  "oneSongPerLine": "One song per line. You can paste a list.",
+  "@oneSongPerLine": {
+    "description": "A pasted list of songs"
+  },
+  "songLineHint": "Song, or song and artist",
+  "@songLineHint": {
+    "description": "A pasted list of songs"
+  },
+  "foundOfLines": "Found {found} of {count}",
+  "@foundOfLines": {
+    "description": "A pasted list of songs",
+    "placeholders": {
+      "found": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lineNotLookedUp": "Couldn’t look it up",
+  "@lineNotLookedUp": {
+    "description": "A pasted list of songs"
+  },
+  "countNotFound": "{count} not found",
+  "@countNotFound": {
+    "description": "A pasted list of songs",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allLinesFound": "All found",
+  "@allLinesFound": {
+    "description": "A pasted list of songs"
+  },
+  "lookingUpLines": "Searching…",
+  "@lookingUpLines": {
+    "description": "A pasted list of songs"
+  },
+  "matchOfMatches": "{number} of {count}",
+  "@matchOfMatches": {
+    "description": "A pasted list of songs",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "anotherMatch": "Another match for {line}",
+  "@anotherMatch": {
+    "description": "A pasted list of songs",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "onlyFirstLines": "The list is too long. Only the first {count} lines are used.",
+  "@onlyFirstLines": {
+    "description": "A pasted list of songs",
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   }

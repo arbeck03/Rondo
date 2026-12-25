@@ -440,3 +440,16 @@ Music that goes on without end, started from the ring on top of Home. Boards `Dr
 
 - **Still to do:** measure sound against a real server ("sound stays only if the replay gets better"), then learned weights
   and songs that aren't in the library.
+
+## Add songs to playlists (2026-12-25, not in a release yet)
+
+- **One screen** for the edit screen and a new playlist: `pages/add_songs_page.dart`, with `song_finder_provider.dart`
+  (search, suggestions, similar songs, lines) and `core/playlists/song_basket.dart` (what is ticked).
+- **The list never moves under a finger:** every line knows its height; changes wait for a finger or a scroll to end, and
+  what is on the screen keeps its place.
+- **Saving** sends the whole list (`replacePlaylistItems`), so trying again can't double or lose songs.
+- **Paste a list:** `pages/add_lines_page.dart` and `core/playlists/song_lines.dart`. The phone's copy of the library first,
+  the server for the rest, 4 lines at a time.
+- **Other than the boards:** "All … songs" after the first 12 results; the album shown for a line with several matches;
+  "Paste a list" makes the first heading 10 dp taller.
+- An empty playlist has no pencil, so "Add songs" isn't reachable there.

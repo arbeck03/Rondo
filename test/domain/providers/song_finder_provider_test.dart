@@ -206,4 +206,21 @@ void main() {
     final offline = await finder(offline: true);
     expect(await offline.similarTo(song), isEmpty);
   });
+
+  test('a line: the phone first, the server for the rest', () async {
+    final songs = await finder();
+    client.hits = [boardSong('Снег', 'Новая группа')];
+    expect(names((await songs.matchLine('undersea')).songs), ['Undersea']);
+    final fresh = await songs.matchLine('новая группа — снег');
+    expect(names(fresh.songs), ['Снег']);
+    // What the server finds must still be the song of the line.
+    final missing = await songs.matchLine('Tide Machine');
+    expect(missing.songs, isEmpty);
+    expect(missing.sure, isTrue);
+    client.error = const OfflineException();
+    expect((await songs.matchLine('Tide Machine')).sure, isFalse);
+    expect((await songs.matchLine('Undersea')).sure, isTrue);
+    final offline = await finder(offline: true);
+    expect((await offline.matchLine('Tide Machine')).sure, isTrue);
+  });
 }
