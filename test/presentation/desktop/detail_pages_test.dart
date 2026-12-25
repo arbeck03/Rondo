@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +6,7 @@ import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
 import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
+import 'package:jplayer/src/data/backend/playlist_songs_batch.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
@@ -14,6 +16,7 @@ import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/browse_source.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/album_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/detail/detail_parts.dart';
+import 'package:jplayer/src/presentation/desktop/pages/detail/playlist_page.dart';
 import 'package:jplayer/src/presentation/desktop/pages/favourites_page.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -157,6 +160,55 @@ void main() {
     expect(find.text('MP3'), findsOneWidget);
     // One disc needs no disc headers.
     expect(find.text('Disc 1'), findsNothing);
+  });
+
+  testWidgets('a song taken off a playlist can be put back', (tester) async {
+    final songs = [
+      for (final name in ['One', 'Two'])
+        _song(name).copyWith(playlistItemId: 'entry-$name'),
+    ];
+    when(() => client.streamPlaylistSongs('mix')).thenAnswer(
+      (_) => Stream.value(PlaylistSongsBatch(songs: songs, expectedTotal: 2)),
+    );
+    when(
+      () => client.removePlaylistItem(
+        playlistId: any(named: 'playlistId'),
+        entryId: any(named: 'entryId'),
+      ),
+    ).thenAnswer((_) async {});
+    when(
+      () => client.replacePlaylistItems(
+        playlistId: any(named: 'playlistId'),
+        itemIds: any(named: 'itemIds'),
+      ),
+    ).thenAnswer((_) async {});
+    await pump(
+      tester,
+      const DeskPlaylistPage(
+        playlist: LibraryItem(id: 'mix', name: 'Mix', kind: ItemKind.playlist),
+      ),
+    );
+    await tester.tap(find.text('One'), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove from playlist'));
+    await tester.pump(const Duration(milliseconds: 400));
+    verify(
+      () => client.removePlaylistItem(playlistId: 'mix', entryId: 'entry-One'),
+    ).called(1);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    verify(
+      () => client.replacePlaylistItems(
+        playlistId: 'mix',
+        itemIds: ['One', 'Two'],
+      ),
+    ).called(1);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(DeskPlaylistPage)),
+    );
+    await tester.pumpWidget(const SizedBox());
+    container.dispose();
+    await tester.pump(const Duration(seconds: 30));
   });
 
   testWidgets('favourites with nothing liked says how to add some', (

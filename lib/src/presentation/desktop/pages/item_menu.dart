@@ -15,6 +15,7 @@ import 'package:jplayer/src/presentation/desktop/design/notices.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/browse_toolbar.dart';
 import 'package:jplayer/src/presentation/desktop/pages/catalog/catalog_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/home/tune_drift_dialog.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/item_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/playlist/add_to_playlist_dialog.dart';
 import 'package:jplayer/src/presentation/desktop/pages/playlist/cover_editor_dialog.dart';
@@ -44,7 +45,7 @@ class _DeskHost extends ContextMenuHost {
 
   @override
   void notify(String message) {
-    if (context.mounted) showDeskToast(context, message);
+    if (context.mounted) showDeskToast(context, curlyQuotes(message));
   }
 
   @override
@@ -102,12 +103,18 @@ class _DeskHost extends ContextMenuHost {
     required String confirmLabel,
   }) => confirmDesk(
     context,
-    title: title,
-    message: message,
+    title: curlyQuotes(title),
+    message: curlyQuotes(message),
     confirmLabel: confirmLabel,
     cancelLabel: S.of(context).cancel,
   );
 }
+
+/// The shared menus write their messages with straight quotes.
+String curlyQuotes(String text) => text.replaceAllMapped(
+  RegExp('"([^"]*)"'),
+  (match) => '“${match[1]}”',
+);
 
 DeskIcons _iconOf(ContextMenuEntry entry, {required bool active}) =>
     switch (entry) {
@@ -156,8 +163,9 @@ String? _labelOf(
   };
 }
 
-bool _downloaded(WidgetRef ref, LibraryItem item) =>
-    ref.read(downloadBadgeProvider((item.kind, item.id))) != null;
+bool _downloaded(WidgetRef ref, LibraryItem item) => item.kind == ItemKind.song
+    ? ref.read(savedSongIdsProvider).contains(item.id)
+    : ref.read(downloadBadgeProvider((item.kind, item.id))) != null;
 
 List<DeskMenuEntry> deskItemMenuEntries(
   BuildContext context,

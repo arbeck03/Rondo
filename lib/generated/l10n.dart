@@ -2676,10 +2676,10 @@ class S {
     );
   }
 
-  /// `Nothing to resume in "{name}"`
+  /// `Nothing to resume in “{name}”`
   String nothingToResume(Object name) {
     return Intl.message(
-      'Nothing to resume in "$name"',
+      'Nothing to resume in “$name”',
       name: 'nothingToResume',
       desc: '',
       args: [name],
@@ -2930,20 +2930,20 @@ class S {
     );
   }
 
-  /// `Nothing to play in "{name}"`
+  /// `Nothing to play in “{name}”`
   String nothingToPlay(Object name) {
     return Intl.message(
-      'Nothing to play in "$name"',
+      'Nothing to play in “$name”',
       name: 'nothingToPlay',
       desc: '',
       args: [name],
     );
   }
 
-  /// `Could not start playing "{name}"`
+  /// `Could not start playing “{name}”`
   String couldNotPlay(Object name) {
     return Intl.message(
-      'Could not start playing "$name"',
+      'Could not start playing “$name”',
       name: 'couldNotPlay',
       desc: '',
       args: [name],
@@ -2973,6 +2973,26 @@ class S {
   /// `No songs yet`
   String get noSongsYet {
     return Intl.message('No songs yet', name: 'noSongsYet', desc: '', args: []);
+  }
+
+  /// `Right-click a song or an album and choose Add to playlist.`
+  String get emptyPlaylistHint {
+    return Intl.message(
+      'Right-click a song or an album and choose Add to playlist.',
+      name: 'emptyPlaylistHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `“{name}” is not in your library`
+  String songNotInLibrary(Object name) {
+    return Intl.message(
+      '“$name” is not in your library',
+      name: 'songNotInLibrary',
+      desc: '',
+      args: [name],
+    );
   }
 
   /// `Playlist order`
@@ -7093,13 +7113,38 @@ class S {
     );
   }
 
-  /// `Follows the song, {source}`
-  String lyricsFollowFrom(Object source) {
+  /// `Undo`
+  String get undo {
+    return Intl.message('Undo', name: 'undo', desc: '', args: []);
+  }
+
+  /// `Follows the song, from your server`
+  String get lyricsFollowServer {
     return Intl.message(
-      'Follows the song, $source',
-      name: 'lyricsFollowFrom',
+      'Follows the song, from your server',
+      name: 'lyricsFollowServer',
       desc: '',
-      args: [source],
+      args: [],
+    );
+  }
+
+  /// `Follows the song, from LRCLIB`
+  String get lyricsFollowLrclib {
+    return Intl.message(
+      'Follows the song, from LRCLIB',
+      name: 'lyricsFollowLrclib',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Follows the song, saved with the download`
+  String get lyricsFollowDownload {
+    return Intl.message(
+      'Follows the song, saved with the download',
+      name: 'lyricsFollowDownload',
+      desc: '',
+      args: [],
     );
   }
 

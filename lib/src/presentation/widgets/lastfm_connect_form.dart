@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/lastfm/lastfm_client.dart';
 import 'package:jplayer/src/domain/providers/lastfm_account_provider.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
+import 'package:jplayer/src/presentation/widgets/form_skin.dart';
 import 'package:jplayer/src/presentation/widgets/labeled_text_field.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -98,7 +99,7 @@ class _LastFmConnectFormState extends ConsumerState<LastFmConnectForm> {
           Text(
             authorizing
                 ? 'Allow Rondo on the Last.fm page that opened, then come back and press Done.'
-                : 'Enter the API key and shared secret of your Last.fm API account. When creating it, leave the callback URL and application homepage empty. JellyBox then opens last.fm so you can allow it to scrobble.',
+                : 'Enter the API key and shared secret of your Last.fm API account. When creating it, leave the callback URL and application homepage empty. ${FormSkin.maybeOf(context) == null ? 'JellyBox' : 'Rondo'} then opens last.fm so you can allow it to scrobble.',
             style: TextStyle(fontSize: 14, color: muted),
           ),
           if (!authorizing) ...[

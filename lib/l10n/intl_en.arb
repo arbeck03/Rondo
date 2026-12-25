@@ -856,7 +856,7 @@
   "moreForAlbum": "More for this album",
   "moreForArtist": "More for this artist",
   "moreForPlaylist": "More for this playlist",
-  "nothingToResume": "Nothing to resume in \"{name}\"",
+  "nothingToResume": "Nothing to resume in “{name}”",
   "@nothingToResume": {
     "placeholders": {
       "name": {}
@@ -915,13 +915,13 @@
   "newestRelease": "Newest release",
   "playlist": "Playlist",
   "couldNotRefreshSmart": "Couldn't refresh. Showing the last result.",
-  "nothingToPlay": "Nothing to play in \"{name}\"",
+  "nothingToPlay": "Nothing to play in “{name}”",
   "@nothingToPlay": {
     "placeholders": {
       "name": {}
     }
   },
-  "couldNotPlay": "Could not start playing \"{name}\"",
+  "couldNotPlay": "Could not start playing “{name}”",
   "@couldNotPlay": {
     "placeholders": {
       "name": {}
@@ -930,6 +930,13 @@
   "searchInPlaylist": "Search in this playlist",
   "noSongsMatch": "No songs match",
   "noSongsYet": "No songs yet",
+  "emptyPlaylistHint": "Right-click a song or an album and choose Add to playlist.",
+  "songNotInLibrary": "“{name}” is not in your library",
+  "@songNotInLibrary": {
+    "placeholders": {
+      "name": {}
+    }
+  },
   "playlistOrder": "Playlist order",
   "updatesEvery": "Updates: {when}",
   "@updatesEvery": {
@@ -1991,12 +1998,10 @@
     }
   },
   "lyricsFollow": "Follows the song",
-  "lyricsFollowFrom": "Follows the song, {source}",
-  "@lyricsFollowFrom": {
-    "placeholders": {
-      "source": {}
-    }
-  },
+  "undo": "Undo",
+  "lyricsFollowServer": "Follows the song, from your server",
+  "lyricsFollowLrclib": "Follows the song, from LRCLIB",
+  "lyricsFollowDownload": "Follows the song, saved with the download",
   "infoBits": "{bits} bit",
   "@infoBits": {
     "placeholders": {

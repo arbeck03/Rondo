@@ -68,12 +68,17 @@ class DeskLyricsTab extends ConsumerWidget {
 class LyricsToolbar extends ConsumerWidget {
   const LyricsToolbar({super.key});
 
-  static String? sourceOf(S s, Lyrics lyrics) =>
-      switch (lyricsSourceOf[lyrics]) {
-        'server' => s.lyricsFromServer,
-        'lrclib' => s.lyricsFromLrclib,
-        'downloaded' => s.lyricsFromDownload,
-        _ => null,
+  /// Where the words come from, and whether they follow the song.
+  static String describe(S s, Lyrics lyrics) =>
+      switch ((lyricsSourceOf[lyrics], lyrics.isSynced)) {
+        ('server', true) => s.lyricsFollowServer,
+        ('lrclib', true) => s.lyricsFollowLrclib,
+        ('downloaded', true) => s.lyricsFollowDownload,
+        ('server', false) => s.lyricsFromServer,
+        ('lrclib', false) => s.lyricsFromLrclib,
+        ('downloaded', false) => s.lyricsFromDownload,
+        (_, true) => s.lyricsFollow,
+        (_, false) => '',
       };
 
   @override
@@ -84,8 +89,6 @@ class LyricsToolbar extends ConsumerWidget {
     final lyrics = song == null
         ? null
         : ref.watch(lyricsProvider(song.id)).valueOrNull;
-    final source = lyrics == null ? null : sourceOf(s, lyrics);
-    final synced = lyrics?.isSynced ?? false;
     final alignment = ref.watch(lyricsAlignmentProvider);
     final size = ref.watch(lyricsTextSizeProvider);
     final settings = ref.read(appSettingsProvider.notifier);
@@ -103,12 +106,7 @@ class LyricsToolbar extends ConsumerWidget {
           if (lyrics != null)
             Expanded(
               child: Text(
-                switch (source) {
-                  null when synced => s.lyricsFollow,
-                  null => '',
-                  final source when synced => s.lyricsFollowFrom(source),
-                  final source => source,
-                },
+                describe(s, lyrics),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: DeskText.caption.copyWith(color: palette.muted),

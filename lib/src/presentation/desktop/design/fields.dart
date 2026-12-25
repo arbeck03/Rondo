@@ -19,6 +19,7 @@ class DeskTextField extends StatelessWidget {
     this.autofillHints,
     this.textInputAction,
     this.large = false,
+    this.showLabel = true,
     super.key,
   });
 
@@ -33,6 +34,9 @@ class DeskTextField extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final Iterable<String>? autofillHints;
   final TextInputAction? textInputAction;
+
+  /// Off where the dialog's title already names the field.
+  final bool showLabel;
 
   /// The tall fields of the first start.
   final bool large;
@@ -54,17 +58,18 @@ class DeskTextField extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: large ? 8 : 6,
       children: [
-        ExcludeSemantics(
-          child: Text(
-            label,
-            style: large
-                ? DeskText.menu.copyWith(
-                    fontWeight: FontWeight.w400,
-                    color: palette.muted,
-                  )
-                : DeskText.columnHeader.copyWith(color: palette.muted),
+        if (showLabel)
+          ExcludeSemantics(
+            child: Text(
+              label,
+              style: large
+                  ? DeskText.menu.copyWith(
+                      fontWeight: FontWeight.w400,
+                      color: palette.muted,
+                    )
+                  : DeskText.columnHeader.copyWith(color: palette.muted),
+            ),
           ),
-        ),
         SizedBox(
           height: large ? 56 : 44,
           child: Semantics(

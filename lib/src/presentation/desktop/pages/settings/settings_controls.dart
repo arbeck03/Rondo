@@ -8,6 +8,7 @@ import 'package:jplayer/src/presentation/desktop/design/content.dart';
 import 'package:jplayer/src/presentation/desktop/design/controls.dart';
 import 'package:jplayer/src/presentation/desktop/design/desk_icons.dart';
 import 'package:jplayer/src/presentation/desktop/design/dialog.dart';
+import 'package:jplayer/src/presentation/desktop/design/form_skin.dart';
 import 'package:jplayer/src/presentation/desktop/design/menu.dart';
 import 'package:jplayer/src/presentation/desktop/design/tokens.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
@@ -196,7 +197,9 @@ Future<T?> showDeskForm<T>(
           ),
           child: Material(
             type: MaterialType.transparency,
-            child: SingleChildScrollView(child: builder(context)),
+            child: SingleChildScrollView(
+              child: DeskFormSkin(child: Builder(builder: builder)),
+            ),
           ),
         ),
       ),

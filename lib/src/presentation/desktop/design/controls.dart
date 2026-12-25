@@ -61,14 +61,45 @@ class DeskIconButton extends StatelessWidget {
               : Color.alphaBlend(hoverFill(palette), background!),
           borderRadius: BorderRadius.circular(radius),
         ),
-        child: DeskIcon(
-          icon,
-          size: iconSize,
-          color: onPressed == null ? disabledInk(palette) : foreground,
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            DeskIcon(
+              icon,
+              size: iconSize,
+              color: onPressed == null ? disabledInk(palette) : foreground,
+            ),
+            if ((toggled ?? false) &&
+                icon != DeskIcons.heartFilled &&
+                accentLooksLikeText(palette))
+              Positioned(
+                bottom: -6,
+                child: Container(
+                  key: onDotKey,
+                  width: 4,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: foreground,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
   }
+
+  /// The dot under a button that is on, where the colour can't say so.
+  static const onDotKey = Key('desk-on-dot');
+}
+
+/// Whether the scheme's accent is too close to its text (Black & Bone) for
+/// colour alone to show that something is on.
+bool accentLooksLikeText(AppPalette palette) {
+  final (a, b) = (palette.accent, palette.text);
+  return (a.r - b.r).abs() + (a.g - b.g).abs() + (a.b - b.b).abs() < 0.3;
 }
 
 /// [neutral] is the quiet button, [primary] the one main button of a page or

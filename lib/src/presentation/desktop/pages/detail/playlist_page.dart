@@ -104,6 +104,7 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
 
   Future<void> _load() async {
     await _stream?.cancel();
+    if (!mounted) return;
     if (_smart) return _loadSmart();
     if (ref.read(deskOfflineProvider)) return _loadDownloaded();
     final id = _id;
@@ -263,19 +264,49 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
   Future<void> _remove(LibraryItem song) async {
     final s = S.of(context);
     final entryId = song.playlistItemId;
+    final client = ref.read(mediaServerClientProvider);
+    final sync = _container.read(downloadSyncProvider);
+    final before = [for (final item in _songs) item.id];
     try {
       if (entryId == null) throw StateError('no playlist entry');
-      await ref
-          .read(mediaServerClientProvider)
-          .removePlaylistItem(playlistId: _id, entryId: entryId);
-      ref.read(downloadSyncProvider).syncPlaylist(_id);
+      await client.removePlaylistItem(playlistId: _id, entryId: entryId);
+      sync.syncPlaylist(_id);
       if (!mounted) return;
-      showDeskToast(context, s.removedFromPlaylist);
+      // Offline only the removal can wait for the server, not a new order.
+      final canUndo = !ref.read(deskOfflineProvider);
+      showDeskToast(
+        context,
+        s.removedFromPlaylist,
+        actionLabel: canUndo ? s.undo : null,
+        onAction: canUndo ? () => unawaited(_putBack(before)) : null,
+      );
       unawaited(_load());
     } on Object {
       if (mounted) showDeskToast(context, s.couldNotRemoveFromPlaylist);
     }
   }
+
+  /// Undo works after leaving the page too, so nothing here needs it open.
+  Future<void> _putBack(List<String> ids) async {
+    final id = _id;
+    final container = _container;
+    try {
+      await container
+          .read(mediaServerClientProvider)
+          .replacePlaylistItems(playlistId: id, itemIds: ids);
+      container.read(downloadSyncProvider).syncPlaylist(id);
+      if (mounted) unawaited(_load());
+    } on Object {
+      if (mounted) {
+        showDeskToast(context, S.of(context).couldNotReorderPlaylist);
+      }
+    }
+  }
+
+  late final ProviderContainer _container = ProviderScope.containerOf(
+    context,
+    listen: false,
+  );
 
   String get _name => _smart
       ? ref.watch(smartPlaylistProvider(_id))?.name ?? _playlist.name
@@ -291,7 +322,7 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
     final ordered = order.apply(_songs);
     final shown = filterSongsByQuery(ordered, query);
     final count = _loading && _expected != null ? _expected! : _songs.length;
-    final length = _smart || _songs.isNotEmpty
+    final length = _smart || _loaded || _songs.isNotEmpty
         ? _songs.fold(Duration.zero, (total, song) => total + song.duration)
         : _playlist.duration;
     final smart = _smart ? ref.watch(smartPlaylistProvider(_id)) : null;
@@ -484,6 +515,7 @@ class _DeskPlaylistPageState extends ConsumerState<DeskPlaylistPage> {
                 : DeskEmptyState(
                     icon: DeskIcons.lines,
                     title: s.noSongsYet,
+                    message: _editable ? s.emptyPlaylistHint : null,
                   ),
           ),
         ),

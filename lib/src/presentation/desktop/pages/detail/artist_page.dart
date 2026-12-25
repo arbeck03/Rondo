@@ -600,7 +600,7 @@ class _DeskArtistPageState extends ConsumerState<DeskArtistPage> {
               ),
               onPressed: () => player.canPlay(track)
                   ? unawaited(player.play(_artist, tracks, index))
-                  : _say('"${track.title}" is not in your library'),
+                  : _say(s.songNotInLibrary(track.title)),
               onFavourite: () {
                 if (track.song case final song?) unawaited(_likeItem(song));
               },

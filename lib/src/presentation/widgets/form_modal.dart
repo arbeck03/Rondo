@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/widgets/form_skin.dart';
 import 'package:jplayer/src/presentation/widgets/hover_icon_button.dart';
 
 Widget dismissOnEscape(BuildContext context, Widget child) =>
@@ -95,6 +96,9 @@ class ModalFormHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (FormSkin.maybeOf(context) case final skin?) {
+      return skin.header(context, this);
+    }
     final theme = Theme.of(context);
     return Row(
       children: [
@@ -135,35 +139,43 @@ class ModalFormActions extends StatelessWidget {
   static ButtonStyle buttonStyle(
     BuildContext context, {
     bool primary = false,
-  }) => TextButton.styleFrom(
-    backgroundColor: primary ? Theme.of(context).colorScheme.primary : null,
-    foregroundColor: primary ? AppColors.from(context).onPrimaryFill : null,
-    disabledForegroundColor: primary
-        ? AppColors.from(context).onPrimaryFill.withValues(alpha: 0.6)
-        : null,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-  );
+  }) => FormSkin.maybeOf(context) != null
+      ? const ButtonStyle()
+      : TextButton.styleFrom(
+          backgroundColor: primary
+              ? Theme.of(context).colorScheme.primary
+              : null,
+          foregroundColor: primary
+              ? AppColors.from(context).onPrimaryFill
+              : null,
+          disabledForegroundColor: primary
+              ? AppColors.from(context).onPrimaryFill.withValues(alpha: 0.6)
+              : null,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        );
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        style: buttonStyle(context),
-        child: const Text('Cancel'),
-      ),
-      TextButton(
-        onPressed: busy ? null : onSubmit,
-        style: buttonStyle(context, primary: true),
-        child: busy
-            ? const SizedBox.square(
-                dimension: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Text(submitLabel),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) =>
+      FormSkin.maybeOf(context)?.actions(context, this) ??
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            style: buttonStyle(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: busy ? null : onSubmit,
+            style: buttonStyle(context, primary: true),
+            child: busy
+                ? const SizedBox.square(
+                    dimension: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(submitLabel),
+          ),
+        ],
+      );
 }

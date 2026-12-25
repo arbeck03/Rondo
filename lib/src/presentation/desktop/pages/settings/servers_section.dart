@@ -147,7 +147,7 @@ class ServersSection extends ConsumerWidget {
                     onPressed: () => unawaited(
                       showDeskForm<void>(
                         context,
-                        builder: (_) => const HomeAddressForm(),
+                        builder: (_) => HomeAddressForm(title: s.addressAtHome),
                       ),
                     ),
                   ),
@@ -168,7 +168,10 @@ class ServersSection extends ConsumerWidget {
                           onPressed: () => unawaited(
                             showDeskForm<void>(
                               context,
-                              builder: (_) => const RemoteAddressForm(),
+                              builder: (_) => RemoteAddressForm(
+                                title: s.addressAway,
+                                placeholder: 'https://music.example.com',
+                              ),
                             ),
                           ),
                         ),
@@ -194,7 +197,10 @@ class ServersSection extends ConsumerWidget {
                       onPressed: () => unawaited(
                         showDeskForm<void>(
                           context,
-                          builder: (_) => const RemoteAddressForm(),
+                          builder: (_) => RemoteAddressForm(
+                            title: s.addressAway,
+                            placeholder: 'https://music.example.com',
+                          ),
                         ),
                       ),
                     ),

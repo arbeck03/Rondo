@@ -188,8 +188,11 @@ Future<bool> _answersAsCurrentServer(
 class HomeAddressForm extends ConsumerStatefulWidget {
   const HomeAddressForm({
     this.padding = const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
+    this.title = 'Home address',
     super.key,
   });
+
+  final String title;
 
   static const unreachableError = 'That address did not answer.';
   static const emptyError = 'Enter the server address.';
@@ -258,7 +261,7 @@ class _HomeAddressFormState extends ConsumerState<HomeAddressForm> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const ModalFormHeader('Home address'),
+          ModalFormHeader(widget.title),
           const SizedBox(height: 8),
           Text(
             'The main address of this server. Change it when the server '
@@ -299,8 +302,13 @@ class _HomeAddressFormState extends ConsumerState<HomeAddressForm> {
 class RemoteAddressForm extends ConsumerStatefulWidget {
   const RemoteAddressForm({
     this.padding = const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
+    this.title = 'Remote address',
+    this.placeholder = 'https://jellyfin.example.ts.net:8096',
     super.key,
   });
+
+  final String title;
+  final String placeholder;
 
   static const differentServerError =
       'That address answers as a different server.';
@@ -360,7 +368,7 @@ class _RemoteAddressFormState extends ConsumerState<RemoteAddressForm> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const ModalFormHeader('Remote address'),
+          ModalFormHeader(widget.title),
           const SizedBox(height: 8),
           Text(
             'A second address for the same server, such as a Tailscale, '
@@ -374,7 +382,7 @@ class _RemoteAddressFormState extends ConsumerState<RemoteAddressForm> {
           const SizedBox(height: 16),
           LabeledTextField(
             controller: _controller,
-            placeholder: 'https://jellyfin.example.ts.net:8096',
+            placeholder: widget.placeholder,
             keyboardType: TextInputType.url,
             autofocus: true,
             textInputAction: TextInputAction.done,

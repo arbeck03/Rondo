@@ -18,6 +18,8 @@ import 'package:jplayer/src/presentation/desktop/desktop_main.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/library_lists.dart';
 import 'package:jplayer/src/presentation/desktop/pages/browse/song_selection.dart';
 import 'package:jplayer/src/presentation/desktop/pages/desk_offline.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_menu.dart';
 import 'package:jplayer/src/presentation/desktop/pages/search/offline_search.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
@@ -248,6 +250,39 @@ void main() {
     await tester.tap(find.text('Clear selection'));
     await tester.pumpAndSettle();
     expect(selection.isNotEmpty, isFalse);
+  });
+
+  testWidgets('the menu of a saved song removes it, and says so', (
+    tester,
+  ) async {
+    late List<DeskMenuEntry> saved;
+    late List<DeskMenuEntry> other;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...overrides(),
+          savedSongIdsProvider.overrideWithValue({'Tide'}),
+        ],
+        child: MaterialApp(
+          theme: Themes.of(ColorTheme.blackIce),
+          localizationsDelegates: const [S.delegate],
+          home: Consumer(
+            builder: (context, ref, _) {
+              saved = deskItemMenuEntries(context, ref, _song('Tide', 'a'));
+              other = deskItemMenuEntries(context, ref, _song('Cold', 'a'));
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    List<String> labels(List<DeskMenuEntry> entries) => [
+      for (final entry in entries)
+        if (entry is DeskMenuItem) entry.label,
+    ];
+    expect(labels(saved), contains('Remove from this computer'));
+    expect(labels(other), contains('Save on this computer'));
   });
 
   testWidgets('a narrow table leaves the title room', (tester) async {

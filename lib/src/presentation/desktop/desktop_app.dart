@@ -22,6 +22,7 @@ import 'package:jplayer/src/presentation/desktop/navigation/auth_gate.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_router.dart';
 import 'package:jplayer/src/presentation/desktop/navigation/desk_routes.dart';
 import 'package:jplayer/src/presentation/desktop/pages/forget_servers.dart';
+import 'package:jplayer/src/presentation/desktop/pages/item_art.dart';
 import 'package:jplayer/src/presentation/desktop/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/desktop/system/desktop_settings.dart';
 import 'package:jplayer/src/presentation/desktop/system/system_host.dart';
@@ -193,6 +194,8 @@ class _DesktopAppState extends ConsumerState<DesktopApp> {
     ..listen(recommenderProvider, (_, _) {})
     ..listen(downloadSyncProvider, (_, _) {})
     ..listen(offlineEditsSenderProvider, (_, _) {})
+    // Known before the first menu asks which songs are saved.
+    ..listen(savedSongIdsProvider, (_, _) {})
     ..listen(libraryKeeperProvider, (_, _) {})
     ..listen(playQueueSyncProvider, (_, _) {})
     ..listen(likesMovedProvider, (_, next) {

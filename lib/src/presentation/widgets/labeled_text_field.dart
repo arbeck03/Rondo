@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/resources/resources.dart';
+import 'package:jplayer/src/presentation/widgets/form_skin.dart';
 
 class LabeledTextField extends StatelessWidget {
   const LabeledTextField({
@@ -37,6 +38,9 @@ class LabeledTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (FormSkin.maybeOf(context) case final skin?) {
+      return skin.field(context, this);
+    }
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
