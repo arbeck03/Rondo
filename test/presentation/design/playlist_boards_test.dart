@@ -174,7 +174,12 @@ void main() {
       overrides: [downloadSyncProvider.overrideWithValue(_Sync())],
     );
     await opened(tester, icon(RondoIcons.edit));
-    expect(find.text('Choose songs'), findsOneWidget);
+    expect(find.text('Edit playlist'), findsOneWidget);
+    expect(find.text('Add songs'), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const ValueKey(0))).height,
+      54,
+    );
 
     await tester.tap(find.text('Half Light'));
     await tester.tap(find.text('Fern Line'));

@@ -8,7 +8,10 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
+import 'package:jplayer/src/presentation/pages/add_songs_page.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/save_failure.dart';
+import 'package:jplayer/src/presentation/widgets/collection_parts.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_picker_sheet.dart';
@@ -52,8 +55,21 @@ class _PlaylistEditorState extends ConsumerState<PlaylistEditor> {
     for (final (index, song) in widget.songs.indexed) (key: index, song: song),
   ];
   final _chosen = <int>{};
+  late var _nextKey = widget.songs.length;
+  final _scroll = ScrollController();
   var _busy = false;
-  var _failed = false;
+  String? _failure;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Not for a playlist of someone else, nor one that rules or Rondo fill.
+  bool get _canAdd =>
+      !widget.playlist.readOnly &&
+      !EphemeralPlaylistId.isEphemeral(widget.playlist.id);
 
   bool get _changed {
     if (_entries.length != widget.songs.length) return true;
@@ -90,6 +106,27 @@ class _PlaylistEditorState extends ConsumerState<PlaylistEditor> {
     ];
     _chosen.clear();
   });
+
+  Future<void> _addSongs() async {
+    final songs = await showAddSongs(
+      context,
+      widget.playlist,
+      inside: [for (final entry in _entries) entry.song],
+    );
+    if (songs == null || songs.isEmpty || !mounted) return;
+    setState(() {
+      _entries = [
+        ..._entries,
+        for (final song in songs) (key: _nextKey++, song: song),
+      ];
+    });
+    // To where they are now.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      }
+    });
+  }
 
   Future<void> _copyTo() async {
     final s = S.of(context);
@@ -149,7 +186,7 @@ class _PlaylistEditorState extends ConsumerState<PlaylistEditor> {
     }
     setState(() {
       _busy = true;
-      _failed = false;
+      _failure = null;
     });
     try {
       await ref
@@ -160,11 +197,11 @@ class _PlaylistEditorState extends ConsumerState<PlaylistEditor> {
           );
       ref.read(downloadSyncProvider).syncPlaylist(widget.playlist.id);
       if (mounted) Navigator.of(context).pop(true);
-    } on Object {
+    } on Object catch (error) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _failed = true;
+        _failure = saveFailureText(S.of(context), error);
       });
     }
   }
@@ -185,25 +222,37 @@ class _PlaylistEditorState extends ConsumerState<PlaylistEditor> {
           child: Column(
             children: [
               EditHeader(
-                title: s.chosenCount(_chosen.length),
+                title: _chosen.isEmpty
+                    ? s.editPlaylist
+                    : s.chosenCount(_chosen.length),
                 onCancel: _busy ? null : () => unawaited(_cancel()),
                 doneLabel: s.done,
                 busy: _busy,
                 onDone: () => unawaited(_save()),
               ),
-              if (_failed)
+              if (_failure case final failure?)
                 NoticeBanner(
                   icon: RondoIcons.warning,
                   title: s.couldNotSavePlaylist,
+                  message: failure,
                   isError: true,
+                  actions: [
+                    (label: s.tryAgain, onTap: () => unawaited(_save())),
+                  ],
                 ),
+              _cover(context),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Divider(height: 1, thickness: 1, color: p.divider),
+              ),
+              if (_canAdd) _addRow(context),
               Expanded(
                 child: ReorderableListView.builder(
+                  scrollController: _scroll,
                   buildDefaultDragHandles: false,
                   padding: EdgeInsets.only(
                     bottom: 110 + MediaQuery.paddingOf(context).bottom,
                   ),
-                  header: _cover(context),
                   proxyDecorator: (child, _, _) =>
                       Material(color: p.surface, child: child),
                   itemCount: _entries.length,
@@ -221,56 +270,84 @@ class _PlaylistEditorState extends ConsumerState<PlaylistEditor> {
   }
 
   Widget _cover(BuildContext context) {
+    final s = S.of(context);
     final p = AppPalette.from(context);
     final canChange = PlaylistCoversNotifier.canCustomize(widget.playlist.id);
-    return Column(
-      children: [
-        InkWell(
-          onTap: canChange
-              ? () => unawaited(
-                  showPlaylistCoverEditor(
-                    context,
-                    widget.playlist,
-                    songs: widget.songs,
-                  ),
-                )
-              : null,
+    return InkWell(
+      onTap: canChange
+          ? () => unawaited(
+              showPlaylistCoverEditor(
+                context,
+                widget.playlist,
+                songs: widget.songs,
+              ),
+            )
+          : null,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        child: Row(
+          children: [
+            CoverArt(
+              size: 56,
+              radius: 10,
+              image: ref.watch(imageServiceProvider).itemImage(widget.playlist),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: TitleLines(
+                title: widget.playlist.name,
+                subtitle: s.songCount(_entries.length),
+                titleStyle: RondoText.sectionTitle,
+              ),
+            ),
+            if (canChange)
+              RondoIcon(
+                RondoIcons.edit,
+                size: 20,
+                color: p.muted,
+                semanticLabel: s.editCoverOf(widget.playlist.name),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _addRow(BuildContext context) {
+    final p = AppPalette.from(context);
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: _busy ? null : () => unawaited(_addSongs()),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 54),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
-                CoverArt(
-                  size: 72,
-                  radius: 12,
-                  image: ref
-                      .watch(imageServiceProvider)
-                      .itemImage(widget.playlist),
+                SizedBox(
+                  width: 42,
+                  child: Center(
+                    child: RondoIcon(
+                      RondoIcons.plus,
+                      size: 24,
+                      stroke: 2,
+                      color: p.text,
+                    ),
+                  ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    widget.playlist.name,
-                    style: RondoText.sheetTitle.copyWith(color: p.text),
+                    S.of(context).addSongs,
+                    style: RondoText.rowTitle.copyWith(color: p.text),
                   ),
                 ),
-                if (canChange)
-                  RondoIcon(
-                    RondoIcons.edit,
-                    size: 20,
-                    color: p.muted,
-                    semanticLabel: S
-                        .of(context)
-                        .editCoverOf(widget.playlist.name),
-                  ),
               ],
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-          child: Divider(height: 1, thickness: 1, color: p.divider),
-        ),
-      ],
+      ),
     );
   }
 
@@ -285,23 +362,23 @@ class _PlaylistEditorState extends ConsumerState<PlaylistEditor> {
       child: InkWell(
         onTap: () => _toggle(key),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 64),
+          constraints: const BoxConstraints(minHeight: 54),
           child: Padding(
             padding: const EdgeInsets.only(left: 20, right: 10),
             child: Row(
               children: [
                 SelectionMark(selected: chosen),
-                const SizedBox(width: 14),
-                CoverArt(
-                  size: 46,
-                  radius: 8,
-                  image: ref.watch(imageServiceProvider).itemImage(song),
+                const SizedBox(width: 12),
+                SongCover(
+                  ref
+                      .watch(imageServiceProvider)
+                      .itemImageOrNull(song, size: SongCover.pixels),
                 ),
-                const SizedBox(width: 14),
                 Expanded(
                   child: TitleLines(
                     title: song.name,
                     subtitle: song.artistLabel,
+                    titleStyle: RondoText.menuRow,
                   ),
                 ),
                 ReorderableDragStartListener(
@@ -340,7 +417,7 @@ class _PlaylistEditorState extends ConsumerState<PlaylistEditor> {
         borderRadius: BorderRadius.circular(26),
         clipBehavior: Clip.antiAlias,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 66),
+          constraints: const BoxConstraints(minHeight: 60),
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
