@@ -232,12 +232,11 @@ class _PinnedCardState extends ConsumerState<_PinnedCard> {
 
   PinnedItem get _pin => widget.pin;
 
-  bool get _isSourcePlaying => switch (ref.watch(
-    queueSourceStatus(_pin.itemId),
-  )) {
-    PlaybackStatus.playing || PlaybackStatus.buffering => true,
-    _ => false,
-  };
+  bool get _isSourcePlaying =>
+      switch (ref.watch(queueSourceStatus(_pin.itemId))) {
+        PlaybackStatus.playing || PlaybackStatus.buffering => true,
+        _ => false,
+      };
 
   ScaffoldMessengerState? get _messenger => ScaffoldMessenger.maybeOf(context);
 
@@ -314,8 +313,12 @@ class _PinnedCardState extends ConsumerState<_PinnedCard> {
                     child: Image(
                       image: pinnedItemCover(ref, _pin, size: 256),
                       fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) =>
-                          Image.asset(Images.album, fit: BoxFit.cover),
+                      errorBuilder: (context, error, stackTrace) => Image.asset(
+                        _pin.kind == ItemKind.artist
+                            ? Images.artist
+                            : Images.album,
+                        fit: BoxFit.cover,
+                      ),
                     ),
                   ),
                   Positioned(

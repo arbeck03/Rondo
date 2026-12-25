@@ -7587,5 +7587,72 @@
   "driftOnHomeNote": "The ring that plays music that suits you, without end",
   "@driftOnHomeNote": {
     "description": "Settings, Home: under the switch"
+  },
+  "likesMoved": "{count, plural, one{A liked song was replaced on the server. The new file has your like.} other{{count} liked songs were replaced on the server. The new files have your likes.}}",
+  "@likesMoved": {
+    "description": "Offline changes and replaced files",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "continueFrom": "Continue from {device}",
+  "@continueFrom": {
+    "description": "Offline changes and replaced files",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotChangePlaylist": "Could not change the playlist",
+  "@couldNotChangePlaylist": {
+    "description": "Offline changes and replaced files"
+  },
+  "songsReplaced": "{count, plural, one{A song left when its file was replaced on the server.} other{{count} songs left when their files were replaced on the server.}}",
+  "@songsReplaced": {
+    "description": "Offline changes and replaced files",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "putBack": "Put back",
+  "@putBack": {
+    "description": "Offline changes and replaced files"
+  },
+  "ignore": "Ignore",
+  "@ignore": {
+    "description": "Offline changes and replaced files"
+  },
+  "notSavedOnServer": "Could not save this on the server",
+  "@notSavedOnServer": {
+    "description": "Offline changes and replaced files"
+  },
+  "takenOutWaiting": "Taken out. The server gets it when it is back.",
+  "@takenOutWaiting": {
+    "description": "Offline changes and replaced files"
+  },
+  "addedWaiting": "Added. The server gets it when it is back.",
+  "@addedWaiting": {
+    "description": "Offline changes and replaced files"
+  },
+  "continueElsewhere": "Continue on another device",
+  "@continueElsewhere": {
+    "description": "Offline changes and replaced files"
+  },
+  "continueElsewhereNote": "Saves what you play on your server. Rondo on your other devices offers to go on from there.",
+  "@continueElsewhereNote": {
+    "description": "Offline changes and replaced files"
+  },
+  "keepLikes": "Keep likes when files are replaced",
+  "@keepLikes": {
+    "description": "Offline changes and replaced files"
+  },
+  "keepLikesNote": "When a better file takes the place of a song on your server, the new one gets your like. Playlists that lost songs this way offer to put them back.",
+  "@keepLikesNote": {
+    "description": "Offline changes and replaced files"
   }
 }

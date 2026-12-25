@@ -88,6 +88,12 @@ enum AppSetting {
   /// What Rondo saves without asking (`SaveRules`).
   saveFavourites('save_favourites'),
   saveMiddle('save_middle'),
+
+  /// Likes follow a song whose file was replaced on the server.
+  keepLikes('keep_likes', defaultValue: true),
+
+  /// The queue is saved on the server, to go on with on another device.
+  queueSync('queue_sync', defaultValue: true),
   offlineModeToggle('offline_mode_toggle'),
   manualOffline('manual_offline'),
   hideContinuityInCastPicker('hide_continuity_in_cast_picker'),

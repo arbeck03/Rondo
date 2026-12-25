@@ -367,36 +367,33 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
 
         return ScrollConfiguration(
           behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-          child: Scrollbar(
-            controller: _scrollController,
-            child: NotificationListener<ScrollNotification>(
-              onNotification: _onScroll,
-              child: ShaderMask(
-                shaderCallback: (rect) => const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Colors.black, Colors.black, Colors.transparent],
-                  stops: [0, 0.86, 1],
-                ).createShader(rect),
-                blendMode: BlendMode.dstIn,
-                child: SingleChildScrollView(
-                  controller: _scrollController,
-                  padding: widget.padding,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < lines.length; i++)
-                        _line(
-                          i,
-                          lines[i],
-                          isSynced: isSynced,
-                          offset: lyrics.offset,
-                          textAlign: textAlign,
-                          blur: blur,
-                          scale: scale,
-                        ),
-                    ],
-                  ),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: ShaderMask(
+              shaderCallback: (rect) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.black, Colors.black, Colors.transparent],
+                stops: [0, 0.86, 1],
+              ).createShader(rect),
+              blendMode: BlendMode.dstIn,
+              child: SingleChildScrollView(
+                controller: _scrollController,
+                padding: widget.padding,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < lines.length; i++)
+                      _line(
+                        i,
+                        lines[i],
+                        isSynced: isSynced,
+                        offset: lyrics.offset,
+                        textAlign: textAlign,
+                        blur: blur,
+                        scale: scale,
+                      ),
+                  ],
                 ),
               ),
             ),

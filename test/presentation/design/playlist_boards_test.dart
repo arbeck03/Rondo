@@ -6,6 +6,7 @@ import 'package:jplayer/src/core/smart_playlists/smart_evaluator.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_rules.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
+import 'package:jplayer/src/domain/providers/library_keeper_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/domain/smart_playlists/smart_playlist_refresher.dart';
@@ -141,6 +142,27 @@ void main() {
     await pumpBoard(tester, PlaylistPage(playlist: playlist), client: client);
     expect(find.text('No songs yet'), findsOneWidget);
     expect(icon(RondoIcons.edit), findsNothing);
+  });
+
+  testWidgets('a playlist that lost songs offers them back', (tester) async {
+    final keeper = BoardKeeper();
+    final repair = (
+      playlistId: playlist.id,
+      replacements: {'old': boardSongs.first},
+    );
+    await pumpBoard(
+      tester,
+      PlaylistPage(playlist: playlist),
+      overrides: [
+        libraryKeeperProvider.overrideWithValue(keeper),
+        playlistRepairsProvider.overrideWith((_) => {playlist.id: repair}),
+      ],
+    );
+    expect(find.textContaining('A song left when its file'), findsOneWidget);
+    await boardGolden(tester, 'playlist_replaced');
+    await tester.tap(find.text('Put back'));
+    await settleBoard(tester);
+    expect(keeper.repaired, [repair]);
   });
 
   testWidgets('PlaylistEdit', (tester) async {

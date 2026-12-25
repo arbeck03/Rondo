@@ -13946,6 +13946,142 @@ class S {
       args: [],
     );
   }
+
+  /// `{count, plural, one{A liked song was replaced on the server. The new file has your like.} other{{count} liked songs were replaced on the server. The new files have your likes.}}`
+  String likesMoved(int count) {
+    return Intl.plural(
+      count,
+      one:
+          'A liked song was replaced on the server. The new file has your like.',
+      other:
+          '$count liked songs were replaced on the server. The new files have your likes.',
+      name: 'likesMoved',
+      desc: 'Offline changes and replaced files',
+      args: [count],
+    );
+  }
+
+  /// `Continue from {device}`
+  String continueFrom(String device) {
+    return Intl.message(
+      'Continue from $device',
+      name: 'continueFrom',
+      desc: 'Offline changes and replaced files',
+      args: [device],
+    );
+  }
+
+  /// `Could not change the playlist`
+  String get couldNotChangePlaylist {
+    return Intl.message(
+      'Could not change the playlist',
+      name: 'couldNotChangePlaylist',
+      desc: 'Offline changes and replaced files',
+      args: [],
+    );
+  }
+
+  /// `{count, plural, one{A song left when its file was replaced on the server.} other{{count} songs left when their files were replaced on the server.}}`
+  String songsReplaced(int count) {
+    return Intl.plural(
+      count,
+      one: 'A song left when its file was replaced on the server.',
+      other: '$count songs left when their files were replaced on the server.',
+      name: 'songsReplaced',
+      desc: 'Offline changes and replaced files',
+      args: [count],
+    );
+  }
+
+  /// `Put back`
+  String get putBack {
+    return Intl.message(
+      'Put back',
+      name: 'putBack',
+      desc: 'Offline changes and replaced files',
+      args: [],
+    );
+  }
+
+  /// `Ignore`
+  String get ignore {
+    return Intl.message(
+      'Ignore',
+      name: 'ignore',
+      desc: 'Offline changes and replaced files',
+      args: [],
+    );
+  }
+
+  /// `Could not save this on the server`
+  String get notSavedOnServer {
+    return Intl.message(
+      'Could not save this on the server',
+      name: 'notSavedOnServer',
+      desc: 'Offline changes and replaced files',
+      args: [],
+    );
+  }
+
+  /// `Taken out. The server gets it when it is back.`
+  String get takenOutWaiting {
+    return Intl.message(
+      'Taken out. The server gets it when it is back.',
+      name: 'takenOutWaiting',
+      desc: 'Offline changes and replaced files',
+      args: [],
+    );
+  }
+
+  /// `Added. The server gets it when it is back.`
+  String get addedWaiting {
+    return Intl.message(
+      'Added. The server gets it when it is back.',
+      name: 'addedWaiting',
+      desc: 'Offline changes and replaced files',
+      args: [],
+    );
+  }
+
+  /// `Continue on another device`
+  String get continueElsewhere {
+    return Intl.message(
+      'Continue on another device',
+      name: 'continueElsewhere',
+      desc: 'Offline changes and replaced files',
+      args: [],
+    );
+  }
+
+  /// `Saves what you play on your server. Rondo on your other devices offers to go on from there.`
+  String get continueElsewhereNote {
+    return Intl.message(
+      'Saves what you play on your server. Rondo on your other devices offers to go on from there.',
+      name: 'continueElsewhereNote',
+      desc: 'Offline changes and replaced files',
+      args: [],
+    );
+  }
+
+  /// `Keep likes when files are replaced`
+  String get keepLikes {
+    return Intl.message(
+      'Keep likes when files are replaced',
+      name: 'keepLikes',
+      desc: 'Offline changes and replaced files',
+      args: [],
+    );
+  }
+
+  /// `When a better file takes the place of a song on your server, the new one gets your like. Playlists that lost songs this way offer to put them back.`
+  String get keepLikesNote {
+    return Intl.message(
+      'When a better file takes the place of a song on your server, the new one gets your like. Playlists that lost songs this way offer to put them back.',
+      name: 'keepLikesNote',
+      desc: 'Offline changes and replaced files',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

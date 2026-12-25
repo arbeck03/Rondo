@@ -23,7 +23,6 @@ import 'package:jplayer/src/presentation/widgets/lyrics_overlay.dart';
 import 'package:jplayer/src/presentation/widgets/not_in_library_badge.dart';
 import 'package:jplayer/src/presentation/widgets/now_playing_queue_view.dart';
 import 'package:jplayer/src/presentation/widgets/player_controls.dart';
-import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 
@@ -480,7 +479,6 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
     builder: (context, ref, _) {
       final song = ref.watch(barSongProvider);
       if (song == null) return const SizedBox.shrink();
-      final isOffline = ref.watch(isOfflineProvider);
       final liked = song.userData.isFavorite;
       final palette = AppPalette.from(context);
       final s = S.of(context);
@@ -489,9 +487,7 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
         size: 27,
         tooltip: liked ? s.removeFavourite : s.addFavourite,
         color: liked ? palette.favourite : palette.muted,
-        onTap: isOffline
-            ? null
-            : () => ref.read(barControlsProvider).toggleFavourite(song),
+        onTap: () => ref.read(barControlsProvider).toggleFavourite(song),
       );
     },
   );

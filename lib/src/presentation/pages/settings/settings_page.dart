@@ -50,6 +50,8 @@ List<(String, SettingsSection)> settingsIndex(S s) => [
         s.awayFromHome,
         s.addAServer,
         s.logout,
+        s.continueElsewhere,
+        s.keepLikes,
       ],
     ),
     (

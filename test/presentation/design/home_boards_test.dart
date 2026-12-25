@@ -354,6 +354,27 @@ void main() {
     await boardGolden(tester, 'home');
   });
 
+  testWidgets('Home offers what another device played', (tester) async {
+    await pumpBoard(
+      tester,
+      const HomePage(),
+      overrides: [
+        ..._overrides(),
+        continueOfferProvider.overrideWith(
+          (_) => ContinueOffer(
+            device: 'Pixel 8',
+            songs: boardSongs,
+            index: 0,
+            position: const Duration(minutes: 2, seconds: 4),
+            changed: DateTime(2026),
+          ),
+        ),
+      ],
+    );
+    expect(find.text('Continue from Pixel 8'), findsOneWidget);
+    await boardGolden(tester, 'home_continue');
+  });
+
   testWidgets('HomeV1Full', (tester) async {
     await pumpBoard(
       tester,

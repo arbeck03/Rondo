@@ -201,6 +201,7 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
       albumsLoading: loaded.isLoading && !loaded.hasValue,
       songs: songs,
     );
+    ref.watch(preparedPopularProvider(_key));
 
     final content = <Widget>[
       if (!TabletLayout.of(context))

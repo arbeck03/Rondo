@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:jplayer/src/config/app_identity.dart';
 import 'package:jplayer/src/core/network/server_location.dart';
+import 'package:jplayer/src/data/backend/media_server_exception.dart';
 import 'package:jplayer/src/data/backend/subsonic/subsonic_credentials.dart';
 import 'package:jplayer/src/data/dto/subsonic/subsonic_dto.dart';
 
@@ -68,6 +69,75 @@ class SubsonicApi {
     );
     return envelopeOf(response.data) ?? const {};
   }
+
+  /// Like [call], for a change that must not get lost: an answer that isn't
+  /// the server's own (a proxy's error page, a Wi-Fi login page) is an error.
+  Future<Map<String, dynamic>> _command(
+    String method, [
+    Map<String, Object?> params = const {},
+  ]) async {
+    final response = await _dio.getUri<Object?>(
+      uri(method, params),
+      options: Options(responseType: ResponseType.json),
+    );
+    final envelope = envelopeOf(response.data);
+    if (envelope == null) {
+      throw const MediaServerException(MediaServerErrorKind.unavailable);
+    }
+    return envelope;
+  }
+
+  /// Like [_command], with the parameters in the body (the `formPost`
+  /// extension), for more of them than fit in an address.
+  Future<Map<String, dynamic>> _post(
+    String method,
+    Map<String, Object?> params,
+  ) async {
+    final query = location(method, params).queryParametersAll;
+    final response = await _dio.postUri<Object?>(
+      resolve(Uri(path: 'rest/$method')),
+      data: Uri(queryParameters: query).query,
+      options: Options(
+        responseType: ResponseType.json,
+        contentType: Headers.formUrlEncodedContentType,
+      ),
+    );
+    final envelope = envelopeOf(response.data);
+    if (envelope == null) {
+      throw const MediaServerException(MediaServerErrorKind.unavailable);
+    }
+    return envelope;
+  }
+
+  /// Makes [songId] the whole contents of a playlist, in one request.
+  Future<void> replacePlaylist(String playlistId, List<String> songId) =>
+      _post('createPlaylist', {'playlistId': playlistId, 'songId': songId});
+
+  /// Saves what is playing, for other devices. [device] stands in for the
+  /// app's name: the server repeats it to them as `changedBy`.
+  Future<void> savePlayQueue({
+    required List<String> id,
+    required String current,
+    required Duration position,
+    required String device,
+    required bool inBody,
+  }) async {
+    final params = {
+      'c': device,
+      'id': id,
+      'current': current,
+      'position': position.inMilliseconds,
+    };
+    if (inBody) {
+      await _post('savePlayQueue', params);
+    } else {
+      await _command('savePlayQueue', params);
+    }
+  }
+
+  /// The `playQueue` section; empty when nothing was saved yet.
+  Future<Map<String, dynamic>> getPlayQueue() async =>
+      _section(await call('getPlayQueue'), 'playQueue');
 
   Map<String, dynamic> _section(Map<String, dynamic> body, String key) {
     final section = body[key];
@@ -260,7 +330,7 @@ class SubsonicApi {
     bool? public,
     List<String> songIdToAdd = const [],
     List<int> songIndexToRemove = const [],
-  }) => call('updatePlaylist', {
+  }) => _command('updatePlaylist', {
     'playlistId': playlistId,
     'name': name,
     'public': public,
@@ -270,9 +340,9 @@ class SubsonicApi {
 
   Future<void> deletePlaylist(String id) => call('deletePlaylist', {'id': id});
 
-  Future<void> star(String id) => call('star', {'id': id});
+  Future<void> star(String id) => _command('star', {'id': id});
 
-  Future<void> unstar(String id) => call('unstar', {'id': id});
+  Future<void> unstar(String id) => _command('unstar', {'id': id});
 
   /// The `user` section of `getUser` for [username] (roles such as
   /// `adminRole`).
@@ -283,7 +353,7 @@ class SubsonicApi {
   Future<void> startScan() => call('startScan');
 
   Future<void> setRating(String id, int rating) =>
-      call('setRating', {'id': id, 'rating': rating});
+      _command('setRating', {'id': id, 'rating': rating});
 
   Future<void> scrobble({
     required String id,

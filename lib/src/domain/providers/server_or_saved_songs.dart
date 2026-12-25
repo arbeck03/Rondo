@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/data/providers/download_database_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
+import 'package:jplayer/src/domain/providers/offline_edits_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 
 /// What the phone holds of a set, and whether that is all of it.
@@ -96,10 +97,8 @@ Future<SavedSongs> savedAlbumSongs(Ref ref, String albumId) async {
 Future<SavedSongs> savedPlaylistSongs(Ref ref, String playlistId) async {
   final database = ref.read(downloadDatabaseProvider);
   final songs = await database.getDownloadedPlaylistSongs(playlistId);
-  if (songs.isEmpty) return _nothingSaved;
   final ids = await database.getPlaylistSongIds(playlistId);
-  return (
-    songs: [for (final song in songs) song.item],
-    whole: songs.length >= ids.length,
-  );
+  final edited = await downloadedPlaylistWithEdits(ref, playlistId);
+  if (edited.isEmpty) return _nothingSaved;
+  return (songs: edited, whole: songs.length >= ids.length);
 }

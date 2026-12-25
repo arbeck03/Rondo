@@ -38,7 +38,7 @@ void main() {
     });
 
     test(
-      '- the like button updates the server and the queue, not offline',
+      '- the like button updates the server and the queue, also offline',
       () async {
         final (env, handler) = build(playback: playbackState([song('s1')], 0));
 
@@ -52,11 +52,11 @@ void main() {
           null,
         );
 
-        verify(() => env.client.setFavorite('s1', favorite: true)).called(1);
+        verify(() => env.client.setFavorite('s1', favorite: true)).called(2);
         final updated =
             verify(
                   () => env.playbackNotifier.updateSong(captureAny()),
-                ).captured.single
+                ).captured.last
                 as LibraryItem;
         expect(updated.userData.isFavorite, isTrue);
       },

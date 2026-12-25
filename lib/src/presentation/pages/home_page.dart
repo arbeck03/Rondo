@@ -23,6 +23,7 @@ import 'package:jplayer/src/presentation/pages/home/mix_reason.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_section.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/continue_card.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/dev_tools_provider.dart';
@@ -606,6 +607,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             LoadTrouble(edge: _edge, offerAddress: true),
           ]
         : [
+            ContinueCard(horizontalPadding: _edge),
             if (withDrift) DriftSection(edge: _edge),
             for (final (index, row) in shown.indexed)
               _row(row, first: index == 0 && !withDrift),

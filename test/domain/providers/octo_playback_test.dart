@@ -543,6 +543,49 @@ void main() {
       expect(playing(app), 'One');
     });
 
+    test(
+      '- the page looks their albums up ahead, so a tap asks nothing',
+      () async {
+        for (final track in tracks) {
+          final title = track.top!.track.title;
+          final listing = <String, Object>{
+            'id': 'alb-$title',
+            'name': 'Single $title',
+            'artist': 'Harbor Static',
+          };
+          octo.albumSearches['Harbor Static Single $title'] = [
+            {...listing, 'songCount': 1},
+          ];
+          octo.albums['alb-$title'] = {
+            ...listing,
+            'song': [octoSong('alb-$title-1', title, album: 'Single $title')],
+          };
+        }
+        final app = container();
+        await enable(app);
+        await app
+            .read(popularPlaybackProvider.notifier)
+            .prepare(tracks, () => false);
+        expect(octo.count('search3'), 5);
+        expect(octo.count('getAlbum'), 5);
+
+        await app
+            .read(popularPlaybackProvider.notifier)
+            .play(artist, tracks, 0);
+        expect(octo.count('search3'), 5);
+        expect(queue(app), [for (final t in tracks) 'alb-${t.title}-1']);
+      },
+    );
+
+    test('- nothing is looked up ahead once the page is closed', () async {
+      final app = container();
+      await enable(app);
+      await app
+          .read(popularPlaybackProvider.notifier)
+          .prepare(tracks, () => true);
+      expect(octo.count('search3'), 0);
+    });
+
     test('- turning shuffle off restores their order', () async {
       final app = container();
       await enable(app);

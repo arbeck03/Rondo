@@ -13,6 +13,15 @@ class ChangelogRelease {
 
 /// The release notes bundled with the app.
 const changelog = [
+  ChangelogRelease('2.0.0', [
+    'Rondo has a new design on every screen: player, home, library, albums, playlists, artists, search and settings',
+    'Drift: press the ring on the home page for music that suits you, without end. Tune it, and see why a song was chosen',
+    'Likes, ratings and playlist changes work without the server; it gets them when it is back',
+    'Continue on another device: the home page offers what you played last on your other phone, tablet or computer',
+    'When a song\'s file is replaced on the server, the new one keeps your like, and playlists offer to put lost songs back',
+    'Arrange the rows of the home page as you like, and see everything you played recently or often',
+    'Popular tracks start faster, and missing covers and artist photos are filled in or shown plainly',
+  ]),
   ChangelogRelease('1.2.6', [
     'Rondo tells you when a new version is out and installs it for you; turn the background check off in Settings › About',
     'Artists that are not in your library open the new artist page, with popular tracks, latest release and Add to Lidarr',

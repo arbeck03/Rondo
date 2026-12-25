@@ -12,6 +12,8 @@ import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/backend/playlist_songs_batch.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
+import 'package:jplayer/src/core/offline/library_keeper.dart';
+import 'package:jplayer/src/domain/providers/library_keeper_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
@@ -291,6 +293,20 @@ class BoardClient extends Mock implements MediaServerClient {
   ) async => null;
 }
 
+/// Its hourly round would outlive the test.
+class BoardKeeper extends Mock implements LibraryKeeperService {
+  final repaired = <PlaylistRepair>[];
+
+  @override
+  Future<void> notePlaylist(String playlistId, List<LibraryItem> songs) async {}
+
+  @override
+  Future<bool> repair(PlaylistRepair repair) async {
+    repaired.add(repair);
+    return true;
+  }
+}
+
 class _User extends Mock implements User {
   @override
   String get userId => 'sam';
@@ -349,6 +365,7 @@ Future<ProviderContainer> pumpBoard(
       librariesProvider.overrideWith(_Libraries.new),
       isOfflineProvider.overrideWithValue(offline),
       isSongDownloadedProvider.overrideWith((_, _) => false),
+      libraryKeeperProvider.overrideWithValue(BoardKeeper()),
       savedItemIdsProvider.overrideWith(
         (_, list) async => list == ItemList.playlists
             ? {'playlist-Night drive', 'playlist-Deep work'}

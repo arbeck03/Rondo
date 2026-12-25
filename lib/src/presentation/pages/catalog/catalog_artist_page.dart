@@ -6,6 +6,7 @@ import 'package:jplayer/src/presentation/pages/artist_page.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/config/routes.dart';
+import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
@@ -64,7 +65,7 @@ class _WideCatalogArtistPageState extends ConsumerState<WideCatalogArtistPage> {
 
   ImageProvider get _picture => switch (_artist.pictureUrl) {
     final url? => CachedNetworkImageProvider(url),
-    null => const AssetImage(Images.artistSample),
+    null => const AssetImage(Images.artist),
   };
 
   double get _horizontalPadding => 16;
@@ -91,7 +92,7 @@ class _WideCatalogArtistPageState extends ConsumerState<WideCatalogArtistPage> {
 
   @override
   Widget build(BuildContext context) {
-    final albums = ref.watch(catalogAlbumsProvider(widget.artist.key));
+    final albums = ref.watch(catalogArtistReleasesProvider(widget.artist.key));
     final header = artistHeaderBars(
       context,
       controller: _scrollController,

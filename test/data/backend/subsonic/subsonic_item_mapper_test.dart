@@ -191,6 +191,23 @@ void main() {
     });
   });
 
+  test(
+    'an empty playlist has no cover, so the server stand-in never shows',
+    () {
+      LibraryItem playlist(Map<String, dynamic> extra) =>
+          SubsonicPlaylistDTO.fromJson({
+            'id': 'pl-9',
+            'name': 'Mix',
+            ...extra,
+          }).toLibraryItem();
+
+      expect(playlist({'songCount': 0}).images.primary, isNull);
+      expect(playlist({'songCount': 3}).images.primary, 'pl-9');
+      // A server that leaves the count out keeps its cover.
+      expect(playlist({}).images.primary, 'pl-9');
+    },
+  );
+
   group('playlist entry ids', () {
     test('- encode the index and song id and decode them back', () {
       final id = subsonicPlaylistEntryId(7, 'abc:def');

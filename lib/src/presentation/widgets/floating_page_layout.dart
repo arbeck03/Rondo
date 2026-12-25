@@ -2,7 +2,6 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
-import 'package:jplayer/src/presentation/widgets/custom_scrollbar.dart';
 import 'package:jplayer/src/presentation/widgets/gradient_background.dart';
 import 'package:jplayer/src/presentation/widgets/scroll_title_fade.dart';
 
@@ -60,15 +59,9 @@ class FloatingPageLayout extends StatelessWidget {
     );
   }
 
-  Widget _scrollView(BuildContext context) => CustomScrollbar(
+  Widget _scrollView(BuildContext context) => CustomScrollView(
     key: GlobalObjectKey(controller),
     controller: controller,
-    child: CustomScrollView(
-      controller: controller,
-      slivers: [
-        ...slivers,
-        const SliverBarInset(),
-      ],
-    ),
+    slivers: [...slivers, const SliverBarInset()],
   );
 }

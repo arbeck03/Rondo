@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/data/storages/account_store.dart';
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/pages/settings/settings_controls.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
@@ -41,6 +42,16 @@ class ServersSettings extends ConsumerWidget {
             expand: true,
             onPressed: () => unawaited(context.push(Routes.addServer.path)),
           ),
+        ),
+        SettingCheckbox(
+          setting: AppSetting.queueSync,
+          label: s.continueElsewhere,
+          note: s.continueElsewhereNote,
+        ),
+        SettingCheckbox(
+          setting: AppSetting.keepLikes,
+          label: s.keepLikes,
+          note: s.keepLikesNote,
         ),
         Center(
           child: TextAction(

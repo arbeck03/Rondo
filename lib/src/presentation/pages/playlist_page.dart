@@ -11,11 +11,14 @@ import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
 import 'package:jplayer/src/domain/providers/favourites_provider.dart';
+import 'package:jplayer/src/domain/providers/library_keeper_provider.dart';
+import 'package:jplayer/src/domain/providers/offline_edits_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_filter.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
+import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
 import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/domain/providers/smart_playlists_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
@@ -28,6 +31,7 @@ import 'package:jplayer/src/presentation/widgets/collection_parts.dart';
 import 'package:jplayer/src/presentation/widgets/cover_mosaic.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_editor.dart';
+import 'package:jplayer/src/presentation/widgets/replaced_songs_banner.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_playlist_status.dart';
 import 'package:jplayer/src/presentation/widgets/smart_playlist/smart_rules_sentence.dart';
 import 'package:jplayer/src/presentation/widgets/song_list_page.dart';
@@ -76,6 +80,10 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
         widget.playlist,
       );
     });
+    ref.listenManual<int>(
+      offlineEditsSentProvider,
+      (_, _) => unawaited(_getSongs()),
+    );
     if (_smart) {
       ref.listenManual<DateTime?>(
         smartPlaylistProvider(
@@ -107,8 +115,15 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       _songsLoading = true;
       _expectedTotal = null;
     });
-    void finish() {
+    void finish({bool whole = true}) {
       if (!mounted) return;
+      if (whole && !widget.playlist.readOnly) {
+        unawaited(
+          ref
+              .read(libraryKeeperProvider)
+              .notePlaylist(widget.playlist.id, List.of(loaded)),
+        );
+      }
       setState(() {
         songs = loaded;
         _songsLoaded = true;
@@ -141,7 +156,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
               });
               unawaited(_getDownloadedSongs());
             } else {
-              finish();
+              finish(whole: false);
             }
           },
           onDone: finish,
@@ -152,18 +167,18 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
   /// Lists the downloaded songs until the server answers: one that is down can
   /// keep the page waiting.
   Future<void> _showDownloadedMeanwhile() async {
-    final List<DownloadedSong> downloaded;
+    final List<LibraryItem> downloaded;
     try {
       downloaded = await ref
-          .read(downloadDatabaseProvider)
-          .getDownloadedPlaylistSongs(widget.playlist.id);
+          .read(playlistSongsSourceProvider)
+          .downloadedSnapshot(widget.playlist.id);
     } on Object catch (error) {
       debugPrint('[PlaylistPage] could not read downloaded songs: $error');
       return;
     }
     if (!mounted || !_songsLoading || songs.isNotEmpty) return;
     if (downloaded.isEmpty) return;
-    setState(() => songs = [for (final song in downloaded) song.item]);
+    setState(() => songs = downloaded);
   }
 
   Future<void> _getSmartSongs({bool force = false}) async {
@@ -221,11 +236,11 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
 
   Future<void> _getDownloadedSongs() async {
     final downloaded = await ref
-        .read(downloadDatabaseProvider)
-        .getDownloadedPlaylistSongs(widget.playlist.id);
+        .read(playlistSongsSourceProvider)
+        .downloadedSnapshot(widget.playlist.id);
     if (!mounted) return;
     setState(() {
-      songs = downloaded.map((s) => s.item).toList();
+      songs = downloaded;
       _songsLoaded = true;
     });
   }
@@ -353,6 +368,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
             ),
           ],
         ),
+        _replacedSongs,
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Column(
@@ -367,6 +383,11 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       ],
     );
   }
+
+  Widget get _replacedSongs => ReplacedSongsBanner(
+    playlistId: widget.playlist.id,
+    onRepaired: () => unawaited(_getSongs()),
+  );
 
   Widget _downloadButton(SmartPlaylist? smart) => CollectionDownloadButton(
     item: widget.playlist,
@@ -412,6 +433,7 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
       phoneTop: (titleKey) => _phoneTop(s, smart, titleKey),
       saved: _downloadButton(smart),
       belowButtons: [
+        _replacedSongs,
         ResumeSetButton(item: widget.playlist),
         if (smart != null)
           SmartPlaylistStatus(
@@ -643,7 +665,15 @@ class _PlaylistPageState extends ConsumerState<PlaylistPage> {
     unawaited(_getSongs());
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(S.of(context).takenOut)),
+      SnackBar(
+        content: Text(
+          ref
+                  .read(pendingChangesProvider.notifier)
+                  .hasPlaylistEdits(widget.playlist.id)
+              ? S.of(context).takenOutWaiting
+              : S.of(context).takenOut,
+        ),
+      ),
     );
   }
 

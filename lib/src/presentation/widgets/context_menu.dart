@@ -1164,7 +1164,7 @@ class _ContextMenuActions {
       onTap: onTap,
     ),
     run: () async {
-      if (_guardOffline()) return;
+      if (item.octoExternal && _guardOffline()) return;
       final playlists = await showPlaylistPicker(
         context,
         title: item.name,
@@ -1229,8 +1229,15 @@ class _ContextMenuActions {
       for (final playlist in playlists) {
         ref.read(downloadSyncProvider).syncPlaylist(playlist.id);
       }
+      final waiting = playlists.any(
+        (playlist) => ref
+            .read(pendingChangesProvider.notifier)
+            .hasPlaylistEdits(playlist.id),
+      );
       _showSnackBar(
-        addedToPlaylistsMessage(added ~/ playlists.length, playlists),
+        waiting
+            ? S.current.addedWaiting
+            : addedToPlaylistsMessage(added ~/ playlists.length, playlists),
       );
     },
   );
@@ -1526,7 +1533,8 @@ class _ContextMenuActions {
         onTap: onTap,
       ),
       run: () async {
-        if (_guardOffline()) return;
+        // A song from Octo is saved by its server at once.
+        if (item.octoExternal && _guardOffline()) return;
         await onLike(item);
       },
     );
@@ -1805,7 +1813,7 @@ class _RatingRowState extends ConsumerState<_RatingRow> {
               color: p.text,
               emptyColor: p.muted,
               touchPadding: const EdgeInsets.symmetric(vertical: 12),
-              onChanged: ref.watch(isOfflineProvider) ? null : _rate,
+              onChanged: _rate,
             ),
           ],
         ),

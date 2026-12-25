@@ -25,9 +25,12 @@ import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
 import 'package:jplayer/src/domain/providers/download_sync_provider.dart';
 import 'package:jplayer/src/domain/providers/forward_cache_provider.dart';
 import 'package:jplayer/src/domain/providers/infinite_play_provider.dart';
+import 'package:jplayer/src/domain/providers/library_keeper_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_import_watcher.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
+import 'package:jplayer/src/domain/providers/offline_edits_provider.dart';
 import 'package:jplayer/src/domain/providers/outside_contacts_provider.dart';
+import 'package:jplayer/src/domain/providers/play_queue_sync_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
@@ -371,6 +374,21 @@ class _AppState extends ConsumerState<App> with WidgetsBindingObserver {
         final s = S.of(context);
         _scaffoldMessengerKey.currentState?.showSnackBar(
           SnackBar(content: Text(s.homeAgain(s.albumCount(count)))),
+        );
+      })
+      ..listen(offlineEditsSenderProvider, (_, _) {})
+      ..listen(libraryKeeperProvider, (_, _) {})
+      ..listen(playQueueSyncProvider, (_, _) {})
+      ..listen(likesMovedProvider, (previous, next) {
+        if (next == 0) return;
+        ref.read(likesMovedProvider.notifier).state = 0;
+        _scaffoldMessengerKey.currentState?.showSnackBar(
+          SnackBar(
+            content: Text(
+              S.current.likesMoved(next),
+            ),
+            duration: const Duration(seconds: 6),
+          ),
         );
       })
       ..listen(smartPlaylistPrefetchProvider, (_, _) {})

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
+import 'package:jplayer/src/data/providers/pending_changes_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
@@ -76,7 +77,15 @@ class _PlaylistPickerSheetState extends ConsumerState<PlaylistPickerSheet> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final p = AppPalette.from(context);
-    final playlists = ref.watch(editablePlaylistsProvider);
+    final listed = ref.watch(editablePlaylistsProvider);
+    // Without the server: the playlists it had last time.
+    final known = [
+      for (final playlist in ref.watch(knownPlaylistsProvider))
+        if (!playlist.readOnly) playlist,
+    ];
+    final playlists = listed.hasValue || known.isEmpty
+        ? listed
+        : AsyncValue.data(known);
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.only(bottom: 34),

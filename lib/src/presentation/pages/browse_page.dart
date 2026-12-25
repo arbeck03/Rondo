@@ -380,29 +380,25 @@ class _BrowsePageState extends ConsumerState<BrowsePage> {
               children: [
                 Padding(
                   padding: EdgeInsets.only(top: padding.top),
-                  child: CustomScrollbar(
+                  child: CustomScrollView(
                     controller: _scrollController,
-                    enabled: !ruler,
-                    child: CustomScrollView(
-                      controller: _scrollController,
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      slivers: [
-                        SliverToBoxAdapter(child: _title(view)),
-                        SliverPersistentHeader(
-                          pinned: true,
-                          delegate: _TabsHeader(
-                            extent: _chipsExtent,
-                            child: _tabs(view),
-                          ),
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    slivers: [
+                      SliverToBoxAdapter(child: _title(view)),
+                      SliverPersistentHeader(
+                        pinned: true,
+                        delegate: _TabsHeader(
+                          extent: _chipsExtent,
+                          child: _tabs(view),
                         ),
-                        SliverToBoxAdapter(child: _sortRow(view)),
-                        if (view == ItemList.songs)
-                          SliverToBoxAdapter(child: _songButtons()),
-                        ..._items(view, ruler: ruler),
-                        const SliverBarInset(),
-                      ],
-                    ),
+                      ),
+                      SliverToBoxAdapter(child: _sortRow(view)),
+                      if (view == ItemList.songs)
+                        SliverToBoxAdapter(child: _songButtons()),
+                      ..._items(view, ruler: ruler),
+                      const SliverBarInset(),
+                    ],
                   ),
                 ),
                 if (ruler) _ruler(view, padding),

@@ -18,6 +18,7 @@ class MainActivity : AudioServiceActivity() {
         private const val APP_ICON_CHANNEL = "org.arbeck03.rondo/app_icon"
         private const val PHONE_STORAGE_CHANNEL = "org.arbeck03.rondo/phone_storage"
         private const val WIDGET_TAP_CHANNEL = "org.arbeck03.rondo/widget_tap"
+        private const val DEVICE_CHANNEL = "org.arbeck03.rondo/device"
     }
 
     private var volumeKeysChannel: MethodChannel? = null
@@ -107,6 +108,14 @@ class MainActivity : AudioServiceActivity() {
                     result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DEVICE_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == "name") {
+                    result.success(runCatching { deviceName() }.getOrDefault(Build.MODEL))
+                } else {
+                    result.notImplemented()
+                }
+            }
     }
 
     /**
@@ -123,6 +132,11 @@ class MainActivity : AudioServiceActivity() {
         return listOf(panel, Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
             .any { runCatching { startActivity(it) }.isSuccess }
     }
+
+    /** The name the user gave the device, or its model. */
+    private fun deviceName(): String =
+        Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)
+            ?.takeIf { it.isNotBlank() } ?: Build.MODEL
 
     override fun onStop() {
         super.onStop()

@@ -123,7 +123,7 @@ void main() {
         });
         useWindow(tester, width, 844);
         await precacheDesignAssets(tester, const [
-          Images.artistSample,
+          Images.artist,
           Images.album,
         ]);
         final source = _Source();

@@ -19,8 +19,10 @@ class NoCoverException implements Exception {
 }
 
 /// Navidrome answers `getCoverArt` for an album without a cover with its
-/// logo: a 1024×1024 WebP with alpha, at any requested size. Real covers come
-/// back resized as JPEG or PNG (or WebP without the logo's canvas).
+/// logo: a 1024×1024 WebP with alpha, at any requested size. For an artist
+/// without a photo it sends a white star on grey: a lossy WebP of a few
+/// hundred bytes (546 at 300×300). Real covers come back resized as JPEG or
+/// PNG, and no real picture of 128 px or more fits in a kilobyte.
 bool isServerPlaceholderCover(Uint8List bytes) {
   if (bytes.length < 30) return false;
   bool tag(int at, String text) {
@@ -30,7 +32,13 @@ bool isServerPlaceholderCover(Uint8List bytes) {
     return true;
   }
 
-  if (!tag(0, 'RIFF') || !tag(8, 'WEBP') || !tag(12, 'VP8X')) return false;
+  if (!tag(0, 'RIFF') || !tag(8, 'WEBP')) return false;
+  if (tag(12, 'VP8 ')) {
+    // The frame's width and height follow the key frame's start code.
+    int dimension(int at) => (bytes[at] | bytes[at + 1] << 8) & 0x3FFF;
+    return bytes.length < 1024 && dimension(26) >= 128 && dimension(28) >= 128;
+  }
+  if (!tag(12, 'VP8X')) return false;
   final alpha = bytes[20] & 0x10 != 0;
   int dimension(int at) =>
       (bytes[at] | bytes[at + 1] << 8 | bytes[at + 2] << 16) + 1;
