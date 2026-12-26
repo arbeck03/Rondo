@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/core/downloads/download_paths.dart';
+import 'package:jplayer/src/core/playlist_cover/built_in_cover.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/data/services/artwork_cache.dart';
@@ -94,11 +95,8 @@ class ImageService {
     }
 
     if (item.kind == ItemKind.playlist) {
-      final custom = _customCover?.call(item.id);
-      if (custom != null) return custom.uri;
+      if (ownCoverUri(item) case final own?) return own;
     }
-    final cover = UserPlaylist.of(item.id)?.cover;
-    if (cover != null) return assetUri(cover);
     if (item.kind == ItemKind.album || item.kind == ItemKind.song) {
       final chosen = _chosenCover?.call(item.albumId ?? item.id);
       if (chosen != null) return chosen.uri;
@@ -110,6 +108,27 @@ class ImageService {
     _notePicture(item);
     return _client().imageUri(item, kind: kind, size: size);
   }
+
+  /// The cover the user made for [playlist], else the one Rondo draws for it;
+  /// null for a playlist with neither.
+  Uri? ownCoverUri(LibraryItem playlist) =>
+      _customCover?.call(playlist.id)?.uri ?? builtInCoverUri(playlist);
+
+  ImageProvider? ownCover(LibraryItem playlist) =>
+      _imageOf(ownCoverUri(playlist));
+
+  static Uri? builtInCoverUri(LibraryItem playlist) =>
+      switch (BuiltInCover.of(playlist.id)) {
+        final cover? => assetUri(cover.asset),
+        null => null,
+      };
+
+  /// What [playlist] shows without a cover of the user's; null when that is
+  /// its songs' covers.
+  ImageProvider? defaultCover(LibraryItem playlist) => _imageOf(
+    builtInCoverUri(playlist) ??
+        (playlist.images.hasCover ? _client().imageUri(playlist) : null),
+  );
 
   /// The item's own artwork on the server, never a saved album cover in its
   /// place: a song's embedded picture, say, where the album has none.

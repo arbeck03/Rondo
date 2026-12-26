@@ -1,6 +1,29 @@
 import 'package:flutter/widgets.dart';
+import 'package:jplayer/src/core/playlist_cover/built_in_cover.dart';
 
 const _family = 'PhosphorFill';
+
+/// The signs of Rondo's own covers, beside [coverIcons].
+const coverSigns = <String, BuiltInCover>{
+  'signListenBrainz': BuiltInCover.listenBrainz,
+  'signDiscover': BuiltInCover.discover,
+  'signOnRepeat': BuiltInCover.onRepeat,
+  'signRediscover': BuiltInCover.rediscover,
+  'signEvening': BuiltInCover.evening,
+  'signDaytime': BuiltInCover.daytime,
+  'signSteady': BuiltInCover.steady,
+  'signOne': BuiltInCover.dailyMix1,
+  'signTwo': BuiltInCover.dailyMix2,
+  'signThree': BuiltInCover.dailyMix3,
+};
+
+/// What stands on [cover]: the key of a sign or an icon.
+String signOf(BuiltInCover cover) =>
+    coverSigns.entries
+        .where((entry) => entry.value.path == cover.path)
+        .firstOrNull
+        ?.key ??
+    'heart';
 
 const coverIcons = <String, IconData>{
   'musicNotes': IconData(0xe340, fontFamily: _family),

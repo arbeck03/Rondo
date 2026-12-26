@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/core/playlist_cover/playlist_cover_design.dart';
 import 'package:jplayer/src/data/storages/download_database.dart';
@@ -21,9 +22,12 @@ void main() {
   var clock = DateTime.utc(2026, 11, 30, 10);
   final rendered = <PlaylistCoverDesign>[];
 
-  Future<Uint8List> render(PlaylistCoverDesign design) async {
+  Future<Uint8List> render(
+    PlaylistCoverDesign design, {
+    Uint8List? background,
+  }) async {
     rendered.add(design);
-    return Uint8List.fromList(design.title.codeUnits);
+    return Uint8List.fromList([...design.title.codeUnits, ...?background]);
   }
 
   setUpAll(() async {
@@ -164,17 +168,168 @@ void main() {
     expect(coverFiles(), [basename(notifier.state['playlist-1']!.file.path)]);
   });
 
-  test('liked songs and on repeat refuse a custom cover', () async {
+  test('liked songs and on repeat take a cover', () async {
     final notifier = notifierFor(databaseFor());
     for (final playlist in UserPlaylist.all) {
-      await expectLater(
-        notifier.save(playlist.idFor('user-1'), design('Nope')),
-        throwsStateError,
-      );
+      final id = playlist.idFor('user-1');
+      await notifier.save(id, design(playlist.name));
+      expect(notifier.designOf(id), design(playlist.name));
     }
 
-    expect(notifier.state, isEmpty);
-    expect(coverFiles(), isEmpty);
+    final restored = notifierFor(databaseFor());
+    await restored.restored;
+    expect(restored.state, hasLength(2));
+  });
+
+  group('a daily mix', () {
+    String on(int day) => EphemeralPlaylistId.dailyMix(
+      'daily-1',
+      DateTime.utc(2026, 12, day),
+    );
+
+    test('keeps its cover when it is made anew', () async {
+      final notifier = notifierFor(databaseFor());
+      await notifier.save(on(1), design('Mine'));
+
+      final restored = notifierFor(databaseFor());
+      await restored.restored;
+      expect(restored.designOf(on(2)), design('Mine'));
+      final container = ProviderContainer(
+        overrides: [playlistCoversProvider.overrideWith((_) => restored)],
+      );
+      addTearDown(container.dispose);
+      expect(
+        container.read(customPlaylistCoverProvider(on(2)))!.readAsStringSync(),
+        'Mine',
+      );
+      expect(
+        restored.designOf(
+          EphemeralPlaylistId.dailyMix('daily-2', DateTime.utc(2026, 12, 2)),
+        ),
+        isNull,
+      );
+
+      await restored.remove(on(3));
+      expect(restored.state, isEmpty);
+      expect(await databaseFor().all(), isEmpty);
+    });
+
+    test('takes over the last cover kept under the ID of a day', () async {
+      for (final (day, title) in [(2, 'Newer'), (1, 'Older')]) {
+        final at = DateTime.utc(2026, 12, day);
+        await databaseFor().save((
+          playlistId: on(day),
+          design: design(title),
+          updatedAt: at,
+        ));
+        await files.write(
+          await files.fileFor(
+            serverId: 'server-1',
+            userId: 'user-1',
+            playlistId: on(day),
+            updatedAt: at,
+          ),
+          title.codeUnits,
+        );
+      }
+
+      final notifier = notifierFor(databaseFor());
+      await notifier.restored;
+
+      expect(notifier.designOf(on(9)), design('Newer'));
+      expect(rendered, isEmpty);
+      expect(coverFiles(), hasLength(1));
+      expect((await databaseFor().all()).single.playlistId, isNot(on(2)));
+    });
+  });
+
+  group('a cover with a photo', () {
+    final photo = Uint8List.fromList([1, 2, 3]);
+    PlaylistCoverDesign withPhoto(String title) =>
+        design(title).copyWith(photo: true);
+
+    test('keeps the photo for the next change', () async {
+      final notifier = notifierFor(databaseFor());
+      await notifier.save('p', withPhoto('A'), background: photo);
+      expect(await notifier.backgroundOf('p'), photo);
+
+      clock = clock.add(const Duration(minutes: 1));
+      await notifier.save('p', withPhoto('B'));
+      expect(await notifier.backgroundOf('p'), photo);
+      expect(notifier.state['p']!.file.readAsBytesSync(), [66, 1, 2, 3]);
+      expect(coverFiles(), hasLength(2));
+
+      await notifier.remove('p');
+      expect(coverFiles(), isEmpty);
+    });
+
+    test('is drawn again from the photo', () async {
+      final notifier = notifierFor(databaseFor());
+      await notifier.save('p', withPhoto('A'), background: photo);
+      await notifier.state['p']!.file.delete();
+
+      final restored = notifierFor(databaseFor());
+      await restored.restored;
+      expect(restored.state['p']!.file.readAsBytesSync(), [65, 1, 2, 3]);
+    });
+
+    test('gives way to the default where the photo is not', () async {
+      await databaseFor().save((
+        playlistId: 'p',
+        design: withPhoto('From the other phone'),
+        updatedAt: clock,
+      ));
+
+      final notifier = notifierFor(databaseFor());
+      await notifier.restored;
+      expect(notifier.state, isEmpty);
+      expect(coverFiles(), isEmpty);
+      expect(await databaseFor().all(), hasLength(1));
+    });
+
+    test('is not saved without the photo', () async {
+      final notifier = notifierFor(databaseFor());
+      await expectLater(
+        notifier.save('p', withPhoto('A')),
+        throwsStateError,
+      );
+      expect(notifier.state, isEmpty);
+    });
+  });
+
+  group('undo', () {
+    test('brings back the cover from before, photo and all', () async {
+      final photo = Uint8List.fromList([1, 2, 3]);
+      final notifier = notifierFor(databaseFor());
+      await notifier.save(
+        'p',
+        design('A').copyWith(photo: true),
+        background: photo,
+      );
+      for (final change in [
+        () => notifier.save('p', design('B')),
+        () => notifier.remove('p'),
+      ]) {
+        final before = await notifier.snapshot('p');
+        clock = clock.add(const Duration(minutes: 1));
+        await change();
+        clock = clock.add(const Duration(minutes: 1));
+        await notifier.putBack('p', before);
+
+        expect(notifier.designOf('p'), design('A').copyWith(photo: true));
+        expect(notifier.state['p']!.file.readAsBytesSync(), [65, 1, 2, 3]);
+        expect(await notifier.backgroundOf('p'), photo);
+      }
+    });
+
+    test('of the first cover leaves none', () async {
+      final notifier = notifierFor(databaseFor());
+      final before = await notifier.snapshot('p');
+      await notifier.save('p', design('A'));
+      await notifier.putBack('p', before);
+      expect(notifier.state, isEmpty);
+      expect(coverFiles(), isEmpty);
+    });
   });
 
   test('saving without a user fails loudly and stores nothing', () async {

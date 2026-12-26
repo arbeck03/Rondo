@@ -42,11 +42,11 @@ void main() {
   });
 
   test('routes bundled assets through the provider by file name', () {
-    final asset = Uri.parse('asset:///assets/images/liked_songs.jpg');
+    final asset = Uri.parse('asset:///assets/images/built_in_liked.jpg');
 
     expect(
       androidCoverArtUri(asset, remote: RemoteCoverArt()),
-      Uri.parse('content://$coverArtAuthority/asset/liked_songs.jpg'),
+      Uri.parse('content://$coverArtAuthority/asset/built_in_liked.jpg'),
     );
   });
 

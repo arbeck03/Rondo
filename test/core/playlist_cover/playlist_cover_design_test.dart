@@ -29,6 +29,21 @@ void main() {
     expect(decoded, design);
   });
 
+  test('designs from before photos and signs still load', () {
+    final before = PlaylistCoverDesign.initial('Mix', seed: 3);
+    final decoded = PlaylistCoverDesign.fromJson({
+      ...before.toJson(),
+      'pictures': ['al-1'],
+    });
+    expect(decoded, before.copyWith(pictures: ['al-1']));
+    expect(decoded.photo, isFalse);
+    expect(decoded.hasPicture, isTrue);
+    expect(before.toJson().keys, isNot(contains('photo')));
+
+    final photo = before.copyWith(photo: true);
+    expect(PlaylistCoverDesign.fromJson(photo.toJson()), photo);
+  });
+
   test('unknown enum names fall back instead of failing', () {
     final design = PlaylistCoverDesign.fromJson({
       'palette': coverPalettes.first.toJson(),

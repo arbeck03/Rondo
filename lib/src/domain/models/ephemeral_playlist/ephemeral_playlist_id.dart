@@ -48,6 +48,16 @@ class EphemeralPlaylistId {
   static String dailyMix(String slug, DateTime at) =>
       '$dailyMixPrefix$slug:${at.millisecondsSinceEpoch}';
 
+  /// What a playlist's own cover is kept under: its ID, and for a daily
+  /// playlist the ID without the day, so that the cover stays when it is
+  /// made anew.
+  static String coverKey(String id) {
+    final parsed = parse(id);
+    return parsed?.kind == EphemeralPlaylistKind.dailyMix
+        ? '$dailyMixPrefix${parsed!.key}'
+        : id;
+  }
+
   static String instantMix(String seedId, DateTime at) =>
       '$instantMixPrefix$seedId:${at.millisecondsSinceEpoch}';
 

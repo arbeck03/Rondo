@@ -13,7 +13,11 @@ final imageServiceProvider = Provider<ImageService>((ref) {
   return ImageService(
     client: () => ref.read(mediaServerClientProvider),
     cacheManager: () => ArtworkCache.instance,
-    customCover: (itemId) => ref.read(playlistCoversProvider)[itemId]?.file,
+    customCover: (itemId) {
+      final file = ref.read(customPlaylistCoverProvider(itemId));
+      // One that has gone missing gives way to the cover it replaced.
+      return file != null && file.existsSync() ? file : null;
+    },
     chosenCover: (albumId) => ref.read(chosenCoversProvider)[albumId],
     coverLookup: (item) => deezerCoverFor(ref, item),
   );

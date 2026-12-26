@@ -122,11 +122,11 @@ void main() {
 
       expect(
         imageService.itemUri(liked),
-        Uri.parse('asset:///${Images.likedSongs}'),
+        Uri.parse('asset:///${Images.builtInLiked}'),
       );
       expect(
         imageService.itemImage(liked),
-        const AssetImage(Images.likedSongs),
+        const AssetImage(Images.builtInLiked),
       );
       verifyNever(
         () => mockClient.imageUri(

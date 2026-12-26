@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:jplayer/src/core/enums/app_font.dart';
+import 'package:jplayer/src/core/playlist_cover/built_in_cover.dart';
+import 'package:jplayer/src/core/playlist_cover/cover_icons.dart';
 
 enum CoverShape {
   orbs,
@@ -159,6 +161,7 @@ class PlaylistCoverDesign {
     this.icon,
     this.titleScale = 1,
     this.pictures = const [],
+    this.photo = false,
   });
 
   factory PlaylistCoverDesign.initial(String title, {int seed = 0}) =>
@@ -167,6 +170,26 @@ class PlaylistCoverDesign {
         shape: CoverShape.values[seed.abs() % CoverShape.values.length],
         seed: seed,
         title: title,
+      );
+
+  /// The first design for a playlist Rondo makes: the colours and the sign of
+  /// its own [cover].
+  factory PlaylistCoverDesign.from(BuiltInCover cover, String title) =>
+      PlaylistCoverDesign(
+        palette: CoverPalette(
+          background: cover.ground,
+          shapes: [
+            cover.ring,
+            Color.lerp(cover.ground, cover.ring, 0.45)!,
+            Color.lerp(cover.ground, cover.ring, 0.2)!,
+          ],
+          text: cover.sign,
+        ),
+        shape: CoverShape.rings,
+        seed: cover.index,
+        title: title,
+        placement: CoverTitlePlacement.none,
+        icon: signOf(cover),
       );
 
   factory PlaylistCoverDesign.fromJson(Map<String, dynamic> json) =>
@@ -189,6 +212,7 @@ class PlaylistCoverDesign {
         pictures: [
           for (final id in json['pictures'] as List? ?? const []) '$id',
         ],
+        photo: json['photo'] == true,
       );
 
   final CoverPalette palette;
@@ -204,6 +228,17 @@ class PlaylistCoverDesign {
   /// shapes are drawn when there are none.
   final List<String> pictures;
 
+  /// Whether a photo of the user's is the background. The picture itself is
+  /// kept beside the finished cover, on this device only.
+  final bool photo;
+
+  /// Whether the background is a picture, which the design alone can't draw.
+  bool get hasPicture => photo || pictures.isNotEmpty;
+
+  /// Whether [other] has the same background picture.
+  bool sameBackground(PlaylistCoverDesign other) =>
+      photo == other.photo && listEquals(pictures, other.pictures);
+
   bool get showsTitle =>
       placement != CoverTitlePlacement.none && title.trim().isNotEmpty;
 
@@ -217,6 +252,7 @@ class PlaylistCoverDesign {
     String? Function()? icon,
     double? titleScale,
     List<String>? pictures,
+    bool? photo,
   }) => PlaylistCoverDesign(
     palette: palette ?? this.palette,
     shape: shape ?? this.shape,
@@ -227,6 +263,7 @@ class PlaylistCoverDesign {
     icon: icon != null ? icon() : this.icon,
     titleScale: titleScale ?? this.titleScale,
     pictures: pictures ?? this.pictures,
+    photo: photo ?? this.photo,
   );
 
   Map<String, dynamic> toJson() => {
@@ -240,6 +277,7 @@ class PlaylistCoverDesign {
     'icon': icon,
     'titleScale': titleScale,
     if (pictures.isNotEmpty) 'pictures': pictures,
+    if (photo) 'photo': true,
   };
 
   @override
@@ -253,6 +291,7 @@ class PlaylistCoverDesign {
       other.font == font &&
       other.icon == icon &&
       other.titleScale == titleScale &&
+      other.photo == photo &&
       listEquals(other.pictures, pictures);
 
   @override
@@ -266,6 +305,7 @@ class PlaylistCoverDesign {
     icon,
     titleScale,
     Object.hashAll(pictures),
+    photo,
   );
 
   static T? _byName<T extends Enum>(List<T> values, Object? name) {

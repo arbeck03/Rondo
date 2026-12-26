@@ -28,6 +28,15 @@ class PlaylistCoverFiles {
     return File(p.join(directory.path, name));
   }
 
+  /// Where the background picture of the cover at [cover] is kept, without
+  /// its sign and words, so that those can be changed later.
+  File backgroundOf(File cover) => File(
+    p.join(
+      cover.parent.path,
+      '${p.basenameWithoutExtension(cover.path)}_background.png',
+    ),
+  );
+
   Future<void> write(File file, List<int> bytes) async {
     await file.parent.create(recursive: true);
     final temp = File('${file.path}.tmp');
@@ -54,7 +63,11 @@ class PlaylistCoverFiles {
     await for (final entity in directory.list()) {
       if (entity is! File) continue;
       if (!p.basename(entity.path).startsWith(prefix)) continue;
-      if (keep != null && entity.path == keep.path) continue;
+      if (keep != null &&
+          (entity.path == keep.path ||
+              entity.path == backgroundOf(keep).path)) {
+        continue;
+      }
       try {
         await entity.delete();
       } on FileSystemException {

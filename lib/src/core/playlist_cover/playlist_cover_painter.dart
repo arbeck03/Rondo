@@ -5,21 +5,65 @@ import 'dart:ui' as ui;
 import 'package:flutter/widgets.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/core/enums/app_font.dart';
+import 'package:jplayer/src/core/playlist_cover/built_in_cover.dart';
 import 'package:jplayer/src/core/playlist_cover/cover_icons.dart';
 import 'package:jplayer/src/core/playlist_cover/playlist_cover_design.dart';
 
 const playlistCoverRenderSize = 1024;
 
+/// The finished cover as a PNG. [background] is the picture of a design that
+/// has one.
 Future<Uint8List> renderPlaylistCover(
   PlaylistCoverDesign design, {
   int size = playlistCoverRenderSize,
-  List<ui.Image> pictures = const [],
+  Uint8List? background,
 }) async {
-  final recorder = ui.PictureRecorder();
+  final picture = background == null
+      ? null
+      : await decodeCoverPicture(background);
+  try {
+    return await _render(
+      PlaylistCoverPainter(design, pictures: [?picture]),
+      size,
+    );
+  } finally {
+    picture?.dispose();
+  }
+}
+
+/// [pictures] as one square background, the way the cover shows them.
+Future<Uint8List> renderCoverBackground(List<ui.Image> pictures) => _render(
   PlaylistCoverPainter(
-    design,
+    PlaylistCoverDesign.initial(''),
     pictures: pictures,
-  ).paint(Canvas(recorder), Size.square(size.toDouble()));
+    decorations: false,
+  ),
+  playlistCoverRenderSize,
+);
+
+/// Decodes [bytes] no larger than a cover needs, so that a photo of any size
+/// fits in memory. Throws when it is not a picture.
+Future<ui.Image> decodeCoverPicture(Uint8List bytes) async {
+  final codec = await ui.instantiateImageCodecWithSize(
+    await ui.ImmutableBuffer.fromUint8List(bytes),
+    getTargetSize: (width, height) {
+      final shorter = min(width, height);
+      if (shorter <= playlistCoverRenderSize) return const ui.TargetImageSize();
+      return width < height
+          ? const ui.TargetImageSize(width: playlistCoverRenderSize)
+          : const ui.TargetImageSize(height: playlistCoverRenderSize);
+    },
+  );
+  try {
+    return (await codec.getNextFrame()).image;
+  } finally {
+    codec.dispose();
+  }
+}
+
+Future<Uint8List> _render(PlaylistCoverPainter painter, int size) async {
+  final recorder = ui.PictureRecorder();
+  painter.paint(Canvas(recorder), Size.square(size.toDouble()));
   final picture = recorder.endRecording();
   final image = await picture.toImage(size, size);
   picture.dispose();
@@ -309,7 +353,41 @@ class PlaylistCoverPainter extends CustomPainter {
     _ => const Offset(0, 1),
   };
 
+  void _paintSign(Canvas canvas, double side, BuiltInCover sign) {
+    final titled = design.showsTitle;
+    final scale = side * (titled ? 0.25 : 0.5) / 100;
+    final centre = !titled
+        ? Offset(side, side) / 2
+        : Offset(
+            side * 0.83,
+            side * (design.placement == CoverTitlePlacement.top ? 0.83 : 0.17),
+          );
+    final path = BuiltInCoverPainter.outlineOf(sign.path);
+    canvas
+      ..save()
+      ..translate(centre.dx, centre.dy)
+      ..scale(scale)
+      ..translate(-100, -100);
+    for (final shadow in _shadows(side)) {
+      canvas.drawPath(
+        path.shift(shadow.offset / scale),
+        Paint()
+          ..color = shadow.color
+          ..maskFilter = MaskFilter.blur(
+            BlurStyle.normal,
+            shadow.blurSigma / scale,
+          ),
+      );
+    }
+    canvas
+      ..drawPath(path, Paint()..color = _palette.text)
+      ..restore();
+  }
+
   void _paintIcon(Canvas canvas, double side) {
+    if (coverSigns[design.icon] case final sign?) {
+      return _paintSign(canvas, side, sign);
+    }
     final icon = coverIcons[design.icon];
     if (icon == null) return;
     final titled = design.showsTitle;

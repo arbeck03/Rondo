@@ -1,4 +1,3 @@
-import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/domain/models/ephemeral_playlist/ephemeral_playlist_id.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 
@@ -6,14 +5,12 @@ class UserPlaylist {
   const UserPlaylist._({
     required this.kind,
     required this.name,
-    required this.cover,
     required String Function(String userId) id,
     this.keepsLocalOrder = false,
   }) : _id = id;
 
   final EphemeralPlaylistKind kind;
   final String name;
-  final String cover;
   final bool keepsLocalOrder;
   final String Function(String userId) _id;
 
@@ -25,7 +22,6 @@ class UserPlaylist {
   static const likedSongs = UserPlaylist._(
     kind: EphemeralPlaylistKind.likedSongs,
     name: 'Liked songs',
-    cover: Images.likedSongs,
     id: EphemeralPlaylistId.likedSongs,
     keepsLocalOrder: true,
   );
@@ -33,7 +29,6 @@ class UserPlaylist {
   static const onRepeat = UserPlaylist._(
     kind: EphemeralPlaylistKind.onRepeat,
     name: 'On repeat',
-    cover: Images.onRepeat,
     id: EphemeralPlaylistId.onRepeat,
   );
 

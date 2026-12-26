@@ -56,7 +56,7 @@ void main() {
 
     expect(coverArtAuthority, '${AppIdentity.androidPackage}.debug.covers');
     expect(
-      androidCoverArtUri(Uri.parse('asset:///images/liked_songs.jpg'))?.host,
+      androidCoverArtUri(Uri.parse('asset:///images/built_in_liked.jpg'))?.host,
       '${AppIdentity.androidPackage}.debug.covers',
     );
   });
