@@ -404,6 +404,7 @@ Ticked when built and compared with its board.
 
 ## Home: arranging it, and See all (2026-12-24)
 
+- **Recently added** is off until it is switched on (2026-12-26); it then comes first.
 - **Arrange Home** under the last row opens Settings, Home, where rows are dragged into order and switched on or off. It is
   there too when every row is off, but not on day one or without a server.
 - **See all** at Recently played and Frequently played opens `PlayedAlbumsPage` (route `played/:order`): up to 500 albums, as

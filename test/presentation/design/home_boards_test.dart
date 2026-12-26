@@ -401,8 +401,8 @@ void main() {
           .descendant(of: row(title), matching: find.byType(AlbumView))
           .at(index),
     );
-    final first = cover('Recently added', 0);
-    final second = cover('Recently added', 1);
+    final first = cover('Recently played', 0);
+    final second = cover('Recently played', 1);
     expect(first.left, 20);
     expect(first.width, 144);
     expect(second.left - first.right, 14);
@@ -602,6 +602,7 @@ void main() {
     );
     home.read(appSettingsProvider.notifier)
       ..setValue(AppSetting.homeRowOrder, order! as String)
+      ..showHomeRow(HomeRow.recentlyAdded, shown: true)
       ..showHomeRow(HomeRow.madeForYou, shown: false);
     await settleBoard(tester);
     double top(String text) => tester.getTopLeft(find.text(text).first).dy;

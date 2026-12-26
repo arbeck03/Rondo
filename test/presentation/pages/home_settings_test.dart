@@ -50,13 +50,13 @@ void main() {
 
     expect(
       container.read(settingProvider(AppSetting.recentlyAddedHidden)),
-      isFalse,
+      isTrue,
     );
     await tester.tap(find.text('Recently added'));
     await tester.pump();
     expect(
       container.read(settingProvider(AppSetting.recentlyAddedHidden)),
-      isTrue,
+      isFalse,
     );
   });
 }

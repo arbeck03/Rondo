@@ -22,7 +22,7 @@ enum AppSetting {
   favouritesHidden('hide_favourites'),
   recentlyPlayedHidden('hide_recently_played'),
   recentReleasesHidden('hide_recent_releases'),
-  recentlyAddedHidden('hide_recently_added'),
+  recentlyAddedHidden('hide_recently_added', defaultValue: true),
   homePlaylistsHidden('hide_home_playlists'),
   frequentlyPlayedHidden('hide_frequently_played'),
   leftOffHidden('hide_left_off', defaultValue: true),

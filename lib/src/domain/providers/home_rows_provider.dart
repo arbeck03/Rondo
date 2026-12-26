@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 
-/// The rows of Home in their usual order (board `HomeV1Full`). Those from
-/// [leftOff] on are off until they are switched on in Settings, Home.
+/// The rows of Home in their usual order (board `HomeV1Full`).
+/// [recentlyAdded] and those from [leftOff] on are off until they are switched
+/// on in Settings, Home.
 enum HomeRow {
   recentlyAdded(AppSetting.recentlyAddedHidden),
   recentReleases(AppSetting.recentReleasesHidden),

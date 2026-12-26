@@ -141,6 +141,7 @@ void main() {
     bool generatedDisabled = false,
     bool recentReleasesHidden = false,
     Set<AppSetting> hidden = const {},
+    bool recentlyAddedShown = true,
     ContentUpdateInterval? updateInterval,
     VoidCallback? onRecentlyAddedFetch,
     bool playlistsFromServer = false,
@@ -165,6 +166,12 @@ void main() {
             settingProvider(
               AppSetting.recentReleasesHidden,
             ).overrideWithValue(true),
+          // Off until it is switched on; most of these are about it too.
+          if (recentlyAddedShown &&
+              !hidden.contains(AppSetting.recentlyAddedHidden))
+            settingProvider(
+              AppSetting.recentlyAddedHidden,
+            ).overrideWithValue(false),
           for (final setting in hidden)
             settingProvider(setting).overrideWithValue(true),
           clockProvider.overrideWithValue(() => DateTime(2026, 12, 22, 20)),
@@ -240,6 +247,7 @@ void main() {
     bool generatedDisabled = false,
     bool recentReleasesHidden = false,
     Set<AppSetting> hidden = const {},
+    bool recentlyAddedShown = true,
     ContentUpdateInterval? updateInterval,
     VoidCallback? onRecentlyAddedFetch,
     bool playlistsFromServer = false,
@@ -263,6 +271,7 @@ void main() {
         generatedDisabled: generatedDisabled,
         recentReleasesHidden: recentReleasesHidden,
         hidden: hidden,
+        recentlyAddedShown: recentlyAddedShown,
         updateInterval: updateInterval,
         onRecentlyAddedFetch: onRecentlyAddedFetch,
         playlistsFromServer: playlistsFromServer,
@@ -375,6 +384,22 @@ void main() {
       expect(find.byType(ItemCarousel), findsNWidgets(6));
       expect(find.text('Recent releases'), findsOneWidget);
       expect(find.byType(ReleaseCard), findsAtLeastNWidgets(2));
+    });
+
+    testWidgets('- leaves Recently added out until it is switched on', (
+      widgetTester,
+    ) async {
+      var fetches = 0;
+      await pumpHome(
+        widgetTester,
+        recentlyAddedShown: false,
+        onRecentlyAddedFetch: () => fetches++,
+      );
+
+      expect(find.text('Recently added'), findsNothing);
+      expect(find.text('Recent releases'), findsOneWidget);
+      expect(find.byType(ItemCarousel), findsNWidgets(5));
+      expect(fetches, 0);
     });
 
     testWidgets('- lets the next release card peek in on a phone', (
