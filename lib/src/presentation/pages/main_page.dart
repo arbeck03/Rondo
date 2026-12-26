@@ -10,6 +10,7 @@ import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/tablet/tablet_frame.dart';
 import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:jplayer/src/presentation/widgets/app_update.dart';
+import 'package:jplayer/src/presentation/widgets/letter_host.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
@@ -149,7 +150,9 @@ class _MainPageState extends ConsumerState<MainPage> {
                 child: KeyboardOverlap(
                   coveredBelow: _coveredBelow,
                   removeTop: hasBanner,
-                  child: AppUpdateHost(child: widget.shell),
+                  child: AppUpdateHost(
+                    child: LetterHost(child: widget.shell),
+                  ),
                 ),
               ),
             ],
@@ -179,7 +182,9 @@ class _MainPageState extends ConsumerState<MainPage> {
                   child: BarOverlap(
                     barExtent: rondoBarExtent,
                     removeTop: hasBanner,
-                    child: AppUpdateHost(child: widget.shell),
+                    child: AppUpdateHost(
+                      child: LetterHost(child: widget.shell),
+                    ),
                   ),
                 ),
               ],

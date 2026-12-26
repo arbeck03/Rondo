@@ -70,6 +70,9 @@ object AppUpdate {
 
     /** The activity while it is in front; the install dialog needs one. */
     private var resumed: Activity? = null
+
+    val inFront get() = resumed != null
+
     private var pendingConfirm: Intent? = null
 
     /** The running install; answers about earlier ones are ignored. */
@@ -182,8 +185,8 @@ object AppUpdate {
         }
     }
 
-    /** The announcement, or null when there is none. Throws when offline. */
-    private fun fetch(url: String): JSONObject? {
+    /** The JSON file at [url], or null when there is none. Throws when offline. */
+    fun fetch(url: String): JSONObject? {
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 15_000
@@ -411,6 +414,8 @@ class UpdateCheckWorker(context: Context, params: WorkerParameters) : Worker(con
         // A failed check waits for the next one, 15 minutes later.
         runCatching { AppUpdate.check(applicationContext) }
             .onFailure { Log.w("RondoUpdate", "check failed", it) }
+        runCatching { Letters.check(applicationContext, AppUpdate.inFront, fetch = AppUpdate::fetch) }
+            .onFailure { Log.w("RondoUpdate", "letters failed", it) }
         return Result.success()
     }
 }

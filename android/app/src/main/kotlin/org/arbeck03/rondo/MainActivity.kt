@@ -34,6 +34,7 @@ class MainActivity : AudioServiceActivity() {
         // A recreated activity still has the intent it was first opened with.
         if (savedInstanceState == null) {
             AppUpdate.onIntent(intent)
+            Letters.onIntent(intent)
             onWidgetIntent(intent)
         }
     }
@@ -41,6 +42,7 @@ class MainActivity : AudioServiceActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         AppUpdate.onIntent(intent)
+        Letters.onIntent(intent)
         onWidgetIntent(intent)
     }
 
@@ -64,6 +66,7 @@ class MainActivity : AudioServiceActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         AppUpdate.attach(this, flutterEngine.dartExecutor.binaryMessenger)
+        Letters.attach(this, flutterEngine.dartExecutor.binaryMessenger)
         volumeKeysChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, VOLUME_KEYS_CHANNEL)
             .apply {
                 setMethodCallHandler { call, result ->

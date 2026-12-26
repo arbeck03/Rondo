@@ -13,6 +13,9 @@ class ChangelogRelease {
 
 /// The release notes bundled with the app.
 const changelog = [
+  ChangelogRelease('2.0.2', [
+    'Rondo can show a message that was sent to you',
+  ]),
   ChangelogRelease('2.0.1', [
     'New covers for Liked songs, On repeat and the mixes made for you',
     'Change the cover of any playlist or mix: hold it and choose Change cover. Use a photo, an album cover, words or a sign; you can undo it, and a daily mix keeps your cover',
