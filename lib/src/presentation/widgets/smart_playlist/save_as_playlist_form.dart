@@ -89,6 +89,7 @@ class _SaveAsPlaylistFormState extends ConsumerState<SaveAsPlaylistForm> {
         design.title == widget.playlist.name
             ? design.copyWith(title: name)
             : design,
+        background: await covers.backgroundOf(widget.playlist.id),
       );
     } on Object catch (error) {
       debugPrint('[SmartPlaylists] copying the cover failed: $error');

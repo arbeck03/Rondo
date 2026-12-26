@@ -453,3 +453,23 @@ Music that goes on without end, started from the ring on top of Home. Boards `Dr
 - **Other than the boards:** "All … songs" after the first 12 results; the album shown for a line with several matches;
   "Paste a list" makes the first heading 10 dp taller.
 - **The pencil** also shows on an empty playlist, and only when the server gave the whole list: saving replaces it all.
+
+## Built-in covers (2026-12-26, not in a release yet)
+
+Boards `CoversFinal`, `PhoneHold`, `PhoneDefault`, `PhoneOwn`, `PhoneDone`.
+
+- **Default covers:** `core/playlist_cover/built_in_cover.dart` draws the set for Liked songs, On repeat and the daily mixes.
+  The app shows them as `assets/images/built_in_*.jpg`, made from the goldens of `built_in_cover_test.dart`. A mix this
+  version doesn't know gets the compass. The mixes the final set leaves out follow the flow boards: a moon for the evening,
+  bars for the genre skipped least, a star for "Never played". The sun for the day's mixes is ours. The assets have new names because Android keeps copies by name.
+- **Order everywhere:** the user's cover, the default cover, then what was shown before (`ImageService.ownCoverUri`).
+- **A daily mix keeps its cover** when it is made anew: covers are kept under `EphemeralPlaylistId.coverKey`, without the day.
+  One saved under a day's ID moves there at the first start.
+- **Your own picture:** an album cover or a photo is copied beside the finished cover, 1024 px square, so it works offline
+  and its sign and words can be changed later. Only the design is in the database. A device without the picture shows the
+  default cover and keeps the design.
+- **Undo** puts back the cover from before, picture and all, for six seconds.
+- **Photo picker:** `file_selector`, the system's own; no permission.
+- **Other than the boards:** headings and chips keep the app's sizes; the drawn shapes, "Four covers together" and all signs
+  stay, below what the boards show; "No sign" comes first.
+- **Not checked on a phone:** the photo picker itself, and HEIC photos.

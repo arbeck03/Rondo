@@ -13,8 +13,6 @@ export 'fields.dart';
 export 'genre_art.dart';
 export 'headers.dart';
 export 'icons/rondo_icons.dart';
-export 'liked_art.dart';
-export 'on_repeat_art.dart';
 export 'navigation.dart';
 export 'ring.dart';
 export 'rondo_chip.dart';

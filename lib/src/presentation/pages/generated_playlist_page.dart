@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/core/recommendations/mix_maker.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_filter.dart';
 import 'package:jplayer/src/domain/providers/playlist_song_order_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_songs_source.dart';
@@ -16,6 +15,7 @@ import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/length_label.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/song_list_page.dart';
 import 'package:jplayer/src/presentation/widgets/song_order.dart';
 import 'package:jplayer/src/domain/providers/search_words_provider.dart';
@@ -122,17 +122,16 @@ class GeneratedPlaylistPage extends ConsumerWidget {
           ),
         ].join(', '),
       ],
-      covers: switch (ref.watch(
-        customPlaylistCoverProvider(playlist.id),
-      )) {
-        final custom? => [FileImage(custom)],
-        // A mix says why it is there instead of showing covers.
-        null when slug != null => const [],
+      covers: switch (ref.watch(imageServiceProvider).ownCover(playlist)) {
+        final own? => [own],
         null => [
           for (final song in (coverSongs ?? items).take(4))
             imageService.itemImage(song),
         ],
       },
+      onCoverTap: () => unawaited(
+        showPlaylistCoverEditor(context, playlist, songs: items),
+      ),
       isPlayLoading: ref.watch(setPlaybackProvider) == playlist.id,
       onPlay: () {
         final playback = ref.read(setPlaybackProvider.notifier);

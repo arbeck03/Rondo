@@ -758,8 +758,8 @@ void main() {
     stubScreenPlugins();
     await precacheDesignAssets(widgetTester, const [
       Images.album,
-      Images.likedSongs,
-      Images.onRepeat,
+      Images.builtInLiked,
+      Images.builtInOnRepeat,
     ]);
     await pumpHome(widgetTester, size: const Size(1280, 800));
     await widgetTester.runAsync(
@@ -777,8 +777,8 @@ void main() {
       stubScreenPlugins();
       await precacheDesignAssets(widgetTester, const [
         Images.album,
-        Images.likedSongs,
-        Images.onRepeat,
+        Images.builtInLiked,
+        Images.builtInOnRepeat,
       ]);
       await pumpHome(widgetTester, size: Size(width, 1400));
       await widgetTester.runAsync(

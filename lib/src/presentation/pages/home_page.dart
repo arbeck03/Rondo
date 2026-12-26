@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/core/playlist_cover/built_in_cover.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/on_the_way_provider.dart';
 import 'package:jplayer/src/domain/providers/playlist_covers_provider.dart';
@@ -175,8 +176,10 @@ class _HomePageState extends ConsumerState<HomePage> {
         ref.read(setPlaybackProvider.notifier).playGeneratedPlaylist(playlist),
   );
 
+  /// The covers of a genre mix's songs; null for a mix with one cover.
   Widget? _generatedPlaylistCover(LibraryItem playlist) {
-    if (ref.watch(customPlaylistCoverProvider(playlist.id)) != null) {
+    if (BuiltInCover.of(playlist.id) != null ||
+        ref.watch(customPlaylistCoverProvider(playlist.id)) != null) {
       return null;
     }
     final playlists = ref.watch(homeMixesProvider).valueOrNull;

@@ -4936,12 +4936,123 @@ class S {
     );
   }
 
-  /// `Cover`
-  String get coverTitle {
+  /// `Cover for {name}`
+  String coverFor(String name) {
     return Intl.message(
-      'Cover',
-      name: 'coverTitle',
+      'Cover for $name',
+      name: 'coverFor',
       desc: 'Title of the page that makes a playlist cover.',
+      args: [name],
+    );
+  }
+
+  /// `Change cover`
+  String get changeCover {
+    return Intl.message(
+      'Change cover',
+      name: 'changeCover',
+      desc: 'In the menu of a playlist: opens the page that makes its cover.',
+      args: [],
+    );
+  }
+
+  /// `Default`
+  String get defaultTab {
+    return Intl.message(
+      'Default',
+      name: 'defaultTab',
+      desc:
+          'Tab of the cover page: the cover the playlist has without one of your own.',
+      args: [],
+    );
+  }
+
+  /// `This is the cover Rondo draws for {name}. Pick Picture, Words or Colour to make your own. You can always come back here.`
+  String defaultCoverDrawn(String name) {
+    return Intl.message(
+      'This is the cover Rondo draws for $name. Pick Picture, Words or Colour to make your own. You can always come back here.',
+      name: 'defaultCoverDrawn',
+      desc: 'Under the Default tab, for playlists Rondo makes.',
+      args: [name],
+    );
+  }
+
+  /// `This is the cover {name} has without one of your own. Pick Picture, Words or Colour to make one. You can always come back here.`
+  String defaultCoverOther(String name) {
+    return Intl.message(
+      'This is the cover $name has without one of your own. Pick Picture, Words or Colour to make one. You can always come back here.',
+      name: 'defaultCoverOther',
+      desc: 'Under the Default tab, for other playlists.',
+      args: [name],
+    );
+  }
+
+  /// `Sign`
+  String get signOnIt {
+    return Intl.message(
+      'Sign',
+      name: 'signOnIt',
+      desc: 'Heading over the signs to put on a cover.',
+      args: [],
+    );
+  }
+
+  /// `No sign`
+  String get noSign {
+    return Intl.message(
+      'No sign',
+      name: 'noSign',
+      desc: 'Puts no sign on the cover.',
+      args: [],
+    );
+  }
+
+  /// `Use a photo`
+  String get useAPhoto {
+    return Intl.message(
+      'Use a photo',
+      name: 'useAPhoto',
+      desc: 'Picks a photo of your own as the background of a cover.',
+      args: [],
+    );
+  }
+
+  /// `That file could not be opened as a picture`
+  String get photoUnreadable {
+    return Intl.message(
+      'That file could not be opened as a picture',
+      name: 'photoUnreadable',
+      desc: 'Under Use a photo.',
+      args: [],
+    );
+  }
+
+  /// `{name} keeps this cover`
+  String coverKept(String name) {
+    return Intl.message(
+      '$name keeps this cover',
+      name: 'coverKept',
+      desc: 'After saving a cover.',
+      args: [name],
+    );
+  }
+
+  /// `{name} has its default cover again`
+  String coverIsDefault(String name) {
+    return Intl.message(
+      '$name has its default cover again',
+      name: 'coverIsDefault',
+      desc: 'After going back to the default cover.',
+      args: [name],
+    );
+  }
+
+  /// `Undo`
+  String get coverUndo {
+    return Intl.message(
+      'Undo',
+      name: 'coverUndo',
+      desc: 'Brings back the cover from before.',
       args: [],
     );
   }
@@ -4986,6 +5097,16 @@ class S {
     );
   }
 
+  /// `From songs in this mix`
+  String get fromSongsInMix {
+    return Intl.message(
+      'From songs in this mix',
+      name: 'fromSongsInMix',
+      desc: 'Heading over covers to choose from, for a mix.',
+      args: [],
+    );
+  }
+
   /// `Four covers together`
   String get fourCovers {
     return Intl.message(
@@ -5024,16 +5145,6 @@ class S {
       desc: 'Use {name}',
       args: [name],
     );
-  }
-
-  /// `Icon`
-  String get iconOnIt {
-    return Intl.message('Icon', name: 'iconOnIt', desc: 'Icon', args: []);
-  }
-
-  /// `No icon`
-  String get noIcon {
-    return Intl.message('No icon', name: 'noIcon', desc: 'No icon', args: []);
   }
 
   /// `Words on the cover`
@@ -5097,16 +5208,6 @@ class S {
       'Letters',
       name: 'wordsFont',
       desc: 'Letters',
-      args: [],
-    );
-  }
-
-  /// `Use the original cover`
-  String get useOriginal {
-    return Intl.message(
-      'Use the original cover',
-      name: 'useOriginal',
-      desc: 'Use the original cover',
       args: [],
     );
   }

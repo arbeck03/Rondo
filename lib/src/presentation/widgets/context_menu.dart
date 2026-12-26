@@ -255,7 +255,7 @@ class ContextMenuAction {
     ContextMenuEntry.deleteSmartPlaylist ||
     ContextMenuEntry.deleteFromServer => RondoIcons.trash,
     ContextMenuEntry.pin => RondoIcons.pin,
-    ContextMenuEntry.editCover => RondoIcons.edit,
+    ContextMenuEntry.editCover => RondoIcons.image,
     ContextMenuEntry.editSmartRules => RondoIcons.sliders,
     ContextMenuEntry.refreshSmart => RondoIcons.refresh,
     ContextMenuEntry.saveSmartAsPlaylist => RondoIcons.playlist,
@@ -1280,8 +1280,8 @@ class _ContextMenuActions {
 
   ContextMenuAction editCover() => ContextMenuAction(
     entry: ContextMenuEntry.editCover,
-    icon: const Icon(Icons.palette_outlined),
-    label: const Text('Edit cover'),
+    icon: const Icon(Icons.image_outlined),
+    label: Text(S.current.changeCover),
     run: () async {
       if (!_mounted) return;
       await showPlaylistCoverEditor(context, item);

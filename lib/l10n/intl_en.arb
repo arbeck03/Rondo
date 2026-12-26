@@ -2639,9 +2639,78 @@
   "@saveAsPlaylistNote": {
     "description": "Keeps the songs of now on your server. It won’t change when the rules find others."
   },
-  "coverTitle": "Cover",
-  "@coverTitle": {
-    "description": "Title of the page that makes a playlist cover."
+  "coverFor": "Cover for {name}",
+  "@coverFor": {
+    "description": "Title of the page that makes a playlist cover.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "changeCover": "Change cover",
+  "@changeCover": {
+    "description": "In the menu of a playlist: opens the page that makes its cover."
+  },
+  "defaultTab": "Default",
+  "@defaultTab": {
+    "description": "Tab of the cover page: the cover the playlist has without one of your own."
+  },
+  "defaultCoverDrawn": "This is the cover Rondo draws for {name}. Pick Picture, Words or Colour to make your own. You can always come back here.",
+  "@defaultCoverDrawn": {
+    "description": "Under the Default tab, for playlists Rondo makes.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "defaultCoverOther": "This is the cover {name} has without one of your own. Pick Picture, Words or Colour to make one. You can always come back here.",
+  "@defaultCoverOther": {
+    "description": "Under the Default tab, for other playlists.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "signOnIt": "Sign",
+  "@signOnIt": {
+    "description": "Heading over the signs to put on a cover."
+  },
+  "noSign": "No sign",
+  "@noSign": {
+    "description": "Puts no sign on the cover."
+  },
+  "useAPhoto": "Use a photo",
+  "@useAPhoto": {
+    "description": "Picks a photo of your own as the background of a cover."
+  },
+  "photoUnreadable": "That file could not be opened as a picture",
+  "@photoUnreadable": {
+    "description": "Under Use a photo."
+  },
+  "coverKept": "{name} keeps this cover",
+  "@coverKept": {
+    "description": "After saving a cover.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coverIsDefault": "{name} has its default cover again",
+  "@coverIsDefault": {
+    "description": "After going back to the default cover.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "coverUndo": "Undo",
+  "@coverUndo": {
+    "description": "Brings back the cover from before."
   },
   "saveCover": "Save cover",
   "@saveCover": {
@@ -2663,6 +2732,10 @@
   "@fromSongsHere": {
     "description": "From songs in this playlist"
   },
+  "fromSongsInMix": "From songs in this mix",
+  "@fromSongsInMix": {
+    "description": "Heading over covers to choose from, for a mix."
+  },
   "fourCovers": "Four covers together",
   "@fourCovers": {
     "description": "Four covers together"
@@ -2683,14 +2756,6 @@
         "type": "String"
       }
     }
-  },
-  "iconOnIt": "Icon",
-  "@iconOnIt": {
-    "description": "Icon"
-  },
-  "noIcon": "No icon",
-  "@noIcon": {
-    "description": "No icon"
   },
   "wordsOnIt": "Words on the cover",
   "@wordsOnIt": {
@@ -2723,10 +2788,6 @@
   "wordsFont": "Letters",
   "@wordsFont": {
     "description": "Letters"
-  },
-  "useOriginal": "Use the original cover",
-  "@useOriginal": {
-    "description": "Use the original cover"
   },
   "couldNotSaveCover": "Could not save the cover. Try again.",
   "@couldNotSaveCover": {

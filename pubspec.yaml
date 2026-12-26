@@ -30,6 +30,7 @@ dependencies:
   # dependency_overrides below (just_audio depends on it too).
   audio_session: any
   cached_network_image: ^3.4.1
+  file_selector: ^1.1.0
   flutter_cache_manager: ^3.4.1
   # Vendored, trimmed fork of flutter_chrome_cast 1.4.8 with Android and iOS
   # fixes. See packages/flutter_chrome_cast/CHANGELOG.md.

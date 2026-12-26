@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
@@ -9,6 +11,7 @@ import 'package:jplayer/src/domain/providers/set_playback_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/utils/length_label.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/collection_download_button.dart';
 import 'package:jplayer/src/presentation/widgets/song_list_page.dart';
 import 'package:jplayer/src/presentation/widgets/resume_set_button.dart';
@@ -33,7 +36,7 @@ class OnRepeatPage extends ConsumerWidget {
       playlistSearchQueryProvider(EphemeralPlaylistId.onRepeatPrefix),
     );
     final shown = filterSongsByQuery(items, query);
-    final imageService = ref.read(imageServiceProvider);
+    final imageService = ref.watch(imageServiceProvider);
 
     return SongListPage(
       name: UserPlaylist.onRepeat.name,
@@ -48,6 +51,11 @@ class OnRepeatPage extends ConsumerWidget {
         s.mostPlayedLately,
       ],
       covers: [if (onRepeat != null) imageService.itemImage(onRepeat)],
+      onCoverTap: onRepeat == null
+          ? null
+          : () => unawaited(
+              showPlaylistCoverEditor(context, onRepeat, songs: items),
+            ),
       isPlayLoading:
           onRepeat != null && ref.watch(setPlaybackProvider) == onRepeat.id,
       belowButtons: [

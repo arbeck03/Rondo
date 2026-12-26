@@ -20,6 +20,7 @@ import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/length_label.dart';
 import 'package:jplayer/src/presentation/utils/when_label.dart';
+import 'package:jplayer/src/presentation/widgets/playlist_cover_editor.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/song_list_page.dart';
@@ -119,7 +120,7 @@ class _FavouriteSongsPageState extends ConsumerState<FavouriteSongsPage> {
     final total = isOffline
         ? null
         : ref.watch(favouriteSongsProvider).valueOrNull?.totalRecordCount;
-    final imageService = ref.read(imageServiceProvider);
+    final imageService = ref.watch(imageServiceProvider);
     final query = liked == null
         ? ''
         : ref.watch(playlistSearchQueryProvider(liked.id));
@@ -149,6 +150,9 @@ class _FavouriteSongsPageState extends ConsumerState<FavouriteSongsPage> {
         ].join(', '),
       ],
       covers: [if (liked != null) imageService.itemImage(liked)],
+      onCoverTap: liked == null
+          ? null
+          : () => unawaited(showPlaylistCoverEditor(context, liked)),
       isPlayLoading:
           liked != null && ref.watch(setPlaybackProvider) == liked.id,
       belowButtons: [
@@ -176,7 +180,7 @@ class _FavouriteSongsPageState extends ConsumerState<FavouriteSongsPage> {
             header: ContextMenuHeader(
               title: s.favourites,
               subtitle: s.songCount(total ?? items.length),
-              artwork: const LikedArt(),
+              image: imageService.itemImage(liked),
             ),
             actionsBuilder: (context) => contextMenuActions(
               context,

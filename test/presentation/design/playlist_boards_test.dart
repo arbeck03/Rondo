@@ -325,6 +325,9 @@ void main() {
       tester,
       PlaylistCoverEditor(playlist: playlist, songs: boardSongs),
     );
+    await boardGolden(tester, 'cover_edit_default');
+    await tester.tap(find.text('Picture'));
+    await settleBoard(tester);
     await boardGolden(tester, 'cover_edit');
     await tester.tap(find.text('Words'));
     await settleBoard(tester);
@@ -332,5 +335,23 @@ void main() {
     await tester.tap(find.text('Colour'));
     await settleBoard(tester);
     await boardGolden(tester, 'cover_edit_colour');
+  });
+
+  testWidgets('PhoneDefault, PhoneOwn', (tester) async {
+    await pumpBoard(
+      tester,
+      PlaylistCoverEditor(
+        playlist: LibraryItem(
+          id: EphemeralPlaylistId.dailyMix('listenbrainz', DateTime(2026)),
+          name: 'ListenBrainz picks',
+          kind: ItemKind.playlist,
+        ),
+        songs: boardSongs,
+      ),
+    );
+    await boardGolden(tester, 'cover_built_in_default');
+    await tester.tap(find.text('Picture'));
+    await settleBoard(tester);
+    await boardGolden(tester, 'cover_built_in_sign');
   });
 }
