@@ -194,6 +194,21 @@ class CatalogTopTrack {
   };
 }
 
+/// Who put a release out: its label and everyone credited on it.
+class ReleaseCredits {
+  const ReleaseCredits({this.label, this.artistIds = const []});
+
+  factory ReleaseCredits.fromJson(Map<String, dynamic> json) => ReleaseCredits(
+    label: json['label'] as String?,
+    artistIds: [for (final id in json['artists'] as List) id as String],
+  );
+
+  final String? label;
+  final List<String> artistIds;
+
+  Map<String, Object?> toJson() => {'label': label, 'artists': artistIds};
+}
+
 String normalizeCatalogName(String value) => value
     .toLowerCase()
     .replaceAll('&', 'and')

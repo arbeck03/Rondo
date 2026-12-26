@@ -216,6 +216,28 @@ class DeezerCatalogSource implements CatalogSource {
     },
   );
 
+  /// The label and the credited artists of a release; null when it is gone.
+  Future<ReleaseCredits?> credits(String albumId) => _cache.one(
+    'credits:$albumId',
+    creditsTtl,
+    ReleaseCredits.fromJson,
+    (credits) => credits.toJson(),
+    () async {
+      final json = await _api.find('album/$albumId');
+      if (json == null) return null;
+      return ReleaseCredits(
+        label: _string(json['label']),
+        artistIds: [
+          for (final artist in json['contributors'] as List? ?? const [])
+            if (artist is Map) '${artist['id']}',
+        ],
+      );
+    },
+  );
+
+  /// A release that is out keeps its label.
+  static const creditsTtl = Duration(days: 90);
+
   /// Preview links are signed and expire, so they are never cached.
   @override
   Future<Uri?> previewUrl(String trackId) async {

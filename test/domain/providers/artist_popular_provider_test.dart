@@ -60,6 +60,7 @@ void main() {
       () => deezer.findArtist(any(), albumTitles: any(named: 'albumTitles')),
     ).thenAnswer((_) async => _artist('guess'));
     when(() => deezer.savedTopTracks(any())).thenAnswer((_) async => null);
+    when(() => deezer.albums(any())).thenAnswer((_) async => const []);
     when(
       () => deezer.topTracks(any()),
     ).thenAnswer((_) async => [_top('Today')]);
@@ -68,6 +69,7 @@ void main() {
   ProviderContainer container({
     Future<CatalogKey?> Function()? match,
     String? link = 'linked',
+    Future<List<CatalogAlbum>> Function()? albums,
   }) {
     final container = ProviderContainer(
       overrides: [
@@ -77,6 +79,9 @@ void main() {
         libraryAlbumTitlesProvider.overrideWith((_, _) => const ['Wireframe']),
         catalogMatchProvider.overrideWith(
           (_, _) => match == null ? Future.value(_match) : match(),
+        ),
+        catalogAlbumsProvider.overrideWith(
+          (_, _) => albums == null ? Future.value(const []) : albums(),
         ),
         catalogArtistProvider.overrideWith(
           (_, _) async => _artist('mb-1', deezerId: link),
@@ -143,6 +148,7 @@ void main() {
         when(() => deezer.topTracks(any())).thenThrow(StateError('down'));
       } else {
         when(() => deezer.topTracks(any())).thenAnswer((_) async {
+          await Future<void>.delayed(const Duration(milliseconds: 40));
           kept = (tracks: now, fresh: true);
           return now;
         });
@@ -175,6 +181,75 @@ void main() {
 
     test('keeps the old one when Deezer is down', () async {
       expect(await shown(fresh: false), ['Yesterday']);
+    });
+  });
+
+  group("a page shared with a namesake", () {
+    CatalogAlbum release(String title) => CatalogAlbum(
+      source: 'deezer',
+      id: title,
+      title: title,
+      releaseType: CatalogReleaseType.album,
+    );
+    const own = ['One', 'Two', 'Three', 'Four', 'Five'];
+
+    Future<(List<String>, List<String>)> shown({
+      required Future<List<CatalogAlbum>> Function() listed,
+    }) async {
+      when(() => deezer.albums(any())).thenAnswer(
+        (_) async => [
+          for (final title in [...own, 'New', 'Stranger']) release(title),
+        ],
+      );
+      when(() => deezer.credits(any())).thenAnswer(
+        (call) async => ReleaseCredits(
+          label: call.positionalArguments.single == 'Stranger'
+              ? 'Elsewhere'
+              : 'Home',
+          artistIds: const ['linked'],
+        ),
+      );
+      when(() => deezer.topTracks(any())).thenAnswer(
+        (_) async => [
+          for (final title in ['One', 'Stranger'])
+            CatalogTopTrack(track: _top(title).track, album: release(title)),
+        ],
+      );
+      final app = container(albums: listed);
+      app
+        ..listen(deezerReleasesProvider(_key), (_, _) {})
+        ..listen(artistPopularProvider(_key), (_, _) {});
+      for (var i = 0; i < 40; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      return (
+        [
+          for (final album
+              in app.read(deezerReleasesProvider(_key)).requireValue)
+            album.title,
+        ],
+        [
+          for (final track
+              in app.read(artistPopularProvider(_key)).requireValue.tracks)
+            track.title,
+        ],
+      );
+    }
+
+    test('shows neither their releases nor their songs', () async {
+      final (releases, songs) = await shown(
+        listed: () async => [for (final title in own) release(title)],
+      );
+      expect(releases, unorderedEquals([...own, 'New']));
+      expect(songs, ['One']);
+    });
+
+    test('is shown whole when MusicBrainz is down', () async {
+      final (releases, songs) = await shown(
+        listed: () => Future.error(StateError('down')),
+      );
+      expect(releases, unorderedEquals([...own, 'New', 'Stranger']));
+      expect(songs, ['One', 'Stranger']);
     });
   });
 }

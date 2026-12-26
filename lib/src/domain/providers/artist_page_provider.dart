@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/core/artist/namesake_releases.dart';
 import 'package:jplayer/src/core/octo/track_matcher.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
@@ -164,19 +165,124 @@ deezerArtistIdProvider = FutureProvider.autoDispose
       return found?.id;
     });
 
-/// The artist's releases on Deezer, newest first, without compilations
+/// Everything on the artist's Deezer page, newest first, without compilations
 /// (Deezer lists other artists' compilations the artist is on).
 final AutoDisposeFutureProviderFamily<List<CatalogAlbum>, LibraryArtistKey>
-deezerReleasesProvider = FutureProvider.autoDispose
+_deezerPageProvider = FutureProvider.autoDispose
     .family<List<CatalogAlbum>, LibraryArtistKey>((ref, key) async {
-      final deezer = ref
-          .watch(catalogSourcesProvider)
-          .whereType<DeezerCatalogSource>()
-          .firstOrNull;
+      final deezer = _deezerOf(ref);
       if (deezer == null) return const [];
       final id = await ref.watch(deezerArtistIdProvider(key).future);
       if (id == null) return const [];
       return _deezerReleases(deezer, id);
+    });
+
+/// What the artist's releases are called, from the library and MusicBrainz;
+/// null when MusicBrainz can't say, as the library alone is no discography.
+final AutoDisposeFutureProviderFamily<Set<String>?, LibraryArtistKey>
+_ownTitlesProvider = FutureProvider.autoDispose
+    .family<Set<String>?, LibraryArtistKey>((ref, key) async {
+      final library = ref.watch(
+        libraryAlbumTitlesProvider(key.artistId).future,
+      );
+      final match = await ref.watch(catalogMatchProvider(key).future);
+      if (match == null || match.source == DeezerCatalogSource.sourceId) {
+        return null;
+      }
+      final listed = await ref.watch(catalogAlbumsProvider(match).future);
+      return {
+        for (final title in await library) releaseKeyOf(title),
+        for (final album in listed) releaseKeyOf(album.title),
+      }..remove('');
+    });
+
+/// How many releases are asked about at a time, and how long that takes at
+/// least: Deezer answers 50 requests in 5 seconds, and a tapped song needs
+/// some of them.
+const _creditsAtOnce = 4;
+const _creditsPause = Duration(milliseconds: 700);
+
+/// The releases on the artist's Deezer page that are a namesake's, by ID: see
+/// [namesakeReleases]. What it asks of Deezer is kept, so this takes its time
+/// only once.
+final AutoDisposeFutureProviderFamily<Set<String>, LibraryArtistKey>
+namesakeReleasesProvider = FutureProvider.autoDispose
+    .family<Set<String>, LibraryArtistKey>((ref, key) async {
+      final deezer = _deezerOf(ref);
+      if (deezer == null) return const {};
+      var gone = false;
+      ref.onDispose(() => gone = true);
+      final idOf = ref.watch(deezerArtistIdProvider(key).future);
+      final pageOf = ref.watch(_deezerPageProvider(key).future);
+      final titles = await ref.watch(_ownTitlesProvider(key).future);
+      final id = await idOf;
+      if (id == null || titles == null) return const {};
+
+      final known = <CatalogAlbum>[];
+      final doubtful = <CatalogAlbum>[];
+      for (final album in await pageOf) {
+        (titles.contains(releaseKeyOf(album.title)) ? known : doubtful).add(
+          album,
+        );
+      }
+      if (doubtful.isEmpty || known.length < namesakeMinimumKnown) {
+        return const {};
+      }
+      final credits = <String, ReleaseCredits>{};
+      final asked = [...known.take(_knownAsked), ...doubtful];
+      for (var i = 0; i < asked.length && !gone; i += _creditsAtOnce) {
+        final watch = Stopwatch()..start();
+        await Future.wait([
+          for (final album in asked.skip(i).take(_creditsAtOnce))
+            () async {
+              final found = await deezer.credits(album.id);
+              if (found != null) credits[album.id] = found;
+            }(),
+        ]);
+        // Answers that were kept come at once and need no pause.
+        if (watch.elapsedMilliseconds > 40) {
+          final left = _creditsPause - watch.elapsed;
+          if (left > Duration.zero) await Future<void>.delayed(left);
+        }
+      }
+      return namesakeReleases(
+        name: key.name,
+        artistId: id,
+        known: known,
+        doubtful: doubtful,
+        credits: credits,
+      );
+    });
+
+/// The artist's labels are all there in this many of their releases.
+const _knownAsked = 30;
+
+/// The artist's releases on Deezer, newest first, without compilations and
+/// without a namesake's. Those known to be the artist's come first; the rest
+/// follow once they have been told apart. Everything, when nothing tells.
+final AutoDisposeFutureProviderFamily<List<CatalogAlbum>, LibraryArtistKey>
+deezerReleasesProvider = FutureProvider.autoDispose
+    .family<List<CatalogAlbum>, LibraryArtistKey>((ref, key) async {
+      final namesakes = ref.watch(namesakeReleasesProvider(key));
+      final page = ref.watch(_deezerPageProvider(key).future);
+      final own = ref
+          .watch(_ownTitlesProvider(key).future)
+          .then<Set<String>?>((titles) => titles)
+          .onError((_, _) => null);
+      final releases = await page;
+      if (namesakes.hasError) return releases;
+      if (namesakes.valueOrNull case final ids?) {
+        return [
+          for (final album in releases)
+            if (!ids.contains(album.id)) album,
+        ];
+      }
+      final titles = await own;
+      if (titles == null) return releases;
+      return [
+        for (final album in releases)
+          if (titles.contains(releaseKeyOf(album.title))) album,
+      ];
     });
 
 DeezerCatalogSource? _deezerOf(Ref ref) => ref
@@ -520,6 +626,17 @@ enum PopularSource { deezer, server }
 
 typedef ArtistPopular = ({List<PopularTrack> tracks, PopularSource source});
 
+/// The artist's most played tracks on Deezer; null when Deezer doesn't know
+/// the artist.
+final AutoDisposeFutureProviderFamily<List<CatalogTopTrack>?, LibraryArtistKey>
+_artistTopTracksProvider = FutureProvider.autoDispose
+    .family<List<CatalogTopTrack>?, LibraryArtistKey>((ref, key) async {
+      final id = await ref.watch(deezerArtistIdProvider(key).future);
+      return id == null
+          ? null
+          : await ref.watch(deezerTopTracksProvider(id).future);
+    });
+
 /// The artist's popular tracks: Deezer's most played, each matched to the
 /// library's copy; the server's top songs when Deezer can't be asked or
 /// doesn't know the artist.
@@ -538,22 +655,25 @@ artistPopularProvider = FutureProvider.autoDispose
           .firstOrNull;
       if (deezer != null) {
         try {
-          final id = await ref.watch(deezerArtistIdProvider(key).future);
-          if (id != null) {
-            final top = await ref.watch(deezerTopTracksProvider(id).future);
-            if (top.isNotEmpty) {
-              return (
-                tracks: popularTracks(top, songs),
-                source: PopularSource.deezer,
-              );
-            }
+          final namesakes =
+              ref.watch(namesakeReleasesProvider(key)).valueOrNull ??
+              const <String>{};
+          final top = await ref.watch(_artistTopTracksProvider(key).future);
+          if (top != null && top.isNotEmpty) {
+            return (
+              tracks: popularTracks([
+                for (final entry in top)
+                  if (!namesakes.contains(entry.album.id)) entry,
+              ], songs),
+              source: PopularSource.deezer,
+            );
           }
         } on Object catch (error) {
           debugPrint('[Artist] Deezer top tracks failed: ${error.runtimeType}');
         }
       }
       final top = await ref
-          .watch(mediaServerClientProvider)
+          .read(mediaServerClientProvider)
           .getTopSongs(
             LibraryItem(
               id: key.artistId,
