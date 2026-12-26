@@ -14,7 +14,7 @@ class ChangelogRelease {
 /// The release notes bundled with the app.
 const changelog = [
   ChangelogRelease('2.0.2', [
-    'Rondo can show a message that was sent to you',
+    'Small improvements',
   ]),
   ChangelogRelease('2.0.1', [
     'New covers for Liked songs, On repeat and the mixes made for you',
