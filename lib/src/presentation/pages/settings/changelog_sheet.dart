@@ -13,6 +13,13 @@ class ChangelogRelease {
 
 /// The release notes bundled with the app.
 const changelog = [
+  ChangelogRelease('2.0.1', [
+    'New covers for Liked songs, On repeat and the mixes made for you',
+    'Change the cover of any playlist or mix: hold it and choose Change cover. Use a photo, an album cover, words or a sign; you can undo it, and a daily mix keeps your cover',
+    'Popular tracks that are not in your library start much faster',
+    'Artist pages leave out releases by other artists with the same name',
+    'Recently added is off on the home page until you switch it on under Arrange Home',
+  ]),
   ChangelogRelease('2.0.0', [
     'Rondo has a new design on every screen: player, home, library, albums, playlists, artists, search and settings',
     'Drift: press the ring on the home page for music that suits you, without end. Tune it, and see why a song was chosen',
