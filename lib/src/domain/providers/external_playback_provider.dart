@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/octo/octo_client.dart';
+import 'package:jplayer/src/core/octo/octo_resolver.dart';
 import 'package:jplayer/src/core/octo/track_matcher.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
@@ -50,9 +51,15 @@ class LibraryCheck {
       !owned.containsKey(track) && !unchecked.contains(track);
 }
 
+/// The ID Octo has for [album], known only for Deezer's.
+String? octoIdOf(CatalogAlbum album) =>
+    album.source == DeezerCatalogSource.sourceId
+    ? OctoResolver.deezerAlbumId(album.id)
+    : null;
+
 /// Looks up the tracks at [indexes] of [detail] in the library, with the same
 /// words Octo is searched with.
-Future<LibraryCheck> _checkLibrary(
+Future<LibraryCheck> checkLibrary(
   Ref ref,
   CatalogAlbumDetail detail,
   List<int> indexes,
@@ -120,7 +127,7 @@ ownedTracksProvider = FutureProvider.autoDispose
       final detail = await ref.watch(catalogAlbumProvider(key).future);
       if (detail == null) return const LibraryCheck();
       ref.watch(mediaServerClientProvider);
-      return _checkLibrary(ref, detail, [
+      return checkLibrary(ref, detail, [
         for (var i = 0; i < detail.tracks.length; i++) i,
       ]);
     });
@@ -142,6 +149,7 @@ final AutoDisposeFutureProviderFamily<void, CatalogKey> preparedAlbumProvider =
           album: album.title,
           albumArtist: album.artistName ?? '',
           tracks: ExternalPlaybackNotifier.queriesOf(detail),
+          octoId: octoIdOf(album),
         );
       } on Object catch (error) {
         // The tap will try again, and say so if it fails too.
@@ -211,15 +219,23 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
 
   /// The item behind one track of a browsed album: the library's song when it
   /// has it, else the external one. Null, having said why, when there is none.
+  /// [library] is the track's check when there is one already.
   Future<LibraryItem?> itemFor(
     CatalogAlbumDetail detail,
-    CatalogTrack track,
-  ) async {
+    CatalogTrack track, {
+    LibraryCheck? library,
+  }) async {
     final session = _ref.read(octoProvider.notifier).session;
     if (session == null) return null;
     void retry() => _retry(detail, () => itemFor(detail, track));
     try {
-      return await _find(session, detail, track, retry);
+      return await _find(
+        session,
+        detail,
+        track,
+        retry,
+        checked: library,
+      );
     } on Object catch (error) {
       _failed(error, retry);
       return null;
@@ -230,12 +246,20 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
   /// filling a queue around a song that already plays.
   Future<LibraryItem?> quietItemFor(
     CatalogAlbumDetail detail,
-    CatalogTrack track,
-  ) async {
+    CatalogTrack track, {
+    LibraryCheck? library,
+  }) async {
     final session = _ref.read(octoProvider.notifier).session;
     if (session == null) return null;
     try {
-      return await _find(session, detail, track, () {}, quiet: true);
+      return await _find(
+        session,
+        detail,
+        track,
+        () {},
+        quiet: true,
+        checked: library,
+      );
     } on OctoException catch (error) {
       if (error.error == OctoError.auth) {
         _ref.read(octoProvider.notifier).rejected();
@@ -255,7 +279,7 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
       final album = detail.album;
       var library = _ref.read(ownedTracksProvider(album.key)).valueOrNull;
       if (library == null || library.unchecked.isNotEmpty) {
-        library = await _checkLibrary(_ref, detail, [
+        library = await checkLibrary(_ref, detail, [
           for (var i = 0; i < detail.tracks.length; i++) i,
         ]);
       }
@@ -264,6 +288,7 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
         album: album.title,
         albumArtist: album.artistName ?? '',
         tracks: queries,
+        octoId: octoIdOf(album),
         fill: {
           for (final (index, track) in detail.tracks.indexed)
             if (library.isExternal(track.key)) queries[index].key,
@@ -306,13 +331,15 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
     CatalogTrack wanted,
     void Function() retry, {
     bool quiet = false,
+    LibraryCheck? checked,
   }) async {
     final album = detail.album;
     final index = detail.tracks.indexWhere((t) => t.key == wanted.key);
     if (index < 0) return null;
-    var library = _ref.read(ownedTracksProvider(album.key)).valueOrNull;
+    var library =
+        checked ?? _ref.read(ownedTracksProvider(album.key)).valueOrNull;
     if (library == null || library.unchecked.contains(wanted.key)) {
-      library = await _checkLibrary(_ref, detail, [index]);
+      library = await checkLibrary(_ref, detail, [index]);
     }
     if (library.unchecked.contains(wanted.key)) {
       if (!quiet) _say(libraryCheckFailedMessage, retry);
@@ -326,6 +353,7 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
       albumArtist: album.artistName ?? '',
       tracks: queries,
       pressed: query.key,
+      octoId: octoIdOf(album),
     );
     final id = ids[query.key];
     if (id == null) {
@@ -348,7 +376,7 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
     try {
       final album = detail.album;
       var library = _ref.read(ownedTracksProvider(album.key)).valueOrNull;
-      library ??= await _checkLibrary(_ref, detail, [
+      library ??= await checkLibrary(_ref, detail, [
         for (var i = 0; i < detail.tracks.length; i++) i,
       ]);
       if (stale()) return;
@@ -368,6 +396,7 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
               album: album.title,
               albumArtist: album.artistName ?? '',
               tracks: queries,
+              octoId: octoIdOf(album),
               fill: {
                 for (final (index, track) in detail.tracks.indexed)
                   if (track.key != pressed.key && library.isExternal(track.key))

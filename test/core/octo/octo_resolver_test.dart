@@ -336,4 +336,72 @@ void main() {
 
     expect(await resolve([track]), isEmpty);
   });
+
+  group('an album whose ID is known', () {
+    const known = 'ext-deezer-album-7';
+
+    void serveKnown({String name = 'Wireframe'}) => octo.albums[known] = {
+      'id': known,
+      'name': name,
+      'artist': 'Harbor Static',
+      'song': [
+        for (var i = 1; i <= 10; i++) octoSong('dz-$i', 'Song $i', track: i),
+      ],
+    };
+
+    Future<Map<String, String>> ask() => resolver.resolveAlbum(
+      album: 'Wireframe',
+      albumArtist: 'Harbor Static',
+      tracks: tenTracks,
+      pressed: tenTracks[2].key,
+      octoId: OctoResolver.deezerAlbumId('7'),
+    );
+
+    test('is listed without a search', () async {
+      serveKnown();
+      expect((await ask())[tenTracks[2].key], 'dz-3');
+      expect(octo.calls, ['getAlbum']);
+    });
+
+    test('is searched for when Octo does not know the ID', () async {
+      serveAlbum();
+      expect((await ask())[tenTracks[2].key], 'so-3');
+      expect(octo.calls, ['getAlbum', 'search3', 'getAlbum']);
+    });
+
+    test('is searched for when the ID is of something else', () async {
+      serveAlbum();
+      serveKnown(name: 'Elsewhere');
+      expect((await ask())[tenTracks[2].key], 'so-3');
+    });
+
+    test('costs a tap nothing more while it is prepared', () async {
+      serveKnown();
+      final (_, ids) = await (
+        resolver.prepare(
+          album: 'Wireframe',
+          albumArtist: 'Harbor Static',
+          tracks: tenTracks,
+          octoId: known,
+          search: false,
+        ),
+        ask(),
+      ).wait;
+      expect(ids[tenTracks[2].key], 'dz-3');
+      expect(octo.calls, ['getAlbum']);
+    });
+
+    test('is not searched for ahead of a tap', () async {
+      serveAlbum();
+      await resolver.prepare(
+        album: 'Wireframe',
+        albumArtist: 'Harbor Static',
+        tracks: tenTracks,
+        octoId: known,
+        search: false,
+      );
+      expect(octo.calls, ['getAlbum']);
+      expect((await ask())[tenTracks[2].key], 'so-3');
+    });
+  });
 }

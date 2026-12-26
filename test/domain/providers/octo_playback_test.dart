@@ -436,13 +436,13 @@ void main() {
           PopularTrack(
             top: CatalogTopTrack(
               track: CatalogTrack(
-                source: 'catalog',
+                source: 'deezer',
                 id: title,
                 title: title,
                 duration: const Duration(minutes: 3),
               ),
               album: CatalogAlbum(
-                source: 'catalog',
+                source: 'deezer',
                 id: 'al-$title',
                 title: 'Single $title',
                 artistName: 'Harbor Static',
@@ -549,14 +549,11 @@ void main() {
         for (final track in tracks) {
           final title = track.top!.track.title;
           final listing = <String, Object>{
-            'id': 'alb-$title',
+            'id': 'ext-deezer-album-al-$title',
             'name': 'Single $title',
             'artist': 'Harbor Static',
           };
-          octo.albumSearches['Harbor Static Single $title'] = [
-            {...listing, 'songCount': 1},
-          ];
-          octo.albums['alb-$title'] = {
+          octo.albums['ext-deezer-album-al-$title'] = {
             ...listing,
             'song': [octoSong('alb-$title-1', title, album: 'Single $title')],
           };
@@ -566,16 +563,53 @@ void main() {
         await app
             .read(popularPlaybackProvider.notifier)
             .prepare(tracks, () => false);
-        expect(octo.count('search3'), 5);
+        expect(octo.count('search3'), 0);
         expect(octo.count('getAlbum'), 5);
 
         await app
             .read(popularPlaybackProvider.notifier)
             .play(artist, tracks, 0);
-        expect(octo.count('search3'), 5);
+        expect(octo.count('search3'), 0);
+        expect(octo.count('getAlbum'), 5);
         expect(queue(app), [for (final t in tracks) 'alb-${t.title}-1']);
       },
     );
+
+    test('- before the library is read, its own songs are left out', () async {
+      when(() => client.searchSongs(any())).thenAnswer((call) async {
+        final term = (call.positionalArguments.single as SearchQuery).term;
+        if (term.startsWith('Three')) throw const SocketException('down');
+        return LibraryPage(
+          items: [
+            if (term.startsWith('One '))
+              const LibraryItem(
+                id: 'navidrome-one',
+                name: 'One',
+                kind: ItemKind.song,
+                albumName: 'Single One',
+                artists: [ArtistRef(id: 'ar', name: 'Harbor Static')],
+                duration: Duration(minutes: 3),
+              ),
+          ],
+        );
+      });
+      final app = container();
+      await enable(app);
+      await app
+          .read(popularPlaybackProvider.notifier)
+          .prepare(tracks, () => false, matched: false);
+      expect(
+        [
+          for (final uri in octo.queries)
+            if (uri.path.endsWith('getAlbum')) uri.queryParameters['id'],
+        ],
+        [
+          for (final title in ['Two', 'Four', 'Five'])
+            'ext-deezer-album-al-$title',
+        ],
+        reason: 'One is owned, Three could not be checked',
+      );
+    });
 
     test('- nothing is looked up ahead once the page is closed', () async {
       final app = container();

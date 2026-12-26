@@ -132,12 +132,17 @@ class OctoResolver {
   /// Only the [pressed] track and those of [fill] are worth asking the server
   /// about. A track of [fill] is searched for only when the album was found,
   /// so a failed album lookup never turns into a search per track.
+  ///
+  /// [octoId] is the album's ID on Octo when it is known beforehand
+  /// ([deezerAlbumId]): the album is then listed without being searched for,
+  /// which is what takes the server long.
   Future<Map<String, String>> resolveAlbum({
     required String album,
     required String albumArtist,
     required List<TrackQuery> tracks,
     String? pressed,
     Set<String> fill = const {},
+    String? octoId,
   }) async {
     final key = _albumKey(album, albumArtist);
     _albums[key] = tracks;
@@ -151,7 +156,7 @@ class OctoResolver {
     OctoException? failure;
     if (!mapped) {
       try {
-        mapped = await _pass(key, album, albumArtist, tracks);
+        mapped = await _pass(key, album, albumArtist, tracks, octoId: octoId);
       } on OctoException catch (error) {
         if (error.error == OctoError.auth) rethrow;
         failure = error;
@@ -185,17 +190,32 @@ class OctoResolver {
     return ids;
   }
 
+  /// The ID Octo has for an album of Deezer's.
+  static String deezerAlbumId(String id) => 'ext-deezer-album-$id';
+
   /// Looks the album up ahead of any tap, without searching for single tracks.
+  /// Without [search] only by its [octoId], so that a tap never waits behind
+  /// a search nobody asked for.
   Future<void> prepare({
     required String album,
     required String albumArtist,
     required List<TrackQuery> tracks,
+    String? octoId,
+    bool search = true,
   }) async {
     final key = _albumKey(album, albumArtist);
     _albums[key] = tracks;
     if (await _cache.read(key) != null) return;
     if ((await known(tracks)).length == tracks.length) return;
-    await _pass(key, album, albumArtist, tracks);
+    if (!search && octoId == null) return;
+    await _pass(
+      key,
+      album,
+      albumArtist,
+      tracks,
+      octoId: octoId,
+      search: search,
+    );
   }
 
   /// The IDs already found for [tracks], asking the server nothing.
@@ -237,12 +257,70 @@ class OctoResolver {
     String key,
     String album,
     String artist,
+    List<TrackQuery> tracks, {
+    String? octoId,
+    bool search = true,
+  }) async {
+    if (octoId != null) {
+      final known = '$key|$octoId';
+      final listed = await (_passes[known] ??=
+          _inTurn(() => _listAlbum(key, album, tracks, octoId)).whenComplete(
+            () {
+              _passes.remove(known);
+            },
+          ));
+      if (listed) return true;
+    }
+    if (!search) return false;
+    return _passes[key] ??=
+        _inTurn(() => _passAlbum(key, album, artist, tracks)).whenComplete(() {
+          // A block body: returning the removed future would wait on itself.
+          _passes.remove(key);
+        });
+  }
+
+  /// Lists the album [octoId] stands for, keeping every track matched. False
+  /// when Octo has no such album or it is another one.
+  Future<bool> _listAlbum(
+    String key,
+    String album,
     List<TrackQuery> tracks,
-  ) => _passes[key] ??= _inTurn(() => _passAlbum(key, album, artist, tracks))
-      .whenComplete(() {
-        // A block body: returning the removed future would wait on itself.
-        _passes.remove(key);
-      });
+    String octoId,
+  ) async {
+    if (_cache.missed('$key|$octoId')) return false;
+    final OctoAlbum listing;
+    try {
+      listing = await _request(() => _client.getAlbum(octoId));
+    } on OctoException catch (error) {
+      if (error.error == OctoError.auth || error.throttled) rethrow;
+      if (error.error == OctoError.notFound) _cache.miss('$key|$octoId');
+      return false;
+    }
+    if (sameAlbum(listing.name, album) && await _keep(key, listing, tracks)) {
+      return true;
+    }
+    _cache.miss('$key|$octoId');
+    return false;
+  }
+
+  Future<bool> _keep(
+    String key,
+    OctoAlbum listing,
+    List<TrackQuery> tracks, {
+    String? id,
+  }) async {
+    final candidates = [
+      for (final song in listing.songs) _candidate(song, album: listing),
+    ];
+    final found = {
+      for (final track in tracks)
+        track.key: ?matchTrack(track, candidates, byPosition: true)?.value,
+    };
+    // Found by a search, the album is the one even with nothing in it.
+    if (found.isEmpty && id == null) return false;
+    await _cache.writeAll({...found, key: id ?? listing.id});
+    return true;
+  }
 
   Future<bool> _passAlbum(
     String key,
@@ -282,14 +360,7 @@ class OctoResolver {
       if (error.error != OctoError.notFound) rethrow;
       return false;
     }
-    final candidates = [
-      for (final song in listing.songs) _candidate(song, album: listing),
-    ];
-    await _cache.writeAll({
-      for (final track in tracks)
-        track.key: ?matchTrack(track, candidates, byPosition: true)?.value,
-      key: best.id,
-    });
+    await _keep(key, listing, tracks, id: best.id);
     return true;
   }
 

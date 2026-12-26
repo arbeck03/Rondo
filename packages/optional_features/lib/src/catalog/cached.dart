@@ -36,6 +36,35 @@ class CatalogCacheAccess {
     return value;
   }
 
+  /// The list kept under [key], however old, and whether it is younger than
+  /// [ttl]; null without one. For a list written with a longer life than it
+  /// is fresh.
+  Future<({List<T> items, bool fresh})?> saved<T>(
+    String key,
+    Duration ttl,
+    T Function(Map<String, dynamic>) decode,
+  ) async {
+    try {
+      final entry = await store?.read(sourceId, key);
+      if (entry == null || !entry.expires.isAfter(_clock())) return null;
+      final items = jsonDecode(entry.json) as List;
+      return (
+        items: [for (final item in items) decode(item as Map<String, dynamic>)],
+        fresh: entry.fetchedAt.add(ttl).isAfter(_clock()),
+      );
+    } on Object {
+      return null;
+    }
+  }
+
+  /// Keeps [items] under [key] for [life].
+  Future<void> keep<T>(
+    String key,
+    List<T> items,
+    Map<String, Object?> Function(T) encode,
+    Duration life,
+  ) => _write(key, [for (final item in items) encode(item)], life);
+
   Future<T?> one<T>(
     String key,
     Duration ttl,

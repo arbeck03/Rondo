@@ -124,34 +124,60 @@ class DeezerCatalogSource implements CatalogSource {
     },
   );
 
+  static String _topKey(String artistId, int limit) => 'top:$limit:$artistId';
+
   /// The artist's most played tracks on Deezer, most played first, each with
-  /// the album it is on.
+  /// the album it is on. Read again once a day.
   Future<List<CatalogTopTrack>> topTracks(
     String artistId, {
     int limit = topTracksLimit,
-  }) => _cache.list(
-    'top:$limit:$artistId',
-    topTracksTtl,
-    CatalogTopTrack.fromJson,
-    (top) => top.toJson(),
-    () async {
-      final page = await _api.get('artist/$artistId/top', {'limit': '$limit'});
-      return [
-        for (final json in _data(page))
-          if (json['album'] case final Map<Object?, Object?> album)
-            CatalogTopTrack(
-              track: _track(json),
-              album: _album(
-                album.map((key, value) => MapEntry('$key', value)),
-                artistName: _artistName(json),
-              ),
+  }) async {
+    final saved = await savedTopTracks(artistId, limit: limit);
+    if (saved != null && saved.fresh) return saved.tracks;
+    final page = await _api.get('artist/$artistId/top', {'limit': '$limit'});
+    final tracks = [
+      for (final json in _data(page))
+        if (json['album'] case final Map<Object?, Object?> album)
+          CatalogTopTrack(
+            track: _track(json),
+            album: _album(
+              album.map((key, value) => MapEntry('$key', value)),
+              artistName: _artistName(json),
             ),
-      ].take(limit).toList();
-    },
-  );
+          ),
+    ].take(limit).toList();
+    // An empty answer never takes the place of a list, and is asked again.
+    if (tracks.isNotEmpty) {
+      await _cache.keep(
+        _topKey(artistId, limit),
+        tracks,
+        (top) => top.toJson(),
+        topTracksKept,
+      );
+    }
+    return tracks;
+  }
+
+  /// The top tracks as last read, and whether that was within a day; null
+  /// when none are kept.
+  Future<({List<CatalogTopTrack> tracks, bool fresh})?> savedTopTracks(
+    String artistId, {
+    int limit = topTracksLimit,
+  }) async {
+    final saved = await _cache.saved(
+      _topKey(artistId, limit),
+      topTracksTtl,
+      CatalogTopTrack.fromJson,
+    );
+    if (saved == null || saved.items.isEmpty) return null;
+    return (tracks: saved.items, fresh: saved.fresh);
+  }
 
   static const topTracksLimit = 50;
   static const topTracksTtl = Duration(days: 1);
+
+  /// How long a list is kept to be shown while a new one is read.
+  static const topTracksKept = Duration(days: 90);
 
   static String? _artistName(Map<String, Object?> json) {
     final artist = json['artist'];
@@ -238,6 +264,39 @@ class DeezerCatalogSource implements CatalogSource {
       }
     }
     return best ?? _mostFans(candidates);
+  }
+
+  /// Titles too many artists use to tell one from another.
+  static final _commonTitle = RegExp(
+    '^(live|unplugged|thealbum|remixes|the)?'
+    '(greatesthits|bestof|thebestof|collection|thecollection|anthology|'
+    r'singles|hits)?\d*$',
+  );
+
+  /// The artist called [name], only when it is certain: the one artist of
+  /// that name on Deezer, with a release that is in [albumTitles] too. Null
+  /// when there is any doubt.
+  Future<CatalogArtist?> artistKnownBy(
+    String name, {
+    required Iterable<String> albumTitles,
+  }) async {
+    final wanted = normalizeCatalogName(name);
+    final owned = {
+      for (final title in albumTitles) normalizeCatalogName(title),
+    }..removeWhere((title) => title == wanted || _commonTitle.hasMatch(title));
+    if (wanted.isEmpty || owned.isEmpty) return null;
+    final found = await searchArtists(name, limit: _searchCandidates);
+    final candidates = [
+      for (final artist in found)
+        if (normalizeCatalogName(artist.name) == wanted) artist,
+    ];
+    if (candidates.length != 1) return null;
+    final titles = await albums(candidates.single.id);
+    return titles.any(
+          (album) => owned.contains(normalizeCatalogName(album.title)),
+        )
+        ? candidates.single
+        : null;
   }
 
   static CatalogArtist _mostFans(List<CatalogArtist> artists) =>

@@ -324,6 +324,109 @@ void main() {
     });
   });
 
+  group('top tracks kept', () {
+    Map<String, Object?> page(String title) => {
+      'data': [
+        {
+          'id': 1,
+          'title': title,
+          'duration': 200,
+          'artist': {'name': 'Daft Punk'},
+          'album': {'id': 10, 'title': 'Album 10'},
+        },
+      ],
+    };
+
+    test('are there after a day, then read anew', () async {
+      final cache = MemoryCache();
+      var now = DateTime.now();
+      final fake = FakeDeezer({
+        'artist/27/top': [page('Old'), page('New')],
+      });
+      final source = sourceWith(fake, cache: cache, clock: () => now);
+      expect(await source.savedTopTracks('27'), isNull);
+      await source.topTracks('27');
+      expect((await source.savedTopTracks('27'))!.fresh, isTrue);
+
+      now = now.add(const Duration(days: 3));
+      final saved = (await source.savedTopTracks('27'))!;
+      expect(saved.fresh, isFalse);
+      expect(saved.tracks.single.track.title, 'Old');
+      expect((await source.topTracks('27')).single.track.title, 'New');
+      expect(fake.calls, hasLength(2));
+
+      now = now.add(const Duration(days: 91));
+      expect(await source.savedTopTracks('27'), isNull);
+    });
+
+    test('an empty answer does not replace them', () async {
+      final cache = MemoryCache();
+      var now = DateTime.now();
+      final source = sourceWith(
+        FakeDeezer({
+          'artist/27/top': [
+            page('Old'),
+            {'data': <Object>[]},
+          ],
+        }),
+        cache: cache,
+        clock: () => now,
+      );
+      await source.topTracks('27');
+      now = now.add(const Duration(days: 2));
+      expect(await source.topTracks('27'), isEmpty);
+      expect((await source.savedTopTracks('27'))!.tracks, hasLength(1));
+    });
+  });
+
+  group('artistKnownBy', () {
+    FakeDeezer deezer(List<String> names, {String album = 'Hurry Up'}) =>
+        FakeDeezer({
+          'search/artist': {
+            'data': [
+              for (final (index, name) in names.indexed)
+                {'id': index + 1, 'name': name, 'nb_fan': 10},
+            ],
+          },
+          'artist/1': {'id': 1, 'name': names.first},
+          'artist/1/albums': {
+            'data': [
+              {'id': 5, 'title': album, 'record_type': 'album'},
+            ],
+          },
+        });
+
+    test('needs the one name and a release in common', () async {
+      final found = await sourceWith(
+        deezer(['M83', 'M83 Tribute']),
+      ).artistKnownBy('M83', albumTitles: ['hurry up']);
+      expect(found?.id, '1');
+    });
+
+    test('is not sure between two of the same name', () async {
+      final found = await sourceWith(
+        deezer(['Nirvana', 'NIRVANA']),
+      ).artistKnownBy('Nirvana', albumTitles: ['Hurry Up']);
+      expect(found, isNull);
+    });
+
+    test('is not sure without a release in common', () async {
+      final found = await sourceWith(
+        deezer(['M83']),
+      ).artistKnownBy('M83', albumTitles: ['Something else']);
+      expect(found, isNull);
+    });
+
+    test('does not go by titles anyone may use', () async {
+      for (final title in ['Greatest Hits', 'Live', 'M83', 'The Best Of 2']) {
+        final found = await sourceWith(
+          deezer(['M83'], album: title),
+        ).artistKnownBy('M83', albumTitles: [title]);
+        expect(found, isNull, reason: title);
+      }
+    });
+  });
+
   group('top tracks', () {
     Map<String, Object?> track(int id, String title, int album) => {
       'id': id,

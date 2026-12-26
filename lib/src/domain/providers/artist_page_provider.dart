@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/octo/track_matcher.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/data/storages/catalog_cache_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
@@ -68,8 +69,56 @@ artistSongsProvider = FutureProvider.autoDispose
       return page.items;
     });
 
-/// The artist's Deezer ID: the Deezer link of the MusicBrainz artist, else
-/// the Deezer artist with the same name and the most albums in common.
+/// The name the artist's Deezer ID is kept under beside the catalogue links.
+/// The same as Deezer's own link when Deezer is the catalogue.
+const _deezerLink = DeezerCatalogSource.sourceId;
+
+Future<String?> _savedDeezerId(Ref ref, String artistId) async {
+  try {
+    final link = await ref
+        .read(catalogCacheDatabaseProvider)
+        .artistLink(artistId, _deezerLink);
+    return link?.catalogId;
+  } on Object {
+    return null;
+  }
+}
+
+Future<void> _keepDeezerId(
+  CatalogCacheDatabase links,
+  String artistId,
+  String id,
+) async {
+  try {
+    await links.saveArtistLink(artistId, _deezerLink, catalogId: id);
+  } on Object catch (error) {
+    debugPrint('[Artist] could not keep the Deezer ID: ${error.runtimeType}');
+  }
+}
+
+/// The first of [lookups] to give an ID; null when none does. A lookup that
+/// fails counts as one without an answer.
+@visibleForTesting
+Future<String?> firstIdOf(List<Future<String?>> lookups) {
+  final first = Completer<String?>();
+  var open = lookups.length;
+  void done(String? id) {
+    open--;
+    if (first.isCompleted) return;
+    if (id != null || open == 0) first.complete(id);
+  }
+
+  for (final lookup in lookups) {
+    unawaited(lookup.then(done, onError: (Object _) => done(null)));
+  }
+  return first.future;
+}
+
+/// The artist's Deezer ID, kept for good once it is certain: the Deezer link
+/// of the MusicBrainz artist, or the only Deezer artist of that name when the
+/// two have an album in common, whichever is known first. Else the Deezer
+/// artist with the same name and the most albums in common, which is a guess
+/// and not kept.
 final AutoDisposeFutureProviderFamily<String?, LibraryArtistKey>
 deezerArtistIdProvider = FutureProvider.autoDispose
     .family<String?, LibraryArtistKey>((ref, key) async {
@@ -78,16 +127,40 @@ deezerArtistIdProvider = FutureProvider.autoDispose
           .whereType<DeezerCatalogSource>()
           .firstOrNull;
       if (deezer == null) return null;
-      final match = await ref.watch(catalogMatchProvider(key).future);
-      if (match != null) {
-        if (match.source == DeezerCatalogSource.sourceId) return match.id;
-        final artist = await ref.watch(catalogArtistProvider(match).future);
-        if (artist?.additionalData['deezerId'] case final String id) return id;
-      }
-      final titles = await ref.watch(
+      final links = ref.watch(catalogCacheDatabaseProvider);
+      if (await _savedDeezerId(ref, key.artistId) case final id?) return id;
+
+      var gone = false;
+      ref.onDispose(() => gone = true);
+      final titles = ref.watch(
         libraryAlbumTitlesProvider(key.artistId).future,
       );
-      final found = await deezer.findArtist(key.name, albumTitles: titles);
+      final match = ref.watch(catalogMatchProvider(key).future);
+
+      Future<String?> byLink() async {
+        final found = await match;
+        if (found == null || gone) return null;
+        if (found.source == DeezerCatalogSource.sourceId) return found.id;
+        final artist = await ref.watch(catalogArtistProvider(found).future);
+        final id = artist?.additionalData['deezerId'];
+        return id is String ? id : null;
+      }
+
+      Future<String?> byName() async =>
+          (await deezer.artistKnownBy(key.name, albumTitles: await titles))?.id;
+
+      final linked = byLink();
+      final certain = await firstIdOf([linked, byName()]);
+      if (certain != null) {
+        await _keepDeezerId(links, key.artistId, certain);
+        return certain;
+      }
+      // Without MusicBrainz's answer a guess would be a blind one.
+      await linked;
+      final found = await deezer.findArtist(
+        key.name,
+        albumTitles: await titles,
+      );
       return found?.id;
     });
 
@@ -213,6 +286,37 @@ List<CatalogAlbum> withDeezerCovers(
   ];
 }
 
+/// Deezer's most played tracks of its artist, by ID: the list kept from last
+/// time at once, however old, and made anew once today's is another one.
+final AutoDisposeFutureProviderFamily<List<CatalogTopTrack>, String>
+deezerTopTracksProvider = FutureProvider.autoDispose
+    .family<List<CatalogTopTrack>, String>((ref, id) async {
+      final deezer = _deezerOf(ref);
+      if (deezer == null) return const [];
+      var gone = false;
+      ref.onDispose(() => gone = true);
+      final saved = await deezer.savedTopTracks(id);
+      if (saved == null) return deezer.topTracks(id);
+
+      Future<void> refresh() async {
+        String order(List<CatalogTopTrack> tracks) =>
+            tracks.map((top) => top.track.id).join(',');
+        try {
+          final now = await deezer.topTracks(id);
+          if (now.isEmpty || order(now) == order(saved.tracks)) return;
+          // Only when it was kept: else this would go round for ever.
+          final kept = await deezer.savedTopTracks(id);
+          if (!gone && (kept?.fresh ?? false)) ref.invalidateSelf();
+        } on Object catch (error) {
+          // The kept list stays.
+          debugPrint('[Artist] Deezer top tracks failed: ${error.runtimeType}');
+        }
+      }
+
+      if (!saved.fresh) unawaited(refresh());
+      return saved.tracks;
+    });
+
 /// The popular tracks of an artist the library lacks: Deezer's most played,
 /// none of them owned.
 final AutoDisposeFutureProviderFamily<ArtistPopular, CatalogKey>
@@ -224,7 +328,7 @@ catalogPopularProvider = FutureProvider.autoDispose
           : await ref.watch(catalogDeezerArtistIdProvider(key).future);
       final top = id == null
           ? const <CatalogTopTrack>[]
-          : await deezer!.topTracks(id);
+          : await ref.watch(deezerTopTracksProvider(id).future);
       return (
         tracks: popularTracks(top, const []),
         source: PopularSource.deezer,
@@ -436,7 +540,7 @@ artistPopularProvider = FutureProvider.autoDispose
         try {
           final id = await ref.watch(deezerArtistIdProvider(key).future);
           if (id != null) {
-            final top = await deezer.topTracks(id);
+            final top = await ref.watch(deezerTopTracksProvider(id).future);
             if (top.isNotEmpty) {
               return (
                 tracks: popularTracks(top, songs),
@@ -477,20 +581,17 @@ preparedPopularProvider = FutureProvider.autoDispose
       if (!ref.watch(octoProvider.select((octo) => octo.isReady))) return;
       var cancelled = false;
       ref.onDispose(() => cancelled = true);
-      if (ref.watch(currentUserProvider) != null) {
-        // Not before the library's songs are in: those play from the server.
-        try {
-          await ref.watch(artistSongsProvider(key.artistId).future);
-        } on Object {
-          return;
-        }
-      }
-      if (cancelled) return;
       final popular = await ref.watch(artistPopularProvider(key).future);
       if (cancelled || popular.source != PopularSource.deezer) return;
+      // Until the library's songs are in, each track is looked for on the
+      // server first. When they are, the list is made anew and this starts
+      // over, asking nothing it already knows.
+      final matched =
+          ref.read(currentUserProvider) == null ||
+          ref.read(artistSongsProvider(key.artistId)).hasValue;
       await ref
           .read(popularPlaybackProvider.notifier)
-          .prepare(popular.tracks, () => cancelled);
+          .prepare(popular.tracks, () => cancelled, matched: matched);
     });
 
 /// [preparedPopularProvider] for an artist the library lacks.
@@ -681,33 +782,50 @@ class PopularPlaybackNotifier extends StateNotifier<String?> {
     }
   }
 
-  /// Looks up on Octo, one album at a time, the albums of the first
-  /// [preparedPopularCount] of [tracks] the library lacks. Stops once
-  /// [cancelled] says so or a track is pressed, so a tap never waits behind
-  /// more than the one lookup under way.
+  /// Whether the library has [top], asked with what Deezer's list says of it.
+  Future<LibraryCheck> _checkOf(CatalogTopTrack top) => checkLibrary(
+    _ref,
+    CatalogAlbumDetail(album: top.album, tracks: [top.track]),
+    [0],
+  );
+
+  /// Looks up on Octo, one after another, the first [preparedPopularCount] of
+  /// [tracks] the library lacks. Stops once [cancelled] says so or a track is
+  /// pressed, so a tap never waits behind more than the one request under way.
+  /// Unless they are [matched] to the library already, each is looked for
+  /// there first.
   Future<void> prepare(
     List<PopularTrack> tracks,
-    bool Function() cancelled,
-  ) async {
+    bool Function() cancelled, {
+    bool matched = true,
+  }) async {
     final request = _request;
     bool stop() => cancelled() || !mounted || request != _request || !_octo;
     final albums = <CatalogKey>{};
-    for (final track in tracks.take(preparedPopularCount)) {
+    final wanted = tracks.take(preparedPopularCount);
+    for (final track in wanted) {
       final top = track.top;
-      if (track.inLibrary || top == null || !albums.add(top.album.key)) {
+      if (track.inLibrary || top == null || albums.contains(top.album.key)) {
         continue;
       }
       if (stop()) return;
       final session = _ref.read(octoProvider.notifier).session;
       if (session == null) return;
-      final (detail, _) = await _albumOf(top);
+      final (library, (detail, _)) = await (
+        matched ? Future.value(const LibraryCheck()) : _checkOf(top),
+        _albumOf(top),
+      ).wait;
       if (stop()) return;
+      if (!library.isExternal(top.track.key)) continue;
+      albums.add(top.album.key);
       final album = detail.album;
       try {
         await session.resolver.prepare(
           album: album.title,
           albumArtist: album.artistName ?? '',
           tracks: ExternalPlaybackNotifier.queriesOf(detail),
+          octoId: octoIdOf(album),
+          search: false,
         );
       } on Object catch (error) {
         // The tap will try again, and say so if it fails too.
@@ -742,10 +860,16 @@ class PopularPlaybackNotifier extends StateNotifier<String?> {
     final top = track.top;
     if (top == null || !_octo) return null;
     final external = _ref.read(externalPlaybackProvider.notifier);
-    final (detail, wanted) = await _albumOf(top);
+    final (check, (detail, wanted)) = await (
+      _checkOf(top),
+      _albumOf(top),
+    ).wait;
+    if (check.owned[top.track.key] case final song?) return song;
+    // One that could not be made is made again, never taken for a no.
+    final library = check.unchecked.isEmpty ? check : null;
     return quiet
-        ? external.quietItemFor(detail, wanted)
-        : external.itemFor(detail, wanted);
+        ? external.quietItemFor(detail, wanted, library: library)
+        : external.itemFor(detail, wanted, library: library);
   }
 
   /// [top]'s whole album, for Octo to find it by, with the track as the album
