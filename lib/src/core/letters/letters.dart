@@ -36,6 +36,9 @@ class LetterAddress {
     : host = host.trim().toLowerCase(),
       user = user.trim().toLowerCase();
 
+  /// Everybody who uses the server at [host].
+  LetterAddress.everyone(String host) : this(host: host, user: '*');
+
   final String host;
   final String user;
 
@@ -69,7 +72,7 @@ class Letters {
        platform = platform ?? LettersPlatform(),
        _now = now;
 
-  static const shownKey = 'letters.shown';
+  static const shownKey = 'letters.shown_ids';
 
   final Uri? _index;
   final Dio _dio;
@@ -98,12 +101,12 @@ class Letters {
     final index = await _json(_index!);
     if (index == null) return null;
     final prefs = await SharedPreferences.getInstance();
-    final shown = prefs.getString(shownKey);
+    final shown = prefs.getStringList(shownKey) ?? const [];
     for (final address in addresses) {
       final entry = index[address.slot];
       if (entry is! Map<String, dynamic>) continue;
       final id = entry['id'] as String;
-      if (id == shown && !again) continue;
+      if (shown.contains(id) && !again) continue;
       if (today(_now()).compareTo(entry['from'] as String) < 0) continue;
       final source = _index.resolve('letters/${address.file(id)}.json');
       final json = await _json(source);
@@ -125,10 +128,11 @@ class Letters {
 
   /// The letter is on screen: it doesn't open by itself again.
   Future<void> shown(Letter letter) async {
-    await (await SharedPreferences.getInstance()).setString(
-      shownKey,
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(shownKey, [
+      ...?prefs.getStringList(shownKey)?.where((id) => id != letter.id),
       letter.id,
-    );
+    ]);
     await platform.seen(letter.id);
   }
 

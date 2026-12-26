@@ -4,12 +4,14 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/src/core/letters/letters.dart';
 import 'package:jplayer/src/core/letters/letters_platform.dart';
+import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
+import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/presentation/pages/letter_page.dart';
 import 'package:jplayer/src/presentation/widgets/letter_host.dart';
+import 'package:jplayer/src/providers/base_url_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app_wrapper.dart';
@@ -159,6 +161,44 @@ void main() {
     expect(await letters.due([friend], again: true), isNotNull);
     send('b');
     expect((await letters.due([friend]))!.id, 'b');
+  });
+
+  test('one for everyone on the server, beside a personal one', () async {
+    final all = LetterAddress.everyone('music.example.org');
+    send('a');
+    const index = 'https://downloads.example.org/rondo/letters.json';
+    final personal = server.files[index]! as Map<String, Object>;
+    send('b', to: all);
+    server.files[index] = {
+      ...personal,
+      ...server.files[index]! as Map<String, Object>,
+    };
+    final both = [friend, all];
+    for (final id in ['a', 'b']) {
+      final letter = await letters.due(both);
+      expect(letter!.id, id);
+      await letters.shown(letter);
+    }
+    expect(await letters.due(both), isNull);
+    expect((await letters.due([other, all], again: true))!.id, 'b');
+  });
+
+  test('the listener is known by name and as part of the server', () {
+    final container = createProviderContainer(
+      overrides: [
+        onlyMyServerProvider.overrideWithValue(false),
+        currentUserProvider.overrideWith(
+          (_) => const User(userId: 'Friend', token: ''),
+        ),
+        baseUrlProvider.overrideWith((_) => 'https://Music.example.org:4533/'),
+      ],
+    );
+    expect(container.read(letterAddressesProvider), {
+      friend,
+      LetterAddress.everyone('music.example.org'),
+    });
+    container.read(currentUserProvider.notifier).state = null;
+    expect(container.read(letterAddressesProvider), isEmpty);
   });
 
   test('a clip can only be a file next to the letter', () async {

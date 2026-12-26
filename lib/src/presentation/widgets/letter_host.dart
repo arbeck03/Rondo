@@ -30,10 +30,14 @@ final letterAddressesProvider = Provider<Set<LetterAddress>>((ref) {
         account.relayUrl,
       ],
   };
-  return {
+  final hosts = {
     for (final url in urls)
       if (Uri.tryParse(url ?? '')?.host case final host? when host.isNotEmpty)
-        LetterAddress(host: host, user: user),
+        host,
+  };
+  return {
+    for (final host in hosts) LetterAddress(host: host, user: user),
+    for (final host in hosts) LetterAddress.everyone(host),
   };
 });
 

@@ -35,7 +35,7 @@ object Letters {
     private const val PREFS = "letters"
     private const val KEY_URL = "url"
     private const val KEY_SLOTS = "slots"
-    private const val KEY_NOTIFIED = "notified"
+    private const val KEY_NOTIFIED = "notified_ids"
 
     private val main = Handler(Looper.getMainLooper())
     private var channel: MethodChannel? = null
@@ -70,7 +70,7 @@ object Letters {
                 tapped = false
             }
             "seen" -> {
-                prefs(context).edit().putString(KEY_NOTIFIED, call.arguments as? String).apply()
+                (call.arguments as? String)?.let { remember(context, it) }
                 NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
                 result.success(null)
             }
@@ -90,16 +90,22 @@ object Letters {
         val slots = prefs.getStringSet(KEY_SLOTS, null).orEmpty()
         if (slots.isEmpty()) return
         val index = fetch(url) ?: return
-        val notified = prefs.getString(KEY_NOTIFIED, null)
-        val letter = slots.firstNotNullOfOrNull { index.optJSONObject(it) } ?: return
-        val id = letter.getString("id")
-        if (id == notified || today < letter.getString("from")) return
+        val notified = prefs.getStringSet(KEY_NOTIFIED, null).orEmpty()
+        val id = slots.mapNotNull { index.optJSONObject(it) }
+            .firstOrNull { it.getString("id") !in notified && today >= it.getString("from") }
+            ?.getString("id") ?: return
         if (inFront) {
             // The app is open: it shows the letter itself.
             main.post { channel?.invokeMethod("arrived", null) }
             return
         }
-        if (notify(context)) prefs.edit().putString(KEY_NOTIFIED, id).apply()
+        if (notify(context)) remember(context, id)
+    }
+
+    private fun remember(context: Context, id: String) {
+        val prefs = prefs(context)
+        val known = prefs.getStringSet(KEY_NOTIFIED, null).orEmpty()
+        prefs.edit().putStringSet(KEY_NOTIFIED, known + id).apply()
     }
 
     /** False when the user has not allowed notifications. */
