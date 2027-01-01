@@ -48,16 +48,7 @@ jobs:
             FILE=$(find "${PUB_CACHE:-$HOME/.pub-cache}" -path "*/connectivity_plus-*/ios/connectivity_plus/Sources/connectivity_plus/PathMonitorConnectivityProvider.swift" | head -n 1)
             if [ -n "$FILE" ] && grep -q "isUltraConstrained" "$FILE"; then
               echo "Patching $FILE for Xcode $XCODE_MAJOR (iOS < 26 SDK)"
-              python3 - "$FILE" <<'PY'
-          import sys
-          p = sys.argv[1]
-          s = open(p).read()
-          old = """      if #available(iOS 26.0, *), path.isUltraConstrained {
-        types.append(.satellite)
-      }"""
-          assert old in s, "Expected isUltraConstrained block not found"
-          open(p, "w").write(s.replace(old, "      // Guarded for Xcode < 26 SDK (no NWPath.isUltraConstrained)"))
-          PY
+              python3 -c 'import re, sys; p = sys.argv[1]; s = open(p).read(); n, c = re.subn(r"if\s+#available\(iOS\s+26\.0,\s*\*\),\s*path\.isUltraConstrained\s*\{[^}]*\}", "// Guarded for Xcode < 26 SDK", s); assert c == 1, f"expected 1 match, got {c}"; open(p, "w").write(n)' "$FILE"
             fi
           fi
 
