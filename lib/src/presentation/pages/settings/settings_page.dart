@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -96,7 +99,7 @@ List<(String, SettingsSection)> settingsIndex(S s) => [
       [
         s.coloursFromCover,
         s.letters,
-        s.launcherIcon,
+        if (kIsWeb || !Platform.isIOS) s.launcherIcon,
         s.letCoversMove,
         s.startOn,
         s.libraryOpensOn,

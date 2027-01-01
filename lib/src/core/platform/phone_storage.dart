@@ -12,9 +12,9 @@ abstract final class PhoneStorage {
     '${AppIdentity.androidPackage}/phone_storage',
   );
 
-  /// Null where the system isn't asked (anything but Android).
+  /// Null where the system isn't asked.
   static Future<PhoneRoom?> room() async {
-    if (!Platform.isAndroid) return null;
+    if (!Platform.isAndroid && !Platform.isIOS) return null;
     try {
       final answer = await _channel.invokeMapMethod<String, int>('room');
       final free = answer?['free'];

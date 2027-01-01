@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' show DateFormat;
@@ -140,8 +142,10 @@ class PrivacySettings extends ConsumerWidget {
       children: [
         const CutOffNotice(),
         for (final service in OutsideService.values)
-          // Builds without an address for updates never ask for one.
-          if (service != OutsideService.updates || appUpdateUrl.isNotEmpty)
+          // Builds without an address for updates (and iOS builds) never ask
+          // for one.
+          if (service != OutsideService.updates ||
+              (appUpdateUrl.isNotEmpty && (kIsWeb || !Platform.isIOS)))
             Builder(
               builder: (_) {
                 final (host, what, wanted, account) = entry(service);

@@ -27,7 +27,7 @@ class VideoPlayerPreviewAudio implements PreviewAudio {
     final generation = ++_generation;
     final controller = VideoPlayerController.networkUrl(
       url,
-      videoPlayerOptions: Platform.isAndroid
+      videoPlayerOptions: Platform.isAndroid || Platform.isIOS
           ? VideoPlayerOptions(mixWithOthers: true)
           : null,
     );

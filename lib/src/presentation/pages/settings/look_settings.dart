@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/generated/l10n.dart';
@@ -64,20 +67,21 @@ class LookSettings extends ConsumerWidget {
               .read(appSettingsProvider.notifier)
               .setNumber(AppSetting.uiSize, size),
         ),
-        SettingDropdown<String>(
-          label: s.launcherIcon,
-          value: _iconThemes.any((theme) => theme.name == icon)
-              ? icon! as String
-              : '',
-          options: {
-            '': s.likeTheColours,
-            for (final theme in _iconThemes)
-              theme.name: AppPalette.of(theme).name,
-          },
-          onChanged: (theme) => ref
-              .read(appSettingsProvider.notifier)
-              .setValue(AppSetting.launcherIcon, theme),
-        ),
+        if (kIsWeb || !Platform.isIOS)
+          SettingDropdown<String>(
+            label: s.launcherIcon,
+            value: _iconThemes.any((theme) => theme.name == icon)
+                ? icon! as String
+                : '',
+            options: {
+              '': s.likeTheColours,
+              for (final theme in _iconThemes)
+                theme.name: AppPalette.of(theme).name,
+            },
+            onChanged: (theme) => ref
+                .read(appSettingsProvider.notifier)
+                .setValue(AppSetting.launcherIcon, theme),
+          ),
         if (mobile)
           SettingsEnumDropdown<AnimatedCovers>(
             label: s.letCoversMove,

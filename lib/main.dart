@@ -42,10 +42,11 @@ Future<void> main() async {
 
   DeviceLog.configure(
     DeviceLog(
-      directory: () async =>
-          await getExternalStorageDirectory() ??
-          await getApplicationSupportDirectory(),
-      adoptFrom: getApplicationSupportDirectory,
+      directory: () async => Platform.isAndroid
+          ? await getExternalStorageDirectory() ??
+                await getApplicationSupportDirectory()
+          : await getApplicationSupportDirectory(),
+      adoptFrom: Platform.isAndroid ? getApplicationSupportDirectory : null,
     ),
     header:
         '${AppIdentity.name} ${appInfo.version}+${appInfo.buildNumber} starting on '

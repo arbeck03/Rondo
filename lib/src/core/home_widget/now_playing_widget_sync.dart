@@ -7,9 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:home_screen_widgets/home_screen_widgets.dart';
 import 'package:jplayer/src/config/app_identity.dart';
 import 'package:jplayer/src/core/home_widget/widget_artwork.dart';
-import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
-import 'package:jplayer/src/domain/providers/current_library_provider.dart';
 import 'package:jplayer/src/domain/providers/now_playing_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/providers/auth_provider.dart';
@@ -114,31 +112,8 @@ class NowPlayingWidgetSync {
   LoopMode _repeat = LoopMode.off;
 
   static void initialize(ProviderContainer ref) {
-    if (!Platform.isAndroid && !Platform.isIOS) return;
-    if (!Platform.isIOS) {
-      NowPlayingWidgetSync().attach(ref);
-      return;
-    }
-    NowPlayingWidgetSync(
-      recentAlbums: () => _loadRecentAlbums(ref),
-      albumArt: (album) => ref.read(imageServiceProvider).itemUri(album),
-    ).attach(ref);
-  }
-
-  static Future<List<LibraryItem>> _loadRecentAlbums(
-    ProviderContainer ref,
-  ) async {
-    final library = ref.listen(currentLibraryProvider, (_, _) {});
-    try {
-      final current = await ref
-          .read(currentLibraryProvider.future)
-          .timeout(const Duration(seconds: 10), onTimeout: () => null);
-      return await ref
-          .read(mediaServerClientProvider)
-          .getRecentlyPlayedAlbums(libraryId: current?.id, limit: recentCount);
-    } finally {
-      library.close();
-    }
+    if (!Platform.isAndroid) return;
+    NowPlayingWidgetSync().attach(ref);
   }
 
   void attach(

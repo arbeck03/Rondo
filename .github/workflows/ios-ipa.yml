@@ -1,0 +1,72 @@
+name: iOS Unsigned IPA
+
+on:
+  push:
+    branches:
+      - ios
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter 3.47.9
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.47.9"
+          cache: true
+
+      - name: Install Dart dependencies
+        run: flutter pub get
+
+      - name: Generate iOS build configuration
+        run: flutter build ios --release --no-codesign --config-only
+
+      - name: Install CocoaPods dependencies
+        working-directory: ios
+        run: pod install
+
+      - name: Build unsigned iOS release
+        run: flutter build ios --release --no-codesign
+
+      - name: Verify Runner.app bundle
+        run: |
+          PLIST="build/ios/iphoneos/Runner.app/Info.plist"
+          test -f "$PLIST"
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$PLIST")
+          DISPLAY_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$PLIST")
+          BG_MODES=$(/usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" "$PLIST")
+          echo "Bundle ID: $BUNDLE_ID"
+          echo "Display Name: $DISPLAY_NAME"
+          echo "Background Modes: $BG_MODES"
+          test "$BUNDLE_ID" = "org.arbeck03.rondo"
+          test "$DISPLAY_NAME" = "Rondo"
+          echo "$BG_MODES" | grep -q "audio"
+
+      - name: Package unsigned IPA
+        run: |
+          VERSION=$(awk '/^version:/ {print $2}' pubspec.yaml | cut -d+ -f1)
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          IPA_NAME="rondo-${VERSION}-${SHORT_SHA}-ios-unsigned.ipa"
+          rm -rf build/ipa
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          (cd build/ipa && zip -r -q -9 "../${IPA_NAME}" Payload)
+          shasum -a 256 "build/${IPA_NAME}" > "build/${IPA_NAME}.sha256"
+          ls -lh "build/${IPA_NAME}"
+          cat "build/${IPA_NAME}.sha256"
+          echo "IPA_NAME=${IPA_NAME}" >> "$GITHUB_ENV"
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rondo-ios-unsigned-ipa
+          path: |
+            build/${{ env.IPA_NAME }}
+            build/${{ env.IPA_NAME }}.sha256
+          retention-days: 30

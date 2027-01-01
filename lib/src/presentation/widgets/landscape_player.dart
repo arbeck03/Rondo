@@ -28,7 +28,8 @@ import 'package:just_audio_background/just_audio_background.dart';
 
 const List<DeviceOrientation> _systemOrientations = [];
 
-bool get supportsLandscapePlayer => !kIsWeb && Platform.isAndroid;
+bool get supportsLandscapePlayer =>
+    !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
 bool isPhoneSize(Size size) => DeviceType.fromScreenSize(size).isMobile;
 

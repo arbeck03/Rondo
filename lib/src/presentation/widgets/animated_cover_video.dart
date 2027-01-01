@@ -62,7 +62,7 @@ class _AnimatedCoverVideoState extends State<AnimatedCoverVideo>
   static VideoPlayerController _controllerFor(Uri url) =>
       VideoPlayerController.networkUrl(
         url,
-        videoPlayerOptions: Platform.isAndroid
+        videoPlayerOptions: Platform.isAndroid || Platform.isIOS
             ? VideoPlayerOptions(mixWithOthers: true)
             : null,
       );
