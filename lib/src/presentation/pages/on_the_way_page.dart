@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
+import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/domain/providers/lidarr_import_watcher.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
 import 'package:jplayer/src/domain/providers/on_the_way_provider.dart';
@@ -127,7 +127,7 @@ class _OnTheWayPageState extends ConsumerState<OnTheWayPage> {
 }
 
 ImageProvider? wantedCover(WantedAlbum album) => switch (album.catalog?.coverUrl) {
-  final url? => CachedNetworkImageProvider(url),
+  final url? => ArtworkCache.imageProvider(url, maxPixels: 250),
   null => null,
 };
 

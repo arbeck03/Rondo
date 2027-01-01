@@ -301,7 +301,7 @@ class CatalogReleaseTile extends ConsumerWidget {
               ? null
               : ref
                     .read(imageServiceProvider)
-                    .artworkImageOrNull(Uri.tryParse(cover)),
+                    .artworkImageOrNull(Uri.tryParse(cover), size: 500),
           onTap: () => openCatalogAlbum(context, album),
           onLongPress: menu
               ? () {
@@ -318,7 +318,10 @@ class CatalogReleaseTile extends ConsumerWidget {
                             ? null
                             : ref
                                   .read(imageServiceProvider)
-                                  .artworkImageOrNull(Uri.tryParse(cover)),
+                                  .artworkImageOrNull(
+                                    Uri.tryParse(cover),
+                                    size: 250,
+                                  ),
                       ),
                     ),
                   );
@@ -602,7 +605,9 @@ class PopularTrackRow extends ConsumerWidget {
       if (own != null) return own;
     }
     final url = track.top?.album.coverUrl;
-    return url == null ? null : images.artworkImageOrNull(Uri.tryParse(url));
+    return url == null
+        ? null
+        : images.artworkImageOrNull(Uri.tryParse(url), size: 250);
   }
 
   Future<void> _openMenu(BuildContext context, WidgetRef ref) async {

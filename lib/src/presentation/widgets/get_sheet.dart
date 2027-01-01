@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
+import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
@@ -396,7 +396,7 @@ class _GetSheetState extends ConsumerState<GetSheet> {
                   radius: _isAlbum ? 10 : 28,
                   image: picture == null
                       ? null
-                      : CachedNetworkImageProvider(picture),
+                      : ArtworkCache.imageProvider(picture, maxPixels: 250),
                 ),
                 const SizedBox(width: 14),
                 Expanded(

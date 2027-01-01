@@ -52,6 +52,15 @@ class ConnectionsSettings extends ConsumerWidget {
             onTap: () => open(const OctoSheet()),
           ),
         _Service(
+          icon: RondoIcons.share,
+          name: 'Share links',
+          text: ref.watch(shareUrlProvider).isEmpty
+              ? 'Play an album in any browser, from your server'
+              : Uri.tryParse(ref.watch(shareUrlProvider))?.host ?? s.connected,
+          isOn: ref.watch(shareUrlProvider).isNotEmpty,
+          onTap: () => open(const ShareSheet()),
+        ),
+        _Service(
           icon: RondoIcons.chart,
           name: 'ListenBrainz',
           text: listenBrainz.isConnected

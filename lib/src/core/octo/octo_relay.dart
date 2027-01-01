@@ -23,6 +23,7 @@ class _Stream {
 /// credentials, and the retry rules hold whatever the player does on its own:
 /// one retry for a 502 or a broken connection, one new lookup for a stale ID,
 /// none for anything else. It runs on the main isolate, where that lookup is.
+/// It can also [prefetch] a stream's first byte ahead of the player asking.
 class OctoRelay {
   OctoRelay({
     required Uri Function(String octoId) streamUri,
@@ -32,6 +33,7 @@ class OctoRelay {
     this.retryDelay = const Duration(seconds: 1),
     this.headerTimeout = const Duration(seconds: 30),
     this.failureMemory = const Duration(seconds: 10),
+    this.warmMemory = const Duration(minutes: 5),
   }) : _streamUri = streamUri,
        _findAgain = findAgain,
        _onFailure = onFailure,
@@ -48,18 +50,32 @@ class OctoRelay {
   /// repeats a request a few times of its own accord.
   final Duration failureMemory;
 
+  /// How long a warmed stream is not warmed again.
+  final Duration warmMemory;
+
   final _secret = StreamProxyServer.randomSecret();
   final _streams = <String, _Stream>{};
+  final _warmedAt = <String, DateTime>{};
+  final _warming = <String>{};
+  final _warmWaiters = <Completer<void>>[];
+  var _warmSlots = _maxWarmsAtOnce;
   Future<HttpServer>? _server;
   HttpClient? _client;
   var _closed = false;
+
+  /// How many streams are warmed at once: warming is background work and
+  /// Octo is asked gently, like everywhere else.
+  static const _maxWarmsAtOnce = 2;
 
   /// The loopback address that plays [item], whose ID is an Octo ID.
   Future<Uri> register(LibraryItem item, {String? octoId}) async {
     final server = await (_server ??= _bind());
     final name = base64Url.encode(utf8.encode(item.id));
     final known = _streams[name];
-    _streams[name] = _Stream(item, octoId ?? known?.octoId ?? item.id);
+    final resolved = octoId ?? known?.octoId ?? item.id;
+    // A new ID is another file: what was warmed for the old one is no use.
+    if (resolved != known?.octoId) _warmedAt.remove(name);
+    _streams[name] = _Stream(item, resolved);
     return Uri(
       scheme: 'http',
       host: InternetAddress.loopbackIPv4.address,
@@ -67,6 +83,102 @@ class OctoRelay {
       pathSegments: [_secret, name],
     );
   }
+
+  /// Warms the stream of [item] — asks Octo for its first byte only, so that
+  /// whatever Octo must do to answer (find, download, transcode) is done
+  /// while the listener is still browsing or listening to the track before,
+  /// not at the tap or the change of track. Best-effort: a warm that fails
+  /// says nothing and blocks nothing; the player's own request is unaffected.
+  Future<void> prefetch(LibraryItem item, {String? octoId}) async {
+    if (_closed) return;
+    final name = base64Url.encode(utf8.encode(item.id));
+    final at = _warmedAt[name];
+    if (at != null && DateTime.now().difference(at) < warmMemory) return;
+    if (!_warming.add(name)) return;
+    final known = _streams[name];
+    if (known == null) {
+      _streams[name] = _Stream(item, octoId ?? item.id);
+    } else if (octoId != null && octoId != known.octoId) {
+      known.octoId = octoId;
+    }
+    try {
+      await _acquireWarm();
+      try {
+        if (await _warm(name)) _warmedAt[name] = DateTime.now();
+      } finally {
+        _releaseWarm();
+      }
+    } finally {
+      _warming.remove(name);
+    }
+  }
+
+  Future<void> _acquireWarm() async {
+    if (_closed) return;
+    if (_warmSlots > 0 && _warmWaiters.isEmpty) {
+      _warmSlots--;
+      return;
+    }
+    final waiter = Completer<void>();
+    _warmWaiters.add(waiter);
+    await waiter.future;
+  }
+
+  void _releaseWarm() {
+    if (_warmWaiters.isNotEmpty) {
+      _warmWaiters.removeAt(0).complete();
+      return;
+    }
+    _warmSlots++;
+  }
+
+  /// One byte of [name] from Octo, the reply stopped after its first chunk.
+  /// True only when Octo answered with audio.
+  Future<bool> _warm(String name) async {
+    final stream = _streams[name];
+    if (stream == null || _closed) return false;
+    HttpClientRequest? outgoing;
+    try {
+      outgoing = await _upstream.getUrl(_streamUri(stream.octoId));
+      outgoing.headers.set(HttpHeaders.rangeHeader, 'bytes=0-0');
+      outgoing.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
+      final response = await outgoing.close().timeout(
+        headerTimeout,
+        onTimeout: () {
+          outgoing?.abort();
+          throw TimeoutException('no first byte');
+        },
+      );
+      final type = response.headers.contentType?.mimeType.toLowerCase();
+      final isError =
+          type != null &&
+          (type.endsWith('json') ||
+              type.endsWith('xml') ||
+              type == 'text/html');
+      if (response.statusCode >= 300 || isError) {
+        unawaited(_discard(response));
+        return false;
+      }
+      try {
+        await response.first.timeout(headerTimeout);
+      } on Object {
+        // The headers already had the answer; an empty body is fine too.
+      }
+      return true;
+    } on Object {
+      return false;
+    } finally {
+      try {
+        outgoing?.abort();
+      } on Object {
+        // Already finished.
+      }
+    }
+  }
+
+  HttpClient get _upstream => _client ??= _httpClient()
+    ..autoUncompress = false
+    ..connectionTimeout = const Duration(seconds: 10);
 
   /// Forgets that the stream of [itemId] failed, so that a retry asks again.
   void forgive(String itemId) {
@@ -79,6 +191,10 @@ class OctoRelay {
 
   Future<void> close() async {
     _closed = true;
+    for (final waiter in _warmWaiters) {
+      if (!waiter.isCompleted) waiter.complete();
+    }
+    _warmWaiters.clear();
     _client?.close(force: true);
     await (await _server)?.close(force: true);
   }
@@ -120,9 +236,7 @@ class OctoRelay {
   }
 
   Future<HttpClientResponse> _open(HttpRequest request, _Stream stream) async {
-    final client = _client ??= _httpClient()
-      ..autoUncompress = false
-      ..connectionTimeout = const Duration(seconds: 10);
+    final client = _upstream;
     var retried = false;
     var lookedUp = false;
     while (true) {

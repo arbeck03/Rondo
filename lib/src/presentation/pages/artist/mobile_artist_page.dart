@@ -206,7 +206,12 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
     final content = <Widget>[
       if (!TabletLayout.of(context))
         SliverToBoxAdapter(child: _about(p, albums)),
-      if (latest != null) SliverToBoxAdapter(child: latest),
+      SliverToBoxAdapter(
+        child: SmoothSlot(
+          key: ValueKey('artist-latest:${widget.artist.id}'),
+          child: latest,
+        ),
+      ),
       ...popularTrackSlivers(
         context,
         popular: ref.watch(artistPopularProvider(_key)),
@@ -225,32 +230,46 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
         ),
       ..._releaseLines(albums, missing),
       ..._mostPlayed(songs ?? const []),
-      if (appearsOn.isNotEmpty)
-        SliverToBoxAdapter(
-          child: CoverRow(
-            title: s.appearsOn,
-            items: appearsOn,
-            size: 140,
-            onLike: _onAlbumLike,
-          ),
-        ),
       SliverToBoxAdapter(
-        child: ArtistRow(
-          title: s.similarInLibrary,
-          artists: known,
-          size: 104,
+        child: SmoothSlot(
+          key: ValueKey('artist-appears:${widget.artist.id}'),
+          child: appearsOn.isEmpty
+              ? null
+              : CoverRow(
+                  key: const ValueKey('appears-on'),
+                  title: s.appearsOn,
+                  items: appearsOn,
+                  size: 140,
+                  onLike: _onAlbumLike,
+                ),
         ),
       ),
-      if (unknown.isNotEmpty)
-        SliverToBoxAdapter(
-          child: SimilarArtistsRow(
-            artists: AsyncData(unknown),
-            device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
-            avatarSize: 104,
-            horizontalPadding: 20,
-            header: SectionHeader(s.similarElsewhere),
+      SliverToBoxAdapter(
+        child: SmoothSlot(
+          key: ValueKey('artist-similar-in:${widget.artist.id}'),
+          crossfade: false,
+          child: ArtistRow(
+            title: s.similarInLibrary,
+            artists: known,
+            size: 104,
           ),
         ),
+      ),
+      SliverToBoxAdapter(
+        child: SmoothSlot(
+          key: ValueKey('artist-similar-out:${widget.artist.id}'),
+          child: unknown.isEmpty
+              ? null
+              : SimilarArtistsRow(
+                  key: const ValueKey('similar-elsewhere'),
+                  artists: AsyncData(unknown),
+                  device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
+                  avatarSize: 104,
+                  horizontalPadding: 20,
+                  header: SectionHeader(s.similarElsewhere),
+                ),
+        ),
+      ),
     ];
 
     if (TabletLayout.of(context)) return _tabletLayout(p, albums, content);
@@ -561,11 +580,14 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
     required bool albumsLoading,
     required List<LibraryItem>? songs,
   }) {
-    if (deezer.isLoading || albumsLoading) {
+    if (albumsLoading && !deezer.hasValue) {
       return const LatestReleaseFrame(child: SizedBox(height: 88));
     }
     final newest = deezer.valueOrNull?.firstOrNull;
     final album = mergedReleases(albums, const []).firstOrNull?.owned;
+    if (album == null && deezer.isLoading) {
+      return const LatestReleaseFrame(child: SizedBox(height: 88));
+    }
     // Deezer may not know the library's newest.
     final later =
         album != null &&

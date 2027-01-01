@@ -8,6 +8,7 @@ import 'package:jplayer/src/data/storages/download_database.dart';
 import 'package:jplayer/src/data/storages/play_history_signals.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
+import 'package:jplayer/src/domain/providers/search_ranking_provider.dart';
 
 /// Whether most songs carry ReplayGain, so "loud" and "quiet" mean something.
 final libraryLoudnessKnownProvider = Provider<bool>((ref) {
@@ -153,16 +154,23 @@ final AutoDisposeFutureProvider<List<LyricsMatch>> lyricsSearchProvider =
 /// Words to put in the search field and search for; the page takes them.
 final searchForProvider = StateProvider<String?>((ref) => null);
 
+final AutoDisposeFutureProviderFamily<String?, String>
+_asyncSearchSuggestionProvider = FutureProvider.autoDispose
+    .family<String?, String>((ref, query) async {
+      final engine = ref.watch(librarySearchEngineProvider);
+      if (engine == null) return null;
+      return engine.closestSuggestion(query);
+    });
+
 /// A name in the library spelled almost like the search, for "Did you mean".
+/// Small libraries resolve synchronously; large libraries run on the search
+/// worker isolate without blocking the UI thread.
 final AutoDisposeProvider<String?> searchSuggestionProvider =
     Provider.autoDispose<String?>((ref) {
       final query = ref.watch(searchProvider)?.trim() ?? '';
-      final songs = ref.watch(librarySongsProvider).valueOrNull ?? const [];
-      return closestName(query, {
-        for (final song in songs) ...[
-          for (final artist in song.effectiveArtists) artist.name,
-          ?song.albumName,
-          song.name,
-        ],
-      });
+      if (query.length < 4) return null;
+      final engine = ref.watch(librarySearchEngineProvider);
+      if (engine == null) return null;
+      if (!engine.usesIsolate) return engine.closestSuggestionSync(query);
+      return ref.watch(_asyncSearchSuggestionProvider(query)).valueOrNull;
     });

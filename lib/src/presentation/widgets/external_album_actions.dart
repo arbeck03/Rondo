@@ -10,9 +10,12 @@ import 'package:jplayer/src/domain/providers/download_manager_provider.dart';
 import 'package:jplayer/src/domain/providers/external_library_provider.dart';
 import 'package:jplayer/src/domain/providers/external_playback_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/core/share/share_client.dart';
 import 'package:jplayer/src/domain/providers/server_files_provider.dart';
+import 'package:jplayer/src/domain/providers/share_provider.dart';
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
 import 'package:jplayer/src/presentation/widgets/playlist_picker_sheet.dart';
+import 'package:share_plus/share_plus.dart';
 
 /// What a library album's menu offers, for an album that is only browsed.
 List<ContextMenuAction> externalAlbumActions(
@@ -28,6 +31,7 @@ List<ContextMenuAction> externalAlbumActions(
   final serverFiles = ref.read(serverFilesVisibleProvider);
   final playback = ref.read(playbackProvider.notifier);
   final downloads = ref.read(downloadManagerProvider);
+  final shareMaker = ref.read(shareMakerProvider);
   final container = ProviderScope.containerOf(context);
   final messenger = ScaffoldMessenger.maybeOf(context);
   void say(String message) => messenger
@@ -179,6 +183,28 @@ List<ContextMenuAction> externalAlbumActions(
         }
       }),
     ),
+    if (shareMaker != null)
+      action(
+        ContextMenuEntry.shareLink,
+        Icons.share_outlined,
+        'Share link',
+        () => withTracks((detail, songs) async {
+          try {
+            final link = await shareMaker.linkCatalogAlbum(detail, songs);
+            await SharePlus.instance.share(
+              ShareParams(text: link.toString(), subject: album.title),
+            );
+          } on ShareException catch (error) {
+            say(switch (error.error) {
+              ShareError.auth => 'The share service didn’t accept your login',
+              ShareError.notSupported => 'This can’t be shared as a link',
+              ShareError.unavailable => 'Couldn’t reach the share service',
+            });
+          } on Object {
+            say('Couldn’t make the link');
+          }
+        }),
+      ),
   ];
 }
 

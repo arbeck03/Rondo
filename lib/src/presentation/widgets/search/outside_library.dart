@@ -1,6 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +8,7 @@ import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/search/search_ranker.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
+import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/widgets/catalog_actions.dart';
@@ -17,25 +18,59 @@ typedef OutsideItem = ({CatalogArtist? artist, CatalogAlbum? album});
 
 String _nameOf(OutsideItem item) => item.artist?.name ?? item.album!.title;
 
-/// Artists and albums from the catalogue in one list, the name closest to
-/// [query] first.
+/// Artists and albums from the catalogue in one list, the artist first when
+/// it matches [query] or owns most/all of [albums], with popularity as a
+/// tie-breaker.
 List<OutsideItem> outsideItems(
   String query,
   Iterable<CatalogArtist> artists,
   Iterable<CatalogAlbum> albums,
 ) {
   final key = searchKey(query);
-  final items =
-      <(OutsideItem, double, int)>[
-        for (final (index, artist) in artists.indexed)
-          ((artist: artist, album: null), nameMatch(key, artist.name), index),
-        for (final (index, album) in albums.indexed)
-          ((artist: null, album: album), nameMatch(key, album.title), index),
-      ]..sort((a, b) {
-        final byName = b.$2.compareTo(a.$2);
-        return byName != 0 ? byName : a.$3.compareTo(b.$3);
-      });
-  return [for (final (item, _, _) in items) item];
+  final albumList = albums.toList();
+  final dominant = dominantCatalogArtist(albumList);
+  final dominantKey = dominant == null ? null : normalizeCatalogName(dominant);
+  final items = <(OutsideItem, double, int, int)>[
+    for (final (index, artist) in artists.indexed) () {
+      final match = nameMatch(key, artist.name);
+      final isDominant =
+          dominantKey != null &&
+          normalizeCatalogName(artist.name) == dominantKey;
+      final fansBonus = artist.fans <= 0
+          ? 0.0
+          : (math.log(1 + artist.fans) / math.log(1000000)).clamp(0.0, 1.0) *
+                0.12;
+      final priority = isDominant
+          ? 0.50
+          : match >= 0.45
+          ? 0.15
+          : 0.0;
+      return (
+        (artist: artist, album: null),
+        match + fansBonus + priority,
+        0,
+        index,
+      );
+    }(),
+    for (final (index, album) in albumList.indexed) () {
+      final titleMatch = nameMatch(key, album.title);
+      final artistMatch = album.artistName == null
+          ? 0.0
+          : 0.4 * nameMatch(key, album.artistName!);
+      return (
+        (artist: null, album: album),
+        math.max(titleMatch, artistMatch),
+        1,
+        index,
+      );
+    }(),
+  ]..sort((a, b) {
+    final byScore = b.$2.compareTo(a.$2);
+    if (byScore != 0) return byScore;
+    final byKind = a.$3.compareTo(b.$3);
+    return byKind != 0 ? byKind : a.$4.compareTo(b.$4);
+  });
+  return [for (final (item, _, _, _) in items) item];
 }
 
 /// "Not in your library" (board `Results`) or, when the library has nothing,
@@ -131,7 +166,9 @@ class OutsideRow extends StatelessWidget {
         leading: CoverArt(
           size: size,
           radius: artist != null ? size / 2 : (large ? 10 : 8),
-          image: url == null ? null : CachedNetworkImageProvider(url),
+          image: url == null
+              ? null
+              : ArtworkCache.imageProvider(url, maxPixels: 250),
         ),
         trailing: SecondaryButton(
           label: s.lookLabel,

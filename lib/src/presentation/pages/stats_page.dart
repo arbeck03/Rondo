@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +9,7 @@ import 'package:jplayer/src/config/routes.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_client.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_stats.dart';
 import 'package:jplayer/src/core/listenbrainz/listening_time.dart';
+import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/listenbrainz_account_provider.dart';
@@ -1275,7 +1275,7 @@ class _AlbumCard extends ConsumerWidget {
         ? ref.read(imageServiceProvider).itemImage(owned)
         : url == null
         ? null
-        : CachedNetworkImageProvider(url);
+        : ArtworkCache.imageProvider(url, maxPixels: 500);
     final canOpen =
         owned != null || (catalogOpen && album.releaseGroupMbid != null);
     return SizedBox(
@@ -1355,7 +1355,7 @@ class _SongRow extends ConsumerWidget {
         ? ref.read(imageServiceProvider).itemImage(owned)
         : url == null
         ? null
-        : CachedNetworkImageProvider(url);
+        : ArtworkCache.imageProvider(url, maxPixels: 250);
     return InkWell(
       onTap: owned == null ? null : () => onPlay(owned),
       onLongPress: owned == null ? null : () => onMenu(owned),

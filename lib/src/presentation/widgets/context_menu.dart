@@ -38,7 +38,10 @@ import 'package:jplayer/src/presentation/widgets/remove_saved_song.dart';
 import 'package:jplayer/src/presentation/widgets/resume_set_button.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:jplayer/src/presentation/widgets/get_sheet.dart';
+import 'package:jplayer/src/core/share/share_client.dart';
+import 'package:jplayer/src/domain/providers/share_provider.dart';
 import 'package:optional_features/lidarr.dart' show LidarrException;
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 enum ContextMenuScope { browse, albumPage, playlistPage, nowPlaying, queue }
@@ -76,6 +79,7 @@ enum ContextMenuEntry {
   deleteFromServer,
   rate,
   aboutFile,
+  shareLink,
   order,
   shuffle,
 }
@@ -102,6 +106,17 @@ const contextMenuLayout =
           ContextMenuEntry.pin,
           ContextMenuEntry.goToArtist,
           ContextMenuEntry.metadataLinks,
+          ContextMenuEntry.shareLink,
+        ],
+        ContextMenuScope.albumPage: [
+          ContextMenuEntry.instantMix,
+          ContextMenuEntry.addToPlaylist,
+          ContextMenuEntry.playNext,
+          ContextMenuEntry.addToQueue,
+          ContextMenuEntry.pin,
+          ContextMenuEntry.goToArtist,
+          ContextMenuEntry.metadataLinks,
+          ContextMenuEntry.shareLink,
         ],
       },
       ItemKind.artist: {
@@ -146,6 +161,7 @@ const _songEntries = [
   ContextMenuEntry.goToArtist,
   ContextMenuEntry.pin,
   ContextMenuEntry.metadataLinks,
+  ContextMenuEntry.shareLink,
   ContextMenuEntry.aboutFile,
 ];
 
@@ -160,6 +176,7 @@ const _albumSongEntries = [
   ContextMenuEntry.goToArtist,
   ContextMenuEntry.pin,
   ContextMenuEntry.metadataLinks,
+  ContextMenuEntry.shareLink,
   ContextMenuEntry.aboutFile,
 ];
 
@@ -264,6 +281,7 @@ class ContextMenuAction {
     ContextMenuEntry.order => RondoIcons.sort,
     ContextMenuEntry.shuffle => RondoIcons.shuffle,
     ContextMenuEntry.aboutFile => RondoIcons.file,
+    ContextMenuEntry.shareLink => RondoIcons.share,
   };
 
   /// A row of the design's action sheet: 22 px icon, 15 px label.
@@ -470,6 +488,7 @@ const _externalEntries = {
   ContextMenuEntry.like,
   ContextMenuEntry.goToArtist,
   ContextMenuEntry.goToAlbum,
+  ContextMenuEntry.shareLink,
   ContextMenuEntry.aboutFile,
 };
 
@@ -545,6 +564,10 @@ List<ContextMenuAction> contextMenuActions(
                 : null,
           ContextMenuEntry.aboutFile =>
             item.isRadioStream ? null : actions.aboutFile(),
+          ContextMenuEntry.shareLink =>
+            item.isRadioStream || ref.read(shareMakerProvider) == null
+                ? null
+                : actions.shareLink(),
           ContextMenuEntry.pin =>
             ref.read(settingProvider(AppSetting.pinsEnabled)) &&
                     PinsNotifier.canPin(item)
@@ -1554,6 +1577,36 @@ class _ContextMenuActions {
     label: Text(S.of(context).aboutThisFile),
     run: () async {
       if (_mounted) await showAboutFile(context, item);
+    },
+  );
+
+  /// A web link that plays this album from the listener's own server, for
+  /// anyone, with no account.
+  ContextMenuAction shareLink() => ContextMenuAction(
+    entry: ContextMenuEntry.shareLink,
+    icon: const RondoIcon(RondoIcons.share, size: 22),
+    label: const Text('Share link'),
+    run: () async {
+      final maker = ref.read(shareMakerProvider);
+      if (maker == null) return;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      void say(String text) => messenger
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(text)));
+      try {
+        final link = await maker.link(item);
+        await SharePlus.instance.share(
+          ShareParams(text: link.toString(), subject: item.name),
+        );
+      } on ShareException catch (error) {
+        say(switch (error.error) {
+          ShareError.auth => 'The share service didn’t accept your login',
+          ShareError.notSupported => 'This can’t be shared as a link',
+          ShareError.unavailable => 'Couldn’t reach the share service',
+        });
+      } on Object {
+        say('Couldn’t make the link');
+      }
     },
   );
 

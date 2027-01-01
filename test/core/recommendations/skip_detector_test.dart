@@ -67,4 +67,22 @@ void main() {
     detector.update(_state(0, Duration.zero, playing: false));
     expect(detector.update(_state(1, Duration.zero)), isNull);
   });
+
+  test('going back to an earlier song is not a skip', () {
+    detector
+      ..track(_state(0, Duration.zero))
+      ..track(_state(0, const Duration(minutes: 3, seconds: 55)));
+    expect(detector.track(_state(1, Duration.zero))?.song.id, 'a');
+    detector.track(_state(1, const Duration(seconds: 5)));
+    expect(detector.track(_state(0, Duration.zero)), isNull);
+  });
+
+  test('going back after listening past the threshold still counts as a listen', () {
+    detector
+      ..track(_state(1, Duration.zero))
+      ..track(_state(1, const Duration(minutes: 2, seconds: 30)));
+    final end = detector.track(_state(0, Duration.zero));
+    expect(end?.song.id, 'b');
+    expect(end?.outcome.name, 'listened');
+  });
 }

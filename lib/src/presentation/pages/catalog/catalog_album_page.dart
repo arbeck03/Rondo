@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/presentation/widgets/song_download_mark.dart';
 import 'package:jplayer/src/domain/providers/catalog_downloads_provider.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
@@ -59,7 +59,7 @@ class _CatalogAlbumPageState extends ConsumerState<CatalogAlbumPage> {
   CatalogAlbum get _album => widget.album;
 
   ImageProvider get _cover => switch (_album.coverUrl) {
-    final url? => CachedNetworkImageProvider(url),
+    final url? => ArtworkCache.imageProvider(url, maxPixels: 500),
     null => const AssetImage(Images.album),
   };
 
@@ -733,7 +733,9 @@ class _MobileCatalogAlbumState extends ConsumerState<_MobileCatalogAlbum> {
       cover: CoverArt(
         size: CollectionHeader.coverSize,
         radius: CollectionHeader.coverRadius,
-        image: url == null ? null : CachedNetworkImageProvider(url),
+        image: url == null
+            ? null
+            : ArtworkCache.imageProvider(url, maxPixels: 500),
       ),
       title: album.title,
       titleKey: widget.titleKey,

@@ -4,21 +4,44 @@ import 'package:jplayer/src/core/genres/genre_family.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:optional_features/catalog.dart' show normalizeCatalogName;
 
-/// Latin letters that look like Cyrillic ones.
-const _lookAlikes = {
-  'a': 'а', 'b': 'в', 'c': 'с', 'e': 'е', 'h': 'н', 'k': 'к', 'm': 'м', //
-  'o': 'о', 'p': 'р', 't': 'т', 'x': 'х', 'y': 'у',
+/// Latin letters that look like Cyrillic ones (UTF-16 code units).
+const _lookAlikeUnits = <int, int>{
+  0x61: 0x0430, // a -> а
+  0x62: 0x0432, // b -> в
+  0x63: 0x0441, // c -> с
+  0x65: 0x0435, // e -> е
+  0x68: 0x043D, // h -> н
+  0x6B: 0x043A, // k -> к
+  0x6D: 0x043C, // m -> м
+  0x6F: 0x043E, // o -> о
+  0x70: 0x0440, // p -> р
+  0x74: 0x0442, // t -> т
+  0x78: 0x0445, // x -> х
+  0x79: 0x0443, // y -> у
 };
-
-final _cyrillic = RegExp(r'[\u0400-\u04FF]');
 
 /// A name reduced for matching: lower case, letters and digits only. A name
 /// with Cyrillic letters gets its Latin look-alikes folded to Cyrillic, so
 /// "Слава KПСС" typed with a Latin K is the same artist as "Слава КПСС".
 String nameKey(String name) {
   final key = normalizeCatalogName(name);
-  if (!_cyrillic.hasMatch(key)) return key;
-  return key.split('').map((c) => _lookAlikes[c] ?? c).join();
+  var hasCyrillic = false;
+  var hasLookAlike = false;
+  for (var i = 0; i < key.length; i++) {
+    final unit = key.codeUnitAt(i);
+    if (unit >= 0x0400 && unit <= 0x04FF) {
+      hasCyrillic = true;
+    } else if (_lookAlikeUnits.containsKey(unit)) {
+      hasLookAlike = true;
+    }
+  }
+  if (!hasCyrillic || !hasLookAlike) return key;
+  final buffer = StringBuffer();
+  for (var i = 0; i < key.length; i++) {
+    final unit = key.codeUnitAt(i);
+    buffer.writeCharCode(_lookAlikeUnits[unit] ?? unit);
+  }
+  return buffer.toString();
 }
 
 final _titleNoise = RegExp(

@@ -1,3 +1,5 @@
+import 'dart:io' show File;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/data/providers/media_server_client_provider.dart';
 import 'package:jplayer/src/data/services/artwork_cache.dart';
@@ -10,14 +12,15 @@ final imageServiceProvider = Provider<ImageService>((ref) {
   ref
     ..watch(playlistCoversProvider)
     ..watch(chosenCoversProvider);
+  final customCoverCache = <String, File?>{};
   return ImageService(
     client: () => ref.read(mediaServerClientProvider),
     cacheManager: () => ArtworkCache.instance,
-    customCover: (itemId) {
+    customCover: (itemId) => customCoverCache.putIfAbsent(itemId, () {
       final file = ref.read(customPlaylistCoverProvider(itemId));
       // One that has gone missing gives way to the cover it replaced.
       return file != null && file.existsSync() ? file : null;
-    },
+    }),
     chosenCover: (albumId) => ref.read(chosenCoversProvider)[albumId],
     coverLookup: (item) => deezerCoverFor(ref, item),
   );

@@ -40,9 +40,11 @@ const _connectionRefused = -1004;
 
 /// A queue that started with one song and is still being filled in around it.
 class QueueFill {
+  QueueFill({this.before = true, this.after = true});
+
   /// Whether songs may still turn up before or after what is queued.
-  bool before = true;
-  bool after = true;
+  bool before;
+  bool after;
 
   final _done = Completer<void>();
 }
@@ -772,7 +774,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     }
   }
 
-  Future<void> play(
+  Future<int?> play(
     LibraryItem playSong,
     List<LibraryItem> songs,
     LibraryItem album, {
@@ -783,6 +785,8 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     bool keepStreamsOffline = false,
     bool resuming = false,
     List<String>? setSongIds,
+    bool fillBefore = false,
+    bool fillAfter = false,
   }) async {
     final elsewhere = remote;
     if (elsewhere != null &&
@@ -797,12 +801,16 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
         sourceId: sourceId,
         position: initialPosition ?? Duration.zero,
       );
-      if (await elsewhere.play(request)) return;
+      if (await elsewhere.play(request)) return null;
     }
     _queueLibraryId = _currentLibraryId;
     _setSongIds = (setSongIds ?? [for (final song in songs) song.id]).toSet();
     final generation = ++_queueGeneration;
-    _fill = null;
+    _finishFill();
+    final pendingFill = (fillBefore || fillAfter)
+        ? QueueFill(before: fillBefore, after: fillAfter)
+        : null;
+    _fill = pendingFill;
     _awaitedSkip = null;
     try {
       final resolved = await _resolveQueue(
@@ -811,7 +819,10 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
         on: _target,
         keepStreamsOffline: keepStreamsOffline,
       );
-      if (generation != _queueGeneration) return;
+      if (generation != _queueGeneration) {
+        _finishFill(pendingFill);
+        return null;
+      }
 
       final sessionIds = resolved.sessionIds;
       final playableSongs = resolved.songs;
@@ -823,8 +834,9 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
           '[Playback] nothing in this queue can be played on '
           '${_target.name}',
         );
+        _finishFill(pendingFill);
         state = state.copyWith(status: PlaybackStatus.error);
-        return;
+        return null;
       }
 
       _reportStopped();
@@ -881,7 +893,10 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
         initialPosition: startPosition,
         autoPlay: autoPlay,
       );
-      if (generation != _queueGeneration) return;
+      if (generation != _queueGeneration) {
+        _finishFill(pendingFill);
+        return null;
+      }
 
       state = state.copyWith(
         songs: playableSongs,
@@ -913,6 +928,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
           resume: autoPlay,
         ),
       );
+      return generation;
     } catch (e, st) {
       _preparingQueue = false;
       debugPrint('Error in play(): type=${e.runtimeType}, message=$e\n$st');
@@ -924,8 +940,11 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
           position: Duration.zero,
           totalDuration: _durationFor(_targetState.currentIndex),
         );
+        return generation;
       } else {
+        _finishFill(pendingFill);
         state = state.copyWith(status: PlaybackStatus.error);
+        return null;
       }
     }
   }
@@ -1695,6 +1714,24 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   /// Changes whenever another queue is started.
   int get queueGeneration => _queueGeneration;
 
+  /// Whether the current queue is still being filled in around its first track.
+  bool get isFillingQueue => _fill != null;
+
+  void _finishFill([QueueFill? target]) {
+    final active = target ?? _fill;
+    if (active == null) return;
+    if (!active._done.isCompleted) active._done.complete();
+    if (identical(_fill, active)) {
+      _fill = null;
+      _awaitedSkip = null;
+    }
+  }
+
+  /// Releases a pending fill armed by [play] if [fillQueue] will not run.
+  void cancelFill(int generation) {
+    if (generation == _queueGeneration) _finishFill();
+  }
+
   /// Runs [fill], which adds the rest of the queue started as [generation]
   /// with [completeQueue]. Skips pressed meanwhile wait for their song.
   Future<void> fillQueue(
@@ -1702,15 +1739,11 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     Future<void> Function(QueueFill progress) fill,
   ) async {
     if (generation != _queueGeneration) return;
-    final progress = _fill = QueueFill();
+    final progress = _fill ?? (_fill = QueueFill());
     try {
       await fill(progress);
     } finally {
-      progress._done.complete();
-      if (identical(_fill, progress)) {
-        _fill = null;
-        _awaitedSkip = null;
-      }
+      _finishFill(progress);
     }
   }
 
@@ -1864,6 +1897,8 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
   }
 
   Future<void> clear() async {
+    _queueGeneration++;
+    _finishFill();
     await stop();
     _localSongIds.clear();
     _tracks.clear();

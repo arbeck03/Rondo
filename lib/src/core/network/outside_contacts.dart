@@ -17,6 +17,7 @@ enum OutsideService {
   /// Next to the listener's own server.
   octo,
   lidarr,
+  share,
   lastFm(hosts: ['audioscrobbler.com']),
   fanart(hosts: ['fanart.tv']),
   musicBrainz(hosts: ['musicbrainz.org']),

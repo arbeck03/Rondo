@@ -13,6 +13,18 @@ class ChangelogRelease {
 
 /// The release notes bundled with the app.
 const changelog = [
+  ChangelogRelease('2.0.4', [
+    'Share links for albums, songs and Octo catalogue albums via your own rondo-share service under Settings › Connections',
+    'Album page menu now includes Share link alongside track and catalogue menus',
+  ]),
+  ChangelogRelease('2.0.3', [
+    'Much faster search: local matching and typo recovery run in the background with a prebuilt index, and Subsonic searches use a single request',
+    'Smoother scrolling and fewer freezes on slower phones: resized cover thumbnails, background library indexing, cached download lookups and isolated mini-player updates',
+    'Results and sections glide smoothly into place when artists, covers or feeds finish loading',
+    'Fuzzy search finds artists, albums and songs despite typos, and ranks results by popularity and the genres you listen to',
+    'Share a song or album as a browser link through your own rondo-share service under Settings › Connections',
+    'Faster covers, popular tracks and latest releases, with smoother lookahead and skip steering in Drift and Infinite Play',
+  ]),
   ChangelogRelease('2.0.2', [
     'Small improvements',
   ]),

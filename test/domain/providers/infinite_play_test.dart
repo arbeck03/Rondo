@@ -6,6 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jplayer/main.dart';
 import 'package:jplayer/src/core/audio/stream_target_profile.dart';
+import 'package:jplayer/src/core/drift/sound_data.dart';
+import 'package:jplayer/src/core/recommendations/library_index.dart';
+import 'package:jplayer/src/core/recommendations/recommender.dart';
+import 'package:jplayer/src/core/recommendations/taste_profile.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/backend/playback_report.dart';
 import 'package:jplayer/src/data/backend/stream_source.dart';
@@ -16,12 +20,18 @@ import 'package:jplayer/src/domain/playback/playback_target_provider.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/infinite_play_provider.dart';
+import 'package:jplayer/src/domain/providers/listening_history_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
+import 'package:jplayer/src/domain/providers/skip_recorder_provider.dart';
+import 'package:jplayer/src/domain/providers/sound_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:path/path.dart' hide equals;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import '../../core/drift/sound_file.dart';
 
 class _FakeTarget implements PlaybackTarget {
   final _controller = StreamController<TargetPlaybackState>.broadcast();
@@ -50,10 +60,14 @@ class _FakeTarget implements PlaybackTarget {
   @override
   Stream<TargetPlaybackState> get stateStream => _controller.stream;
 
-  void moveTo(int index, {bool playing = true}) {
+  void moveTo(
+    int index, {
+    bool playing = true,
+    Duration position = Duration.zero,
+  }) {
     _state = TargetPlaybackState(
       status: playing ? PlaybackStatus.playing : PlaybackStatus.paused,
-      position: Duration.zero,
+      position: position,
       currentIndex: index,
     );
     _controller.add(_state);
@@ -95,6 +109,15 @@ class _FakeTarget implements PlaybackTarget {
 }
 
 class _MockMediaServerClient extends Mock implements MediaServerClient {}
+
+class _TestSound extends SoundNotifier {
+  _TestSound(Ref ref, SoundData? data) : super(ref, serverId: '') {
+    state = data;
+  }
+
+  @override
+  Future<void> checkIfDue() async {}
+}
 
 LibraryItem _song(String id) => LibraryItem(
   id: id,
@@ -312,7 +335,7 @@ void main() {
       );
       final playback = container.read(playbackProvider.notifier);
       await playback.play(songs.first, songs, album);
-      target.moveTo(3);
+      target.moveTo(4);
       await settle();
 
       final added = _ids(container.read(playbackProvider).songs).skip(5);
@@ -427,5 +450,218 @@ void main() {
       await settle();
       expect(container.read(infinitePlayProvider), isEmpty);
     });
+
+    test(
+      '- uses the Drift scheme (sound vectors, artist spacing, no server mix calls) and keeps the queue on going back',
+      () async {
+        final now = DateTime.utc(2026, 12, 24, 20);
+        const seedSong = LibraryItem(
+          id: 'seed',
+          name: 'Seed',
+          kind: ItemKind.song,
+          artists: [ArtistRef(id: 'ar-seed', name: 'Seed Artist')],
+          genres: ['Jazz'],
+          duration: Duration(minutes: 4),
+        );
+        final near = [
+          for (var i = 0; i < 12; i++)
+            LibraryItem(
+              id: 'near-$i',
+              name: 'Near $i',
+              kind: ItemKind.song,
+              artists: [ArtistRef(id: 'ar-n$i', name: 'Near Artist $i')],
+              genres: const ['Rock'],
+              duration: const Duration(minutes: 4),
+            ),
+        ];
+        final far = [
+          for (var i = 0; i < 12; i++)
+            LibraryItem(
+              id: 'far-$i',
+              name: 'Far $i',
+              kind: ItemKind.song,
+              artists: [ArtistRef(id: 'ar-f$i', name: 'Far Artist $i')],
+              genres: const ['Rock'],
+              duration: const Duration(minutes: 4),
+            ),
+        ];
+        final pool = [seedSong, ...near, ...far];
+        final library = LibraryIndex(pool);
+        final recommender = Recommender(
+          library: library,
+          profile: TasteProfile.build(library: library, plays: const [], now: now),
+          random: Random(1),
+          clock: () => now,
+        );
+        final sound = SoundData.parse(
+          soundFile({
+            seedSong.id: [127, 0],
+            for (final song in near) song.id: [124, 15],
+            for (final song in far) song.id: [0, 127],
+          }),
+        );
+
+        await build(
+          overrides: [
+            clockProvider.overrideWithValue(() => now),
+            recommenderProvider.overrideWith((_) async => recommender),
+            soundProvider.overrideWith((ref) => _TestSound(ref, sound)),
+          ],
+        );
+        container.listen(skipRecorderProvider, (_, _) {});
+
+        final playback = container.read(playbackProvider.notifier);
+        await playback.play(seedSong, [seedSong], album);
+        await settle();
+
+        verifyNever(
+          () => client.getInstantMix(any(), limit: any(named: 'limit')),
+        );
+        final queue = _ids(container.read(playbackProvider).songs);
+        expect(queue, hasLength(1 + infinitePlayTopUp));
+        expect(queue.skip(1), everyElement(startsWith('near-')));
+
+        // Listen to the first song, let the next one start, then go back.
+        target.moveTo(0, position: const Duration(minutes: 3, seconds: 55));
+        await settle();
+        target.moveTo(1, position: const Duration(seconds: 2));
+        await settle();
+        target.moveTo(0);
+        await settle();
+
+        expect(_ids(container.read(playbackProvider).songs).take(4), queue);
+        expect(container.read(sessionFeedbackProvider).skippedIds, isEmpty);
+      },
+    );
+
+    test(
+      '- keeps only 3 tracks ahead and re-picks upcoming tracks after a skip',
+      () async {
+        final now = DateTime.utc(2026, 12, 24, 20);
+        const seedSong = LibraryItem(
+          id: 'seed',
+          name: 'Seed',
+          kind: ItemKind.song,
+          artists: [ArtistRef(id: 'ar-seed', name: 'Seed Artist')],
+          genres: ['Jazz'],
+          duration: Duration(minutes: 4),
+        );
+        final pool = [
+          seedSong,
+          for (var i = 0; i < 6; i++)
+            LibraryItem(
+              id: 'a-$i',
+              name: 'Group A $i',
+              kind: ItemKind.song,
+              artists: [ArtistRef(id: 'ar-a$i', name: 'Artist A$i')],
+              genres: const ['Breakcore'],
+              duration: const Duration(minutes: 4),
+            ),
+          for (var i = 0; i < 6; i++)
+            LibraryItem(
+              id: 'b-$i',
+              name: 'Group B $i',
+              kind: ItemKind.song,
+              artists: [ArtistRef(id: 'ar-b$i', name: 'Artist B$i')],
+              genres: const ['Jazz'],
+              duration: const Duration(minutes: 4),
+            ),
+        ];
+        final library = LibraryIndex(pool);
+        final recommender = Recommender(
+          library: library,
+          profile: TasteProfile.build(library: library, plays: const [], now: now),
+          random: Random(1),
+          clock: () => now,
+        );
+        final sound = SoundData.parse(
+          soundFile({
+            seedSong.id: [100, 80],
+            for (var i = 0; i < 6; i++) 'a-$i': [127, 40],
+            for (var i = 0; i < 6; i++) 'b-$i': [60, 127],
+          }),
+        );
+
+        await build(
+          overrides: [
+            clockProvider.overrideWithValue(() => now),
+            recommenderProvider.overrideWith((_) async => recommender),
+            soundProvider.overrideWith((ref) => _TestSound(ref, sound)),
+          ],
+        );
+        container.listen(skipRecorderProvider, (_, _) {});
+
+        final playback = container.read(playbackProvider.notifier);
+        await playback.play(seedSong, [seedSong], album);
+        await settle();
+
+        final initial = _ids(container.read(playbackProvider).songs);
+        expect(initial, hasLength(4));
+
+        // Finish track 0, then move to track 1, play 5s, and skip to track 2.
+        target.moveTo(0, position: const Duration(minutes: 3, seconds: 55));
+        await settle();
+        target.moveTo(1, position: const Duration(seconds: 5));
+        await settle();
+        final beforeSkip = _ids(
+          container.read(playbackProvider).songs,
+        ).skip(3).toSet();
+        target.moveTo(2, position: Duration.zero);
+        await settle();
+
+        expect(container.read(sessionFeedbackProvider).skippedIds, [
+          initial[1],
+        ]);
+        final afterSkip = _ids(container.read(playbackProvider).songs);
+        // Still keeps 3 tracks ahead of current index (2).
+        expect(afterSkip.skip(3), hasLength(3));
+        expect(afterSkip.skip(3).toSet(), isNot(beforeSkip));
+      },
+    );
+
+    test(
+      '- waits for a pending fill armed by play() before adding Infinite Play tracks',
+      () async {
+        await build();
+        final playback = container.read(playbackProvider.notifier);
+        final started = playback.play(
+          songs.first,
+          [songs.first],
+          album,
+          fillAfter: true,
+        );
+        final generation = playback.queueGeneration;
+        await started;
+        await settle();
+
+        // While the queue is still being filled, Infinite Play must wait
+        // rather than append recommendations after the single anchor track.
+        verifyNever(
+          () => client.getInstantMix(any(), limit: any(named: 'limit')),
+        );
+        expect(_ids(container.read(playbackProvider).songs), ['a']);
+
+        await playback.fillQueue(generation, (fill) async {
+          await playback.completeQueue(
+            songs.first,
+            generation: generation,
+            after: songs.skip(1).toList(),
+          );
+          fill.after = false;
+        });
+        await settle();
+
+        verifyNever(
+          () => client.getInstantMix(any(), limit: any(named: 'limit')),
+        );
+        expect(_ids(container.read(playbackProvider).songs), [
+          'a',
+          'b',
+          'c',
+          'd',
+          'e',
+        ]);
+      },
+    );
   });
 }

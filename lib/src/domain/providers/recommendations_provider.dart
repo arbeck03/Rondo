@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -52,6 +53,51 @@ final recommendationsEnabledProvider = Provider<bool>(
 String _fileKey(String value) =>
     value.replaceAll(RegExp('[^A-Za-z0-9_-]'), '_');
 
+const _isolateSongThreshold = 200;
+const int _isolateFileBytesThreshold = 64 * 1024;
+
+({DateTime? savedAt, List<LibraryItem> songs}) _decodeLibraryCache(
+  String raw,
+) {
+  final json = jsonDecode(raw) as Map;
+  final savedAt = DateTime.tryParse(json['savedAt'] as String? ?? '');
+  final songs = [
+    for (final item in json['songs'] as List)
+      LibraryItem.fromJson((item as Map).cast<String, dynamic>()),
+  ];
+  return (savedAt: savedAt, songs: songs);
+}
+
+({DateTime? savedAt, List<LibraryItem> songs}) _readLibraryCacheSync(
+  String path,
+) => _decodeLibraryCache(File(path).readAsStringSync());
+
+String _encodeLibraryCache(List<LibraryItem> songs, String savedAt) =>
+    jsonEncode({
+      'savedAt': savedAt,
+      'songs': [for (final song in songs) song.toJson()],
+    });
+
+LibraryIndex _buildLibraryIndex(List<LibraryItem> songs) => LibraryIndex(songs);
+
+({TasteProfile profile, ListeningGraph graph}) _buildProfileAndGraph({
+  required LibraryIndex library,
+  required List<PlayRecord> plays,
+  required List<SkipRecord> skips,
+  required Set<String> starred,
+  required DateTime now,
+}) {
+  final profile = TasteProfile.build(
+    library: library,
+    plays: plays,
+    skips: skips,
+    starred: starred,
+    now: now,
+  );
+  final graph = ListeningGraph.fromPlays(plays, library);
+  return (profile: profile, graph: graph);
+}
+
 /// Every song in the current library, kept in a file per server and library
 /// so recommendations work offline and start fast. Refetched once a day.
 final librarySongsProvider = FutureProvider<List<LibraryItem>>((ref) async {
@@ -68,12 +114,11 @@ final librarySongsProvider = FutureProvider<List<LibraryItem>>((ref) async {
   DateTime? savedAt;
   try {
     if (file.existsSync()) {
-      final json = jsonDecode(await file.readAsString()) as Map;
-      savedAt = DateTime.tryParse(json['savedAt'] as String? ?? '');
-      stored = [
-        for (final item in json['songs'] as List)
-          LibraryItem.fromJson((item as Map).cast<String, dynamic>()),
-      ];
+      final parsed = file.lengthSync() >= _isolateFileBytesThreshold
+          ? await Isolate.run(() => _readLibraryCacheSync(file.path))
+          : _decodeLibraryCache(await file.readAsString());
+      savedAt = parsed.savedAt;
+      stored = parsed.songs;
     }
   } on Object catch (error) {
     debugPrint('[Recommendations] library cache unreadable: $error');
@@ -97,18 +142,16 @@ final librarySongsProvider = FutureProvider<List<LibraryItem>>((ref) async {
       ref.read(mediaServerClientProvider).getAllSongs,
       libraryId: libraryId,
     );
+    final savedAtIso = DateTime.now().toIso8601String();
     unawaited(
-      file
-          .writeAsString(
-            jsonEncode({
-              'savedAt': DateTime.now().toIso8601String(),
-              'songs': [for (final song in songs) song.toJson()],
-            }),
-          )
-          .catchError((Object error) {
-            debugPrint('[Recommendations] saving library failed: $error');
-            return file;
-          }),
+      Future<void>(() async {
+        final encoded = songs.length >= _isolateSongThreshold
+            ? await Isolate.run(() => _encodeLibraryCache(songs, savedAtIso))
+            : _encodeLibraryCache(songs, savedAtIso);
+        await file.writeAsString(encoded);
+      }).catchError((Object error) {
+        debugPrint('[Recommendations] saving library failed: $error');
+      }),
     );
     return songs;
   } on Object catch (error) {
@@ -344,7 +387,9 @@ final recommenderProvider = FutureProvider<Recommender?>((ref) async {
   final timer = Timer(const Duration(minutes: 15), ref.invalidateSelf);
   ref.onDispose(timer.cancel);
 
-  final library = LibraryIndex(songs);
+  final library = songs.length >= _isolateSongThreshold
+      ? await Isolate.run(() => _buildLibraryIndex(songs))
+      : LibraryIndex(songs);
   final plays = await loadPlays(ref, library);
   final skipsDb = ref.read(songSkipsDatabaseProvider);
   final now = DateTime.now().toUtc();
@@ -364,16 +409,27 @@ final recommenderProvider = FutureProvider<Recommender?>((ref) async {
   } on Object catch (error) {
     debugPrint('[Recommendations] skips unreadable: $error');
   }
-  final profile = TasteProfile.build(
-    library: library,
-    plays: plays,
-    skips: skips,
-    starred: {
-      for (final song in songs)
-        if (song.userData.isFavorite) song.id,
-    },
-    now: now,
-  );
+  final starred = {
+    for (final song in songs)
+      if (song.userData.isFavorite) song.id,
+  };
+  final (:profile, :graph) = songs.length >= _isolateSongThreshold
+      ? await Isolate.run(
+          () => _buildProfileAndGraph(
+            library: library,
+            plays: plays,
+            skips: skips,
+            starred: starred,
+            now: now,
+          ),
+        )
+      : _buildProfileAndGraph(
+          library: library,
+          plays: plays,
+          skips: skips,
+          starred: starred,
+          now: now,
+        );
   var similar = const SimilarArtists();
   try {
     similar = await loadSimilarArtists(ref, library, profile.topArtists(25));
@@ -387,7 +443,7 @@ final recommenderProvider = FutureProvider<Recommender?>((ref) async {
   return Recommender(
     library: library,
     profile: profile,
-    graph: ListeningGraph.fromPlays(plays, library),
+    graph: graph,
     similarArtists: similar,
     plays: plays,
     skips: skips,

@@ -24,10 +24,76 @@ class NowPlayingGlow extends ConsumerStatefulWidget {
   final Widget child;
 
   @override
-  ConsumerState<NowPlayingGlow> createState() => _NowPlayingGlowState();
+  ConsumerState<NowPlayingGlow> createState() => _NowPlayingGlowHostState();
 }
 
-class _NowPlayingGlowState extends ConsumerState<NowPlayingGlow>
+/// Lightweight gate that avoids creating [AnimationController]s, tickers, or a
+/// [Stack] for the 99% of cards on screen that are not currently playing.
+class _NowPlayingGlowHostState extends ConsumerState<NowPlayingGlow> {
+  var _keepMounted = false;
+
+  static bool _isActive(bool enabled, PlaybackStatus? status) =>
+      enabled &&
+      (status == PlaybackStatus.playing ||
+          status == PlaybackStatus.buffering ||
+          status == PlaybackStatus.paused);
+
+  @override
+  void didUpdateWidget(NowPlayingGlow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.id != widget.item.id) {
+      _keepMounted = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = ref.watch(settingProvider(AppSetting.nowPlayingHalo));
+    final status = enabled
+        ? ref.watch(queueSourceStatus(widget.item.id))
+        : null;
+    final active = _isActive(enabled, status);
+    if (active) _keepMounted = true;
+    if (!active && !_keepMounted) return widget.child;
+    return _ActiveNowPlayingGlow(
+      item: widget.item,
+      borderRadius: widget.borderRadius,
+      blurRadius: widget.blurRadius,
+      enabled: enabled,
+      status: status,
+      onFadeOutComplete: () {
+        if (mounted && _keepMounted) setState(() => _keepMounted = false);
+      },
+      child: widget.child,
+    );
+  }
+}
+
+class _ActiveNowPlayingGlow extends ConsumerStatefulWidget {
+  const _ActiveNowPlayingGlow({
+    required this.item,
+    required this.borderRadius,
+    required this.blurRadius,
+    required this.enabled,
+    required this.status,
+    required this.onFadeOutComplete,
+    required this.child,
+  });
+
+  final LibraryItem item;
+  final BorderRadius borderRadius;
+  final double blurRadius;
+  final bool enabled;
+  final PlaybackStatus? status;
+  final VoidCallback onFadeOutComplete;
+  final Widget child;
+
+  @override
+  ConsumerState<_ActiveNowPlayingGlow> createState() =>
+      _ActiveNowPlayingGlowState();
+}
+
+class _ActiveNowPlayingGlowState extends ConsumerState<_ActiveNowPlayingGlow>
     with TickerProviderStateMixin {
   static const _pausedLevel = 0.4;
   static const _breathPeriod = Duration(milliseconds: 2400);
@@ -58,22 +124,32 @@ class _NowPlayingGlowState extends ConsumerState<NowPlayingGlow>
   @override
   void initState() {
     super.initState();
-    _level.addStatusListener((_) => setState(() {}));
+    _level.addStatusListener((status) {
+      if (_levelTarget == 0 && status == AnimationStatus.dismissed) {
+        widget.onFadeOutComplete();
+        return;
+      }
+      setState(() {});
+    });
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _tickersEnabled = TickerMode.valuesOf(context).enabled;
-    _syncBreath(ref.read(queueSourceStatus(widget.item.id)));
+    _syncBreath(widget.status);
   }
 
   @override
-  void didUpdateWidget(NowPlayingGlow oldWidget) {
+  void didUpdateWidget(_ActiveNowPlayingGlow oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.item.id != widget.item.id) {
       _color = null;
-      _syncBreath(ref.read(queueSourceStatus(widget.item.id)));
+    }
+    if (oldWidget.item.id != widget.item.id ||
+        oldWidget.status != widget.status ||
+        oldWidget.enabled != widget.enabled) {
+      _syncBreath(widget.status);
     }
   }
 
@@ -87,9 +163,7 @@ class _NowPlayingGlowState extends ConsumerState<NowPlayingGlow>
 
   void _syncBreath(PlaybackStatus? status) {
     final breathing =
-        _tickersEnabled &&
-        _isPlaying(status) &&
-        ref.read(settingProvider(AppSetting.nowPlayingHalo));
+        _tickersEnabled && _isPlaying(status) && widget.enabled;
     if (breathing) {
       _breathTimer ??= Timer.periodic(_breathStep, (_) => _stepBreath());
     } else {
@@ -120,15 +194,8 @@ class _NowPlayingGlowState extends ConsumerState<NowPlayingGlow>
 
   @override
   Widget build(BuildContext context) {
-    final provider = queueSourceStatus(widget.item.id);
-    ref
-      ..listen(provider, (_, next) => _syncBreath(next))
-      ..listen(
-        settingProvider(AppSetting.nowPlayingHalo),
-        (_, _) => _syncBreath(ref.read(provider)),
-      );
-    final enabled = ref.watch(settingProvider(AppSetting.nowPlayingHalo));
-    final status = ref.watch(provider);
+    final enabled = widget.enabled;
+    final status = widget.status;
     final isPlaying = _isPlaying(status);
     final isActive = enabled && (isPlaying || status == PlaybackStatus.paused);
 
@@ -141,10 +208,16 @@ class _NowPlayingGlowState extends ConsumerState<NowPlayingGlow>
     }
 
     final color = _color;
-    _animateLevelTo(
-      color == null || !isActive ? 0.0 : (isPlaying ? 1.0 : _pausedLevel),
-    );
+    final target = color == null || !isActive
+        ? 0.0
+        : (isPlaying ? 1.0 : _pausedLevel);
+    _animateLevelTo(target);
     final showGlow = _levelTarget > 0 || _level.isAnimating;
+    if (!showGlow && !isActive) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.onFadeOutComplete();
+      });
+    }
 
     return Stack(
       clipBehavior: Clip.none,

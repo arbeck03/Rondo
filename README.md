@@ -71,6 +71,7 @@ and only for the feature named:
 | `demo.navidrome.org` | Only when you tap "Try the demo" while setting up |
 | `www.navidrome.org` | Only when you tap "Open navidrome.org"; opens in your browser |
 | Your Lidarr server | Only once you connect it; each user of your music server connects their own |
+| Your `rondo-share` service | Only once you add its address (Settings → Connections → Share links), and only when you share an album or song as a link; your login goes to it once, to make the link ([share service](https://github.com/arbeck03/rondo-share)) |
 | Devices on your network | Chromecast and DLNA discovery and casting (the Google Cast library runs as part of Android) |
 
 **Settings → Privacy** shows the same list inside the app, with the time each

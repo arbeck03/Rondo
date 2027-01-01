@@ -53,10 +53,17 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   }
 
   void _onChanged(String text) {
-    setState(() => _query = text.trim());
+    final next = text.trim();
+    final committed = ref.read(searchProvider)?.trim() ?? '';
+    final wasEmpty = _query.isEmpty;
+    final wasPending = _query != committed;
+    _query = next;
+    if (wasEmpty != next.isEmpty || wasPending != (next != committed)) {
+      setState(() {});
+    }
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 500), () {
-      if (mounted) ref.read(searchProvider.notifier).state = text.trim();
+      if (mounted) ref.read(searchProvider.notifier).state = next;
     });
   }
 
@@ -109,8 +116,11 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         _onRecentPicked(words, run: true);
       });
     });
-    // Read ahead, so the first search in plain words is understood at once.
-    ref.listen(librarySongsProvider, (_, _) {});
+    // Read ahead, so the first search in plain words is understood at once,
+    // and the background search index warms up before typing finishes.
+    ref
+      ..listen(librarySongsProvider, (_, _) {})
+      ..listen(librarySearchEngineProvider, (_, _) {});
     final s = S.of(context);
     final edge = TabletLayout.of(context) ? TabletLayout.edge : 20.0;
     final pending = _query != (ref.watch(searchProvider)?.trim() ?? '');
@@ -124,6 +134,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         if (!didPop) _onBack();
       },
       child: Scaffold(
+        resizeToAvoidBottomInset: false,
         body: SafeArea(
           bottom: false,
           child: Column(

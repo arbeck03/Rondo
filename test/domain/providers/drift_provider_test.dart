@@ -65,10 +65,14 @@ class _Player implements PlaybackTarget {
   @override
   Stream<TargetPlaybackState> get stateStream => _controller.stream;
 
-  void moveTo(int index, {bool playing = true}) {
+  void moveTo(
+    int index, {
+    bool playing = true,
+    Duration position = Duration.zero,
+  }) {
     _state = TargetPlaybackState(
       status: playing ? PlaybackStatus.playing : PlaybackStatus.paused,
-      position: Duration.zero,
+      position: position,
       currentIndex: index,
     );
     _controller.add(_state);
@@ -314,18 +318,18 @@ void main() {
   int at() => container.read(playbackProvider).currentMediaIndex!;
   List<String> ahead() => queue().skip(at() + 1).toList();
 
-  test('- starts with nothing playing and stays five ahead', () async {
+  test('- starts with nothing playing and stays three ahead', () async {
     container = make();
     expect(await drift().press(), DriftResult.started);
     await settle();
     expect(container.read(driftOnProvider), isTrue);
-    expect(ahead(), hasLength(5));
+    expect(ahead(), hasLength(3));
     player.moveTo(1);
     await settle();
-    expect(ahead(), hasLength(5));
+    expect(ahead(), hasLength(3));
     player.moveTo(3);
     await settle();
-    expect(ahead(), hasLength(5));
+    expect(ahead(), hasLength(3));
     expect(queue().toSet(), hasLength(queue().length));
     expect(container.read(infinitePlayProvider), isEmpty);
   });
@@ -357,7 +361,7 @@ void main() {
     await settle();
     expect(player.loads, 1);
     expect(queue().first, '0-1');
-    expect(ahead(), hasLength(5));
+    expect(ahead(), hasLength(3));
     expect(ahead(), isNot(contains('0-0')), reason: 'just played');
   });
 
@@ -369,12 +373,12 @@ void main() {
     await playback().addToQueue(waiting);
     await settle();
     expect(ahead().first, waiting.id);
-    expect(ahead(), hasLength(6));
+    expect(ahead(), hasLength(4));
 
     await drift().setTune(const DriftTune(fresh: 1));
     await settle();
     expect(ahead().first, waiting.id);
-    expect(ahead(), hasLength(6));
+    expect(ahead(), hasLength(4));
   });
 
   test('- a song queued by hand before Drift plays before its own', () async {
@@ -391,7 +395,7 @@ void main() {
     await drift().press();
     await settle();
     expect(ahead().first, '7-3');
-    expect(ahead(), hasLength(6));
+    expect(ahead(), hasLength(4));
   });
 
   test('- a skip, a heart and Tune choose the next ones anew', () async {
@@ -402,7 +406,7 @@ void main() {
     var before = ahead().skip(1).toSet();
     await playback().next();
     await settle();
-    expect(ahead(), hasLength(5));
+    expect(ahead(), hasLength(3));
     expect(ahead().toSet(), isNot(before), reason: 'after a skip');
 
     final song = container.read(playbackProvider).songs[at()];
@@ -411,14 +415,40 @@ void main() {
       song.copyWith(userData: song.userData.copyWith(isFavorite: true)),
     );
     await settle();
-    expect(ahead(), hasLength(5));
+    expect(ahead(), hasLength(3));
     expect(ahead().toSet(), isNot(before), reason: 'after a heart');
 
     before = ahead().toSet();
     await drift().setTune(const DriftTune(fresh: 1));
     await settle();
-    expect(ahead(), hasLength(5));
+    expect(ahead(), hasLength(3));
     expect(ahead().toSet(), isNot(before), reason: 'after Tune');
+  });
+
+  test('- going back to the previous song keeps the next song in place', () async {
+    container = make();
+    await drift().press();
+    await settle();
+    final first = queue()[0];
+    final nextSong = queue()[1];
+
+    // Listen to the first song to completion, then the next song starts.
+    player.moveTo(0, position: const Duration(minutes: 3, seconds: 55));
+    await settle();
+    player.moveTo(1, position: const Duration(seconds: 2));
+    await settle();
+    final upcomingAfterAdvance = queue().skip(1).toList();
+    expect(upcomingAfterAdvance.first, nextSong);
+
+    // Go back to the first song: the queue must stay untouched.
+    player.moveTo(0);
+    await settle();
+    expect(queue()[0], first);
+    expect(queue().skip(1).toList(), upcomingAfterAdvance);
+    expect(
+      container.read(sessionFeedbackProvider).skippedIds,
+      isNot(contains(nextSong)),
+    );
   });
 
   test('- skipped songs count as chosen by Rondo', () async {
@@ -482,7 +512,7 @@ void main() {
     container = make(offline: true);
     await drift().press();
     await settle();
-    expect(ahead(), hasLength(5));
+    expect(ahead(), hasLength(3));
     expect(queue(), everyElement(endsWith('-2')));
     await close();
 

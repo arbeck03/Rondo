@@ -11,6 +11,9 @@ class FakeOcto {
   final calls = <String>[];
   final queries = <Uri>[];
 
+  /// The Range header of each stream request, in order.
+  final streamRanges = <String?>[];
+
   var extensions = <Map<String, Object>>[
     {
       'name': 'octoFiesta',
@@ -84,8 +87,14 @@ class FakeOcto {
         'error': {'code': 40},
       });
     } else if (method == 'stream' || method == 'download') {
-      final answer = streams.length > 1 ? streams.removeAt(0) : streams.first;
-      await answer(response);
+      streamRanges.add(request.headers.value(HttpHeaders.rangeHeader));
+      if (streams.isEmpty) {
+        // Unasked-for streams (a warm nobody set up) get a plain refusal.
+        response.statusCode = HttpStatus.badGateway;
+      } else {
+        final answer = streams.length > 1 ? streams.removeAt(0) : streams.first;
+        await answer(response);
+      }
     } else if (method == 'search3' && searchStatuses.isNotEmpty) {
       response.statusCode = searchStatuses.removeAt(0);
       response.headers.set('retry-after', '0');

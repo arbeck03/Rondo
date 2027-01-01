@@ -177,18 +177,18 @@ class _HomePageState extends ConsumerState<HomePage> {
   );
 
   /// The covers of a genre mix's songs; null for a mix with one cover.
-  Widget? _generatedPlaylistCover(LibraryItem playlist) {
+  Widget? _generatedPlaylistCover(WidgetRef sectionRef, LibraryItem playlist) {
     if (BuiltInCover.of(playlist.id) != null ||
-        ref.watch(customPlaylistCoverProvider(playlist.id)) != null) {
+        sectionRef.watch(customPlaylistCoverProvider(playlist.id)) != null) {
       return null;
     }
-    final playlists = ref.watch(homeMixesProvider).valueOrNull;
+    final playlists = sectionRef.watch(homeMixesProvider).valueOrNull;
     final songs = playlists
         ?.firstWhereOrNull((candidate) => candidate.item.id == playlist.id)
         ?.coverSongs;
     if (songs == null || songs.isEmpty) return null;
 
-    final imageService = ref.read(imageServiceProvider);
+    final imageService = sectionRef.read(imageServiceProvider);
     return CoverMosaic(
       images: [for (final song in songs) imageService.itemImage(song)],
     );
@@ -217,8 +217,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     ],
   );
 
-  Widget _playlistSortButton() {
-    final sort = ref.watch(homePlaylistSortProvider);
+  Widget _playlistSortButton(WidgetRef sectionRef) {
+    final sort = sectionRef.watch(homePlaylistSortProvider);
     return AppDropdown<EntityFilter>(
       buttonBuilder: (_) => Tooltip(
         message: S.of(context).sortPlaylists,
@@ -234,7 +234,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
       ),
       value: sort.orderBy,
-      onChanged: (value) => ref
+      onChanged: (value) => sectionRef
           .read(appSettingsProvider.notifier)
           .setHomePlaylistSort(sort.select(value)),
       entries: [
@@ -289,22 +289,22 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   /// Under a playlist: how many songs. Null, an album, gives its artist.
-  String? _cardNote(LibraryItem item) {
+  String? _cardNote(WidgetRef sectionRef, LibraryItem item) {
     if (item.kind != ItemKind.playlist) return null;
     final s = S.of(context);
     if (isOnRepeatId(item.id)) return s.onRepeatNote;
     final int? count;
     if (isLikedSongsId(item.id)) {
-      final page = ref.watch(favouriteSongsProvider).valueOrNull;
+      final page = sectionRef.watch(favouriteSongsProvider).valueOrNull;
       count = page == null
           ? null
           : max(page.totalRecordCount, page.items.length);
     } else if (item.songCount case final songs?) {
       count = songs;
-    } else if (ref
+    } else if (sectionRef
         .watch(smartPlaylistItemsProvider)
         .any((smart) => smart.id == item.id)) {
-      count = ref.watch(smartSongCountProvider(item.id)).valueOrNull;
+      count = sectionRef.watch(smartSongCountProvider(item.id)).valueOrNull;
     } else {
       count = null;
     }
@@ -411,26 +411,36 @@ class _HomePageState extends ConsumerState<HomePage> {
     return name.isEmpty ? s.yourMusic : name;
   }
 
-  AsyncValue<List<LibraryItem>> get _playlists {
-    final server = ref.watch(homePlaylistsProvider);
+  AsyncValue<List<LibraryItem>> _playlists(WidgetRef sectionRef) {
+    final server = sectionRef.watch(homePlaylistsProvider);
     return (server.isLoading && server.hasValue
             ? AsyncValue.data(server.requireValue)
             : server)
         .whenData(
           (list) => [
-            ?ref.watch(likedSongsPlaylistProvider),
-            ?ref.watch(onRepeatCardProvider).valueOrNull,
-            ...ref.watch(smartPlaylistItemsProvider),
+            ?sectionRef.watch(likedSongsPlaylistProvider),
+            ?sectionRef.watch(onRepeatCardProvider).valueOrNull,
+            ...sectionRef.watch(smartPlaylistItemsProvider),
             ...list,
           ],
         );
   }
 
-  Widget _row(HomeRow row, {required bool first}) {
+  Widget _row(HomeRow row, {required bool first}) => RepaintBoundary(
+    key: ValueKey('home-row:${row.name}'),
+    child: Consumer(
+      builder: (context, sectionRef, _) => SmoothSlot(
+        crossfade: false,
+        child: _buildRow(sectionRef, row, first: first),
+      ),
+    ),
+  );
+
+  Widget _buildRow(WidgetRef sectionRef, HomeRow row, {required bool first}) {
     final s = S.of(context);
     switch (row) {
       case HomeRow.leftOff:
-        final points = ref.watch(leftOffProvider).valueOrNull ?? const [];
+        final points = sectionRef.watch(leftOffProvider).valueOrNull ?? const [];
         return points.isEmpty
             ? const SizedBox.shrink()
             : LeftOffSection(
@@ -439,30 +449,31 @@ class _HomePageState extends ConsumerState<HomePage> {
                 topMargin: first ? 6 : 24,
               );
       case HomeRow.comesBack:
-        final entries = ref.watch(comesBackProvider).valueOrNull ?? const [];
+        final entries =
+            sectionRef.watch(comesBackProvider).valueOrNull ?? const [];
         return entries.isEmpty
             ? const SizedBox.shrink()
             : ComesBackRow(
                 entries: entries,
                 edge: _edge,
                 cardSize: _device.isMobile ? 166 : 206,
-                offline: ref.watch(isOfflineProvider),
+                offline: sectionRef.watch(isOfflineProvider),
               );
       case HomeRow.recentlyAdded:
         return ItemCarousel(
           title: s.recentlyAddedRow,
-          items: ref.watch(recentlyAddedAlbumsProvider),
+          items: sectionRef.watch(recentlyAddedAlbumsProvider),
           device: _device,
           horizontalPadding: _edge,
           onItemTap: _onAlbumTap,
           onPlayPressed: _onPlayAlbum,
           onTitleTap: _onRecentlyAddedTap,
           optionsBuilder: _cardOptions(recentlyAddedAlbumsProvider),
-          onRetry: () => ref.invalidate(recentlyAddedAlbumsProvider),
-          onRefresh: () => ref.refresh(recentlyAddedAlbumsProvider.future),
+          onRetry: () => sectionRef.invalidate(recentlyAddedAlbumsProvider),
+          onRefresh: () => sectionRef.refresh(recentlyAddedAlbumsProvider.future),
         );
       case HomeRow.madeForYou:
-        final mixes = ref.watch(homeMixesProvider);
+        final mixes = sectionRef.watch(homeMixesProvider);
         return ItemCarousel(
           title: s.madeForYouRow,
           items: mixes.whenData((list) => [for (final mix in list) mix.item]),
@@ -470,30 +481,30 @@ class _HomePageState extends ConsumerState<HomePage> {
           horizontalPadding: _edge,
           onItemTap: _onGeneratedPlaylistTap,
           onPlayPressed: _onPlayGeneratedPlaylist,
-          coverBuilder: _generatedPlaylistCover,
+          coverBuilder: (item) => _generatedPlaylistCover(sectionRef, item),
           subtitleBuilder: (item) => mixReason(s, item) ?? '',
           optionsBuilder: _setOptions,
-          onRetry: () => ref.invalidate(todaysPlaylistsProvider),
-          trailing: ref.watch(devToolsEnabledProvider)
+          onRetry: () => sectionRef.invalidate(todaysPlaylistsProvider),
+          trailing: sectionRef.watch(devToolsEnabledProvider)
               ? _regenerateButton()
               : null,
         );
       case HomeRow.onTheWay:
-        final requests = ref.watch(
+        final requests = sectionRef.watch(
           onTheWayProvider.select((list) => list.requests),
         );
         return requests.isEmpty
             ? const SizedBox.shrink()
             : OnTheWayRows(requests: requests, edge: _edge);
       case HomeRow.kept:
-        final pins = ref.watch(pinsProvider);
+        final pins = sectionRef.watch(pinsProvider);
         return pins.isEmpty
             ? const SizedBox.shrink()
             : KeptRow(pins: pins, edge: _edge);
       case HomeRow.genres:
         return GenresRow(edge: _edge);
       case HomeRow.playlists:
-        final playlists = _playlists;
+        final playlists = _playlists(sectionRef);
         return ItemCarousel(
           title: s.playlists,
           items: playlists,
@@ -503,31 +514,31 @@ class _HomePageState extends ConsumerState<HomePage> {
           onItemTap: _onPlaylistTap,
           onPlayPressed: _onPlayPlaylist,
           optionsBuilder: _cardOptions(homePlaylistsProvider),
-          onRetry: () => ref.invalidate(homePlaylistsProvider),
-          onRefresh: () => ref.refresh(homePlaylistsProvider.future),
-          subtitleBuilder: _cardNote,
+          onRetry: () => sectionRef.invalidate(homePlaylistsProvider),
+          onRefresh: () => sectionRef.refresh(homePlaylistsProvider.future),
+          subtitleBuilder: (item) => _cardNote(sectionRef, item),
           trailing: (playlists.valueOrNull?.isNotEmpty ?? false)
-              ? _playlistSortButton()
+              ? _playlistSortButton(sectionRef)
               : null,
         );
       case HomeRow.recentlyPlayed:
         return ItemCarousel(
           title: s.recentlyPlayedRow,
-          items: ref.watch(recentlyPlayedItemsProvider),
+          items: sectionRef.watch(recentlyPlayedItemsProvider),
           device: _device,
           horizontalPadding: _edge,
           onItemTap: _onRecentlyPlayedTap,
           onPlayPressed: _onPlayRecentlyPlayed,
-          coverBuilder: (item) => instantMixCover(ref, item),
+          coverBuilder: (item) => instantMixCover(sectionRef, item),
           onTitleTap: () => _onPlayedTap(PlayedOrder.recent),
           optionsBuilder: _cardOptions(recentlyPlayedAlbumsProvider),
-          onRetry: () => ref.invalidate(recentlyPlayedAlbumsProvider),
-          onRefresh: () => ref.refresh(recentlyPlayedAlbumsProvider.future),
+          onRetry: () => sectionRef.invalidate(recentlyPlayedAlbumsProvider),
+          onRefresh: () => sectionRef.refresh(recentlyPlayedAlbumsProvider.future),
         );
       case HomeRow.favourites:
         return ItemCarousel(
           title: s.favourites,
-          items: ref.watch(homeFavouritesProvider),
+          items: sectionRef.watch(homeFavouritesProvider),
           device: _device,
           horizontalPadding: _edge,
           onItemTap: _onFavouriteTap,
@@ -536,31 +547,32 @@ class _HomePageState extends ConsumerState<HomePage> {
           optionsBuilder: _cardOptions(homeFavouritesProvider),
           onRetry: _refreshFavourites,
           onRefresh: _reloadFavourites,
-          subtitleBuilder: _cardNote,
+          subtitleBuilder: (item) => _cardNote(sectionRef, item),
         );
       case HomeRow.frequentlyPlayed:
         return ItemCarousel(
           title: s.frequentlyPlayedRow,
-          items: ref.watch(frequentlyPlayedAlbumsProvider),
+          items: sectionRef.watch(frequentlyPlayedAlbumsProvider),
           onTitleTap: () => _onPlayedTap(PlayedOrder.frequent),
           device: _device,
           horizontalPadding: _edge,
           onItemTap: _onAlbumTap,
           onPlayPressed: _onPlayAlbum,
           optionsBuilder: _cardOptions(frequentlyPlayedAlbumsProvider),
-          onRetry: () => ref.invalidate(frequentlyPlayedAlbumsProvider),
-          onRefresh: () => ref.refresh(frequentlyPlayedAlbumsProvider.future),
+          onRetry: () => sectionRef.invalidate(frequentlyPlayedAlbumsProvider),
+          onRefresh: () =>
+              sectionRef.refresh(frequentlyPlayedAlbumsProvider.future),
         );
       case HomeRow.recentReleases:
         return ReleaseCardStrip(
           title: s.recentReleases,
-          items: ref.watch(recentReleasesProvider),
+          items: sectionRef.watch(recentReleasesProvider),
           device: _device,
           horizontalPadding: _edge,
           onItemTap: _onAlbumTap,
           onPlayPressed: _onPlayAlbum,
           optionsBuilder: _cardOptions(recentReleasesProvider),
-          onRetry: () => ref.invalidate(recentReleasesProvider),
+          onRetry: () => sectionRef.invalidate(recentReleasesProvider),
         );
     }
   }
@@ -610,7 +622,11 @@ class _HomePageState extends ConsumerState<HomePage> {
             LoadTrouble(edge: _edge, offerAddress: true),
           ]
         : [
-            ContinueCard(horizontalPadding: _edge),
+            SmoothSlot(
+              key: const ValueKey('home-continue'),
+              crossfade: false,
+              child: ContinueCard(horizontalPadding: _edge),
+            ),
             if (withDrift) DriftSection(edge: _edge),
             for (final (index, row) in shown.indexed)
               _row(row, first: index == 0 && !withDrift),
@@ -618,6 +634,7 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     return Scaffold(
       backgroundColor: p.background,
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(

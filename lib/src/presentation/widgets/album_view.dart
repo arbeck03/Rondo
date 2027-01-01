@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/presentation/design/cover_tile.dart';
 import 'package:jplayer/src/presentation/design/genre_art.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/widgets/circle_play_button.dart';
@@ -86,6 +87,12 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
 
   @override
   Widget build(BuildContext context) {
+    final isSourcePlaying = switch (ref.watch(
+      queueSourceStatus(widget.album.id),
+    )) {
+      PlaybackStatus.playing || PlaybackStatus.buffering => true,
+      _ => false,
+    };
     final card = GestureDetector(
       onLongPress: (widget.optionsBuilder != null)
           ? () => showLongPressContextMenuSheet(
@@ -125,14 +132,42 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
                           borderRadius: BorderRadius.circular(widget.radius),
                           child: widget.album.kind == ItemKind.genre
                               ? GenreArt(name: widget.album.name)
-                              : Image(
-                                  image: _libraryImage,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) =>
-                                      Image.asset(
-                                        Images.album,
-                                        fit: BoxFit.cover,
-                                      ),
+                              : LayoutBuilder(
+                                  builder: (context, constraints) {
+                                    final dim = constraints.maxWidth.isFinite
+                                        ? constraints.maxWidth
+                                        : 200.0;
+                                    final image = sizedCoverProvider(
+                                      _libraryImage,
+                                      logicalSize: dim,
+                                      devicePixelRatio:
+                                          MediaQuery.devicePixelRatioOf(
+                                            context,
+                                          ),
+                                    );
+                                    return Image(
+                                      image: image,
+                                      fit: BoxFit.cover,
+                                      gaplessPlayback: true,
+                                      // While a cover loads (a missing one
+                                      // waits on a Deezer lookup) the grey
+                                      // disc shows, not the bare background.
+                                      frameBuilder:
+                                          (context, child, frame, _) =>
+                                              frame == null
+                                              ? Image.asset(
+                                                  Images.album,
+                                                  fit: BoxFit.cover,
+                                                )
+                                              : child,
+                                      errorBuilder:
+                                          (context, error, stackTrace) =>
+                                              Image.asset(
+                                                Images.album,
+                                                fit: BoxFit.cover,
+                                              ),
+                                    );
+                                  },
                                 ),
                         ),
                   ),
@@ -146,7 +181,7 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
                     Positioned(
                       right: 8,
                       bottom: 8,
-                      child: _playButton(32),
+                      child: _playButton(32, isSourcePlaying),
                     ),
                 ],
               ),
@@ -161,7 +196,7 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
                         ? CrossAxisAlignment.start
                         : CrossAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
-                    children: [_titleText(), _subtitleWidget()],
+                    children: [_titleText(isSourcePlaying), _subtitleWidget()],
                   ),
                 ),
                 widget.trailing!,
@@ -173,7 +208,7 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
                   ? CrossAxisAlignment.start
                   : CrossAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
-              children: [_titleText(), _subtitleWidget()],
+              children: [_titleText(isSourcePlaying), _subtitleWidget()],
             ),
         ],
       ),
@@ -194,13 +229,13 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
     );
   }
 
-  Widget _titleText() => Text(
+  Widget _titleText(bool isSourcePlaying) => Text(
     widget.album.name,
     style: TextStyle(
       fontSize: AlbumView.titleFontSize,
       fontWeight: FontWeight.w600,
       height: AlbumView.lineHeight,
-      color: widget.markPlaying && _isSourcePlaying
+      color: widget.markPlaying && isSourcePlaying
           ? AppPalette.from(context).accent
           : AppPalette.from(context).text,
       overflow: TextOverflow.ellipsis,
@@ -220,15 +255,8 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
     maxLines: 1,
   );
 
-  bool get _isSourcePlaying => switch (ref.watch(
-    queueSourceStatus(widget.album.id),
-  )) {
-    PlaybackStatus.playing || PlaybackStatus.buffering => true,
-    _ => false,
-  };
-
-  Widget _playButton(double size) {
-    final isVisible = _isHovered || _isPlayLoading || _isSourcePlaying;
+  Widget _playButton(double size, bool isSourcePlaying) {
+    final isVisible = _isHovered || _isPlayLoading || isSourcePlaying;
 
     return IgnorePointer(
       ignoring: !isVisible,
@@ -238,7 +266,7 @@ class _AlbumViewState extends ConsumerState<AlbumView> {
         child: CirclePlayButton(
           size: size,
           isLoading: _isPlayLoading,
-          isPlaying: _isSourcePlaying,
+          isPlaying: isSourcePlaying,
           onPressed: _onPlayPressed,
         ),
       ),

@@ -13,12 +13,14 @@ class SearchSongsSliver extends ConsumerWidget {
     this.limit,
     this.queue,
     this.showMore = true,
+    this.asColumn = false,
     super.key,
   });
 
   /// What plays on after the song; the [songs] when null.
   final List<LibraryItem>? queue;
   final bool showMore;
+  final bool asColumn;
 
   final List<LibraryItem> songs;
   final int? limit;
@@ -29,6 +31,7 @@ class SearchSongsSliver extends ConsumerWidget {
     limit: limit,
     queue: queue,
     showMore: showMore,
+    asColumn: asColumn,
     onPlayed: (song) => rememberSearch(ref, opened: song),
     onItemUpdated: (updated) => ref
         .read(searchItemsProvider(ItemList.songs).notifier)

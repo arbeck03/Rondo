@@ -30,9 +30,10 @@ Future<Uri?> deezerCoverFor(Ref ref, LibraryItem item) async {
   return url == null || url.isEmpty ? null : Uri.tryParse(url);
 }
 
-/// A screen of albums without covers asks for many at once: two searches at
-/// a time keeps well under Deezer's 50 requests per 5 seconds.
-final _queue = _Queue(2);
+/// A screen of albums without covers asks for many at once: five searches at
+/// a time stays well under Deezer's 40 requests per 5 seconds while avoiding
+/// queueing timeouts on large lists.
+final _queue = _Queue(5);
 
 class _Queue {
   _Queue(this.width);

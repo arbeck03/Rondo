@@ -214,11 +214,12 @@ class MiniPlayer extends StatelessWidget {
   const MiniPlayer({
     required this.title,
     required this.subtitle,
-    required this.progress,
     required this.playing,
     required this.onOpen,
     required this.onPlayPause,
     required this.onNext,
+    this.progress = 0,
+    this.progressLine,
     this.cover,
     this.subtitleColor,
     this.mark,
@@ -234,8 +235,12 @@ class MiniPlayer extends StatelessWidget {
   /// A chip after the subtitle.
   final Widget? mark;
 
-  /// 0–1.
+  /// 0–1, used when [progressLine] is null.
   final double progress;
+
+  /// Optional self-updating progress widget so ticking playback does not
+  /// rebuild the entire mini player.
+  final Widget? progressLine;
   final bool playing;
   final ImageProvider? cover;
 
@@ -318,7 +323,7 @@ class MiniPlayer extends StatelessWidget {
             ),
           ),
         ),
-        ProgressLine(value: progress),
+        progressLine ?? ProgressLine(value: progress),
       ],
     );
   }

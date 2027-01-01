@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/src/config/routes.dart';
+import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
@@ -158,7 +158,9 @@ class _ArtistCard extends ConsumerWidget {
     return ArtistAvatarCard(
       name: artist.artist.name,
       size: size,
-      image: picture == null ? null : CachedNetworkImageProvider(picture),
+      image: picture == null
+          ? null
+          : ArtworkCache.imageProvider(picture, maxPixels: 250),
       subtitle: owned != null
           ? 'In your library'
           : (about is String ? about : null),

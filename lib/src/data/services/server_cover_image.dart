@@ -71,6 +71,8 @@ class ServerCoverImage extends ImageProvider<ServerCoverImage> {
     this.cacheManager,
     this.replacement,
     this.shared,
+    this.fetchTimeout = const Duration(seconds: 20),
+    this.lookupTimeout = const Duration(seconds: 20),
   });
 
   final String url;
@@ -82,6 +84,16 @@ class ServerCoverImage extends ImageProvider<ServerCoverImage> {
 
   /// Asked once the picture is in: true when other albums show it too.
   final bool Function()? shared;
+
+  /// How long the server's picture, and a replacement's, may take to
+  /// arrive. Past it the cover is treated as missing: a fetch that never
+  /// answers (an address that stops responding) must not leave the tile
+  /// blank for good. The download itself carries on in the cache.
+  final Duration fetchTimeout;
+
+  /// How long a [replacement] lookup may take, queueing included. Past it
+  /// the item is treated as having no replacement cover.
+  final Duration lookupTimeout;
 
   @override
   Future<ServerCoverImage> obtainKey(ImageConfiguration configuration) =>
@@ -97,26 +109,72 @@ class ServerCoverImage extends ImageProvider<ServerCoverImage> {
     debugLabel: url,
   );
 
+  void _evict() => scheduleMicrotask(
+    () => PaintingBinding.instance.imageCache.evict(this),
+  );
+
   Future<ui.Codec> _load(ImageDecoderCallback decode) async {
     final cache = cacheManager ?? DefaultCacheManager();
-    final file = await cache.getSingleFile(url, key: cacheKey);
+    final File file;
+    try {
+      file = await cache
+          .getSingleFile(url, key: cacheKey)
+          .timeout(fetchTimeout);
+    } on TimeoutException {
+      debugPrint('[Covers] $url timed out after $fetchTimeout');
+      _evict();
+      throw NoCoverException(url);
+    } on Object {
+      _evict();
+      rethrow;
+    }
     var bytes = await file.readAsBytes();
     if (!looksLikePicture(bytes)) {
       // An error answer must not stay cached as this cover.
       unawaited(cache.removeFile(cacheKey));
+      _evict();
       throw NoCoverException(url);
     }
     if (isServerPlaceholderCover(bytes) || (shared?.call() ?? false)) {
-      final other = await replacement?.call();
-      if (other == null) throw NoCoverException(url);
-      if (other.isScheme('file')) {
-        bytes = await File(other.toFilePath()).readAsBytes();
-      } else {
-        bytes = await (await cache.getSingleFile('$other')).readAsBytes();
+      final (:uri, :timedOut) = await _lookup();
+      if (uri == null) {
+        if (timedOut) _evict();
+        debugPrint('[Covers] $url is no cover and none was found elsewhere');
+        throw NoCoverException(url);
       }
-      if (!looksLikePicture(bytes)) throw NoCoverException('$other');
+      try {
+        if (uri.isScheme('file')) {
+          bytes = await File(uri.toFilePath()).readAsBytes();
+        } else {
+          bytes =
+              await (await cache.getSingleFile('$uri').timeout(fetchTimeout))
+                  .readAsBytes();
+        }
+      } on TimeoutException {
+        debugPrint('[Covers] replacement $uri timed out after $fetchTimeout');
+        _evict();
+        throw NoCoverException('$uri');
+      } on Object {
+        _evict();
+        rethrow;
+      }
+      if (!looksLikePicture(bytes)) {
+        _evict();
+        throw NoCoverException('$uri');
+      }
     }
     return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
+  }
+
+  Future<({Uri? uri, bool timedOut})> _lookup() async {
+    final lookup = replacement;
+    if (lookup == null) return (uri: null, timedOut: false);
+    try {
+      return (uri: await lookup().timeout(lookupTimeout), timedOut: false);
+    } on TimeoutException {
+      debugPrint('[Covers] lookup for $url timed out after $lookupTimeout');
+      return (uri: null, timedOut: true);
+    }
   }
 
   @override

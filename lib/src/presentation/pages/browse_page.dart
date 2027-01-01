@@ -368,6 +368,7 @@ class _BrowsePageState extends ConsumerState<BrowsePage> {
       });
     final padding = MediaQuery.paddingOf(context);
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: ValueListenableBuilder(
         valueListenable: _currentView,
         builder: (context, view, child) => Consumer(

@@ -23,7 +23,10 @@ class AlbumCoverStore {
     if (path == null) return null;
 
     final file = File(path);
-    if (file.existsSync() && file.lengthSync() > 0) return file;
+    if (file.existsSync() && file.lengthSync() > 0) {
+      DownloadPaths.noteCoverPresence(albumId, file: file);
+      return file;
+    }
 
     try {
       final bytes = await _fetch(uri);
@@ -34,10 +37,12 @@ class AlbumCoverStore {
         return null;
       }
       await file.writeAsBytes(bytes);
+      DownloadPaths.noteCoverPresence(albumId, file: file);
       return file;
     } on Object catch (error) {
       debugPrint('[Covers] cover for $albumId failed: $error');
       if (file.existsSync()) await file.delete();
+      DownloadPaths.noteCoverPresence(albumId);
       return null;
     }
   }
@@ -103,6 +108,7 @@ class AlbumCoverStore {
         debugPrint('[Covers] checking ${cover.path} failed: $error');
       }
     }
+    if (deleted > 0) DownloadPaths.clearCoverCache();
     return deleted;
   }
 
@@ -122,7 +128,10 @@ class AlbumCoverStore {
             file.path.split(Platform.pathSeparator).last ==
             DownloadPaths.coverFileName,
       );
-      if (onlyCover) await entry.delete(recursive: true);
+      if (onlyCover) {
+        await entry.delete(recursive: true);
+        DownloadPaths.noteCoverPresence(albumId);
+      }
     }
   }
 

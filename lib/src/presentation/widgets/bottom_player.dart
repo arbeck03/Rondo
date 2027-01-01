@@ -875,11 +875,11 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
         final image = ref
             .read(imageServiceProvider)
             .artworkImage(currentSong?.artUri);
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => _imageProvider.value = image,
-        );
-        final progress = ref.watch(barProgressProvider);
-        final total = progress.duration.inMilliseconds;
+        if (_imageProvider.value != image) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _imageProvider.value = image;
+          });
+        }
         final palette = AppPalette.from(context);
         return AnimatedSwitcher(
           duration: const Duration(milliseconds: 250),
@@ -897,7 +897,10 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                   playing: _isPlaying,
                   subtitle: device?.name,
                   subtitleColor: device != null ? palette.accent : null,
-                  mark: ref.watch(barSongProvider)?.octoExternal ?? false
+                  mark:
+                      ref.watch(
+                        barSongProvider.select((s) => s?.octoExternal ?? false),
+                      )
                       ? const NotInLibraryBadge(fontSize: 9)
                       : null,
                   onOpen: (panel) {
@@ -906,7 +909,10 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                   },
                 )
               : MiniPlayer(
-                  mark: ref.watch(barSongProvider)?.octoExternal ?? false
+                  mark:
+                      ref.watch(
+                        barSongProvider.select((s) => s?.octoExternal ?? false),
+                      )
                       ? const NotInLibraryBadge(fontSize: 9)
                       : null,
                   title: currentSong?.title ?? '',
@@ -914,9 +920,7 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
                       ? device.name
                       : currentSong?.artist ?? '',
                   subtitleColor: device != null ? palette.accent : null,
-                  progress: total <= 0
-                      ? 0
-                      : progress.position.inMilliseconds / total,
+                  progressLine: const _MiniProgressLine(),
                   playing: isPlaying,
                   cover: image,
                   onOpen: _onExpand,
@@ -1464,6 +1468,23 @@ class _ActionTab extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Thin playback progress strip isolated from [BottomPlayer] so 200ms progress
+/// updates only repaint the bar instead of rebuilding the entire mini player.
+class _MiniProgressLine extends ConsumerWidget {
+  const _MiniProgressLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final progress = ref.watch(barProgressProvider);
+    final total = progress.duration.inMilliseconds;
+    return RepaintBoundary(
+      child: ProgressLine(
+        value: total <= 0 ? 0 : progress.position.inMilliseconds / total,
       ),
     );
   }

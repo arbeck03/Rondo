@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:file/file.dart' as fs;
 import 'package:file/local.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -173,6 +174,57 @@ void main() {
       expect(asked, 0);
     });
 
+    testWidgets('- fails on the logo when the lookup never answers', (
+      tester,
+    ) async {
+      serve(url, placeholderHeader());
+      final image = ServerCoverImage(
+        url,
+        cacheKey: url,
+        cacheManager: cache,
+        replacement: () => Completer<Uri?>().future,
+        lookupTimeout: const Duration(milliseconds: 100),
+      );
+      await tester.runAsync(() async {
+        await expectLater(load(image), throwsA(isA<NoCoverException>()));
+      });
+    });
+
+    testWidgets('- fails when the replacement cover never arrives', (
+      tester,
+    ) async {
+      serve(url, placeholderHeader());
+      when(
+        () => cache.getSingleFile(deezer, key: any(named: 'key')),
+      ).thenAnswer((_) => Completer<fs.File>().future);
+      final image = ServerCoverImage(
+        url,
+        cacheKey: url,
+        cacheManager: cache,
+        replacement: () async => Uri.parse(deezer),
+        fetchTimeout: const Duration(milliseconds: 100),
+      );
+      await tester.runAsync(() async {
+        await expectLater(load(image), throwsA(isA<NoCoverException>()));
+      });
+    });
+
+    testWidgets('- fails when the server cover never arrives', (tester) async {
+      when(
+        () => cache.getSingleFile(any(), key: any(named: 'key')),
+      ).thenAnswer((_) => Completer<fs.File>().future);
+      final image = ServerCoverImage(
+        url,
+        cacheKey: url,
+        cacheManager: cache,
+        replacement: () async => Uri.parse(deezer),
+        fetchTimeout: const Duration(milliseconds: 100),
+      );
+      await tester.runAsync(() async {
+        await expectLater(load(image), throwsA(isA<NoCoverException>()));
+      });
+    });
+
     testWidgets('- replaces a picture other albums show too', (tester) async {
       serve(url, png);
       var asked = 0;
@@ -190,6 +242,36 @@ void main() {
         await expectLater(load(image), throwsA(isA<NoCoverException>()));
       });
       expect(asked, 1);
+    });
+
+    testWidgets('- evicts a timed-out cover so a later load can succeed', (
+      tester,
+    ) async {
+      var attempt = 0;
+      final path = '${dir.path}/retry_ok';
+      File(path).writeAsBytesSync(png);
+      final file = const LocalFileSystem().file(path);
+      when(() => cache.getSingleFile(url, key: any(named: 'key'))).thenAnswer((
+        _,
+      ) {
+        attempt++;
+        if (attempt == 1) return Completer<fs.File>().future;
+        return Future.value(file);
+      });
+
+      final image = ServerCoverImage(
+        url,
+        cacheKey: url,
+        cacheManager: cache,
+        fetchTimeout: const Duration(milliseconds: 50),
+      );
+      await tester.runAsync(() async {
+        await expectLater(load(image), throwsA(isA<NoCoverException>()));
+        // Allow the scheduled eviction microtask to clear ImageCache.
+        await Future<void>.delayed(Duration.zero);
+        expect(await load(image), isTrue);
+      });
+      expect(attempt, 2);
     });
   });
 

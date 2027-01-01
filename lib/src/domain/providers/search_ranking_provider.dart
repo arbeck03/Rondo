@@ -2,12 +2,34 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/recommendations/listening_graph.dart';
+import 'package:jplayer/src/core/search/library_search_index.dart';
 import 'package:jplayer/src/core/search/search_ranker.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Precomputed local search engine over [librarySongsProvider], kept alive as
+/// long as the library snapshot stays the same and disposed cleanly on change.
+final librarySearchEngineProvider = Provider<LibrarySearchEngine?>((ref) {
+  final songs = ref.watch(librarySongsProvider).valueOrNull;
+  if (songs == null || songs.isEmpty) return null;
+  final engine = LibrarySearchEngine(songs);
+  ref.onDispose(engine.dispose);
+  return engine;
+});
+
+/// Cached library/profile aggregates shared across search queries until the
+/// recommender refreshes.
+final _searchRankerStatsProvider = Provider<SearchRankerStats>((ref) {
+  final recommender = ref.watch(recommenderProvider).valueOrNull;
+  return SearchRankerStats(
+    library: recommender?.library,
+    profile: recommender?.profile,
+    similarArtists: recommender?.similarArtists ?? const SimilarArtists(),
+  );
+});
 
 /// What the user opened or played from search results on this server, kept
 /// in preferences. Unlike the search history it is never shown; it only
@@ -49,11 +71,13 @@ final AutoDisposeProvider<SearchRanker> searchRankerProvider =
     Provider.autoDispose<SearchRanker>((ref) {
       final query = ref.watch(searchProvider)?.trim() ?? '';
       final recommender = ref.watch(recommenderProvider).valueOrNull;
+      final stats = ref.watch(_searchRankerStatsProvider);
       return SearchRanker(
         query: query,
         library: recommender?.library,
         profile: recommender?.profile,
         similarArtists: recommender?.similarArtists ?? const SimilarArtists(),
         picks: ref.watch(searchPicksProvider),
+        stats: stats,
       );
     });

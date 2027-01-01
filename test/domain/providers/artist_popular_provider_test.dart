@@ -251,5 +251,61 @@ void main() {
       expect(releases, unorderedEquals([...own, 'New', 'Stranger']));
       expect(songs, ['One', 'Stranger']);
     });
+
+    test('waits for top tracks before running credit lookups', () async {
+      final topGate = Completer<List<CatalogTopTrack>>();
+      var creditsCalled = 0;
+      when(() => deezer.albums(any())).thenAnswer(
+        (_) async => [
+          for (final title in [...own, 'Stranger']) release(title),
+        ],
+      );
+      when(() => deezer.topTracks(any())).thenAnswer((_) => topGate.future);
+      when(() => deezer.credits(any())).thenAnswer((call) async {
+        creditsCalled++;
+        return ReleaseCredits(
+          label: call.positionalArguments.single == 'Stranger'
+              ? 'Elsewhere'
+              : 'Home',
+          artistIds: const ['linked'],
+        );
+      });
+
+      final app = container(
+        albums: () async => [for (final title in own) release(title)],
+      )..listen(namesakeReleasesProvider(_key), (_, _) {});
+      for (var i = 0; i < 15; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(creditsCalled, 0);
+
+      topGate.complete([
+        CatalogTopTrack(track: _top('One').track, album: release('One')),
+      ]);
+      final namesakes = await app.read(namesakeReleasesProvider(_key).future);
+      expect(creditsCalled, greaterThan(0));
+      expect(namesakes, {'Stranger'});
+    });
+  });
+
+  test('catalogDeezerArtistIdProvider extracts deezer-prefixed ID directly', () async {
+    var askedCatalog = 0;
+    final app = ProviderContainer(
+      overrides: [
+        catalogSourcesProvider.overrideWithValue([deezer]),
+        catalogArtistProvider.overrideWith((_, _) async {
+          askedCatalog++;
+          return null;
+        }),
+      ],
+    );
+    addTearDown(app.dispose);
+
+    const key = (
+      source: 'musicbrainz',
+      id: '${MusicBrainzCatalogSource.deezerPrefix}4242',
+    );
+    expect(await app.read(catalogDeezerArtistIdProvider(key).future), '4242');
+    expect(askedCatalog, 0);
   });
 }

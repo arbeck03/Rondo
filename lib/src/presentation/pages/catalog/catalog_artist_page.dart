@@ -1,14 +1,14 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:jplayer/src/presentation/pages/artist/mobile_catalog_artist_page.dart';
-import 'package:jplayer/src/presentation/pages/artist_page.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jplayer/resources/resources.dart';
 import 'package:jplayer/src/config/routes.dart';
+import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
+import 'package:jplayer/src/presentation/pages/artist/mobile_catalog_artist_page.dart';
+import 'package:jplayer/src/presentation/pages/artist_page.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 
@@ -64,7 +64,7 @@ class _WideCatalogArtistPageState extends ConsumerState<WideCatalogArtistPage> {
       widget.artist;
 
   ImageProvider get _picture => switch (_artist.pictureUrl) {
-    final url? => CachedNetworkImageProvider(url),
+    final url? => ArtworkCache.imageProvider(url, maxPixels: 500),
     null => const AssetImage(Images.artist),
   };
 

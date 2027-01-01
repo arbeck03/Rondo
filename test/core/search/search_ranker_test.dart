@@ -15,6 +15,8 @@ LibraryItem _song(
   String? genre,
   String? album,
   bool liked = false,
+  int playCount = 0,
+  int rating = 0,
 }) => LibraryItem(
   id: id,
   name: title,
@@ -24,7 +26,11 @@ LibraryItem _song(
   albumName: album ?? '$artist album',
   genres: [?genre],
   productionYear: 2004,
-  userData: PlaybackUserData(isFavorite: liked),
+  userData: PlaybackUserData(
+    isFavorite: liked,
+    playCount: playCount,
+    rating: rating,
+  ),
 );
 
 LibraryItem _artist(String name) =>
@@ -358,6 +364,201 @@ void main() {
     test('keeps the server results when there is no copy', () {
       final found = [_byId('em-0')];
       expect(withLibraryMatches(found, null, 'eminem'), same(found));
+    });
+  });
+
+  group('fuzzy search and artist priority', () {
+    final nautilusSongs = [
+      _song(
+        'np-1',
+        'Крылья',
+        'Наутилус Помпилиус',
+        genre: 'Rock',
+        album: 'Крылья',
+        playCount: 40,
+      ),
+      _song(
+        'np-2',
+        'Дыхание',
+        'Наутилус Помпилиус',
+        genre: 'Rock',
+        album: 'Титаник',
+        playCount: 15,
+      ),
+      _song(
+        'np-3',
+        'Интерлюдия',
+        'Наутилус Помпилиус',
+        genre: 'Rock',
+        album: 'Титаник',
+      ),
+    ];
+
+    test('matches Cyrillic and Latin typos below exact matches', () {
+      final exact = nameMatch(searchKey('наутилус'), 'Наутилус Помпилиус');
+      final typo = nameMatch(searchKey('наутилиус'), 'Наутилус Помпилиус');
+      expect(typo, greaterThan(0.45));
+      expect(typo, lessThan(exact));
+      expect(nameMatch(searchKey('emienm'), 'Eminem'), greaterThan(0.5));
+      expect(nameMatch(searchKey('blues'), 'Eminem'), 0);
+    });
+
+    test('finds songs, artists and albums in the library copy on a typo', () {
+      final songs = withLibraryMatches(const [], nautilusSongs, 'наутилиус');
+      final artists = withLibraryArtists(const [], nautilusSongs, 'наутилиус');
+      final albums = withLibraryAlbums(const [], nautilusSongs, 'наутилиус');
+      expect(songs.map((s) => s.id), ['np-1', 'np-2', 'np-3']);
+      expect(artists.map((a) => a.name), ['Наутилус Помпилиус']);
+      expect(albums.map((a) => a.name), containsAll(['Крылья', 'Титаник']));
+    });
+
+    test('puts the artist first on a fuzzy search when all results are theirs', () {
+      final ranker = SearchRanker(query: 'наутилиус', now: _now);
+      final artists = ranker.rank([_artist('Наутилус Помпилиус')]);
+      final albums = ranker.rank([
+        _album('al-1', 'Крылья', 'Наутилус Помпилиус', genre: 'Rock'),
+        _album('al-2', 'Титаник', 'Наутилус Помпилиус', genre: 'Rock'),
+      ]);
+      final songs = ranker.rank(nautilusSongs);
+      final order = ranker.orderSections({
+        ItemList.songs: songs,
+        ItemList.albums: albums,
+        ItemList.artists: artists,
+      });
+      expect(order.first, ItemList.artists);
+    });
+  });
+
+  group('popularity and user genre preferences', () {
+    test('puts more popular tracks first within a favourite artist', () {
+      final emHit = _song(
+        'em-hit',
+        'Stan',
+        'Eminem',
+        genre: 'Hip Hop',
+        playCount: 45,
+      );
+      final emSkit = _song('em-skit', 'Skit', 'Eminem', genre: 'Hip Hop');
+      final library = LibraryIndex([..._library, emHit, emSkit]);
+      final profile = TasteProfile.build(
+        library: library,
+        plays: [
+          ..._plays({for (var i = 0; i < 10; i++) 'em-$i': 6}),
+          for (var i = 0; i < 10; i++)
+            (
+              key: library.keyOf(emHit)!,
+              at: _now.subtract(Duration(days: 1 + i)),
+            ),
+        ],
+        now: _now,
+      );
+      final ranker = SearchRanker(
+        query: 'eminem',
+        library: library,
+        profile: profile,
+        now: _now,
+      );
+      final ranked = ranker.rank([
+        library.byId['em-skit']!,
+        library.byId['em-hit']!,
+      ]);
+      expect(_ids(ranked), ['em-hit', 'em-skit']);
+    });
+
+    test('puts more popular tracks first even without listening history', () {
+      final popular = _song('p1', 'Storm', 'Artist A', playCount: 30);
+      final obscure = _song('p2', 'Storm', 'Artist B');
+      final ranked = _ranker('storm', taste: false).rank([obscure, popular]);
+      expect(_ids(ranked), ['p1', 'p2']);
+    });
+
+    test(
+      'pushes unlistened genres like breakcore to the end and lifts favourite genres',
+      () {
+        final favGenreSong = _song(
+          'rap-storm',
+          'Storm',
+          'New Rapper',
+          genre: 'Rap',
+        );
+        final untaggedSong = _song('plain-storm', 'Storm', 'Unknown Artist');
+        final breakcoreSong = _song(
+          'bc-storm',
+          'Storm',
+          'Breakcore Act',
+          genre: 'Breakcore',
+        );
+        final library = LibraryIndex([
+          ..._library,
+          favGenreSong,
+          untaggedSong,
+          breakcoreSong,
+        ]);
+        final profile = TasteProfile.build(
+          library: library,
+          plays: _plays({
+            for (var i = 0; i < 10; i++) 'em-$i': 6,
+            for (var i = 0; i < 10; i++) 'ox-$i': 4,
+          }),
+          now: _now,
+        );
+        final ranker = SearchRanker(
+          query: 'storm',
+          library: library,
+          profile: profile,
+          now: _now,
+        );
+        final ranked = ranker.rank([
+          breakcoreSong,
+          untaggedSong,
+          favGenreSong,
+        ]);
+        expect(_ids(ranked), ['rap-storm', 'plain-storm', 'bc-storm']);
+
+        // Same for artists: favourite-genre artist above breakcore artist.
+        final artistsRanked = ranker.rank([
+          _artist('Breakcore Act'),
+          _artist('New Rapper'),
+        ]);
+        expect(artistsRanked.first.item.name, 'New Rapper');
+        expect(artistsRanked.last.item.name, 'Breakcore Act');
+      },
+    );
+
+    test('lifts breakcore when the user actually listens to breakcore', () {
+      final playedBc = _song(
+        'bc-old',
+        'Old Track',
+        'Venetian Snares',
+        genre: 'Breakcore',
+      );
+      final newBc = _song(
+        'bc-new',
+        'Storm',
+        'Sewerslvt',
+        genre: 'Breakcore',
+      );
+      final rock = _song('rk-new', 'Storm', 'Rock Band', genre: 'Rock');
+      final library = LibraryIndex([playedBc, newBc, rock]);
+      final profile = TasteProfile.build(
+        library: library,
+        plays: [
+          for (var i = 0; i < 10; i++)
+            (
+              key: library.keyOf(playedBc)!,
+              at: _now.subtract(Duration(days: 1 + i)),
+            ),
+        ],
+        now: _now,
+      );
+      final ranker = SearchRanker(
+        query: 'storm',
+        library: library,
+        profile: profile,
+        now: _now,
+      );
+      final ranked = ranker.rank([rock, newBc]);
+      expect(_ids(ranked), ['bc-new', 'rk-new']);
     });
   });
 }

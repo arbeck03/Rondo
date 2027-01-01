@@ -48,6 +48,7 @@ class SkipDetector {
   final DateTime Function() _clock;
 
   LibraryItem? _song;
+  int? _index;
   String? _queueKey;
   Duration _position = Duration.zero;
   var _played = false;
@@ -55,6 +56,7 @@ class SkipDetector {
 
   void reset() {
     _song = null;
+    _index = null;
     _queueKey = null;
     _position = Duration.zero;
     _played = false;
@@ -73,28 +75,32 @@ class SkipDetector {
   }
 
   /// How the previous song ended, if [state] shows the queue moving on from
-  /// a song that was playing: skipped, or listened to. Songs from Octo count
-  /// too; [update] leaves them out.
+  /// a song that was playing: skipped, or listened to. Going back to an
+  /// earlier song in the queue is not a skip. Songs from Octo count too;
+  /// [update] leaves them out.
   SongEnd? track(PlaybackState state) {
     final index = state.currentMediaIndex;
     final song = index == null ? null : state.songs.elementAtOrNull(index);
     final key = '${state.album?.id}/${state.sourceId}';
-    if (song == null || song.isRadioStream) {
+    if (index == null || song == null || song.isRadioStream) {
       reset();
       return null;
     }
     final previous = _song;
     if (previous == null || previous.id != song.id) {
+      final movedBack = _index != null && index < _index!;
       final event = previous != null && _queueKey == key
-          ? _endOf(previous)
+          ? _endOf(previous, movedBack: movedBack)
           : null;
       reset();
       _song = song;
+      _index = index;
       _queueKey = key;
       _position = state.position;
       _played = state.status.isPlaying;
       return event;
     }
+    _index = index;
     _queueKey = key;
     if (state.status.isPlaying) _played = true;
     _position = state.position;
@@ -102,13 +108,14 @@ class SkipDetector {
     return null;
   }
 
-  SongEnd? _endOf(LibraryItem song) {
+  SongEnd? _endOf(LibraryItem song, {required bool movedBack}) {
     if (!_played) return null;
     final duration = song.duration;
     final skipped =
         !_counted &&
         _position < ListenTracker.thresholdFor(song) &&
         !(duration > Duration.zero && duration - _position <= endMargin);
+    if (skipped && movedBack) return null;
     return SongEnd(
       song: song,
       outcome: skipped ? ListenOutcome.skipped : ListenOutcome.listened,

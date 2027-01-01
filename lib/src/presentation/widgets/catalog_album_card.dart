@@ -1,6 +1,6 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:jplayer/resources/resources.dart';
+import 'package:jplayer/src/data/services/artwork_cache.dart';
 import 'package:jplayer/src/presentation/themes/app_colors.dart';
 import 'package:jplayer/src/presentation/widgets/album_view.dart';
 import 'package:jplayer/src/presentation/widgets/catalog_actions.dart';
@@ -110,8 +110,11 @@ class _CatalogAlbumCardState extends State<CatalogAlbumCard> {
       child: cover == null
           ? Image.asset(Images.album, fit: BoxFit.cover)
           : Image(
-              image: CachedNetworkImageProvider(cover),
+              image: ArtworkCache.imageProvider(cover, maxPixels: 500),
               fit: BoxFit.cover,
+              frameBuilder: (context, child, frame, _) => frame == null
+                  ? Image.asset(Images.album, fit: BoxFit.cover)
+                  : child,
               errorBuilder: (context, error, stackTrace) =>
                   Image.asset(Images.album, fit: BoxFit.cover),
             ),

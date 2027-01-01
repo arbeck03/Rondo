@@ -7,6 +7,7 @@ import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
 import 'package:jplayer/src/domain/providers/lidarr_provider.dart';
 import 'package:jplayer/src/domain/providers/listenbrainz_account_provider.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
+import 'package:jplayer/src/domain/providers/share_provider.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/base_url_provider.dart';
 import 'package:jplayer/src/providers/server_addresses_provider.dart';
@@ -56,6 +57,7 @@ final outsideHostsProvider = Provider<void>((ref) {
     ..setAddresses(OutsideService.octo, [
       ref.watch(octoProvider.select((octo) => octo.url)),
     ])
+    ..setAddresses(OutsideService.share, [ref.watch(shareUrlProvider)])
     ..setAddresses(OutsideService.lidarr, [
       ref.watch(lidarrAccountProvider.select((lidarr) => lidarr.url)),
     ])

@@ -3,9 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jplayer/main.dart';
 import 'package:jplayer/src/core/enums/enums.dart';
+import 'package:jplayer/src/data/backend/media_server_capabilities.dart';
 import 'package:jplayer/src/data/providers/search_provider.dart';
+import 'package:jplayer/src/data/providers/server_capabilities_provider.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/providers/is_song_downloaded_provider.dart';
 import 'package:jplayer/src/domain/providers/providers.dart';
 import 'package:jplayer/src/domain/providers/recommendations_provider.dart';
 import 'package:jplayer/src/domain/providers/search_words_provider.dart';
@@ -30,9 +34,13 @@ class _NoSounds extends SoundSearchNotifier {
 }
 
 class _Catalog implements CatalogSource {
-  _Catalog({this.foundAlbums = const []});
+  _Catalog({
+    this.foundAlbums = const [],
+    this.artistsByQuery = const {},
+  });
 
   final List<CatalogAlbum> foundAlbums;
+  final Map<String, List<CatalogArtist>> artistsByQuery;
   final queries = <String>[];
 
   @override
@@ -52,7 +60,7 @@ class _Catalog implements CatalogSource {
     int limit = 20,
   }) async {
     queries.add('artists:$query');
-    return const [];
+    return artistsByQuery[query] ?? const [];
   }
 
   @override
@@ -77,6 +85,8 @@ CatalogAlbum _album(String id, String title, String artist) => CatalogAlbum(
 );
 
 void main() {
+  deviceId = 'test';
+
   Future<ProviderContainer> pump(
     WidgetTester tester, {
     required _Catalog catalog,
@@ -86,6 +96,11 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         isOfflineProvider.overrideWithValue(false),
+        isSongDownloadedProvider.overrideWith((_, _) => false),
+        barSongProvider.overrideWithValue(null),
+        serverCapabilitiesProvider.overrideWithValue(
+          const MediaServerCapabilities(),
+        ),
         searchItemsProvider.overrideWith(() => _SearchItems(library)),
         soundSearchProvider.overrideWith(_NoSounds.new),
         librarySongsProvider.overrideWith((_) async => const []),
@@ -164,4 +179,84 @@ void main() {
     expect(find.textContaining('Your search text was sent'), findsNothing);
     expect(catalog.queries, isEmpty);
   });
+
+  testWidgets(
+    'recovers and puts the dominant artist first on a fuzzy search',
+    (tester) async {
+      final catalog = _Catalog(
+        foundAlbums: [
+          _album('1', 'Крылья', 'Наутилус Помпилиус'),
+          _album('2', 'Золотой век', 'Наутилус Помпилиус'),
+          _album('3', 'Серебряный век', 'Наутилус Помпилиус'),
+        ],
+        artistsByQuery: {
+          'Наутилус Помпилиус': const [
+            CatalogArtist(
+              source: 'test',
+              id: 'ar-np',
+              name: 'Наутилус Помпилиус',
+              fans: 50000,
+            ),
+          ],
+        },
+      );
+      final container = await pump(tester, catalog: catalog);
+      container.read(searchProvider.notifier).state = 'наутилиус';
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Наутилус Помпилиус'), findsWidgets);
+      expect(find.byType(CatalogBestArtist), findsOneWidget);
+      final artistTop = tester
+          .getTopLeft(find.text('Наутилус Помпилиус').first)
+          .dy;
+      final albumTop = tester.getTopLeft(find.text('Крылья')).dy;
+      expect(artistTop, lessThan(albumTop));
+    },
+  );
+
+  testWidgets(
+    'shows outside artist as hero card even when library only has a feature song',
+    (tester) async {
+      final catalog = _Catalog(
+        artistsByQuery: {
+          'oxxxy': const [
+            CatalogArtist(
+              source: 'test',
+              id: 'ar-oxxxy',
+              name: 'Oxxxymiron',
+              fans: 300000,
+            ),
+          ],
+        },
+      );
+      final container = await pump(
+        tester,
+        catalog: catalog,
+        library: {
+          ItemList.songs: const [
+            LibraryItem(
+              id: 's1',
+              name: 'Пора возвращаться домой (feat. Oxxxymiron)',
+              kind: ItemKind.song,
+              artists: [ArtistRef(id: 'bi2', name: 'Би-2')],
+            ),
+          ],
+        },
+      );
+      container.read(searchProvider.notifier).state = 'oxxxy';
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(CatalogBestArtist), findsOneWidget);
+      expect(find.text('Oxxxymiron'), findsOneWidget);
+      final artistTop = tester.getTopLeft(find.text('Oxxxymiron')).dy;
+      final songTop = tester
+          .getTopLeft(find.text('Пора возвращаться домой (feat. Oxxxymiron)'))
+          .dy;
+      expect(artistTop, lessThan(songTop));
+    },
+  );
 }

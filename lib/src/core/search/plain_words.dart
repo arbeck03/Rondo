@@ -1,3 +1,4 @@
+import 'package:jplayer/src/core/search/search_ranker.dart';
 import 'package:jplayer/src/core/smart_playlists/smart_rules.dart';
 
 /// What a search like "jazz from the 70s I never played" means, as the rules
@@ -420,54 +421,48 @@ class _Reader {
   }
 }
 
+final _whitespace = RegExp(r'\s+');
+
 /// The name closest to [query] among [names], for "Did you mean": at most a
-/// typo per four letters away. Null when nothing is that close.
+/// typo per four letters away (against the whole name, or a word in it when
+/// no whole name is that close). Null when nothing is that close.
 String? closestName(String query, Iterable<String> names) {
   final wanted = query.trim().toLowerCase();
   if (wanted.length < 4) return null;
   final allowed = (wanted.length / 4).floor().clamp(1, 3);
   String? best;
   var bestDistance = allowed + 1;
+  String? wordBest;
+  var wordBestDistance = allowed + 1;
+  final checkWords = !wanted.contains(' ');
   for (final name in names) {
-    final candidate = name.trim().toLowerCase();
+    final trimmed = name.trim();
+    final candidate = trimmed.toLowerCase();
     if (candidate == wanted) continue;
-    if ((candidate.length - wanted.length).abs() >= bestDistance) continue;
-    final distance = _distance(wanted, candidate, bestDistance);
-    if (distance < bestDistance) {
-      bestDistance = distance;
-      best = name.trim();
-      if (distance == 1) break;
+    if ((candidate.length - wanted.length).abs() < bestDistance) {
+      final distance = _distance(wanted, candidate, bestDistance);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = trimmed;
+        if (distance == 1) break;
+      }
+    }
+    if (best == null && checkWords && candidate.contains(' ')) {
+      for (final word in candidate.split(_whitespace)) {
+        if (word.length < 4 || word == wanted) continue;
+        if ((word.length - wanted.length).abs() >= wordBestDistance) continue;
+        final distance = _distance(wanted, word, wordBestDistance);
+        if (distance < wordBestDistance) {
+          wordBestDistance = distance;
+          wordBest = trimmed;
+        }
+      }
     }
   }
-  return best;
+  return best ?? wordBest;
 }
 
 /// Edits between [a] and [b]; two letters swapped count once. Stops at
 /// [limit].
-int _distance(String a, String b, int limit) {
-  var before = List<int>.filled(b.length + 1, 0);
-  var previous = List<int>.generate(b.length + 1, (i) => i);
-  for (var i = 1; i <= a.length; i++) {
-    final row = List<int>.filled(b.length + 1, i);
-    var least = i;
-    for (var j = 1; j <= b.length; j++) {
-      final cost = a[i - 1] == b[j - 1] ? 0 : 1;
-      var value = previous[j - 1] + cost;
-      if (previous[j] + 1 < value) value = previous[j] + 1;
-      if (row[j - 1] + 1 < value) value = row[j - 1] + 1;
-      if (i > 1 &&
-          j > 1 &&
-          a[i - 1] == b[j - 2] &&
-          a[i - 2] == b[j - 1] &&
-          before[j - 2] + 1 < value) {
-        value = before[j - 2] + 1;
-      }
-      row[j] = value;
-      if (value < least) least = value;
-    }
-    if (least >= limit) return limit;
-    before = previous;
-    previous = row;
-  }
-  return previous[b.length];
-}
+int _distance(String a, String b, int limit) =>
+    fuzzyEditDistance(a, b, limit);

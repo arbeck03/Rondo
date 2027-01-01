@@ -58,10 +58,15 @@ class BarOverlap extends StatelessWidget {
     valueListenable: barExtent,
     builder: (context, bar, child) {
       final media = MediaQuery.of(context);
+      // Keep child Scaffolds full-height (never clipping into a black band
+      // when Android's keyboard hides or tabs switch), while giving scrollable
+      // lists enough bottom padding to clear whichever is taller: the bar or
+      // the open keyboard. Modal sheets use the root navigator above this.
       final adjusted = media.copyWith(
         padding: media.padding.copyWith(
-          bottom: max(0, bar - media.viewInsets.bottom),
+          bottom: max(bar, media.viewInsets.bottom),
         ),
+        viewInsets: media.viewInsets.copyWith(bottom: 0),
       );
       return MediaQuery(
         data: removeTop ? adjusted.removePadding(removeTop: true) : adjusted,

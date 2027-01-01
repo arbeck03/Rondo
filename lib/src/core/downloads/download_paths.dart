@@ -29,12 +29,38 @@ class DownloadPaths {
     caseSensitive: false,
   );
 
+  static const _coverCacheLimit = 4096;
+  static final _coverFileCache = <String, File?>{};
+
   static String? _root;
 
   static String? get root => _root;
 
   @visibleForTesting
-  static set root(String? path) => _root = path;
+  static set root(String? path) {
+    _root = path;
+    _coverFileCache.clear();
+  }
+
+  /// Records a known local cover file state so [coverFile] avoids repeated
+  /// synchronous `existsSync()` syscalls during list scrolling.
+  static void noteCoverPresence(String albumId, {File? file}) {
+    if (albumId.isEmpty) return;
+    final path = coverPath(albumId);
+    if (path == null) return;
+    _rememberCover(path, file);
+  }
+
+  /// Drops the cached cover existence entries (after bulk sweeps or root changes).
+  static void clearCoverCache() => _coverFileCache.clear();
+
+  static void _rememberCover(String path, File? file) {
+    if (!_coverFileCache.containsKey(path) &&
+        _coverFileCache.length >= _coverCacheLimit) {
+      _coverFileCache.remove(_coverFileCache.keys.first);
+    }
+    _coverFileCache[path] = file;
+  }
 
   static Future<String> init() async {
     final existing = _root;
@@ -172,11 +198,15 @@ class DownloadPaths {
     if (albumId == null || albumId.isEmpty) return null;
     final path = coverPath(albumId);
     if (path == null) return null;
+    if (_coverFileCache.containsKey(path)) return _coverFileCache[path];
     final file = File(path);
-    return file.existsSync() ? file : null;
+    final found = file.existsSync() ? file : null;
+    _rememberCover(path, found);
+    return found;
   }
 
   static Future<void> deleteAlbumDirectory(String albumId) async {
+    noteCoverPresence(albumId);
     final path = albumDirectory(albumId);
     if (path == null) return;
     final directory = Directory(path);
@@ -186,6 +216,7 @@ class DownloadPaths {
       return;
     }
     await directory.delete(recursive: true);
+    noteCoverPresence(albumId);
   }
 }
 

@@ -86,7 +86,7 @@ class DriftNotifier extends StateNotifier<DriftState> {
     _ref.listen<PlaybackState>(playbackProvider, _onPlayback);
   }
 
-  static const ahead = 5;
+  static const ahead = 3;
 
   /// How many go along when another device plays, where Drift can't add any.
   static const _aheadElsewhere = 25;
@@ -670,8 +670,11 @@ class DriftNotifier extends StateNotifier<DriftState> {
     var now = _ref.read(playbackProvider);
     if (!_isDrift(now)) return;
     if (_current()?.id != playing.id) {
-      // It moved on while choosing: choose for where it is now.
-      _chooseAgain |= chooseAgain;
+      // It moved on while choosing: choose for where it is now, unless the
+      // listener went back to an earlier song (where the queue stays put).
+      final movedBack =
+          now.currentMediaIndex != null && now.currentMediaIndex! < index;
+      if (!movedBack) _chooseAgain |= chooseAgain;
       _fillAgain = true;
       return;
     }

@@ -502,6 +502,7 @@ class _WideArtistPageState extends ConsumerState<WideArtistPage> {
         ),
         SongListSliver(
           songs: _topSongs,
+          queue: _topSongs,
           limit: _showAllTopSongs ? null : _topSongsPreview,
           edgePadding: 0,
           showPosition: true,
@@ -528,6 +529,7 @@ class _WideArtistPageState extends ConsumerState<WideArtistPage> {
     final canExpand = _topSongs.length > _topSongsPreview;
     final songs = SongListSliver(
       songs: _topSongs,
+      queue: _topSongs,
       limit: _showAllTopSongs ? null : _topSongsPreview,
       edgePadding: _device.isMobile ? 16 : _horizontalPadding,
       showPosition: true,

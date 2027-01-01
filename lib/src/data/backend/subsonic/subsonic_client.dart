@@ -117,6 +117,7 @@ class SubsonicClient implements MediaServerClient {
   })?
   _sortedSongs;
   final _startedAt = <String, DateTime>{};
+  final _pendingSearch3 = <_Search3Key, _PendingSearch3>{};
 
   @override
   MediaServerCapabilities get capabilities => _resolved ?? _baseCapabilities;
@@ -1029,14 +1030,50 @@ class SubsonicClient implements MediaServerClient {
     return biography == null ? artist : artist.copyWith(overview: biography);
   }
 
+  Future<SubsonicItemSetDTO> _coalescedSearch3(
+    SearchQuery query, {
+    bool albums = false,
+    bool artists = false,
+    bool songs = false,
+  }) {
+    final key = (
+      term: query.term,
+      libraryId: query.libraryId,
+      startIndex: query.startIndex,
+      limit: query.limit,
+    );
+    var batch = _pendingSearch3[key];
+    if (batch == null) {
+      final created = batch = _PendingSearch3();
+      _pendingSearch3[key] = created;
+      scheduleMicrotask(() async {
+        _pendingSearch3.remove(key);
+        try {
+          final result = await _api.search3(
+            query: key.term,
+            artistCount: created.artists ? key.limit : 0,
+            artistOffset: created.artists ? key.startIndex : 0,
+            albumCount: created.albums ? key.limit : 0,
+            albumOffset: created.albums ? key.startIndex : 0,
+            songCount: created.songs ? key.limit : 0,
+            songOffset: created.songs ? key.startIndex : 0,
+            musicFolderId: key.libraryId,
+          );
+          created.completer.complete(result);
+        } on Object catch (error, stackTrace) {
+          created.completer.completeError(error, stackTrace);
+        }
+      });
+    }
+    if (albums) batch.albums = true;
+    if (artists) batch.artists = true;
+    if (songs) batch.songs = true;
+    return batch.completer.future;
+  }
+
   @override
   Future<LibraryPage> searchAlbums(SearchQuery query) async {
-    final result = await _api.search3(
-      query: query.term,
-      albumCount: query.limit,
-      albumOffset: query.startIndex,
-      musicFolderId: query.libraryId,
-    );
+    final result = await _coalescedSearch3(query, albums: true);
     return subsonicOpenPage(
       [for (final album in result.album) album.toLibraryItem()],
       startIndex: query.startIndex,
@@ -1045,12 +1082,7 @@ class SubsonicClient implements MediaServerClient {
 
   @override
   Future<LibraryPage> searchArtists(SearchQuery query) async {
-    final result = await _api.search3(
-      query: query.term,
-      artistCount: query.limit,
-      artistOffset: query.startIndex,
-      musicFolderId: query.libraryId,
-    );
+    final result = await _coalescedSearch3(query, artists: true);
     return subsonicOpenPage(
       [for (final artist in result.artist) artist.toLibraryItem()],
       startIndex: query.startIndex,
@@ -1059,12 +1091,7 @@ class SubsonicClient implements MediaServerClient {
 
   @override
   Future<LibraryPage> searchSongs(SearchQuery query) async {
-    final result = await _api.search3(
-      query: query.term,
-      songCount: query.limit,
-      songOffset: query.startIndex,
-      musicFolderId: query.libraryId,
-    );
+    final result = await _coalescedSearch3(query, songs: true);
     return subsonicOpenPage(
       _songItems(result.song),
       startIndex: query.startIndex,
@@ -1487,4 +1514,18 @@ class _RatedAlbumsIndex {
   final rated = <SubsonicAlbumDTO>[];
   final ratedIds = <String>{};
   final checkpoints = <int, int>{0: 0};
+}
+
+typedef _Search3Key = ({
+  String term,
+  String? libraryId,
+  int startIndex,
+  int limit,
+});
+
+class _PendingSearch3 {
+  final completer = Completer<SubsonicItemSetDTO>();
+  bool albums = false;
+  bool artists = false;
+  bool songs = false;
 }

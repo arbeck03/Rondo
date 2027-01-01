@@ -97,6 +97,20 @@ void main() {
       expect(fake.queries.single['query'], r'AC\/DC');
     });
 
+    test('falls back to Deezer fuzzy search when MusicBrainz finds no artist', () async {
+      final fake = FakeMusicBrainz({
+        'artist': {'artists': <Object>[]},
+      });
+      final deezer = FakeDeezer({'search/artist': 'search_artist'});
+      final artists = await sourceWith(
+        fake,
+        deezer: deezer,
+      ).searchArtists('radihed');
+      expect(artists, isNotEmpty);
+      expect(artists.first.source, 'musicbrainz');
+      expect(artists.first.id, startsWith('deezer:'));
+    });
+
     test('a MusicBrainz id from the server is used without a search', () async {
       final fake = FakeMusicBrainz({'artist/$usNirvana': 'artist'});
       final found = await sourceWith(

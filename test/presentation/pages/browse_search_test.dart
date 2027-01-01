@@ -158,15 +158,19 @@ void main() {
     expect(field, findsOneWidget);
     expect(tester.getSize(find.byType(RondoSearchField)).height, 54);
 
-    // The keyboard covers the bar: the page ends where the keyboard starts
-    // and is not squeezed by the bar as well.
+    // The keyboard covers the bar: the scroll view stays full-height (so
+    // dismissing the keyboard never leaves an unrendered band) while bottom
+    // padding clears the keyboard without double-subtracting the bar.
     tester.view.viewInsets = const FakeViewPadding(bottom: 340);
     await tester.pump(const Duration(milliseconds: 300));
     expect(tester.takeException(), isNull);
     expect(
       tester.getRect(find.byType(CustomScrollView).first).bottom,
-      640 - 340,
+      640,
     );
+    final scrollContext = tester.element(find.byType(CustomScrollView).first);
+    expect(MediaQuery.paddingOf(scrollContext).bottom, greaterThanOrEqualTo(340));
+    expect(MediaQuery.viewInsetsOf(scrollContext).bottom, 0);
 
     await tester.enterText(field, 'a');
     await tester.pump(const Duration(milliseconds: 700));

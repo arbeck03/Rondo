@@ -30,6 +30,7 @@ import 'package:jplayer/src/domain/providers/forward_cache_provider.dart';
 import 'package:jplayer/src/domain/providers/libraries_provider.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
+import 'package:jplayer/src/domain/providers/share_provider.dart';
 import 'package:jplayer/src/providers/accounts_provider.dart';
 import 'package:jplayer/src/providers/base_url_provider.dart';
 import 'package:jplayer/src/providers/current_server_id_provider.dart';
@@ -670,9 +671,15 @@ class AuthNotifier extends AsyncNotifier<bool?> {
     final userId = _accountFor(serverId)?.userId;
     if (userId != null) {
       try {
+        final prefs = await ref.read(sharedPreferencesProvider.future);
         await OctoNotifier.forget(
           _storage,
-          await ref.read(sharedPreferencesProvider.future),
+          prefs,
+          serverId: serverId,
+          userId: userId,
+        );
+        await ShareUrlNotifier.forget(
+          prefs,
           serverId: serverId,
           userId: userId,
         );

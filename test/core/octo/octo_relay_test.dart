@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -121,6 +122,78 @@ void main() {
     expect(body, bytes);
     expect(lookups, 1);
     expect(octo.queries.last.queryParameters['id'], 'so-2');
+  });
+
+  Future<void> until(bool Function() done) async {
+    for (var i = 0; i < 200; i++) {
+      if (done()) return;
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    fail('timed out waiting');
+  }
+
+  test('a prefetch asks for the first byte only', () async {
+    octo.streams.add(FakeOcto.audio(bytes));
+
+    await relay.prefetch(item);
+
+    expect(octo.count('stream'), 1);
+    expect(octo.streamRanges, ['bytes=0-0']);
+    expect(octo.queries.last.queryParameters['id'], 'so-1');
+    expect(failures, isEmpty);
+  });
+
+  test('a prefetch is asked once per track', () async {
+    octo.streams.add(FakeOcto.audio(bytes));
+
+    await relay.prefetch(item);
+    await relay.prefetch(item);
+
+    expect(octo.count('stream'), 1);
+  });
+
+  test('a failing prefetch says nothing and blocks nothing', () async {
+    octo.streams.add(FakeOcto.status(401));
+
+    await relay.prefetch(item);
+
+    expect(failures, isEmpty);
+    octo.streams
+      ..clear()
+      ..add(FakeOcto.audio(bytes));
+    final (status, body, _) = await fetch();
+    expect(status, 200);
+    expect(body, bytes);
+    expect(failures, isEmpty);
+  });
+
+  test('prefetches run two at a time', () async {
+    final gate = Completer<void>();
+    var entered = 0;
+    var running = 0;
+    var peak = 0;
+    octo.streams.add((response) async {
+      entered++;
+      running++;
+      if (running > peak) peak = running;
+      await gate.future;
+      running--;
+      response.headers.contentType = ContentType('audio', 'ogg');
+      response.add(bytes);
+    });
+
+    final warm = [
+      relay.prefetch(item),
+      relay.prefetch(item.copyWith(id: 'so-2')),
+      relay.prefetch(item.copyWith(id: 'so-3')),
+    ];
+    await until(() => entered == 2);
+    expect(peak, 2);
+
+    gate.complete();
+    await Future.wait(warm);
+    expect(entered, 3);
+    expect(octo.count('stream'), 3);
   });
 
   test('a lasting error 70 is not looked up twice', () async {

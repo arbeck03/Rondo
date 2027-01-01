@@ -47,6 +47,7 @@ class DownloadDatabase {
       version: _schemaVersion,
       onCreate: (db, version) => _createDB(db),
       onUpgrade: _upgradeDB,
+      onOpen: _ensureIndexes,
     );
   }
 
@@ -122,6 +123,57 @@ class DownloadDatabase {
     if (oldVersion < 18) await _migrateToV18(db);
     if (oldVersion < 19) await _migrateToV19(db);
     if (oldVersion < 20) await _migrateToV20(db);
+  }
+
+  Future<void> _ensureIndexes(Database db) async {
+    const indexes = [
+      (
+        'Downloads',
+        'CREATE INDEX IF NOT EXISTS idx_downloads_server_pending '
+            'ON Downloads (ServerId, Pending, DownloadDate DESC)',
+      ),
+      (
+        'Downloads',
+        'CREATE INDEX IF NOT EXISTS idx_downloads_server_album '
+            'ON Downloads (ServerId, AlbumId)',
+      ),
+      (
+        'Downloads',
+        'CREATE INDEX IF NOT EXISTS idx_downloads_server_lyrics '
+            'ON Downloads (ServerId, DownloadDate DESC) '
+            'WHERE Lyrics IS NOT NULL',
+      ),
+      (
+        'Albums',
+        'CREATE INDEX IF NOT EXISTS idx_albums_server '
+            'ON Albums (ServerId, DownloadDate DESC)',
+      ),
+      (
+        'PlaylistSongs',
+        'CREATE INDEX IF NOT EXISTS idx_playlist_songs_server_song '
+            'ON PlaylistSongs (ServerId, SongId)',
+      ),
+      (
+        'SongPlays',
+        'CREATE INDEX IF NOT EXISTS idx_song_plays_server_user_played '
+            'ON SongPlays (ServerId, UserId, PlayedAt DESC)',
+      ),
+      (
+        'Pins',
+        'CREATE INDEX IF NOT EXISTS idx_pins_server_user_pinned '
+            'ON Pins (ServerId, UserId, PinnedAt DESC)',
+      ),
+      (
+        'ResumePoints',
+        'CREATE INDEX IF NOT EXISTS idx_resume_points_server_user_updated '
+            'ON ResumePoints (ServerId, UserId, UpdatedAt DESC)',
+      ),
+    ];
+    for (final (table, sql) in indexes) {
+      final columns = await db.rawQuery('PRAGMA table_info($table)');
+      if (columns.isEmpty) continue;
+      await db.execute(sql);
+    }
   }
 
   Future<void> _migrateToV20(Database db) async {
@@ -883,6 +935,8 @@ class DownloadDatabase {
     );
     return count! > 0;
   }
+
+  Future<Set<String>> songIds() => _ids('Downloads');
 
   Future<Set<String>> albumIds() => _ids('Albums');
 

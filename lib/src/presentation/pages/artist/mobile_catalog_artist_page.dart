@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -105,7 +104,6 @@ class _MobileCatalogArtistPageState
               SliverToBoxAdapter(
                 child: _hero(grouped[ReleaseGroup.albums]!.length),
               ),
-              ..._albums(releases, grouped[ReleaseGroup.albums]!),
               if (latest != null) SliverToBoxAdapter(child: latest),
               ...popularTrackSlivers(
                 context,
@@ -114,7 +112,12 @@ class _MobileCatalogArtistPageState
                 onOpen: _openPopular,
                 actions: _popularActions(),
               ),
-              for (final group in [ReleaseGroup.singles, ReleaseGroup.other])
+              ..._releaseStatus(releases, list),
+              for (final group in [
+                ReleaseGroup.albums,
+                ReleaseGroup.singles,
+                ReleaseGroup.other,
+              ])
                 if (grouped[group] case final row? when row.isNotEmpty)
                   ...releaseRowSlivers(
                     title: group.label,
@@ -198,16 +201,14 @@ class _MobileCatalogArtistPageState
     );
   }
 
-  // ---- albums --------------------------------------------------------------
+  // ---- release status ------------------------------------------------------
 
-  static const _albumsShown = 6;
-
-  List<Widget> _albums(
+  List<Widget> _releaseStatus(
     AsyncValue<List<CatalogAlbum>> releases,
-    List<ArtistRelease> albums,
+    List<CatalogAlbum> list,
   ) {
     final s = S.of(context);
-    if (releases.hasError && albums.isEmpty) {
+    if (releases.hasError && list.isEmpty) {
       return [
         SliverToBoxAdapter(
           child: SizedBox(
@@ -225,53 +226,20 @@ class _MobileCatalogArtistPageState
         ),
       ];
     }
-    if (albums.isEmpty && !releases.isLoading) return const [];
-    final get = ref.watch(lidarrAddVisibleProvider);
-    final statuses = get
-        ? ref
-                  .watch(lidarrArtistAlbumsProvider(lidarrArtistKey(_artist)))
-                  .valueOrNull ??
-              const <String, LidarrEntityStatus>{}
-        : const <String, LidarrEntityStatus>{};
-    final more = albums.length - _albumsShown;
-    return [
-      SliverToBoxAdapter(child: ArtistSectionTitle(s.albums)),
-      if (albums.isEmpty)
+    if (releases.isLoading && list.isEmpty) {
+      return [
         SliverToBoxAdapter(
-          child: SongRowsShimmer(
-            device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
-            count: 4,
-            edgePadding: 20,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+            child: SectionsShimmer(
+              device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
+              cardRows: 1,
+            ),
           ),
         ),
-      SliverList.list(
-        children: [
-          for (final release in albums.take(_albumsShown))
-            if (release.missing case final album?)
-              _AlbumRow(
-                album: album,
-                trailing: get
-                    ? GetAlbumTrailing(
-                        album: album,
-                        status: lidarrAlbumMatch(statuses, album),
-                      )
-                    : null,
-              ),
-          if (more > 0)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: TextAction(
-                  label: s.moreAlbums(more),
-                  padding: 0,
-                  onPressed: () => _openDiscography(ReleaseGroup.albums),
-                ),
-              ),
-            ),
-        ],
-      ),
-    ];
+      ];
+    }
+    return const [];
   }
 
   // ---- popular tracks ------------------------------------------------------
@@ -379,22 +347,13 @@ class _MobileCatalogArtistPageState
   // ---- latest --------------------------------------------------------------
 
   /// The newest release Deezer lists, with its day; the catalogue's newest
-  /// when Deezer doesn't know the artist. Only one that isn't an album.
+  /// when Deezer doesn't know the artist.
   Widget? _latest(AsyncValue<List<CatalogAlbum>> releases) {
     final deezer = ref.watch(catalogDeezerReleasesProvider(_key));
     final newest =
         deezer.valueOrNull?.firstOrNull ??
         ([...?releases.valueOrNull]..sort(newestCatalogAlbumFirst)).firstOrNull;
-    // Not a second time under the list that starts with it.
-    final listed = (releases.valueOrNull ?? const <CatalogAlbum>[])
-        .where((album) => ReleaseGroup.ofCatalog(album) == ReleaseGroup.albums)
-        .any(
-          (album) =>
-              normalizeCatalogName(album.title) ==
-              normalizeCatalogName(newest?.title ?? ''),
-        );
-    if (listed) return null;
-    if (newest != null && !deezer.isLoading) {
+    if (newest != null) {
       return CatalogLatestReleaseCard(album: newest, showSource: false);
     }
     if (deezer.isLoading) {
@@ -408,38 +367,4 @@ String _formatFans(int value) {
   if (value >= 1000000) return '${(value / 1000000).toStringAsFixed(1)}M';
   if (value >= 1000) return '${(value / 1000).toStringAsFixed(0)}K';
   return '$value';
-}
-
-/// An album the library lacks, in a list.
-class _AlbumRow extends StatelessWidget {
-  const _AlbumRow({required this.album, this.trailing});
-
-  final CatalogAlbum album;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final url = album.coverUrl;
-    return CatalogContextMenuRegion(
-      target: LidarrAlbumTarget(album),
-      child: ListRow(
-        title: album.title,
-        subtitle: [
-          if (album.releaseDate?.year case final year?) '$year',
-          if (album.additionalData['tracks'] case final int songs
-              when songs > 0)
-            s.songCount(songs),
-        ].join(', '),
-        minHeight: 84,
-        leading: CoverArt(
-          size: 64,
-          radius: 10,
-          image: url == null ? null : CachedNetworkImageProvider(url),
-        ),
-        trailing: trailing,
-        onTap: () => openCatalogAlbum(context, album),
-      ),
-    );
-  }
 }

@@ -33,6 +33,7 @@ final skipRecorderProvider = Provider<SkipDetector>((ref) {
         );
     if (end.outcome == ListenOutcome.skipped) {
       unawaited(ref.read(driftProvider.notifier).onSkipped());
+      unawaited(ref.read(infinitePlayProvider.notifier).onSkipped());
     }
     if (end.outcome != ListenOutcome.skipped || end.song.octoExternal) return;
     debugPrint('[Recommendations] skipped ${end.song.id} at ${end.position}');

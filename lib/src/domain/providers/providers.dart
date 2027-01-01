@@ -65,6 +65,7 @@ export 'search_ranking_provider.dart';
 export 'search_words_provider.dart';
 export 'server_files_provider.dart';
 export 'set_playback_provider.dart';
+export 'share_provider.dart';
 export 'similar_albums_provider.dart';
 export 'sleep_timer_provider.dart';
 export 'sound_provider.dart';

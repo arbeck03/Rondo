@@ -58,6 +58,9 @@ class _MainPageState extends ConsumerState<MainPage> {
   void _navigateToItem(int index) {
     ref.read(lyricsVisibleProvider.notifier).state = false;
     final reselected = index == widget.shell.currentIndex;
+    if (!reselected) {
+      FocusManager.instance.primaryFocus?.unfocus();
+    }
     if (index == ShellBranch.search.index && reselected) {
       ref.read(searchTabReselectedProvider.notifier).state++;
     }
@@ -70,7 +73,10 @@ class _MainPageState extends ConsumerState<MainPage> {
   Widget build(BuildContext context) => PopScope(
     canPop: widget.shell.currentIndex == ShellBranch.home.index,
     onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) widget.shell.goBranch(ShellBranch.home.index);
+      if (!didPop) {
+        FocusManager.instance.primaryFocus?.unfocus();
+        widget.shell.goBranch(ShellBranch.home.index);
+      }
     },
     child: _shell(context),
   );

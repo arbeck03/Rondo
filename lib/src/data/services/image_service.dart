@@ -166,6 +166,9 @@ class ImageService {
         size == null) {
       return _imageOf(uri);
     }
+    final url = uri.toString();
+    final external = ArtworkCache.sizedExternalUrl(url, size);
+    if (external != url) return _imageOf(Uri.parse(external));
     return _imageOf(_client().resizedImageUri(uri, size));
   }
 

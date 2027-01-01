@@ -134,7 +134,8 @@ ownedTracksProvider = FutureProvider.autoDispose
 
 /// Finds an external album on Octo while its page is open, so that a tap on a
 /// track need not wait for it. Watched by the page; only the album is looked
-/// up, not track by track.
+/// up, not track by track. The streams of the tracks Octo found are warmed
+/// as well, so a tap need not wait for Octo's first byte either.
 final AutoDisposeFutureProviderFamily<void, CatalogKey> preparedAlbumProvider =
     FutureProvider.autoDispose.family<void, CatalogKey>((ref, key) async {
       if (!ref.watch(octoProvider.select((octo) => octo.isReady))) return;
@@ -145,12 +146,27 @@ final AutoDisposeFutureProviderFamily<void, CatalogKey> preparedAlbumProvider =
       if (!detail.tracks.any((track) => library.isExternal(track.key))) return;
       final album = detail.album;
       try {
+        final queries = ExternalPlaybackNotifier.queriesOf(detail);
         await session.resolver.prepare(
           album: album.title,
           albumArtist: album.artistName ?? '',
-          tracks: ExternalPlaybackNotifier.queriesOf(detail),
+          tracks: queries,
           octoId: octoIdOf(album),
         );
+        // Warm the first byte of every track Octo found (one byte each,
+        // two at a time, in the background): a tap then plays at once
+        // instead of waiting for Octo to fetch the file first.
+        final ids = await session.resolver.known(queries);
+        for (final (index, track) in detail.tracks.indexed) {
+          if (!library.isExternal(track.key)) continue;
+          final id = ids[queries[index].key];
+          if (id == null || library.songs.containsKey(id)) continue;
+          unawaited(
+            session.relay.prefetch(
+              ExternalPlaybackNotifier.externalSong(id, album, queries[index]),
+            ),
+          );
+        }
       } on Object catch (error) {
         // The tap will try again, and say so if it fails too.
         debugPrint('[Octo] preparing an album failed: ${error.runtimeType}');
@@ -173,21 +189,33 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
     final request = ++_request;
     state = pressed.key;
     void retry() => _retry(detail, () => play(detail, pressed));
-    final int generation;
+    int? generation;
     final LibraryItem first;
+    final playback = _ref.read(playbackProvider.notifier);
+    final pressedIndex = detail.tracks.indexWhere((t) => t.key == pressed.key);
+    final hasBefore = pressedIndex > 0;
+    final hasAfter =
+        pressedIndex >= 0 && pressedIndex + 1 < detail.tracks.length;
+    var filling = false;
     try {
       final song = await _find(session, detail, pressed, retry);
       if (song == null || request != _request) return;
       first = song;
-      final playback = _ref.read(playbackProvider.notifier);
-      final started = playback.play(first, [first], _externalAlbum(detail));
-      generation = playback.queueGeneration;
-      await started;
+      generation = await playback.play(
+        first,
+        [first],
+        _externalAlbum(detail),
+        fillBefore: hasBefore,
+        fillAfter: hasAfter,
+      );
+      if (generation == null || request != _request) return;
+      filling = true;
     } on Object catch (error) {
       if (request == _request) _failed(error, retry);
       return;
     } finally {
       if (request == _request && mounted) state = null;
+      if (!filling && generation != null) playback.cancelFill(generation);
     }
     await _fill(session, detail, pressed, first, generation);
   }
@@ -302,7 +330,7 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
             library.owned[track.key] ??
             (id == null
                 ? null
-                : library.songs[id] ?? _externalSong(id, album, query));
+                : library.songs[id] ?? externalSong(id, album, query));
         if (song != null) items[song.id] = song;
       }
       final external = [
@@ -360,7 +388,7 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
       if (!quiet) _say(notStreamableMessage, retry);
       return null;
     }
-    return library.songs[id] ?? _externalSong(id, album, query);
+    return library.songs[id] ?? externalSong(id, album, query);
   }
 
   Future<void> _fill(
@@ -370,68 +398,76 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
     LibraryItem anchor,
     int generation,
   ) async {
-    bool stale() =>
-        !mounted ||
-        _ref.read(playbackProvider.notifier).queueGeneration != generation;
+    final playback = _ref.read(playbackProvider.notifier);
+    bool stale() => !mounted || playback.queueGeneration != generation;
     try {
-      final album = detail.album;
-      var library = _ref.read(ownedTracksProvider(album.key)).valueOrNull;
-      library ??= await checkLibrary(_ref, detail, [
-        for (var i = 0; i < detail.tracks.length; i++) i,
-      ]);
-      if (stale()) return;
-      final queries = queriesOf(detail);
-      // An external track that was found without finding its album: the
-      // lookup has just failed, so only what is known is queued.
-      final lost =
-          anchor.octoExternal &&
-          await session.resolver.albumId(
-                album.title,
-                album.artistName ?? '',
-              ) ==
-              null;
-      final ids = lost
-          ? await session.resolver.known(queries)
-          : await session.resolver.resolveAlbum(
-              album: album.title,
-              albumArtist: album.artistName ?? '',
-              tracks: queries,
-              octoId: octoIdOf(album),
-              fill: {
-                for (final (index, track) in detail.tracks.indexed)
-                  if (track.key != pressed.key && library.isExternal(track.key))
-                    queries[index].key,
-              },
-            );
-      if (stale()) return;
+      await playback.fillQueue(generation, (fill) async {
+        final album = detail.album;
+        var library = _ref.read(ownedTracksProvider(album.key)).valueOrNull;
+        library ??= await checkLibrary(_ref, detail, [
+          for (var i = 0; i < detail.tracks.length; i++) i,
+        ]);
+        if (stale()) return;
+        final queries = queriesOf(detail);
+        // An external track that was found without finding its album: the
+        // lookup has just failed, so only what is known is queued.
+        final lost =
+            anchor.octoExternal &&
+            await session.resolver.albumId(
+                  album.title,
+                  album.artistName ?? '',
+                ) ==
+                null;
+        final ids = lost
+            ? await session.resolver.known(queries)
+            : await session.resolver.resolveAlbum(
+                album: album.title,
+                albumArtist: album.artistName ?? '',
+                tracks: queries,
+                octoId: octoIdOf(album),
+                fill: {
+                  for (final (index, track) in detail.tracks.indexed)
+                    if (track.key != pressed.key &&
+                        library.isExternal(track.key))
+                      queries[index].key,
+                },
+              );
+        if (stale()) return;
 
-      final before = <LibraryItem>[];
-      final after = <LibraryItem>[];
-      final queued = {anchor.id};
-      var passed = false;
-      for (final (index, track) in detail.tracks.indexed) {
-        if (track.key == pressed.key) {
-          passed = true;
-          continue;
+        final before = <LibraryItem>[];
+        final after = <LibraryItem>[];
+        final queued = {anchor.id};
+        var passed = false;
+        for (final (index, track) in detail.tracks.indexed) {
+          if (track.key == pressed.key) {
+            passed = true;
+            continue;
+          }
+          final query = queries[index];
+          final id = library.isExternal(track.key) ? ids[query.key] : null;
+          final song =
+              library.owned[track.key] ??
+              (id == null
+                  ? null
+                  : library.songs[id] ?? externalSong(id, album, query));
+          if (song == null || !queued.add(song.id)) continue;
+          (passed ? after : before).add(song);
         }
-        final query = queries[index];
-        final id = library.isExternal(track.key) ? ids[query.key] : null;
-        final song =
-            library.owned[track.key] ??
-            (id == null
-                ? null
-                : library.songs[id] ?? _externalSong(id, album, query));
-        if (song == null || !queued.add(song.id)) continue;
-        (passed ? after : before).add(song);
-      }
-      await _ref
-          .read(playbackProvider.notifier)
-          .completeQueue(
-            anchor,
-            generation: generation,
-            before: before,
-            after: after,
-          );
+        await playback.completeQueue(
+          anchor,
+          generation: generation,
+          before: before,
+          after: after,
+        );
+        fill
+          ..before = false
+          ..after = false;
+        // Warm the next track's first byte while this one plays, so the
+        // change of track need not wait for Octo to fetch the file.
+        if (!stale() && after.isNotEmpty && after.first.octoExternal) {
+          unawaited(session.relay.prefetch(after.first));
+        }
+      });
     } on Object catch (error) {
       // The tapped track is playing; a refused login is still worth saying.
       if (error is OctoException && error.error == OctoError.auth) {
@@ -474,7 +510,8 @@ class ExternalPlaybackNotifier extends StateNotifier<CatalogKey?> {
       _queryOf(detail.album, track, index + 1),
   ];
 
-  static LibraryItem _externalSong(
+  /// The queue item holding Octo ID [id] for [query] of [album].
+  static LibraryItem externalSong(
     String id,
     CatalogAlbum album,
     TrackQuery query,

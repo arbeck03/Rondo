@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -349,5 +351,51 @@ void main() {
     expect(find.text('Tidewater'), findsOneWidget);
     expect(find.text('Salt Year'), findsOneWidget);
     expect(find.text('Cold Quay'), findsNothing);
+  });
+
+  testWidgets('latest release shows library album while Deezer is loading', (
+    tester,
+  ) async {
+    stubScreenPlugins();
+    useWindow(tester, 390, 2700);
+    final deezerGate = Completer<List<CatalogAlbum>>();
+    final container = createProviderContainer(
+      overrides: [
+        mediaServerClientProvider.overrideWith((_) => client),
+        currentUserProvider.overrideWith((_) => user),
+        serverCapabilitiesProvider.overrideWithValue(
+          const MediaServerCapabilities(),
+        ),
+        isSongDownloadedProvider.overrideWith((_, _) => false),
+        fanartArtistBackgroundsProvider.overrideWithValue(false),
+        catalogSourcesProvider.overrideWithValue([DeezerCatalogSource()]),
+        artistPopularProvider.overrideWith(
+          (ref, key) async => (tracks: _popular, source: PopularSource.deezer),
+        ),
+        similarArtistsProvider.overrideWith((ref, key) async => const []),
+        installedCatalogSourcesProvider.overrideWithValue([
+          DeezerCatalogSource(),
+        ]),
+        catalogAlbumProvider.overrideWith((ref, key) async => null),
+        deezerReleasesProvider.overrideWith((ref, key) => deezerGate.future),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: designApp(const MobileArtistPage(artist: _artist)),
+      ),
+    );
+    await settle(tester);
+
+    // Library's newest album ("Glass Harbor") appears immediately under
+    // Latest release without waiting for Deezer.
+    expect(find.text('Latest release'), findsOneWidget);
+    expect(find.text('Glass Harbor'), findsWidgets);
+    expect(find.text('Tidewater'), findsNothing);
+
+    deezerGate.complete(_deezer);
+    await settle(tester);
+    expect(find.text('Tidewater'), findsWidgets);
   });
 }

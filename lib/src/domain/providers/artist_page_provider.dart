@@ -147,8 +147,22 @@ deezerArtistIdProvider = FutureProvider.autoDispose
         return id is String ? id : null;
       }
 
-      Future<String?> byName() async =>
-          (await deezer.artistKnownBy(key.name, albumTitles: await titles))?.id;
+      Future<String?>? guess;
+      Future<String?> byName() async {
+        final albumTitles = await titles;
+        final known = await deezer.artistKnownBy(
+          key.name,
+          albumTitles: albumTitles,
+        );
+        if (known != null) return known.id;
+        // Start the album-overlap guess in parallel with MusicBrainz so we
+        // don't wait for a second round of Deezer calls if MusicBrainz has no
+        // Deezer link. Still gated on `await linked` below.
+        guess = deezer
+            .findArtist(key.name, albumTitles: albumTitles)
+            .then((found) => found?.id, onError: (Object _) => null);
+        return null;
+      }
 
       final linked = byLink();
       final certain = await firstIdOf([linked, byName()]);
@@ -158,6 +172,7 @@ deezerArtistIdProvider = FutureProvider.autoDispose
       }
       // Without MusicBrainz's answer a guess would be a blind one.
       await linked;
+      if (guess case final pending?) return pending;
       final found = await deezer.findArtist(
         key.name,
         albumTitles: await titles,
@@ -228,6 +243,14 @@ namesakeReleasesProvider = FutureProvider.autoDispose
       if (doubtful.isEmpty || known.length < namesakeMinimumKnown) {
         return const {};
       }
+      // Let popular tracks finish their single Deezer request before this
+      // runs dozens of per-album credit lookups against the same rate limit.
+      try {
+        await ref.watch(_artistTopTracksProvider(key).future);
+      } on Object {
+        // Continue filtering releases even if top tracks failed.
+      }
+      if (gone) return const {};
       final credits = <String, ReleaseCredits>{};
       final asked = [...known.take(_knownAsked), ...doubtful];
       for (var i = 0; i < asked.length && !gone; i += _creditsAtOnce) {
@@ -310,6 +333,9 @@ catalogDeezerArtistIdProvider = FutureProvider.autoDispose
       final deezer = _deezerOf(ref);
       if (deezer == null) return null;
       if (key.source == DeezerCatalogSource.sourceId) return key.id;
+      if (key.id.startsWith(MusicBrainzCatalogSource.deezerPrefix)) {
+        return key.id.substring(MusicBrainzCatalogSource.deezerPrefix.length);
+      }
       final artist = await ref.watch(catalogArtistProvider(key).future);
       if (artist == null) return null;
       if (artist.additionalData['deezerId'] case final String id) return id;
@@ -816,16 +842,24 @@ class PopularPlaybackNotifier extends StateNotifier<String?> {
 
     state = pressed.key;
     final LibraryItem first;
-    final int generation;
+    int? generation;
+    var filling = false;
     try {
       final found = await _itemOf(pressed, quiet: false);
       if (found == null || request != _request) return;
       first = found;
-      final started = playback.play(first, [first], set);
-      generation = playback.queueGeneration;
-      await started;
+      generation = await playback.play(
+        first,
+        [first],
+        set,
+        fillBefore: index > 0,
+        fillAfter: index + 1 < tracks.length,
+      );
+      if (generation == null || request != _request) return;
+      filling = true;
     } finally {
       if (request == _request && mounted) state = null;
+      if (!filling && generation != null) playback.cancelFill(generation);
     }
     await _fill(tracks, index, first, generation);
   }
@@ -910,8 +944,9 @@ class PopularPlaybackNotifier extends StateNotifier<String?> {
   );
 
   /// Looks up on Octo, one after another, the first [preparedPopularCount] of
-  /// [tracks] the library lacks. Stops once [cancelled] says so or a track is
-  /// pressed, so a tap never waits behind more than the one request under way.
+  /// [tracks] the library lacks, and warms each one's stream. Stops once
+  /// [cancelled] says so or a track is pressed, so a tap never waits behind
+  /// more than the one request under way.
   /// Unless they are [matched] to the library already, each is looked for
   /// there first.
   Future<void> prepare(
@@ -931,7 +966,7 @@ class PopularPlaybackNotifier extends StateNotifier<String?> {
       if (stop()) return;
       final session = _ref.read(octoProvider.notifier).session;
       if (session == null) return;
-      final (library, (detail, _)) = await (
+      final (library, (detail, wanted)) = await (
         matched ? Future.value(const LibraryCheck()) : _checkOf(top),
         _albumOf(top),
       ).wait;
@@ -940,13 +975,30 @@ class PopularPlaybackNotifier extends StateNotifier<String?> {
       albums.add(top.album.key);
       final album = detail.album;
       try {
+        final queries = ExternalPlaybackNotifier.queriesOf(detail);
         await session.resolver.prepare(
           album: album.title,
           albumArtist: album.artistName ?? '',
-          tracks: ExternalPlaybackNotifier.queriesOf(detail),
+          tracks: queries,
           octoId: octoIdOf(album),
           search: false,
         );
+        // Warm this track's first byte, the one a tap here would play.
+        final index = detail.tracks.indexWhere((t) => t.key == wanted.key);
+        if (index >= 0) {
+          final id = await session.resolver.cached(queries[index]);
+          if (id != null && !library.songs.containsKey(id)) {
+            unawaited(
+              session.relay.prefetch(
+                ExternalPlaybackNotifier.externalSong(
+                  id,
+                  album,
+                  queries[index],
+                ),
+              ),
+            );
+          }
+        }
       } on Object catch (error) {
         // The tap will try again, and say so if it fails too.
         debugPrint(

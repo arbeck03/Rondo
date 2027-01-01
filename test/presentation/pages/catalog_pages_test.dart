@@ -151,18 +151,31 @@ void main() {
           await tester.pump(const Duration(milliseconds: 200));
         }
         if (name == 'artist') {
-          // The phone layout of a library artist's page.
+          // Same section order as a library artist: Latest release, Popular
+          // tracks, then Albums row above Singles and EPs.
           expect(
             find.text('Not in your library. 2 albums on Deezer.'),
             findsOneWidget,
           );
           expect(find.text('Get everything'), findsOneWidget);
+          expect(find.text('Latest release'), findsOneWidget);
           expect(find.text('Popular tracks'), findsOneWidget);
-          // The newest is an album, which the list starts with.
-          expect(find.text('Latest release'), findsNothing);
+          final latestTop = tester.getTopLeft(find.text('Latest release')).dy;
+          final popularTop = tester.getTopLeft(find.text('Popular tracks')).dy;
+          expect(latestTop, lessThan(popularTop));
           await tester.drag(
             find.byType(CustomScrollView),
-            const Offset(0, -500),
+            const Offset(0, -600),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Albums'), findsOneWidget);
+          expect(find.text('Singles and EPs'), findsOneWidget);
+          final albumsTop = tester.getTopLeft(find.text('Albums')).dy;
+          final singlesTop = tester.getTopLeft(find.text('Singles and EPs')).dy;
+          expect(albumsTop, lessThan(singlesTop));
+          await tester.drag(
+            find.byType(CustomScrollView),
+            const Offset(0, -400),
           );
           await tester.pumpAndSettle();
           expect(find.text('214K fans, Active since 2022'), findsOneWidget);
@@ -174,7 +187,7 @@ void main() {
           expect(chips.map((rect) => rect.top).toSet(), hasLength(1));
           await tester.drag(
             find.byType(CustomScrollView),
-            const Offset(0, 900),
+            const Offset(0, 1200),
           );
           await tester.pumpAndSettle();
         }

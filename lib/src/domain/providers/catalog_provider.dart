@@ -4,12 +4,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jplayer/src/core/http/user_agent.dart';
 import 'package:jplayer/src/core/listenbrainz/listenbrainz_payload.dart';
+import 'package:jplayer/src/core/search/search_ranker.dart';
 import 'package:jplayer/src/data/backend/library_query.dart';
 import 'package:jplayer/src/data/backend/media_server_client.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/storages/catalog_cache_database.dart';
 import 'package:jplayer/src/domain/models/models.dart';
 import 'package:jplayer/src/domain/providers/app_settings_provider.dart';
+import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/providers/connectivity_provider.dart';
 import 'package:optional_features/catalog.dart';
@@ -76,10 +78,8 @@ final AutoDisposeFutureProviderFamily<List<String>, String>
 libraryAlbumTitlesProvider = FutureProvider.autoDispose
     .family<List<String>, String>((ref, artistId) async {
       if (ref.watch(currentUserProvider) == null) return const [];
-      final albums = await ref
-          .watch(mediaServerClientProvider)
-          .getAlbums(LibraryQuery(artistIds: [artistId], limit: 200));
-      return [for (final album in albums.items) album.name];
+      final albums = await ref.watch(artistAlbumsProvider(artistId).future);
+      return [for (final album in albums) album.name];
     });
 
 final AutoDisposeFutureProviderFamily<CatalogKey?, LibraryArtistKey>
@@ -152,6 +152,26 @@ catalogRelatedArtistsProvider = FutureProvider.autoDispose
       ];
     });
 
+/// The artist name shared by most or all [albums] (at least 75% of those with
+/// an artist name), or null when albums come from mixed artists.
+String? dominantCatalogArtist(Iterable<CatalogAlbum> albums) {
+  final counts = <String, int>{};
+  final names = <String, String>{};
+  var total = 0;
+  for (final album in albums) {
+    final raw = album.artistName?.trim();
+    if (raw == null || raw.isEmpty) continue;
+    final key = normalizeCatalogName(raw);
+    if (key.isEmpty) continue;
+    total++;
+    counts[key] = (counts[key] ?? 0) + 1;
+    names.putIfAbsent(key, () => raw);
+  }
+  if (total == 0) return null;
+  final top = counts.entries.reduce((a, b) => a.value >= b.value ? a : b);
+  return top.value / total >= 0.75 ? names[top.key] : null;
+}
+
 final AutoDisposeFutureProvider<List<CatalogArtist>>
 catalogArtistSearchProvider = FutureProvider.autoDispose<List<CatalogArtist>>(
   (ref) async {
@@ -159,7 +179,33 @@ catalogArtistSearchProvider = FutureProvider.autoDispose<List<CatalogArtist>>(
     if (source == null) return const [];
     final query = ref.watch(searchProvider)?.trim() ?? '';
     if (query.isEmpty) return const [];
-    return source.searchArtists(query);
+    final artists = await source.searchArtists(query);
+    final key = searchKey(query);
+    final hasMatch = artists.any(
+      (artist) => nameMatch(key, artist.name) >= 0.45,
+    );
+    if (hasMatch) return artists;
+    // When artist search missed a typo that album search caught (e.g. all
+    // returned albums belong to one artist), look that artist up directly so
+    // the artist always appears first.
+    final albums = await ref.watch(catalogAlbumSearchProvider.future);
+    final dominant = dominantCatalogArtist(albums);
+    if (dominant == null) return artists;
+    final dominantKey = normalizeCatalogName(dominant);
+    if (artists.any((a) => normalizeCatalogName(a.name) == dominantKey)) {
+      return artists;
+    }
+    try {
+      final recovered = await source.searchArtists(dominant, limit: 10);
+      final matched = [
+        for (final artist in recovered)
+          if (normalizeCatalogName(artist.name) == dominantKey) artist,
+      ];
+      if (matched.isNotEmpty) return [...matched, ...artists];
+    } on Object {
+      // Keep whatever artist search originally returned.
+    }
+    return artists;
   },
 );
 

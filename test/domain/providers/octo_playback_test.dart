@@ -22,12 +22,15 @@ import 'package:jplayer/src/data/backend/stream_source.dart';
 import 'package:jplayer/src/data/providers/providers.dart';
 import 'package:jplayer/src/data/storages/playback_storage.dart';
 import 'package:jplayer/src/domain/models/models.dart';
+import 'package:jplayer/src/domain/playback/play_request.dart';
 import 'package:jplayer/src/domain/playback/playback_target.dart';
 import 'package:jplayer/src/domain/playback/playback_target_provider.dart';
 import 'package:jplayer/src/domain/providers/artist_page_provider.dart';
 import 'package:jplayer/src/domain/providers/catalog_provider.dart';
+import 'package:jplayer/src/domain/providers/cloud_provider.dart';
 import 'package:jplayer/src/domain/providers/current_user_provider.dart';
 import 'package:jplayer/src/domain/providers/external_playback_provider.dart';
+import 'package:jplayer/src/domain/providers/infinite_play_provider.dart';
 import 'package:jplayer/src/domain/providers/octo_provider.dart';
 import 'package:jplayer/src/domain/providers/playback_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
@@ -142,6 +145,31 @@ class _RecordingTarget implements PlaybackTarget {
 
 class _MockMediaServerClient extends Mock implements MediaServerClient {}
 
+class _LocalFallbackRemote implements RemotePlayback {
+  @override
+  Future<bool> play(PlayRequest request) async {
+    await Future<void>.delayed(Duration.zero);
+    return false;
+  }
+
+  @override
+  Future<bool> enqueue(List<LibraryItem> songs, {required bool playNext}) async =>
+      false;
+
+  @override
+  Future<bool> replaceUpcoming(
+    List<LibraryItem> songs,
+    LibraryItem album, {
+    String? sourceId,
+  }) async => false;
+
+  @override
+  Future<bool> move(int from, int to) async => false;
+
+  @override
+  Future<bool> remove(int index) async => false;
+}
+
 const _album = CatalogAlbum(
   source: 'catalog',
   id: '7',
@@ -255,6 +283,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         localPlaybackTargetProvider.overrideWithValue(target),
+        playingElsewhereProvider.overrideWithValue(false),
         mediaServerClientProvider.overrideWith((_) => client),
         isOfflineProvider.overrideWithValue(false),
         currentUserProvider.overrideWith(
@@ -633,6 +662,91 @@ void main() {
       expect(saved!.unshuffledOrder, ['One', 'Two', 'Three', 'Four', 'Five']);
       expect(playback.state.shuffleEnabled, isTrue);
     });
+
+    test('- continues with popular tracks instead of Infinite Play', () async {
+      when(
+        () => client.getInstantMix(any(), limit: any(named: 'limit')),
+      ).thenAnswer(
+        (_) async => [
+          for (var i = 1; i <= 5; i++)
+            LibraryItem(
+              id: 'ip-$i',
+              name: 'Infinite $i',
+              kind: ItemKind.song,
+              duration: const Duration(minutes: 3),
+            ),
+        ],
+      );
+      final mixed = [
+        PopularTrack(
+          top: tracks.first.top,
+          song: const LibraryItem(
+            id: 'One',
+            name: 'One',
+            kind: ItemKind.song,
+            albumName: 'Single One',
+            duration: Duration(minutes: 3),
+          ),
+        ),
+        ...tracks.skip(1),
+      ];
+      lookups['Two'] = Completer();
+
+      final app = container()..listen(infinitePlayProvider, (_, _) {});
+      await enable(app);
+      final done = app
+          .read(popularPlaybackProvider.notifier)
+          .play(artist, mixed, 0);
+      await until(() => target.loads.isNotEmpty);
+      // Give InfinitePlayNotifier plenty of time to race if fill was not armed.
+      for (var i = 0; i < 10; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+
+      expect(queue(app), ['One']);
+      expect(app.read(infinitePlayProvider), isEmpty);
+
+      lookups['Two']!.complete();
+      await done;
+      for (var i = 0; i < 10; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+
+      expect(queue(app), ['One', 'Two', 'Three', 'Four', 'Five']);
+      expect(app.read(infinitePlayProvider), isEmpty);
+      verifyNever(
+        () => client.getInstantMix(any(), limit: any(named: 'limit')),
+      );
+    });
+
+    test(
+      '- fills popular tracks even when remote playback returns false asynchronously',
+      () async {
+        final mixed = [
+          PopularTrack(
+            top: tracks.first.top,
+            song: const LibraryItem(
+              id: 'One',
+              name: 'One',
+              kind: ItemKind.song,
+              albumName: 'Single One',
+              duration: Duration(minutes: 3),
+            ),
+          ),
+          ...tracks.skip(1),
+        ];
+        final app = container()..listen(infinitePlayProvider, (_, _) {});
+        await enable(app);
+        app.read(playbackProvider.notifier).remote = _LocalFallbackRemote();
+
+        await app
+            .read(popularPlaybackProvider.notifier)
+            .play(artist, mixed, 0);
+
+        expect(queue(app), ['One', 'Two', 'Three', 'Four', 'Five']);
+        expect(app.read(playbackProvider.notifier).isFillingQueue, isFalse);
+      },
+    );
   });
 
   test('- an unmatched track says it cannot be streamed', () async {
@@ -761,9 +875,10 @@ void main() {
     );
   });
 
-  test('- opening an album looks it up once, not track by track', () async {
+  test('- opening an album looks it up once and warms its streams', () async {
     library.clear();
     serveAlbum();
+    octo.streams.add(FakeOcto.audio([1, 2, 3, 4]));
     final app = container();
     await enable(app);
     octo.calls.clear();
@@ -777,7 +892,13 @@ void main() {
     );
     open.close();
 
-    expect(octo.calls, ['search3', 'getAlbum']);
+    // The warm runs in the background: give it a moment to reach Octo.
+    for (var i = 0; i < 200 && octo.count('stream') == 0; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+
+    expect(octo.calls, ['search3', 'getAlbum', 'stream']);
+    expect(octo.streamRanges, ['bytes=0-0']);
   });
 
   testWidgets('- an external track offers what a library track does', (

@@ -83,6 +83,12 @@ class PrivacySettings extends ConsumerWidget {
         true,
       ),
       OutsideService.lidarr => (s.yourLidarr, s.talkLidarr, lidarr, true),
+      OutsideService.share => (
+        Uri.tryParse(ref.watch(shareUrlProvider))?.host ?? 'Share links',
+        'Makes links to your albums',
+        ref.watch(shareUrlProvider).isNotEmpty,
+        true,
+      ),
       OutsideService.lastFm => (
         'ws.audioscrobbler.com',
         ref.watch(lastFmAccountProvider).isConnected ? s.talkPlays : 'Last.fm',

@@ -430,53 +430,64 @@ class _LyricsBodyState extends ConsumerState<_LyricsBody>
     final size = _lineSize * scale;
     final still = MediaQuery.disableAnimationsOf(context);
 
-    return Padding(
-      key: _lineKeys[index],
-      padding: EdgeInsets.symmetric(vertical: 11 * scale),
-      child: MouseRegion(
-        cursor: isSynced && start != null
-            ? SystemMouseCursors.click
-            : MouseCursor.defer,
-        child: GestureDetector(
-          onTap: (isSynced && start != null)
-              ? () => ref.read(barControlsProvider).seek(start)
-              : null,
-          behavior: HitTestBehavior.opaque,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(end: blurSigma),
-            duration: still ? Duration.zero : const Duration(milliseconds: 500),
-            curve: Curves.easeInOutCubic,
-            builder: (context, sigma, child) => sigma < 0.05
-                ? child!
-                : ImageFiltered(
-                    imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-                    child: child,
-                  ),
-            child: AnimatedDefaultTextStyle(
-              duration: still
-                  ? Duration.zero
-                  : const Duration(milliseconds: 300),
-              curve: Curves.easeOut,
-              textAlign: textAlign,
-              style: TextStyle(
-                fontFamily: DefaultTextStyle.of(context).style.fontFamily,
-                color: color,
-                fontSize: size,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.025 * size,
-                height: 1.25,
+    final textWidget = AnimatedDefaultTextStyle(
+      duration: still ? Duration.zero : const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+      textAlign: textAlign,
+      style: TextStyle(
+        fontFamily: DefaultTextStyle.of(context).style.fontFamily,
+        color: color,
+        fontSize: size,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -0.025 * size,
+        height: 1.25,
+      ),
+      child: isActive
+          ? RepaintBoundary(
+              child: _ActiveLineText(
+                line: line,
+                text: text,
+                leading: line.text.length - line.text.trimLeft().length,
+                clock: _clock,
+                offset: offset,
+                textAlign: textAlign,
               ),
-              child: isActive
-                  ? _ActiveLineText(
-                      line: line,
-                      text: text,
-                      leading: line.text.length - line.text.trimLeft().length,
-                      clock: _clock,
-                      offset: offset,
-                      textAlign: textAlign,
-                    )
-                  : Text(text, textAlign: textAlign),
-            ),
+            )
+          : Text(text, textAlign: textAlign),
+    );
+
+    return RepaintBoundary(
+      key: _lineKeys[index],
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 11 * scale),
+        child: MouseRegion(
+          cursor: isSynced && start != null
+              ? SystemMouseCursors.click
+              : MouseCursor.defer,
+          child: GestureDetector(
+            onTap: (isSynced && start != null)
+                ? () => ref.read(barControlsProvider).seek(start)
+                : null,
+            behavior: HitTestBehavior.opaque,
+            child: blur == LyricsBlur.off
+                ? textWidget
+                : TweenAnimationBuilder<double>(
+                    tween: Tween(end: blurSigma),
+                    duration: still
+                        ? Duration.zero
+                        : const Duration(milliseconds: 500),
+                    curve: Curves.easeInOutCubic,
+                    builder: (context, sigma, child) => sigma < 0.05
+                        ? child!
+                        : ImageFiltered(
+                            imageFilter: ImageFilter.blur(
+                              sigmaX: sigma,
+                              sigmaY: sigma,
+                            ),
+                            child: child,
+                          ),
+                    child: textWidget,
+                  ),
           ),
         ),
       ),

@@ -88,6 +88,7 @@ export 'server_accounts.dart';
 export 'server_address_settings.dart';
 export 'server_api_selector.dart';
 export 'service_sheet.dart';
+export 'share_settings.dart';
 export 'shadowed_button.dart';
 export 'shimmer.dart';
 export 'signed_out_banner.dart';

@@ -95,7 +95,27 @@ class MusicBrainzCatalogSource implements CatalogSource {
           'query': luceneEscape(term),
           'limit': '$limit',
         });
-        return _list(page, 'artists').map(_artist).toList();
+        final found = _list(page, 'artists').map(_artist).toList();
+        if (found.isNotEmpty) return found;
+        // MusicBrainz does not tolerate typos by default; fall back to
+        // Deezer's fuzzy artist search so misspelled names still find the
+        // artist (and resolve through `deezer:<id>` when opened).
+        try {
+          final fallback = await deezer.searchArtists(term, limit: limit);
+          return [
+            for (final artist in fallback)
+              CatalogArtist(
+                source: sourceId,
+                id: '$deezerPrefix${artist.id}',
+                name: artist.name,
+                pictureUrl: artist.pictureUrl,
+                fans: artist.fans,
+                url: artist.url,
+              ),
+          ];
+        } on Object {
+          return const [];
+        }
       },
     );
   }
