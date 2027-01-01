@@ -19,6 +19,7 @@ import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:jplayer/src/presentation/tablet/tablet_player_bar.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/file_facts.dart';
+import 'package:jplayer/src/presentation/utils/open_artist.dart';
 import 'package:jplayer/src/presentation/widgets/about_file_sheet.dart';
 import 'package:jplayer/src/presentation/widgets/marquee_text.dart';
 import 'package:jplayer/src/presentation/widgets/now_playing_edge.dart';
@@ -649,17 +650,32 @@ class _BottomPlayerState extends ConsumerState<BottomPlayer>
   }
 
   VoidCallback? _artistOpener(BuildContext context, MediaItem? song) {
-    final id = song?.extras?['artistId'] as String?;
-    if (id == null) return null;
-    return () async {
-      final item = await ref
-          .read(mediaServerClientProvider)
-          .getItem(id, kind: ItemKind.artist);
-      if (!context.mounted) return;
-      final router = GoRouter.of(context);
-      Navigator.of(context).pop();
-      router.goNamed(Routes.artist.name, extra: {'artist': item});
-    };
+    final current = ref.read(barSongProvider);
+    final id = (song?.extras?['artistId'] as String?)?.trim();
+    final name =
+        (song?.artist?.trim().isNotEmpty ?? false)
+            ? song!.artist!.trim()
+            : current?.effectiveArtists.firstOrNull?.name ??
+                current?.albumArtist;
+    if ((id == null || id.isEmpty) && (name == null || name.isEmpty)) {
+      return null;
+    }
+    return () => unawaited(
+      openArtistProfile(
+        context,
+        ref,
+        artistId: id,
+        artistName: name,
+        external: current?.octoExternal ?? false,
+        catalogSourceId: current?.externalAlbum?['source'] as String?,
+        catalogArtistId:
+            (current?.externalAlbum?['additionalData']
+                as Map<String, dynamic>?)?['artistId']
+                as String?,
+        popFirst: true,
+        useGo: true,
+      ),
+    );
   }
 
   /// Title, artist and heart; with [stars] the rating under them (on a

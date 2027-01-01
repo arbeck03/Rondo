@@ -12,8 +12,10 @@ String? mixReason(S s, LibraryItem mix) {
     'discover' => s.mixNeverHeard,
     'rediscover' => s.mixNotLately,
     'listenbrainz' => s.mixFromListenBrainz,
-    // These come with their reason: the time of day, the genre skipped
-    // least, how many songs were never played.
+    // Time-of-day mixes already say so in their title ("Evening hours", etc.).
+    _ when MixMaker.partOf(slug) != null => null,
+    // These come with their reason: the genre skipped least, how many songs
+    // were never played.
     _ when MixMaker.isTunable(slug) => mix.overview,
     _ => null,
   };

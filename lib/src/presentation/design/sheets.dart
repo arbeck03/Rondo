@@ -369,7 +369,21 @@ Future<T?> showRondoSheet<T>(
     maxWidth: 640,
     maxHeight: MediaQuery.sizeOf(context).height * 0.9,
   ),
-  builder: builder,
+  builder: (sheetContext) {
+    final keyboard = MediaQuery.viewInsetsOf(sheetContext).bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: keyboard),
+      child: MediaQuery.removeViewInsets(
+        context: sheetContext,
+        removeBottom: true,
+        child: MediaQuery.removePadding(
+          context: sheetContext,
+          removeBottom: keyboard > 0,
+          child: Builder(builder: builder),
+        ),
+      ),
+    );
+  },
 );
 
 /// Shows an item menu.

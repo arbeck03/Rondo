@@ -57,6 +57,7 @@ class _SmoothSlotState extends State<SmoothSlot> with TickerProviderStateMixin {
   late Animation<double> _opacity;
   var _hadChild = false;
   var _animateHeight = false;
+  var _tickersEnabled = true;
 
   @override
   void initState() {
@@ -67,7 +68,25 @@ class _SmoothSlotState extends State<SmoothSlot> with TickerProviderStateMixin {
     }
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final enabled = TickerMode.of(context);
+    if (enabled != _tickersEnabled) {
+      _tickersEnabled = enabled;
+      // Switching away from an IndexedStack tab mutes tickers; never leave
+      // a reveal stuck mid-flight when coming back to the tab.
+      if (!enabled && (_reveal?.isAnimating ?? false)) {
+        _reveal?.value = 1;
+      }
+    }
+  }
+
   void _startReveal({required bool height}) {
+    if (!_tickersEnabled) {
+      _reveal?.value = 1;
+      return;
+    }
     _animateHeight = height;
     final duration = height ? widget.duration : widget.fadeDuration;
     final controller =
@@ -130,7 +149,8 @@ class _SmoothSlotState extends State<SmoothSlot> with TickerProviderStateMixin {
     final child = widget.child;
     if (child == null) return const SizedBox.shrink();
 
-    final still = MediaQuery.disableAnimationsOf(context);
+    final still =
+        MediaQuery.disableAnimationsOf(context) || !TickerMode.of(context);
     if (still) return child;
 
     final reveal = _reveal;

@@ -27,6 +27,7 @@ import 'package:jplayer/src/presentation/utils/smart_playlist_actions.dart'
     as smart_actions;
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/file_facts.dart';
+import 'package:jplayer/src/presentation/utils/open_artist.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/form_modal.dart';
 import 'package:jplayer/src/presentation/widgets/landscape_player.dart';
@@ -1736,15 +1737,22 @@ class _ContextMenuActions {
 
   /// The library's page of the artist when it has one, else the browsed one.
   Future<void> _goToExternalArtist() async {
-    final name = item.effectiveArtists.first.name;
+    final name =
+        item.effectiveArtists.firstOrNull?.name ??
+        item.albumArtist ??
+        item.artistLabel;
+    if (name.trim().isEmpty) return;
     final source = item.externalAlbum?['source'] as String?;
-    final catalog = source == null
-        ? null
-        : ref.read(catalogSourceProvider(source));
-    final found = await artistPageNamed(
-      ref.read(mediaServerClientProvider),
-      catalog,
-      name,
+    final artistId =
+        (item.externalAlbum?['additionalData']
+            as Map<String, dynamic>?)?['artistId']
+            as String?;
+    final found = await resolveArtistTarget(
+      ref,
+      artistName: name,
+      external: true,
+      catalogSourceId: source,
+      catalogArtistId: artistId,
     );
     if (found.owned case final owned?) {
       return _navigate(Routes.artist, 'artist', owned);
@@ -1760,11 +1768,22 @@ class _ContextMenuActions {
     label: const Text('Go to artist'),
     run: () async {
       if (item.octoExternal) return _goToExternalArtist();
-      final artistId = item.effectiveArtists.first.id;
-      final target = await ref
-          .read(mediaServerClientProvider)
-          .getItem(artistId, kind: ItemKind.artist);
-      _navigate(Routes.artist, 'artist', target);
+      final artist = item.effectiveArtists.firstOrNull;
+      final name = artist?.name ?? item.albumArtist ?? item.artistLabel;
+      final found = await resolveArtistTarget(
+        ref,
+        artistId: artist?.id,
+        artistName: name,
+      );
+      if (found.owned case final owned?) {
+        return _navigate(Routes.artist, 'artist', owned);
+      }
+      if (found.catalog case final catalog?) {
+        return _navigate(Routes.catalogArtist, 'artist', catalog);
+      }
+      if (name.trim().isNotEmpty) {
+        _showSnackBar(S.current.noPageFor(name));
+      }
     },
   );
 

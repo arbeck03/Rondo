@@ -147,93 +147,98 @@ class _AddressSheetState extends ConsumerState<AddressSheet> {
     final s = S.of(context);
     final p = AppPalette.from(context);
     final reached = _reached;
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SheetHandle(),
-            SheetTitle(widget.away ? s.awayFromHome : s.homeAddress),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    widget.away ? s.awayText : s.homeAddressText,
-                    style: RondoText.caption.copyWith(
-                      fontSize: 14,
-                      height: 1.5,
-                      color: p.muted,
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: keyboard),
+      child: SafeArea(
+        top: false,
+        bottom: keyboard == 0,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SheetHandle(),
+              SheetTitle(widget.away ? s.awayFromHome : s.homeAddress),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      widget.away ? s.awayText : s.homeAddressText,
+                      style: RondoText.caption.copyWith(
+                        fontSize: 14,
+                        height: 1.5,
+                        color: p.muted,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 14),
-                  RondoTextField(
-                    label: s.address,
-                    controller: _controller,
-                    hint: widget.away
-                        ? 'https://music.example.ts.net'
-                        : 'http://192.168.1.22:4533',
-                    keyboardType: TextInputType.url,
-                    textInputAction: TextInputAction.done,
-                    onChanged: _typed,
-                    onSubmitted: (_) => unawaited(_save()),
-                    error: switch (_trouble) {
-                      _Trouble.empty => s.addressEmpty,
-                      _Trouble.silent => s.addressSilent,
-                      _Trouble.other => s.addressOther,
-                      null => null,
-                    },
-                  ),
-                  if (reached != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(0, 14, 0, 4),
-                      child: Row(
-                        spacing: 12,
-                        children: [
-                          RondoIcon(
-                            RondoIcons.check,
-                            size: 20,
-                            color: p.accent,
-                          ),
-                          Expanded(
-                            child: Text(
-                              s.reachedIt(reached.inMilliseconds),
-                              style: RondoText.caption.copyWith(
-                                fontSize: 14,
-                                color: p.accent,
+                    const SizedBox(height: 14),
+                    RondoTextField(
+                      label: s.address,
+                      controller: _controller,
+                      hint: widget.away
+                          ? 'https://music.example.ts.net'
+                          : 'http://192.168.1.22:4533',
+                      keyboardType: TextInputType.url,
+                      textInputAction: TextInputAction.done,
+                      onChanged: _typed,
+                      onSubmitted: (_) => unawaited(_save()),
+                      error: switch (_trouble) {
+                        _Trouble.empty => s.addressEmpty,
+                        _Trouble.silent => s.addressSilent,
+                        _Trouble.other => s.addressOther,
+                        null => null,
+                      },
+                    ),
+                    if (reached != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(0, 14, 0, 4),
+                        child: Row(
+                          spacing: 12,
+                          children: [
+                            RondoIcon(
+                              RondoIcons.check,
+                              size: 20,
+                              color: p.accent,
+                            ),
+                            Expanded(
+                              child: Text(
+                                s.reachedIt(reached.inMilliseconds),
+                                style: RondoText.caption.copyWith(
+                                  fontSize: 14,
+                                  color: p.accent,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  const SizedBox(height: 18),
-                  if (widget.away && _before.isNotEmpty)
-                    ButtonPair(
-                      first: SecondaryButton(
-                        label: s.remove,
-                        expand: true,
-                        onPressed: _saving ? null : () => unawaited(_remove()),
-                      ),
-                      second: PrimaryButton(
+                    const SizedBox(height: 18),
+                    if (widget.away && _before.isNotEmpty)
+                      ButtonPair(
+                        first: SecondaryButton(
+                          label: s.remove,
+                          expand: true,
+                          onPressed: _saving ? null : () => unawaited(_remove()),
+                        ),
+                        second: PrimaryButton(
+                          label: s.save,
+                          busy: _saving,
+                          onPressed: () => unawaited(_save()),
+                        ),
+                      )
+                    else
+                      PrimaryButton(
                         label: s.save,
                         busy: _saving,
                         onPressed: () => unawaited(_save()),
                       ),
-                    )
-                  else
-                    PrimaryButton(
-                      label: s.save,
-                      busy: _saving,
-                      onPressed: () => unawaited(_save()),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

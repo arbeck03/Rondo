@@ -161,29 +161,37 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
                   slivers: [
-                    SliverPadding(
-                      padding: EdgeInsets.fromLTRB(edge, 10, edge, 0),
-                      sliver: _query.isEmpty
-                          ? SearchHistorySliver(onQueryPicked: _onRecentPicked)
-                          : words != null
-                          ? AskSliver(words: words)
-                          : SliverMainAxisGroup(
-                              slivers: [
-                                const SliverToBoxAdapter(
-                                  child: SearchFilterBar(),
-                                ),
-                                if (scope == SearchScope.lyrics)
-                                  LyricsResultsSliver(isPending: pending)
-                                else if (scope.category case final category?)
-                                  SearchScopeResultsSliver(
-                                    category: category,
-                                    isPending: pending,
-                                  )
-                                else
-                                  SearchResultsSliver(isPending: pending),
-                              ],
-                            ),
-                    ),
+                    if (_query.isEmpty)
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(edge, 10, edge, 0),
+                        sliver: SearchHistorySliver(
+                          onQueryPicked: _onRecentPicked,
+                        ),
+                      )
+                    else if (words != null)
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(edge, 10, edge, 0),
+                        sliver: AskSliver(words: words),
+                      )
+                    else ...[
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(edge, 10, edge, 0),
+                        sliver: const SliverToBoxAdapter(
+                          child: SearchFilterBar(),
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: EdgeInsets.symmetric(horizontal: edge),
+                        sliver: scope == SearchScope.lyrics
+                            ? LyricsResultsSliver(isPending: pending)
+                            : scope.category != null
+                            ? SearchScopeResultsSliver(
+                                category: scope.category!,
+                                isPending: pending,
+                              )
+                            : SearchResultsSliver(isPending: pending),
+                      ),
+                    ],
                     const SliverBarInset(),
                   ],
                 ),

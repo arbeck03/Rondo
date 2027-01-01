@@ -129,6 +129,7 @@ class LocalPlaybackTarget
   int? _lastSlot;
   Object? _seekToken;
   Duration? _seekingTo;
+  Duration? _deferredSeek;
   var _resumeAfterSeek = false;
   var _normalization = VolumeNormalization.off;
 
@@ -193,6 +194,7 @@ class LocalPlaybackTarget
   }) async {
     _cancelRetry();
     _cancelSeek();
+    _deferredSeek = null;
     _playRequest = null;
     _pending = null;
     _attempt = 0;
@@ -251,6 +253,17 @@ class LocalPlaybackTarget
       );
       _pending = null;
       _attempt = 0;
+      final deferred = _deferredSeek;
+      if (deferred != null) {
+        _deferredSeek = null;
+        _seekingTo = null;
+        final clamped = _clampPosition(deferred);
+        debugPrint(
+          '[LocalTarget] applying deferred seek to ${clamped.inSeconds}s',
+        );
+        await _player.seek(clamped);
+        if (!current()) return false;
+      }
       return true;
     } on Object catch (error) {
       if (!current()) return false;
@@ -549,14 +562,21 @@ class LocalPlaybackTarget
 
   @override
   bool streamsImprecisely(TargetTrack track) =>
-      _darwin &&
       !track.isLocalFile &&
       !track.isHls &&
-      normalizeAudioMimeType(track.mimeType) == 'audio/flac';
+      (track.transcoded ||
+          (_darwin && normalizeAudioMimeType(track.mimeType) == 'audio/flac'));
+
+  bool _isCurrentTranscoded() {
+    final index = _appIndex(_player.currentIndex);
+    final track = index == null ? null : _tracks.elementAtOrNull(index);
+    return track != null && !track.isLocalFile && !track.isHls && track.transcoded;
+  }
 
   @override
   bool get playingImpreciseStream =>
-      _pending == null && _isImprecise(_currentSource());
+      _pending == null &&
+      (_isImprecise(_currentSource()) || _isCurrentTranscoded());
 
   IndexedAudioSource? _currentSource() {
     final slot = _player.currentIndex;
@@ -593,15 +613,25 @@ class LocalPlaybackTarget
     Duration position,
     Future<TargetTrack?> replacement,
   ) async {
+    final clamped = _clampPosition(position);
     final source = _currentSource();
+    final imprecise = _isImprecise(source);
+    final transcoded = _isCurrentTranscoded();
     if (_pending != null ||
-        position <= Duration.zero ||
+        clamped <= Duration.zero ||
         source is! ProgressiveAudioSource ||
-        !_isImprecise(source)) {
-      await seek(position);
+        (!imprecise && !transcoded)) {
+      await seek(clamped);
       return false;
     }
-    return _seekByReplacing(source, position, replacement);
+    // A transcoded stream on Android/iOS can seek cleanly inside bytes that
+    // are already buffered in memory without hitting the server's non-range
+    // ffmpeg endpoint.
+    if (!imprecise && transcoded && clamped <= _player.bufferedPosition) {
+      await seek(clamped);
+      return false;
+    }
+    return _seekByReplacing(source, clamped, replacement);
   }
 
   Future<bool> _seekByReplacing(
@@ -760,27 +790,58 @@ class LocalPlaybackTarget
     await _fade.stop();
   }
 
+  Duration _clampPosition(Duration position) {
+    if (position <= Duration.zero) return Duration.zero;
+    final duration = _player.duration;
+    if (duration != null && duration > Duration.zero && position > duration) {
+      return duration;
+    }
+    return position;
+  }
+
   @override
   Future<void> seek(Duration position) async {
+    final clamped = _clampPosition(position);
     final pending = _pending;
     if (pending != null) {
-      _repoint(_indexOf(pending), position, 'seek');
+      _repoint(_indexOf(pending), clamped, 'seek');
+      return;
+    }
+    if (_loading) {
+      _deferredSeek = clamped;
+      _seekingTo = clamped;
+      _resumeAfterSeek = _wantsPlay;
+      _emit();
       return;
     }
     final source = _currentSource();
-    if (position > Duration.zero &&
+    if (clamped > Duration.zero &&
         source is ProgressiveAudioSource &&
         _isImprecise(source)) {
-      await _seekByReplacing(source, position, Future.value());
+      await _seekByReplacing(source, clamped, Future.value());
       return;
     }
     final resume = _cancelSeek();
-    await _player.seek(position);
+    final token = _seekToken = Object();
+    _seekingTo = clamped;
+    _resumeAfterSeek = resume || _player.playing;
+    _emit();
+    try {
+      await _player.seek(clamped);
+    } finally {
+      if (identical(_seekToken, token)) {
+        _seekToken = null;
+        _seekingTo = null;
+        _resumeAfterSeek = false;
+      }
+    }
+    _emit();
     if (resume) await _fade.play();
   }
 
   @override
   Future<void> skipTo(int index) async {
+    _deferredSeek = null;
     if (_pending != null) {
       _repoint(index, Duration.zero, 'skipTo');
       return;
@@ -802,6 +863,7 @@ class LocalPlaybackTarget
 
   @override
   Future<void> seekToNext() async {
+    _deferredSeek = null;
     final pending = _pending;
     if (pending != null) {
       final next = _neighbour(pending, 1);
@@ -821,6 +883,7 @@ class LocalPlaybackTarget
 
   @override
   Future<void> seekToPrevious() async {
+    _deferredSeek = null;
     final pending = _pending;
     if (pending != null) {
       final previous = _neighbour(pending, -1);

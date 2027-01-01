@@ -16,6 +16,7 @@ import 'package:jplayer/src/presentation/pages/artist/artist_header.dart';
 import 'package:jplayer/src/presentation/pages/artist/artist_parts.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
+import 'package:jplayer/src/presentation/widgets/strong_pull_to_refresh.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -74,6 +75,13 @@ class _MobileCatalogArtistPageState
     ),
   );
 
+  Future<void> _fullRefresh() async {
+    if (_key.source == MusicBrainzCatalogSource.sourceId) {
+      ref.invalidate(fanartArtistImagesProvider(_key.id));
+    }
+    await refreshCatalogArtist(ref, _key);
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.from(context);
@@ -98,47 +106,53 @@ class _MobileCatalogArtistPageState
       backgroundColor: p.background,
       body: Stack(
         children: [
-          CustomScrollView(
-            controller: _scroll,
-            slivers: [
-              SliverToBoxAdapter(
-                child: _hero(grouped[ReleaseGroup.albums]!.length),
-              ),
-              if (latest != null) SliverToBoxAdapter(child: latest),
-              ...popularTrackSlivers(
-                context,
-                popular: ref.watch(catalogPopularProvider(_key)),
-                artist: _item,
-                onOpen: _openPopular,
-                actions: _popularActions(),
-              ),
-              ..._releaseStatus(releases, list),
-              for (final group in [
-                ReleaseGroup.albums,
-                ReleaseGroup.singles,
-                ReleaseGroup.other,
-              ])
-                if (grouped[group] case final row? when row.isNotEmpty)
-                  ...releaseRowSlivers(
-                    title: group.label,
-                    onOpen: () => _openDiscography(group),
-                    releases: row,
-                    size: 150,
-                    showSource: false,
-                    catalogMenu: true,
-                  ),
-              SliverToBoxAdapter(child: _about(p, list)),
-              SliverToBoxAdapter(
-                child: SimilarArtistsRow(
-                  artists: ref.watch(catalogRelatedArtistsProvider(_key)),
-                  device: DeviceType.fromScreenSize(MediaQuery.sizeOf(context)),
-                  horizontalPadding: 20,
-                  showPlaceholder: true,
-                  header: const ArtistSectionTitle('Fans also like'),
+          StrongPullToRefresh(
+            onRefresh: _fullRefresh,
+            child: CustomScrollView(
+              controller: _scroll,
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: _hero(grouped[ReleaseGroup.albums]!.length),
                 ),
-              ),
-              const SliverBarInset(),
-            ],
+                if (latest != null) SliverToBoxAdapter(child: latest),
+                ...popularTrackSlivers(
+                  context,
+                  popular: ref.watch(catalogPopularProvider(_key)),
+                  artist: _item,
+                  onOpen: _openPopular,
+                  actions: _popularActions(),
+                ),
+                ..._releaseStatus(releases, list),
+                for (final group in [
+                  ReleaseGroup.albums,
+                  ReleaseGroup.singles,
+                  ReleaseGroup.other,
+                ])
+                  if (grouped[group] case final row? when row.isNotEmpty)
+                    ...releaseRowSlivers(
+                      title: group.label,
+                      onOpen: () => _openDiscography(group),
+                      releases: row,
+                      size: 150,
+                      showSource: false,
+                      catalogMenu: true,
+                    ),
+                SliverToBoxAdapter(child: _about(p, list)),
+                SliverToBoxAdapter(
+                  child: SimilarArtistsRow(
+                    artists: ref.watch(catalogRelatedArtistsProvider(_key)),
+                    device: DeviceType.fromScreenSize(
+                      MediaQuery.sizeOf(context),
+                    ),
+                    horizontalPadding: 20,
+                    showPlaceholder: true,
+                    header: const ArtistSectionTitle('Fans also like'),
+                  ),
+                ),
+                const SliverBarInset(),
+              ],
+            ),
           ),
           Positioned(
             top: 0,

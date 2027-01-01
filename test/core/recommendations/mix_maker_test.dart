@@ -85,7 +85,7 @@ void main() {
     );
     final evening = plans[1].songs.take(15).toList();
     expect(_of(evening, 'Evening'), greaterThan(_of(evening, 'Morning')));
-    expect(plans[1].description, 'Because it’s evening');
+    expect(plans[1].description, isEmpty);
   });
 
   test('the genre skipped least, only when it is clear', () {

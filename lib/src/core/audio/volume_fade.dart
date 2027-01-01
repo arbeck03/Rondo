@@ -22,6 +22,7 @@ class VolumeFade {
   var _gain = 1.0;
   var _generation = 0;
   var _wantsPlay = false;
+  var _volumeTicket = 0;
 
   double get level => _level;
 
@@ -43,10 +44,17 @@ class VolumeFade {
   Future<void> play() async {
     _wantsPlay = true;
     final generation = ++_generation;
-    final silenced = _level > 0 && _current > 0 ? _apply(0) : null;
+    final silenced = _level > 0 && _current > 0
+        ? _apply(0, generation: generation)
+        : null;
     final playing = playWithSession(_player);
     await silenced;
     await _ramp(generation, to: _level);
+    // Guarantee volume is never left muted if a concurrent call overlapped
+    // while playback is still wanted under this generation.
+    if (_wantsPlay && _generation == generation && _current != _level) {
+      await _apply(_level, generation: generation);
+    }
     await playing;
   }
 
@@ -60,7 +68,7 @@ class VolumeFade {
     if (_player.playing) await _ramp(generation, to: 0);
     if (_wantsPlay) return;
     await action();
-    if (_generation == generation) await _apply(_level);
+    if (_generation == generation) await _apply(_level, generation: generation);
   }
 
   Future<void> _ramp(int generation, {required double to}) async {
@@ -69,16 +77,29 @@ class VolumeFade {
     for (var step = 1; step <= steps; step++) {
       await Future<void>.delayed(duration ~/ steps);
       if (_generation != generation) return;
-      await _apply(from + (to - from) * step / steps);
+      await _apply(from + (to - from) * step / steps, generation: generation);
     }
   }
 
-  Future<void> _apply(double level) async {
+  Future<void> _apply(double level, {int? generation}) async {
+    if (generation != null && generation != _generation) return;
+    final ticket = ++_volumeTicket;
     _current = level;
     try {
       await _player.setVolume(level * _gain);
     } on MissingPluginException {
       debugPrint('[VolumeFade] volume noted; player is between sessions');
+    }
+    // If a newer volume write raced ahead while ours was in flight on the
+    // platform channel, re-assert the latest desired volume so an older 0.0
+    // write can never leave playback silent.
+    if (ticket < _volumeTicket && _wantsPlay && _current > 0) {
+      final latest = _current * _gain;
+      try {
+        await _player.setVolume(latest);
+      } on MissingPluginException {
+        // Ignore between sessions.
+      }
     }
   }
 }

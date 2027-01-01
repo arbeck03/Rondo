@@ -366,8 +366,9 @@ catalogDeezerReleasesProvider = FutureProvider.autoDispose
 
 /// The releases of an artist the library lacks, as the catalogue lists them,
 /// each with Deezer's cover where Deezer has the release: the Cover Art
-/// Archive has no picture for many MusicBrainz releases. Shows the
-/// catalogue's covers until Deezer answers.
+/// Archive has no picture for many MusicBrainz releases. Also merges any
+/// Deezer releases missing from MusicBrainz so artists with sparse MusicBrainz
+/// entries still show their full discography.
 final AutoDisposeProviderFamily<AsyncValue<List<CatalogAlbum>>, CatalogKey>
 catalogArtistReleasesProvider = Provider.autoDispose
     .family<AsyncValue<List<CatalogAlbum>>, CatalogKey>((ref, key) {
@@ -376,8 +377,26 @@ catalogArtistReleasesProvider = Provider.autoDispose
       final deezer =
           ref.watch(catalogDeezerReleasesProvider(key)).valueOrNull ??
           const <CatalogAlbum>[];
-      return releases.whenData((list) => withDeezerCovers(list, deezer));
+      return releases.whenData((list) => _mergeCatalogReleases(list, deezer));
     });
+
+List<CatalogAlbum> _mergeCatalogReleases(
+  List<CatalogAlbum> primary,
+  List<CatalogAlbum> deezer,
+) {
+  final covered = withDeezerCovers(primary, deezer);
+  if (deezer.isEmpty) return covered;
+  final seen = {for (final album in covered) releaseKeyOf(album.title)}
+    ..remove('');
+  final extra = <CatalogAlbum>[];
+  for (final album in deezer) {
+    final key = releaseKeyOf(album.title);
+    if (key.isEmpty || !seen.add(key)) continue;
+    extra.add(album);
+  }
+  if (extra.isEmpty) return covered;
+  return [...covered, ...extra]..sort(newestCatalogAlbumFirst);
+}
 
 /// [releases] with the cover of the Deezer release of the same title (else
 /// the same release in another edition) from [deezer].
@@ -466,6 +485,111 @@ catalogPopularProvider = FutureProvider.autoDispose
         source: PopularSource.deezer,
       );
     });
+
+/// Clears cached data for a library artist and invalidates every provider
+/// feeding their page (albums, songs, popular tracks, latest release, similar
+/// artists, and covers), returning once the core sections have reloaded.
+Future<void> refreshLibraryArtist(
+  WidgetRef ref,
+  LibraryArtistKey key,
+) async {
+  final cache = ref.read(catalogCacheDatabaseProvider);
+  final existingDeezerId = ref.read(deezerArtistIdProvider(key)).valueOrNull;
+  final existingMatch = ref.read(catalogMatchProvider(key)).valueOrNull;
+  try {
+    if (existingDeezerId != null) {
+      await cache.deleteCatalogArtistCache(
+        DeezerCatalogSource.sourceId,
+        existingDeezerId,
+      );
+    }
+    if (existingMatch != null) {
+      await cache.deleteCatalogArtistCache(
+        existingMatch.source,
+        existingMatch.id,
+      );
+    }
+    await cache.deleteArtistLinks(key.artistId);
+  } on Object catch (error) {
+    debugPrint('[Artist] cache clear failed on refresh: $error');
+  }
+
+  ref
+    ..invalidate(artistAlbumsProvider(key.artistId))
+    ..invalidate(artistAppearsOnProvider(key.artistId))
+    ..invalidate(artistSongsProvider(key.artistId))
+    ..invalidate(libraryAlbumTitlesProvider(key.artistId))
+    ..invalidate(catalogMatchProvider(key))
+    ..invalidate(deezerArtistIdProvider(key))
+    ..invalidate(_deezerPageProvider(key))
+    ..invalidate(_ownTitlesProvider(key))
+    ..invalidate(namesakeReleasesProvider(key))
+    ..invalidate(deezerReleasesProvider(key))
+    ..invalidate(_artistTopTracksProvider(key))
+    ..invalidate(artistPopularProvider(key))
+    ..invalidate(similarArtistsProvider(key))
+    ..invalidate(artistReleaseCoversProvider(key))
+    ..invalidate(preparedPopularProvider(key));
+  if (existingDeezerId != null) {
+    ref.invalidate(deezerTopTracksProvider(existingDeezerId));
+  }
+  if (existingMatch != null) {
+    ref
+      ..invalidate(catalogArtistProvider(existingMatch))
+      ..invalidate(catalogAlbumsProvider(existingMatch))
+      ..invalidate(catalogRelatedArtistsProvider(existingMatch));
+  }
+
+  await Future.wait([
+    ref.read(artistAlbumsProvider(key.artistId).future).catchError((_) => const <LibraryItem>[]),
+    ref.read(artistAppearsOnProvider(key.artistId).future).catchError((_) => const <LibraryItem>[]),
+    ref.read(artistPopularProvider(key).future).catchError((_) => (tracks: const <PopularTrack>[], source: PopularSource.server)),
+    ref.read(deezerReleasesProvider(key).future).catchError((_) => const <CatalogAlbum>[]),
+  ]);
+}
+
+/// Clears cached data for a catalog artist and invalidates every provider
+/// feeding their page (profile, releases, popular tracks, latest release, and
+/// similar artists), returning once the core sections have reloaded.
+Future<void> refreshCatalogArtist(
+  WidgetRef ref,
+  CatalogKey key,
+) async {
+  final cache = ref.read(catalogCacheDatabaseProvider);
+  final existingDeezerId =
+      ref.read(catalogDeezerArtistIdProvider(key)).valueOrNull ??
+      (key.source == DeezerCatalogSource.sourceId ? key.id : null);
+  try {
+    await cache.deleteCatalogArtistCache(key.source, key.id);
+    if (existingDeezerId != null) {
+      await cache.deleteCatalogArtistCache(
+        DeezerCatalogSource.sourceId,
+        existingDeezerId,
+      );
+    }
+  } on Object catch (error) {
+    debugPrint('[Artist] catalog cache clear failed on refresh: $error');
+  }
+
+  ref
+    ..invalidate(catalogArtistProvider(key))
+    ..invalidate(catalogAlbumsProvider(key))
+    ..invalidate(catalogDeezerArtistIdProvider(key))
+    ..invalidate(catalogDeezerReleasesProvider(key))
+    ..invalidate(catalogArtistReleasesProvider(key))
+    ..invalidate(catalogPopularProvider(key))
+    ..invalidate(catalogRelatedArtistsProvider(key))
+    ..invalidate(preparedCatalogPopularProvider(key));
+  if (existingDeezerId != null) {
+    ref.invalidate(deezerTopTracksProvider(existingDeezerId));
+  }
+
+  await Future.wait([
+    ref.read(catalogArtistProvider(key).future).catchError((_) => null),
+    ref.read(catalogAlbumsProvider(key).future).catchError((_) => const <CatalogAlbum>[]),
+    ref.read(catalogPopularProvider(key).future).catchError((_) => (tracks: const <PopularTrack>[], source: PopularSource.deezer)),
+  ]);
+}
 
 /// What stands for an artist the library lacks where a library item is
 /// wanted: the popular tracks' set, the list pages. Its ID goes to no server.

@@ -243,7 +243,10 @@ class OctoRelay {
       if (_closed) throw const OctoException(OctoError.unavailable);
       HttpClientResponse? response;
       try {
-        final outgoing = await client.getUrl(_streamUri(stream.octoId));
+        final outgoing = await client.openUrl(
+          request.method,
+          _streamUri(stream.octoId),
+        );
         final range = request.headers.value(HttpHeaders.rangeHeader);
         if (range != null) {
           outgoing.headers.set(HttpHeaders.rangeHeader, range);
@@ -324,11 +327,15 @@ class OctoRelay {
     HttpClientResponse upstream,
     _Stream stream,
   ) async {
+    final isHead = request.method.toUpperCase() == 'HEAD';
     final length = upstream.contentLength;
-    final chunked = length < 0;
+    final chunked = !isHead && length < 0;
+    final reason = upstream.statusCode == HttpStatus.partialContent
+        ? 'Partial Content'
+        : 'OK';
     final socket = await request.response.detachSocket(writeHeaders: false);
     final head = StringBuffer()
-      ..write('HTTP/1.1 ${upstream.statusCode} OK\r\n')
+      ..write('HTTP/1.1 ${upstream.statusCode} $reason\r\n')
       ..write('Connection: close\r\n');
     for (final header in const [
       HttpHeaders.contentTypeHeader,
@@ -338,13 +345,25 @@ class OctoRelay {
       final value = upstream.headers.value(header);
       if (value != null) head.write('$header: $value\r\n');
     }
-    head
-      ..write(
-        chunked
-            ? 'Transfer-Encoding: chunked\r\n'
-            : 'Content-Length: $length\r\n',
-      )
-      ..write('\r\n');
+    if (length >= 0) {
+      head.write('Content-Length: $length\r\n');
+    } else if (chunked) {
+      head.write('Transfer-Encoding: chunked\r\n');
+    }
+    head.write('\r\n');
+
+    if (isHead) {
+      socket.add(latin1.encode(head.toString()));
+      try {
+        await socket.flush();
+        await socket.close();
+      } on Object {
+        // Ignore if client closed early.
+      }
+      unawaited(_discard(upstream));
+      socket.destroy();
+      return;
+    }
 
     // true: all of it arrived; false: Octo broke off; null: the player left.
     final ended = Completer<bool?>();

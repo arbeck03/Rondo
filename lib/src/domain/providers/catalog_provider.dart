@@ -175,15 +175,39 @@ String? dominantCatalogArtist(Iterable<CatalogAlbum> albums) {
 final AutoDisposeFutureProvider<List<CatalogArtist>>
 catalogArtistSearchProvider = FutureProvider.autoDispose<List<CatalogArtist>>(
   (ref) async {
-    final source = ref.watch(catalogSourcesProvider).firstOrNull;
+    final sources = ref.watch(catalogSourcesProvider);
+    final source = sources.firstOrNull;
     if (source == null) return const [];
     final query = ref.watch(searchProvider)?.trim() ?? '';
     if (query.isEmpty) return const [];
-    final artists = await source.searchArtists(query);
+    final deezer = sources.whereType<DeezerCatalogSource>().firstOrNull;
+    // Deezer ranks artists by popularity (fan count) and returns full
+    // discographies & photos; MusicBrainz ranks purely by text score and can
+    // put obscure namesakes or sparse entries ahead of major artists.
+    final primary = deezer ?? source;
+    List<CatalogArtist> artists;
+    try {
+      artists = await primary.searchArtists(query);
+    } on Object {
+      artists = const [];
+    }
     final key = searchKey(query);
-    final hasMatch = artists.any(
+    var hasMatch = artists.any(
       (artist) => nameMatch(key, artist.name) >= 0.45,
     );
+    if (!hasMatch && primary != source) {
+      try {
+        final fallback = await source.searchArtists(query);
+        if (fallback.isNotEmpty) {
+          artists = [...artists, ...fallback];
+          hasMatch = artists.any(
+            (artist) => nameMatch(key, artist.name) >= 0.45,
+          );
+        }
+      } on Object {
+        // Keep whatever primary returned.
+      }
+    }
     if (hasMatch) return artists;
     // When artist search missed a typo that album search caught (e.g. all
     // returned albums belong to one artist), look that artist up directly so
@@ -196,7 +220,7 @@ catalogArtistSearchProvider = FutureProvider.autoDispose<List<CatalogArtist>>(
       return artists;
     }
     try {
-      final recovered = await source.searchArtists(dominant, limit: 10);
+      final recovered = await primary.searchArtists(dominant, limit: 10);
       final matched = [
         for (final artist in recovered)
           if (normalizeCatalogName(artist.name) == dominantKey) artist,
@@ -340,22 +364,72 @@ int newestCatalogAlbumFirst(CatalogAlbum a, CatalogAlbum b) {
 String _baseTitle(String title) =>
     title.replaceAll(RegExp(r'\s*[\(\[][^\)\]]*[\)\]]\s*$'), '').trim();
 
-/// The artist called [name]: the library's, or else the one of [source].
+/// The artist called [name]: the library's, or else the one of [source] (or
+/// [fallbackSources]). When [catalogArtistId] is known (e.g. from a Deezer
+/// album record), it resolves that exact artist directly before falling back
+/// to a name search.
 Future<({LibraryItem? owned, CatalogArtist? catalog})> artistPageNamed(
   MediaServerClient client,
   CatalogSource? source,
-  String name,
-) async {
+  String name, {
+  String? catalogArtistId,
+  List<CatalogSource> fallbackSources = const [],
+}) async {
   final owned = await libraryArtistNamed(client, name);
   if (owned != null) return (owned: owned, catalog: null);
+
+  final sources = <CatalogSource>[
+    ?source,
+    for (final s in fallbackSources)
+      if (s.id != source?.id) s,
+  ];
+  // Prefer Deezer when multiple sources are available and no explicit primary
+  // source was passed.
+  if (source == null && sources.length > 1) {
+    sources.sort(
+      (a, b) => (a is DeezerCatalogSource ? 0 : 1) -
+          (b is DeezerCatalogSource ? 0 : 1),
+    );
+  }
+
+  if (catalogArtistId != null &&
+      catalogArtistId.isNotEmpty &&
+      source != null) {
+    try {
+      final exact = await source.artist(catalogArtistId);
+      if (exact != null) return (owned: null, catalog: exact);
+    } on Object {
+      // Fall through to search by name.
+    }
+  }
+
   final wanted = normalizeCatalogName(name);
-  final found = await source?.searchArtists(name);
-  return (
-    owned: null,
-    catalog: found
-        ?.where((artist) => normalizeCatalogName(artist.name) == wanted)
-        .firstOrNull,
-  );
+  final queryKey = searchKey(name);
+  for (final candidateSource in sources) {
+    try {
+      final found = await candidateSource.searchArtists(name);
+      if (found.isEmpty) continue;
+      final exact = [
+        for (final artist in found)
+          if (normalizeCatalogName(artist.name) == wanted) artist,
+      ];
+      if (exact.isNotEmpty) {
+        exact.sort((a, b) => b.fans.compareTo(a.fans));
+        return (owned: null, catalog: exact.first);
+      }
+      final close = [
+        for (final artist in found)
+          if (nameMatch(queryKey, artist.name) >= 0.65) artist,
+      ];
+      if (close.isNotEmpty) {
+        close.sort((a, b) => b.fans.compareTo(a.fans));
+        return (owned: null, catalog: close.first);
+      }
+    } on Object {
+      continue;
+    }
+  }
+  return (owned: null, catalog: null);
 }
 
 Future<LibraryItem?> libraryArtistNamed(
@@ -366,20 +440,28 @@ Future<LibraryItem?> libraryArtistNamed(
   if (wanted.isEmpty) return null;
   // Navidrome ranks joint credits ("Artist, Guest") above the artist itself,
   // so a prolific artist can sit 25 results down: read on page by page.
+  // When duplicate artists share the exact name, prefer the one with the
+  // largest discography (most albums, then songs).
   const pageSize = 100;
+  LibraryItem? best;
+  int richness(LibraryItem item) =>
+      (item.albumCount ?? 0) * 1000 + (item.songCount ?? 0);
   try {
     for (var start = 0; start < 5 * pageSize; start += pageSize) {
       final page = await client.searchArtists(
         SearchQuery(term: name, limit: pageSize, startIndex: start),
       );
-      final match = page.items
-          .where((item) => normalizeCatalogName(item.name) == wanted)
-          .firstOrNull;
-      if (match != null || page.items.length < pageSize) return match;
+      for (final item in page.items) {
+        if (normalizeCatalogName(item.name) != wanted) continue;
+        if (best == null || richness(item) > richness(best)) {
+          best = item;
+        }
+      }
+      if (page.items.length < pageSize) break;
     }
-    return null;
+    return best;
   } on Object {
-    return null;
+    return best;
   }
 }
 

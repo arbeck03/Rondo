@@ -348,6 +348,7 @@ class DeezerCatalogSource implements CatalogSource {
       upc: _string(json['upc']),
       url: _uri(json['link']),
       additionalData: {
+        if (artist is Map && artist['id'] != null) 'artistId': '${artist['id']}',
         if (json['nb_tracks'] case final num tracks) 'tracks': tracks.toInt(),
         if (json['genres'] case {
           'data': [{'name': final String genre}, ...],

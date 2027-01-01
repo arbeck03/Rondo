@@ -340,6 +340,7 @@ class SearchRankerStats {
   late final int maxAlbumPlays = albumPlays.values.fold(0, math.max);
   late final Map<String, int> artistPlays = _buildArtistPlays();
   late final int maxArtistPlays = artistPlays.values.fold(0, math.max);
+  late final Map<String, int> artistIdSongCounts = _buildArtistIdSongCounts();
   late final List<String> topArtists25 =
       profile?.topArtists(25) ?? const [];
   final Map<String, double> artistOwnCache = {};
@@ -411,6 +412,21 @@ class SearchRankerStats {
       if (plays <= 0) continue;
       for (final key in library.artistKeys(song)) {
         counts[key] = (counts[key] ?? 0) + plays;
+      }
+    }
+    return counts;
+  }
+
+  Map<String, int> _buildArtistIdSongCounts() {
+    final library = this.library;
+    if (library == null) return const {};
+    final counts = <String, int>{};
+    for (final song in library.songs) {
+      final seen = <String>{};
+      for (final artist in song.effectiveArtists) {
+        if (artist.id.isNotEmpty && seen.add(artist.id)) {
+          counts[artist.id] = (counts[artist.id] ?? 0) + 1;
+        }
       }
     }
     return counts;
@@ -735,6 +751,16 @@ class SearchRanker {
     }
   }
 
+  double _artistCatalogRichness(LibraryItem item) {
+    final albums = item.albumCount ?? 0;
+    final songs = math.max(
+      item.songCount ?? 0,
+      _stats.artistIdSongCounts[item.id] ?? 0,
+    );
+    if (albums <= 0 && songs <= 0) return 0;
+    return _logNorm(albums * 8 + songs, 120) * 0.20;
+  }
+
   /// 0–1: how much the user likes [item], combining popularity (plays,
   /// favourites, ratings), artist affinity and genre preference.
   double affinity(LibraryItem item) {
@@ -745,7 +771,10 @@ class SearchRanker {
       }
       final plays = item.userData.playCount;
       final played = _logNorm(plays, 50) * 0.6;
-      return math.min(1, favourite + played);
+      final richness = item.kind == ItemKind.artist
+          ? _artistCatalogRichness(item)
+          : 0.0;
+      return math.min(1, favourite + played + richness);
     }
     final profile = this.profile!;
     final library = this.library!;
@@ -782,7 +811,8 @@ class SearchRanker {
           0.75 * own + 0.25 * pop + 0.15 * genre,
           0.45 * genre + 0.35 * pop,
         );
-        return (combined * taste + favourite).clamp(0, 1);
+        return (combined * taste + favourite + _artistCatalogRichness(item))
+            .clamp(0, 1);
       case ItemKind.album:
         final played = _maxAlbumWeight <= 0
             ? 0.0

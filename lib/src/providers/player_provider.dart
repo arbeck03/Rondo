@@ -17,7 +17,7 @@ final playerProvider = Provider<AudioPlayer>((ref) {
   final player = AudioPlayer(
     audioLoadConfiguration: const AudioLoadConfiguration(
       darwinLoadControl: DarwinLoadControl(
-        preferredForwardBufferDuration: Duration(minutes: 30),
+        preferredForwardBufferDuration: Duration(minutes: 2),
       ),
       androidLoadControl: AndroidLoadControl(
         minBufferDuration: Duration(minutes: 6),

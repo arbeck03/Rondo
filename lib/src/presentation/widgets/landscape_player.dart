@@ -13,8 +13,10 @@ import 'package:jplayer/src/domain/providers/lyrics_provider.dart';
 import 'package:jplayer/src/domain/providers/player_bar_provider.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
+import 'package:jplayer/src/presentation/utils/open_artist.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/about_file_sheet.dart';
+import 'package:jplayer/src/presentation/widgets/clickable_widget.dart';
 import 'package:jplayer/src/presentation/widgets/bottom_player.dart'
     show songMenuSubtitle;
 import 'package:jplayer/src/presentation/widgets/context_menu.dart';
@@ -271,6 +273,35 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
   void _collapse() =>
       ref.read(landscapePlayerCollapsedProvider.notifier).state = true;
 
+  VoidCallback? _artistOpener(BuildContext context, MediaItem? song) {
+    final current = ref.read(barSongProvider);
+    final id = (song?.extras?['artistId'] as String?)?.trim();
+    final name =
+        (song?.artist?.trim().isNotEmpty ?? false)
+            ? song!.artist!.trim()
+            : current?.effectiveArtists.firstOrNull?.name ??
+                current?.albumArtist;
+    if ((id == null || id.isEmpty) && (name == null || name.isEmpty)) {
+      return null;
+    }
+    return () => unawaited(() async {
+      _collapse();
+      await openArtistProfile(
+        context,
+        ref,
+        artistId: id,
+        artistName: name,
+        external: current?.octoExternal ?? false,
+        catalogSourceId: current?.externalAlbum?['source'] as String?,
+        catalogArtistId:
+            (current?.externalAlbum?['additionalData']
+                as Map<String, dynamic>?)?['artistId']
+                as String?,
+        useGo: true,
+      );
+    }());
+  }
+
   Future<void> _openMenu(MediaItem? shown) async {
     final song = ref.read(barSongProvider);
     if (song == null) return;
@@ -379,14 +410,17 @@ class _LandscapePlayerViewState extends ConsumerState<_LandscapePlayerView> {
                             color: p.text,
                           ),
                         ),
-                        Text(
-                          song?.artist ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: RondoText.body.copyWith(
+                        ClickableWidget(
+                          onPressed: _artistOpener(context, song),
+                          textStyle: RondoText.body.copyWith(
                             fontSize: 17,
                             height: 1.4,
                             color: p.muted,
+                          ),
+                          child: Text(
+                            song?.artist ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         if (ref.watch(barSongProvider)?.octoExternal ?? false)

@@ -21,6 +21,7 @@ import 'package:jplayer/src/presentation/tablet/tablet_layout.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/cover_row.dart';
+import 'package:jplayer/src/presentation/widgets/strong_pull_to_refresh.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
 import 'package:jplayer/src/providers/image_service_provider.dart';
 
@@ -68,6 +69,19 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
     } on Object {
       return;
     }
+  }
+
+  Future<void> _fullRefresh() async {
+    if (mounted && _albumEdits.isNotEmpty) {
+      setState(_albumEdits.clear);
+    }
+    if (_key.musicBrainzId case final mbid?) {
+      ref.invalidate(fanartArtistImagesProvider(mbid));
+    }
+    await Future.wait([
+      _refreshArtist(),
+      refreshLibraryArtist(ref, _key),
+    ]);
   }
 
   List<LibraryItem> _edited(List<LibraryItem> albums) => [
@@ -278,13 +292,17 @@ class _MobileArtistPageState extends ConsumerState<MobileArtistPage> {
       backgroundColor: p.background,
       body: Stack(
         children: [
-          CustomScrollView(
-            controller: _scroll,
-            slivers: [
-              SliverToBoxAdapter(child: _hero(albums)),
-              ...content,
-              const SliverBarInset(),
-            ],
+          StrongPullToRefresh(
+            onRefresh: _fullRefresh,
+            child: CustomScrollView(
+              controller: _scroll,
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(child: _hero(albums)),
+                ...content,
+                const SliverBarInset(),
+              ],
+            ),
           ),
           Positioned(
             top: 0,

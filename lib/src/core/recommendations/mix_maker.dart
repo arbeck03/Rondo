@@ -298,13 +298,13 @@ class MixMaker {
 
     for (final part in DayPart.values) {
       if ((_hours.perPart[part] ?? 0) < _minPartPlays) continue;
-      final (name, reason) = switch (part) {
-        DayPart.morning => ('Morning hours', 'Because it’s morning'),
-        DayPart.afternoon => ('Afternoon hours', 'Because it’s afternoon'),
-        DayPart.evening => ('Evening hours', 'Because it’s evening'),
-        DayPart.night => ('Late hours', 'Because it’s late'),
+      final name = switch (part) {
+        DayPart.morning => 'Morning hours',
+        DayPart.afternoon => 'Afternoon hours',
+        DayPart.evening => 'Evening hours',
+        DayPart.night => 'Late hours',
       };
-      add('$partPrefix${part.name}', name, reason);
+      add('$partPrefix${part.name}', name, '');
     }
     if (steadyFamily() case final family?) {
       add(

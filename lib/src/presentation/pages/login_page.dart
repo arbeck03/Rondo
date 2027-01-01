@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -585,7 +587,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             child: Text(error, style: note.copyWith(color: p.error)),
           )
         else
-          Text(refused ? s.passwordForgotten : s.passwordKept, style: note),
+          Text(
+            refused
+                ? s.passwordForgotten
+                : (!kIsWeb && Platform.isIOS)
+                ? 'Kept in iOS Keychain and sent only to your server.'
+                : s.passwordKept,
+            style: note,
+          ),
       ],
     );
   }

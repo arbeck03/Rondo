@@ -127,6 +127,28 @@ class CatalogCacheDatabase implements CatalogCacheStore {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
+  /// Removes cached artist link rows for [artistId] on this server so the next
+  /// refresh re-matches the artist from the catalog.
+  Future<void> deleteArtistLinks(String artistId) async {
+    final db = await _database;
+    await db.delete(
+      _links,
+      where: 'ServerId = ? AND ArtistId = ?',
+      whereArgs: [_owner.serverId, artistId],
+    );
+  }
+
+  /// Removes cached catalog entries (artist record, albums, top tracks,
+  /// related artists) whose key references [catalogId] in [source].
+  Future<void> deleteCatalogArtistCache(String source, String catalogId) async {
+    final db = await _database;
+    await db.delete(
+      _cache,
+      where: 'Source = ? AND (Key = ? OR Key LIKE ?)',
+      whereArgs: [source, catalogId, '%:$catalogId'],
+    );
+  }
+
   static DateTime _time(Object? value) =>
       DateTime.fromMillisecondsSinceEpoch((value! as num).toInt(), isUtc: true);
 }

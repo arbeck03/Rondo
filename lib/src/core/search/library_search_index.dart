@@ -79,6 +79,7 @@ class _IndexedArtist {
   final int songIndex;
   final int textId;
   int plays;
+  int songCount = 1;
 }
 
 class _IndexedAlbum {
@@ -312,7 +313,7 @@ class LibrarySearchIndex {
     });
 
     final indexedSongs = <_IndexedSong>[];
-    final artistsByKey = <String, _IndexedArtist>{};
+    final artistsByKeyAndId = <String, Map<String, _IndexedArtist>>{};
     final albumsById = <String, _IndexedAlbum>{};
     final suggestionSeen = <String>{};
     final suggestions = <_IndexedSuggestion>[];
@@ -363,18 +364,22 @@ class LibrarySearchIndex {
         ),
       );
 
-      // Unique artists (matching withLibraryArtists semantics).
+      // Unique artists: track each artist ID separately per normalised name so
+      // when duplicate artist IDs share a name (e.g. a 2-song stub vs the main
+      // artist), we pick the ID with the most songs (then plays).
       for (var i = 0; i < song.effectiveArtistNames.length; i++) {
         final artistId = song.effectiveArtistIds[i];
         final artistName = song.effectiveArtistNames[i];
         if (artistId.isEmpty || artistName.isEmpty) continue;
         final artistKey = nameKey(artistName);
         if (artistKey.isEmpty) continue;
-        final existing = artistsByKey[artistKey];
+        final byId = artistsByKeyAndId.putIfAbsent(artistKey, () => {});
+        final existing = byId[artistId];
         if (existing != null) {
           existing.plays += song.playCount;
+          existing.songCount++;
         } else {
-          artistsByKey[artistKey] = _IndexedArtist(
+          byId[artistId] = _IndexedArtist(
             id: artistId,
             name: artistName,
             artistKey: artistKey,
@@ -418,11 +423,24 @@ class LibrarySearchIndex {
       }
     }
 
+    final artists = <_IndexedArtist>[];
+    for (final byId in artistsByKeyAndId.values) {
+      var best = byId.values.first;
+      for (final candidate in byId.values.skip(1)) {
+        if (candidate.songCount > best.songCount ||
+            (candidate.songCount == best.songCount &&
+                candidate.plays > best.plays)) {
+          best = candidate;
+        }
+      }
+      artists.add(best);
+    }
+
     return LibrarySearchIndex._(
       artistTexts: artistTexts,
       albumTexts: albumTexts,
       songs: indexedSongs,
-      artists: artistsByKey.values.toList(growable: false),
+      artists: artists,
       albums: albumsById.values.toList(growable: false),
       suggestions: suggestions,
     );

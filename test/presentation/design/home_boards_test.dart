@@ -349,7 +349,8 @@ void main() {
   testWidgets('HomeV1', (tester) async {
     await pumpBoard(tester, const HomePage(), overrides: _overrides());
     expect(find.text('Released 12 December'), findsOneWidget);
-    expect(find.text('Because it’s evening'), findsOneWidget);
+    expect(find.text('Evening hours'), findsOneWidget);
+    expect(find.text('Because it’s evening'), findsNothing);
     expect(find.text('Where you left off'), findsNothing);
     await boardGolden(tester, 'home');
   });
@@ -451,7 +452,7 @@ void main() {
       kind: ItemKind.playlist,
       overview: overview,
     );
-    expect(mixReason(s, mix('part-evening', 'Because')), 'Because');
+    expect(mixReason(s, mix('part-evening', 'Because')), isNull);
     expect(mixReason(s, mix('steady-metal', 'You skip')), 'You skip');
     expect(mixReason(s, mix('waiting', '9 songs')), '9 songs');
     expect(mixReason(s, mix('rediscover', 'x')), s.mixNotLately);

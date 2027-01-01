@@ -15,6 +15,7 @@ import 'package:jplayer/src/presentation/pages/album/album_page.dart';
 import 'package:jplayer/src/presentation/pages/album/missing_track_row.dart';
 import 'package:jplayer/src/presentation/themes/themes.dart';
 import 'package:jplayer/src/presentation/utils/length_label.dart';
+import 'package:jplayer/src/presentation/utils/open_artist.dart';
 import 'package:jplayer/src/presentation/utils/utils.dart';
 import 'package:jplayer/src/presentation/widgets/cover_row.dart';
 import 'package:jplayer/src/presentation/widgets/widgets.dart';
@@ -634,23 +635,29 @@ mixin AlbumPageState<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   Widget albumArtists(TextStyle style) {
     final artists = album.albumArtists;
     if (artists.isEmpty) {
-      return Text(album.albumArtist ?? '', style: style);
+      final fallbackName = (album.albumArtist ?? '').trim();
+      if (fallbackName.isEmpty) return Text('', style: style);
+      return ClickableWidget(
+        onPressed: () => unawaited(
+          openArtistProfile(context, ref, artistName: fallbackName),
+        ),
+        textStyle: style,
+        child: Text(fallbackName),
+      );
     }
     return Wrap(
       // A name wider than the page goes on in the next line.
       children: artists.indexed.map((entry) {
         final (index, a) = entry;
         final link = ClickableWidget(
-          onPressed: () async {
-            final item = await ref
-                .read(mediaServerClientProvider)
-                .getItem(a.id, kind: ItemKind.artist);
-            if (!mounted) return;
-            await context.pushNamed(
-              branchAwareName(context, Routes.artist),
-              extra: {'artist': item},
-            );
-          },
+          onPressed: () => unawaited(
+            openArtistProfile(
+              context,
+              ref,
+              artistId: a.id,
+              artistName: a.name,
+            ),
+          ),
           textStyle: style,
           child: Text(a.name),
         );

@@ -763,15 +763,19 @@ class _MobileCatalogAlbumState extends ConsumerState<_MobileCatalogAlbum> {
     );
   }
 
-  /// The album only knows its artist's name; the page is looked up.
+  /// The album only knows its artist's name (and optional Deezer ID); the
+  /// page is looked up.
   Future<void> _openArtist(String name) async {
     if (_openingArtist) return;
     _openingArtist = true;
     try {
+      final artistId = album.additionalData['artistId'] as String?;
       final found = await artistPageNamed(
         ref.read(mediaServerClientProvider),
         ref.read(catalogSourceProvider(album.source)),
         name,
+        catalogArtistId: artistId,
+        fallbackSources: ref.read(catalogSourcesProvider),
       );
       if (!mounted) return;
       if (found.owned == null && found.catalog == null) {

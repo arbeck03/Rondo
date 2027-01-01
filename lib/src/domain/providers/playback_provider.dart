@@ -1222,21 +1222,28 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
     final target = _target;
     final index = state.currentMediaIndex;
     final song = index == null ? null : state.songs.elementAtOrNull(index);
-    if (position > Duration.zero &&
+    final duration = state.totalDuration;
+    final clamped = position < Duration.zero
+        ? Duration.zero
+        : (duration != null && duration > Duration.zero && position > duration)
+        ? duration
+        : position;
+    state = state.copyWith(position: clamped);
+    if (clamped > Duration.zero &&
         !(song?.octoExternal ?? false) &&
         target is ImpreciseStreams &&
         target.playingImpreciseStream &&
         index != null &&
         song != null) {
       final copy = _cachedCopyOf(song);
-      if (await target.seekWithin(position, copy)) {
+      if (await target.seekWithin(clamped, copy)) {
         _adoptCurrent(index, song, await copy);
       }
     } else {
-      await target.seek(position);
+      await target.seek(clamped);
     }
-    state = state.copyWith(position: position);
-    _reportedPositionMs = position.inMilliseconds;
+    state = state.copyWith(position: clamped);
+    _reportedPositionMs = clamped.inMilliseconds;
     _reportProgress();
     final currentIndex = _targetState.currentIndex;
     final currentSong = currentIndex != null
@@ -1246,7 +1253,7 @@ class PlaybackNotifier extends StateNotifier<PlaybackState> {
       unawaited(
         _saveToStorage(
           songId: currentSong.id,
-          positionMs: position.inMilliseconds,
+          positionMs: clamped.inMilliseconds,
         ),
       );
     }

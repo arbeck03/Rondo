@@ -651,13 +651,22 @@ class LidarrAdder {
     );
   }
 
-  /// The MusicBrainz id of [artist]; a related artist found on Deezer is
-  /// resolved through the catalogue first.
+  /// The MusicBrainz id of [artist]; a related or Deezer artist is resolved
+  /// through the MusicBrainz catalogue first.
   Future<String?> _musicBrainzArtist(CatalogArtist artist) async {
     final known = musicBrainzArtistOf(artist);
     if (known != null) return known;
-    if (artist.source != MusicBrainzCatalogSource.sourceId) return null;
     try {
+      if (artist.source == DeezerCatalogSource.sourceId) {
+        final mb = _ref.read(
+          catalogSourceProvider(MusicBrainzCatalogSource.sourceId),
+        );
+        final full = await mb?.artist(
+          '${MusicBrainzCatalogSource.deezerPrefix}${artist.id}',
+        );
+        return full == null ? null : musicBrainzArtistOf(full);
+      }
+      if (artist.source != MusicBrainzCatalogSource.sourceId) return null;
       final source = _ref.read(catalogSourceProvider(artist.source));
       final full = await source?.artist(artist.id);
       return full == null ? null : musicBrainzArtistOf(full);

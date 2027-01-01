@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/gestures.dart';
@@ -130,10 +131,48 @@ class SeekBarState extends State<SeekBar> {
   static const _hoverThumbRadius = 6.0;
 
   double? _dragValue;
+  double? _pendingSeekValue;
+  Timer? _pendingSeekTimer;
   double? _hoverX;
   late SliderThemeData _sliderThemeData;
   final _hoverTooltip = OverlayPortalController();
   final _hoverLink = LayerLink();
+
+  @override
+  void didUpdateWidget(SeekBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_pendingSeekValue != null &&
+        (widget.position != oldWidget.position ||
+            widget.duration != oldWidget.duration)) {
+      _clearPendingSeek();
+    }
+  }
+
+  @override
+  void dispose() {
+    _pendingSeekTimer?.cancel();
+    super.dispose();
+  }
+
+  void _commitSeek(double value) {
+    _pendingSeekTimer?.cancel();
+    setState(() {
+      _dragValue = null;
+      _pendingSeekValue = value;
+    });
+    _pendingSeekTimer = Timer(const Duration(milliseconds: 600), () {
+      if (mounted && _pendingSeekValue != null) {
+        setState(() => _pendingSeekValue = null);
+      }
+    });
+    widget.onChangeEnd?.call(Duration(milliseconds: value.round()));
+  }
+
+  void _clearPendingSeek() {
+    _pendingSeekTimer?.cancel();
+    _pendingSeekTimer = null;
+    _pendingSeekValue = null;
+  }
 
   @override
   void didChangeDependencies() {
@@ -193,6 +232,7 @@ class SeekBarState extends State<SeekBar> {
                     widget.duration.inMilliseconds.toDouble(),
                   ),
                   onChanged: (value) {
+                    _clearPendingSeek();
                     setState(() {
                       _dragValue = value;
                     });
@@ -200,14 +240,7 @@ class SeekBarState extends State<SeekBar> {
                       widget.onChanged!(Duration(milliseconds: value.round()));
                     }
                   },
-                  onChangeEnd: (value) {
-                    if (widget.onChangeEnd != null) {
-                      widget.onChangeEnd!(
-                        Duration(milliseconds: value.round()),
-                      );
-                    }
-                    _dragValue = null;
-                  },
+                  onChangeEnd: _commitSeek,
                 ),
               ),
             ),
@@ -226,14 +259,20 @@ class SeekBarState extends State<SeekBar> {
               child: SmoothPosition(
                 position: widget.position,
                 duration: widget.duration,
-                playing: widget.playing && _dragValue == null,
+                playing:
+                    widget.playing &&
+                    _dragValue == null &&
+                    _pendingSeekValue == null,
                 builder: (context, position) => Slider(
                   max: widget.duration.inMilliseconds.toDouble(),
                   value: min(
-                    _dragValue ?? position.inMicroseconds / 1000,
+                    _dragValue ??
+                        _pendingSeekValue ??
+                        position.inMicroseconds / 1000,
                     widget.duration.inMilliseconds.toDouble(),
                   ),
                   onChanged: (value) {
+                    _clearPendingSeek();
                     setState(() {
                       _dragValue = value;
                     });
@@ -241,14 +280,7 @@ class SeekBarState extends State<SeekBar> {
                       widget.onChanged!(Duration(milliseconds: value.round()));
                     }
                   },
-                  onChangeEnd: (value) {
-                    if (widget.onChangeEnd != null) {
-                      widget.onChangeEnd!(
-                        Duration(milliseconds: value.round()),
-                      );
-                    }
-                    setState(() => _dragValue = null);
-                  },
+                  onChangeEnd: _commitSeek,
                 ),
               ),
             ),

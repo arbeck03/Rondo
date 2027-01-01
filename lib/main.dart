@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show HttpOverrides, Platform;
 
+import 'package:audio_session/audio_session.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_udid/flutter_udid.dart';
@@ -67,6 +68,14 @@ Future<void> main() async {
     androidStopForegroundOnPause: false,
     androidNotificationIcon: 'drawable/ic_stat_music',
   );
+  if (Platform.isIOS || Platform.isAndroid) {
+    try {
+      final session = await AudioSession.instance;
+      await session.configure(const AudioSessionConfiguration.music());
+    } on Object catch (error) {
+      debugPrint('[AudioSession] initial configure failed: $error');
+    }
+  }
 
   unawaited(initializeCast());
 

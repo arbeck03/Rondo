@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:jplayer/generated/l10n.dart';
 import 'package:jplayer/src/presentation/design/design.dart';
@@ -13,6 +16,14 @@ class ChangelogRelease {
 
 /// The release notes bundled with the app.
 const changelog = [
+  ChangelogRelease('2.0.5', [
+    'Settings and connection sheets now stay cleanly above the on-screen keyboard',
+    'Strong pull-to-refresh on artist pages reloads albums, popular tracks, latest release and similar artists',
+    'Fixed artist search returning incomplete profiles instead of the full artist discography',
+    'More reliable artist profile navigation from the player, album pages and menus',
+    'Fixed playback stalls, silent starts and seeks jumping back to the start of a track',
+    'Fixed periodic Search tab freezes when switching back from another tab',
+  ]),
   ChangelogRelease('2.0.4', [
     'Share links for albums, songs and Octo catalogue albums via your own rondo-share service under Settings › Connections',
     'Album page menu now includes Share link alongside track and catalogue menus',
@@ -123,6 +134,13 @@ const changelog = [
   ]),
 ];
 
+String _platformNote(String note) {
+  if (kIsWeb || !Platform.isIOS) return note;
+  return note
+      .replaceAll('Android phones', 'iPhone and iPad')
+      .replaceAll('Android', 'iOS');
+}
+
 /// Opens the changelog sheet (`ice-H-Changelog`).
 Future<void> showChangelogSheet(BuildContext context) => showRondoSheet<void>(
   context,
@@ -162,7 +180,9 @@ class ChangelogSheet extends StatelessWidget {
                         vertical: 4,
                       ),
                       child: Text(
-                        release.notes.map((n) => '• $n').join('\n'),
+                        release.notes
+                            .map((n) => '• ${_platformNote(n)}')
+                            .join('\n'),
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
