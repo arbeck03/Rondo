@@ -38,13 +38,23 @@ jobs:
       - name: Build unsigned iOS release
         shell: bash
         run: |
-          set -o pipefail
-          if ! flutter build ios --release --no-codesign 2>&1 | tee /tmp/ios-build.log; then
-            ERRORS=$(grep -E "(error:|Error:|fatal error:|FAILED|Undefined symbols|Could not build|ld: )" /tmp/ios-build.log | tail -n 25 | tr '\n' ' ')
-            TAIL=$(tail -n 30 /tmp/ios-build.log | tr '\n' ' ')
-            echo "::error title=iOS build errors::${ERRORS}"
-            echo "::error title=iOS build tail::${TAIL}"
-            exit 1
+          set +e
+          flutter build ios --release --no-codesign 2>&1 | tee /tmp/ios-build.log
+          STATUS=${PIPESTATUS[0]}
+          if [ "$STATUS" -ne 0 ]; then
+            python3 - <<'PY'
+          import re
+          text = open('/tmp/ios-build.log', errors='replace').read()
+          lines = [l.strip() for l in text.splitlines() if l.strip()]
+          errs = [l for l in lines if re.search(r'(error:|fatal error:|Error \(Xcode\)|Undefined symbols|Could not build|ld:|Command .* failed|Exception)', l, re.I)]
+          def emit(title, items):
+              msg = ' | '.join(items[-20:])
+              msg = msg.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')[:3500]
+              print(f"::error title={title}::{msg}")
+          emit('iOS build errors', errs or ['(no matching error lines)'])
+          emit('iOS build tail', lines[-25:])
+          PY
+            exit "$STATUS"
           fi
 
       - name: Verify Runner.app bundle
