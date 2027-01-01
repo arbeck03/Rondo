@@ -25,8 +25,41 @@ jobs:
           flutter-version: "3.47.9"
           cache: true
 
+      - name: Select newest Xcode
+        shell: bash
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          NEWEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$NEWEST" ]; then
+            echo "Selecting $NEWEST"
+            sudo xcode-select -s "$NEWEST/Contents/Developer"
+          fi
+          xcodebuild -version
+
       - name: Install Dart dependencies
         run: flutter pub get
+
+      - name: Guard iOS 26 SDK API in connectivity_plus on Xcode < 26
+        shell: bash
+        run: |
+          XCODE_MAJOR=$(xcodebuild -version | awk '/^Xcode / {print int($2)}')
+          echo "Detected Xcode major version: $XCODE_MAJOR"
+          if [ "$XCODE_MAJOR" -lt 26 ]; then
+            FILE=$(find "${PUB_CACHE:-$HOME/.pub-cache}" -path "*/connectivity_plus-*/ios/connectivity_plus/Sources/connectivity_plus/PathMonitorConnectivityProvider.swift" | head -n 1)
+            if [ -n "$FILE" ] && grep -q "isUltraConstrained" "$FILE"; then
+              echo "Patching $FILE for Xcode $XCODE_MAJOR (iOS < 26 SDK)"
+              python3 - "$FILE" <<'PY'
+          import sys
+          p = sys.argv[1]
+          s = open(p).read()
+          old = """      if #available(iOS 26.0, *), path.isUltraConstrained {
+        types.append(.satellite)
+      }"""
+          assert old in s, "Expected isUltraConstrained block not found"
+          open(p, "w").write(s.replace(old, "      // Guarded for Xcode < 26 SDK (no NWPath.isUltraConstrained)"))
+          PY
+            fi
+          fi
 
       - name: Build unsigned iOS release
         shell: bash
