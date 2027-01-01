@@ -12,9 +12,7 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RondoPlatform") {
-      registerPlatformChannels(messenger: registrar.messenger())
-    }
+    registerPlatformChannels(messenger: engineBridge.applicationRegistrar.messenger())
   }
 
   private func registerPlatformChannels(messenger: FlutterBinaryMessenger) {

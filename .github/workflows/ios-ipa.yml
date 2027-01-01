@@ -36,7 +36,16 @@ jobs:
         run: pod install
 
       - name: Build unsigned iOS release
-        run: flutter build ios --release --no-codesign
+        shell: bash
+        run: |
+          set -o pipefail
+          if ! flutter build ios --release --no-codesign 2>&1 | tee /tmp/ios-build.log; then
+            ERRORS=$(grep -E "(error:|Error:|fatal error:|FAILED|Undefined symbols|Could not build|ld: )" /tmp/ios-build.log | tail -n 25 | tr '\n' ' ')
+            TAIL=$(tail -n 30 /tmp/ios-build.log | tr '\n' ' ')
+            echo "::error title=iOS build errors::${ERRORS}"
+            echo "::error title=iOS build tail::${TAIL}"
+            exit 1
+          fi
 
       - name: Verify Runner.app bundle
         run: |
